@@ -13,7 +13,7 @@ A cleanup tool cannot tell them apart without reading each file.
 - Ephemeral output has no value after the PR merges. This covers review, publish, and scratch receipts from `age`, `plate`, `affinage`, `cure`, `press`, and loose PR bodies.
 - Durable output is a spec, plan, research note, glossary, Mold record, or wheypoint record. A deleted worktree strands it.
 
-The durable corpus is the right home for durable output. See [[index]] for the three storage lanes.
+The durable corpus is the right home for durable output. See [wiki-conventions](../wiki-conventions.md) for the three storage lanes.
 
 ## Evidence
 
