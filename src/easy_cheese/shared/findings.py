@@ -396,6 +396,59 @@ def parse_selection(verb: str, findings: list[Finding]) -> list[int]:
     return sorted(selected - skip_targets)
 
 
+# ----- recommended set -------------------------------------------------------
+
+# The one handoff rule for /age and /affinage: medium and above, plus every
+# contained-fix low. `/cure --stake medium+` resolves the same composite.
+RECOMMENDED_SELECTION = "all-medium, cheap"
+
+
+@dataclass(frozen=True)
+class Recommendation:
+    selection: str
+    resolved_ids: list[int]
+    next_skill: str  # "cure" when resolved_ids is non-empty, else "done"
+    ask: list[dict[str, object]]  # selected rows heavy enough to ask about first
+
+    def as_json(self) -> dict[str, object]:
+        return {
+            "selection": self.selection,
+            "resolved_ids": list(self.resolved_ids),
+            "next": self.next_skill,
+            "ask": [dict(row) for row in self.ask],
+        }
+
+
+def _heavy_reasons(finding: Finding) -> list[str]:
+    reasons: list[str] = []
+    if finding.fix_cost_now == "sprawling":
+        reasons.append("fix-cost-now: sprawling")
+    if finding.fix_cost_later == "structural":
+        reasons.append("fix-cost-later: structural")
+    return reasons
+
+
+def recommend(findings: list[Finding]) -> Recommendation:
+    """Resolve the recommended set, the handoff `next`, and the rows to ask about.
+
+    A conflict between two findings is a semantic reason to ask; the caller
+    still owns it. This function owns only the mechanical reasons.
+    """
+    ids = parse_selection(RECOMMENDED_SELECTION, findings)
+    by_id = {finding.id: finding for finding in findings}
+    ask: list[dict[str, object]] = []
+    for finding_id in ids:
+        reasons = _heavy_reasons(by_id[finding_id])
+        if reasons:
+            ask.append({"id": finding_id, "reasons": reasons})
+    return Recommendation(
+        selection=RECOMMENDED_SELECTION,
+        resolved_ids=ids,
+        next_skill="cure" if ids else "done",
+        ask=ask,
+    )
+
+
 def _split_composed_verb(verb: str) -> list[str]:
     """Split a comma-composed verb into atoms, preserving bare numeric lists.
 
@@ -466,7 +519,18 @@ def render_brief_cmd(*, report: str, selection: str) -> str:
     return render_brief(items, ids, report_path=report)
 
 
-LEAVES = ("render-table", "parse-selection", "render-brief")
+def recommend_cmd(*, report: str) -> dict[str, object]:
+    """Resolve the recommended selection, the handoff next, and the rows to ask about.
+
+    Parameters
+    ----------
+    report
+        Path to an /age report, an /age report body, or an /affinage report.
+    """
+    return recommend(_load_findings(report)).as_json()
+
+
+LEAVES = ("render-table", "parse-selection", "render-brief", "recommend")
 
 
 def build_app() -> fromargs.App:
@@ -478,6 +542,7 @@ def build_app() -> fromargs.App:
     _ = app.command(render_table, name="render-table")
     _ = app.command(parse_selection_cmd, name="parse-selection")
     _ = app.command(render_brief_cmd, name="render-brief")
+    _ = app.command(recommend_cmd, name="recommend")
     return app
 
 

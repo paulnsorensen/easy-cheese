@@ -113,6 +113,84 @@ def _error(result: subprocess.CompletedProcess[str]) -> str:
     return cast(str, payload["error"])
 
 
+_CHEAP_LOW_ONLY = """\
+## Low
+
+- **[deslop:low]** `src/old.ts:55-60` — Unused export `_helper`.
+  - location: class · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
+  - recommendation: remove the export.
+"""
+
+_SPRAWLING_LOW_ONLY = """\
+## Low
+
+- **[complexity:low]** `src/old.ts:1-400` — The module mixes three concerns.
+  - location: module · fix-cost-now: sprawling · fix-cost-later: contained · confidence: speculating
+  - recommendation: split the module by concern.
+"""
+
+
+class TestRecommend:
+    def test_composite_selects_medium_floor_and_cheap_lows_and_flags_heavy_rows(
+        self, report_path: Path
+    ) -> None:
+        result = _run("recommend", "--report", str(report_path))
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout) == {
+            "selection": "all-medium, cheap",
+            "resolved_ids": [1, 2, 3, 4, 5, 6],
+            "next": "cure",
+            "ask": [
+                {
+                    "id": 1,
+                    "reasons": ["fix-cost-now: sprawling", "fix-cost-later: structural"],
+                }
+            ],
+        }
+
+    def test_a_cheap_low_alone_still_routes_to_cure(self, tmp_path: Path) -> None:
+        path = tmp_path / "cheap.md"
+        _ = path.write_text(_CHEAP_LOW_ONLY)
+        payload = cast(
+            dict[str, object],
+            json.loads(_run("recommend", "--report", str(path)).stdout),
+        )
+        assert payload["resolved_ids"] == [1]
+        assert payload["next"] == "cure"
+        assert payload["ask"] == []
+
+    def test_a_sprawling_low_alone_is_kept_out_and_routes_to_done(
+        self, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "sprawling.md"
+        _ = path.write_text(_SPRAWLING_LOW_ONLY)
+        payload = cast(
+            dict[str, object],
+            json.loads(_run("recommend", "--report", str(path)).stdout),
+        )
+        assert payload["resolved_ids"] == []
+        assert payload["next"] == "done"
+
+    def test_affinage_reply_sections_are_not_findings(self, tmp_path: Path) -> None:
+        path = tmp_path / "affinage.md"
+        _ = path.write_text(
+            _SPRAWLING_LOW_ONLY
+            + "\n## Reviewer-rejected\n"
+            + "- **[from-comment:12]** copilot on `src/auth.ts:30` — \"This needs `await`.\"\n"
+            + "  - reason: `parseToken` returns `string`.\n"
+        )
+        payload = cast(
+            dict[str, object],
+            json.loads(_run("recommend", "--report", str(path)).stdout),
+        )
+        assert payload["next"] == "done"
+
+    def test_missing_report_exits_two(self, tmp_path: Path) -> None:
+        result = _run("recommend", "--report", str(tmp_path / "nope.md"))
+        assert result.returncode == 2
+        assert "report not found" in _error(result)
+
+
 class TestRenderTable:
     def test_matches_library_output(
         self, report_path: Path, findings_lib: ModuleType
@@ -487,3 +565,83 @@ class TestHelp:
         assert "render-table" in result.stdout
         assert "parse-selection" in result.stdout
         assert "render-brief" in result.stdout
+
+
+class TestRecommendPressR1:
+    def _recommend(self, tmp_path: Path, text: str) -> dict[str, object]:
+        path = tmp_path / "r.md"
+        _ = path.write_text(text)
+        result = _run("recommend", "--report", str(path))
+        assert result.returncode == 0, result.stderr
+        return cast(dict[str, object], json.loads(result.stdout))
+
+    def test_medium_without_location_sub_line_is_selected_and_never_asked(
+        self, tmp_path: Path
+    ) -> None:
+        payload = self._recommend(
+            tmp_path, "## Medium\n\n- **[correctness:medium]** `a.py:1` — Bare finding.\n"
+        )
+        assert payload["resolved_ids"] == [1]
+        assert payload["next"] == "cure"
+        assert payload["ask"] == []
+
+    def test_low_without_location_sub_line_is_not_cheap(self, tmp_path: Path) -> None:
+        # fix_cost_now is None, so the `cheap` atom must not admit it.
+        payload = self._recommend(
+            tmp_path, "## Low\n\n- **[deslop:low]** `a.py:1` — Bare low.\n"
+        )
+        assert payload["resolved_ids"] == []
+        assert payload["next"] == "done"
+
+    def test_inline_tag_raises_a_low_section_bullet_into_the_set(
+        self, tmp_path: Path
+    ) -> None:
+        payload = self._recommend(
+            tmp_path,
+            _SPRAWLING_LOW_ONLY
+            + "\n- **[security:high]** `a.py:9` — Tagged high under Low.\n",
+        )
+        assert payload["resolved_ids"] == [2]
+        assert payload["next"] == "cure"
+
+    def test_inline_tag_lowers_a_medium_section_bullet_out_of_the_set(
+        self, tmp_path: Path
+    ) -> None:
+        payload = self._recommend(
+            tmp_path,
+            "## Medium\n\n- **[complexity:low]** `a.py:1` — Tagged low under Medium.\n"
+            + "  - location: module · fix-cost-now: sprawling · fix-cost-later: contained\n",
+        )
+        assert payload["resolved_ids"] == []
+        assert payload["next"] == "done"
+
+    def test_blocker_is_selected_and_asks_only_for_its_heavy_axis(
+        self, tmp_path: Path
+    ) -> None:
+        payload = self._recommend(
+            tmp_path,
+            "## Blocker\n\n- **[correctness:blocker]** `a.py:1` — Heavy later.\n"
+            + "  - location: module · fix-cost-now: contained · fix-cost-later: structural\n",
+        )
+        assert payload["ask"] == [{"id": 1, "reasons": ["fix-cost-later: structural"]}]
+
+    def test_ask_never_lists_a_row_outside_the_recommended_set(
+        self, tmp_path: Path
+    ) -> None:
+        payload = self._recommend(
+            tmp_path,
+            _SPRAWLING_LOW_ONLY.replace("contained", "structural")
+            + "\n- **[deslop:low]** `a.py:2` — Cheap one.\n"
+            + "  - location: class · fix-cost-now: contained · fix-cost-later: contained\n",
+        )
+        assert payload["resolved_ids"] == [2]
+        assert payload["ask"] == []
+
+    def test_empty_report_routes_to_done(self, tmp_path: Path) -> None:
+        payload = self._recommend(tmp_path, "No findings.\n")
+        assert payload == {
+            "selection": "all-medium, cheap",
+            "resolved_ids": [],
+            "next": "done",
+            "ask": [],
+        }

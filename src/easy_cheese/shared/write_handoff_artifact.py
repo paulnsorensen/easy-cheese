@@ -30,6 +30,7 @@ import sys
 import tempfile
 import traceback
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -49,6 +50,18 @@ from easy_cheese_schemas.handback_status import (
 # without a revision" without parsing prose.
 EXIT_WHEYPOINT = 4
 EXIT_ARTIFACT_ORPHANED = 5
+
+
+@dataclass(frozen=True)
+class PendingWrite:
+    """The validated write a `before_write` hook may refuse."""
+
+    slug: str
+    phase: str
+    root: Path
+    status: str
+    next_skill: str
+    body: str | None
 
 
 def _validate_transition(
@@ -272,15 +285,14 @@ def write_artifact(
     baseline: str | None = None,
     grounded: Sequence[str] = (),
     corpus_root: Path | str | None = None,
-    before_write: Callable[[str, str, Path], None] | None = None,
+    before_write: Callable[[PendingWrite], None] | None = None,
     base_revision_id: str | None = None,
 ) -> Path:
     """Write the artifact atomically; return the final path.
 
-    ``before_write(slug, phase, root)`` runs after every argument check and
+    ``before_write(PendingWrite)`` runs after every argument check and
     before any write; a ``fromargs.CliError`` it raises refuses the write.
     """
-    """Write the artifact atomically; return the final path."""
     if not slug:
         raise fromargs.CliError("--slug must be non-empty")
     if not next_skill:
@@ -333,7 +345,16 @@ def write_artifact(
         else paths.project_corpus_root(paths.project_key(root_path))
     )
     if before_write is not None:
-        before_write(slug, phase, root_path)
+        before_write(
+            PendingWrite(
+                slug=slug,
+                phase=phase,
+                root=root_path,
+                status=status,
+                next_skill=next_skill,
+                body=body,
+            )
+        )
     _wheypoint_revision(
         slug=slug,
         phase=phase,
@@ -351,7 +372,7 @@ def write_artifact(
 
 
 def build_app(
-    before_write: Callable[[str, str, Path], None] | None = None,
+    before_write: Callable[[PendingWrite], None] | None = None,
 ) -> fromargs.App:
     """The `write-handoff-artifact` command; `before_write` gates the write."""
 

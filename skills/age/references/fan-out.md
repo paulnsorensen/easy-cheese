@@ -82,7 +82,9 @@ Semantic context can differ between independent runs; do not call that fully det
 
 Quick mode combines ordinary work and the three protected subjects.
 A mandatory risk adds its required specialist without upgrading unrelated assignments.
-Normal and deep modes reserve separate conventions, altitude, and reframe reviewers.
+Normal mode on a small surface (score below 60) folds conventions, altitude, and reframe into the general reviewer.
+The plan still assigns them and records `protected-folded:small-band`.
+Normal mode on a larger surface, and deep mode at every size, reserve separate conventions, altitude, and reframe reviewers.
 The remaining ordinary isolation allowances use the current weighted score bands:
 
 | Effort | Below 60 | 60 through 250 | Above 250 |

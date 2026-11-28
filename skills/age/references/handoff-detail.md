@@ -23,12 +23,12 @@ Then present the same four severity-floor options below it.
 Keep the options in the same most-inclusive-to-least order.
 This order keeps the gate predictable across every run:
 - **Fix mediums-and-above plus cheap lows** *(recommended)* — equivalent to `all-medium, cheap`.
-  This composite floor appears under **Compute the recommended set** in `SKILL.md § Handoff`.
+  `findings recommend` resolves this composite; see **Take the recommended set** in `SKILL.md § Handoff`.
   Cheap lows are small, valid nits that cost less to fix now than to defer.
   Leave sprawling/structural lows out.
 - **Fix everything** — use `all` for every finding, regardless of severity.
 - **Fix medium-severity and above** — use `all-medium`.
-  This option uses the medium severity floor from **Compute the recommended set**.
+  This option uses the medium severity floor of the recommended composite.
   It excludes the cheap-lows union.
   Add `cheap` to include contained-fix lows and use the recommended composite.
 - **Fix high-severity findings and blockers** — use `all-high`.
@@ -81,7 +81,8 @@ handoff_context:
 `/cure` re-confirms that the cited ids still exist.
 `/cure` owns the apply / validate / push loop.
 Always emit `resolved_ids` alongside `selection`.
-Expand the verb yourself instead of leaving the field empty.
+For the recommended set, copy `resolved_ids` from `findings recommend`.
+For another verb, expand it with `findings parse-selection`.
 `/cure` re-confirms the ids against the report regardless.
 The report carries each finding's `recommendation:` and optional `invariants:` line.
 `/cure` renders them into the coder brief with `findings render-brief` and implements the recommendation as the locked decision.
@@ -104,8 +105,8 @@ Follow the no-chain isolation directive:
   Do not invoke `/cure <slug> --auto --stake medium+` from inside the sub-agent.
 - Set `next:` from what you observe on this run.
   Do not infer it from the chain position.
-  Set `next: cure` when at least one finding meets the **medium+ floor**.
-  Set `next: done` when no finding meets that floor.
+  Take `next` from `findings recommend`; the writer refuses any other value.
+  The rule is the same `all-medium, cheap` composite that `/cure --stake medium+` applies.
 - The fixed chain length of the fan pathway enforces the two-cure-pass cap.
   Age counts no passes. `## Auto mode` below states the same rule.
   Publish the terminal age report only with `next: done`.

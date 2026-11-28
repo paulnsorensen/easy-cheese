@@ -131,9 +131,9 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
 5. Write the report body to `.cheese/age/<slug>-body.md`.
    Write the body only. Do not write the handoff preamble into that file.
    Do not write `.cheese/age/<slug>.md` yourself. The gated writer creates it.
-   Compute the recommended set first (see `## Handoff`).
-   Set `<next>` to `cure` when that set is not empty.
-   Set `<next>` to `done` when that set is empty.
+   Run `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
+   Set `<next>` to its `next` value.
+   The writer derives `next` from the body again and refuses a mismatch.
    Set `<artifact>` to the upstream report path from step 2. Use `""` only when no upstream report exists.
    Set `<baseline>` to the baseline block from that upstream handoff. Omit `--baseline` only when the upstream handoff has none.
    Run `python3 skills/age/scripts/age.pyz write-handoff-artifact --phase age [--base <base>] --slug <slug> --status ok --next <next> --artifact "<artifact>" --orientation "<one-line orientation>" --durable-flags "<none | one line per flag>" --baseline "<baseline>" --grounded <path[#start-end]> --body-file ".cheese/age/<slug>-body.md"`.
@@ -175,7 +175,7 @@ Add suppressed lows to the cure-selection table only when the user passes `--ful
 Set `status: ok` when the review completes.
 Set `status: halt: <reason>` when the review cannot reach evidence.
 Follow the [handback contract](../cheese/references/handback-contract.md).
-Derive `next` from the recommended set that `## Handoff` computes.
+Take `next` from `findings recommend` (step 5).
 Keep every finding in the report, whatever `next` says.
 Set `durable_flags:` to `none` by default, as in cook's gate.
 When the plan or host restricts coverage, record the actual restriction in `durable_flags` and `## Confidence`, not a size-only warning.
@@ -193,23 +193,20 @@ The render command appears under `--html` in `## Inputs`.
 
 **Pipeline:** culture → mold → cook (⇄ press) → **[age]** → cure → plate
 
-**Compute the recommended set.** Use the `all-medium, cheap` composite.
-Include the medium floor (blocker+high+medium).
-Also include every `Low` with `fix-cost-now: contained`.
+**Take the recommended set from `findings recommend`.** Its `resolved_ids` resolve `all-medium, cheap`: every medium-or-higher finding plus every contained `Low`.
 
 **Decide whether to act or ask.**
 
-This selection is the only one. `## Output` derives `next` from it.
-A review with contained lows and no medium finding has a non-empty set.
-That review sets `next: cure` and keeps every low finding in the report.
+This selection is the only one, and it sets `next`.
+Keep every low finding in the report.
 
 - **Empty set** — Set `next: done`. Print the report path. Stop.
-- **Reason to ask** — Ask when a set member has `fix-cost-now: sprawling` or `fix-cost-later: structural`.
+- **Reason to ask** — Ask when the `ask` list from `findings recommend` is not empty.
   Also ask when two findings conflict.
   Also ask when the user passes `--safe`.
   Read `references/handoff-detail.md` first.
   Render the gate per [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md).
-  Pre-select the composite. Mark each heavy row.
+  Pre-select the composite. Mark each `ask` row as heavy.
 - **Otherwise** — Act. Announce the selection. Dispatch `/cure` per `references/handoff-detail.md` § Dispatch. Do not render a gate.
 
 `--auto` substitutes a severity-floor selection and its own chain.
