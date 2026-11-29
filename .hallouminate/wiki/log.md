@@ -142,3 +142,4 @@
 - 2026-11-21 · affinage:pr-887 · curated · ideas/minimal-easy-cheese.md · the Age dimension-count drift is now past tense; 4.0.0 aligned the router wiki and the skill at seventeen.
 
 - 2026-11-22 · wiki-harvest · curated · gotchas/cheese-dir-receipts-block-worktree-cleanup.md, gotchas/index.md, adr/mold-review-canvas-010.md · recorded the #869 receipt-lifecycle gap and the #900 desktop-scroll defect that contradicts the ADR 010 scroll rule.
+- 2026-11-29 · wiki-harvest · curated · architecture/review-evidence-untrusted-tree.md, architecture/index.md · recorded why the `easy-cheese-review` scan uses packaged ast-grep config, pinned Git diff options, raw-blob base extraction, and per-fact degradation without ast-grep (PR #889).
