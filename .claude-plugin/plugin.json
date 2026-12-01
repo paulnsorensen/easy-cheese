@@ -5,6 +5,7 @@
     "./skills/affinage",
     "./skills/briesearch",
     "./skills/cheese",
+    "./skills/cheeseboard",
     "./skills/cook",
     "./skills/culture",
     "./skills/cure",
