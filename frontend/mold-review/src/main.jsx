@@ -327,6 +327,17 @@ function App() {
   );
 
   const sending = useRef(false);
+  const composerRef = useRef(null);
+  function keepConversationFocusVisible(event) {
+    const composer = composerRef.current;
+    if (getComputedStyle(composer).position !== 'sticky') return;
+    const composerBox = composer.getBoundingClientRect();
+    if (composerBox.top >= window.innerHeight) return;
+    const option = event.target.closest('.ec-option');
+    const target = option && option.getBoundingClientRect().height + 8 <= composerBox.top ? option : event.target;
+    const overlap = target.getBoundingClientRect().bottom - composerBox.top;
+    if (overlap > 0) window.scrollBy(0, overlap + 8);
+  }
   const {flush: flushAutosave, discard: discardAutosave, hasFailed} = useAutosave({data, feedback, revision, hydrationVersion, setData, setStatus, sending});
 
   useEffect(() => {
@@ -469,7 +480,7 @@ function App() {
                 {agentStatus || 'feedback autosaves'}{pins.length ? ` · ${pins.length} queued` : ''}
               </p>
             </div>
-            <div className="mc-convo-scroll">
+            <div className="mc-convo-scroll" onFocusCapture={keepConversationFocusVisible}>
               {doc.summary && <p className="mc-summary"><Inline text={doc.summary} /></p>}
               {trail.filter(item => item.position !== 'after').map(item => <TrailRow key={item.label} item={item} />)}
               {questions.map(question => (
@@ -484,7 +495,7 @@ function App() {
               {trail.filter(item => item.position === 'after').map(item => <TrailRow key={item.label} item={item} />)}
               <PinQueue />
             </div>
-            <div className="mc-composer">
+            <div className="mc-composer" ref={composerRef}>
               <textarea className="ec-input" aria-label="Message the agent" placeholder="Message the agent" value={notes} onChange={event => setNotes(event.target.value)} />
               <div className="mc-row">
                 <button type="button" className="ec-btn ec-btn--fill" onClick={() => submit(false)} disabled={!revision || submitted}>{sendLabel}</button>

@@ -87,7 +87,7 @@ body {
 .mc-convo { display: grid; grid-template-rows: auto 1fr auto; min-inline-size: 0; padding-inline-start: var(--space-6); border-inline-start: var(--border-hairline) solid var(--hairline); }
 .mc-convo-head { padding-block-end: var(--space-3); }
 .mc-convo-scroll { display: grid; gap: var(--space-5); align-content: start; }
-.mc-summary { margin: 0; color: var(--text-dim); }
+.mc-summary { margin: 0; overflow-wrap: anywhere; color: var(--text-dim); }
 .mc-fork { display: grid; gap: var(--space-3); min-inline-size: 0; }
 .mc-fork-basis { margin: 0; color: var(--text); }
 .mc-question { padding: var(--space-5); }

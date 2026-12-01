@@ -10,7 +10,7 @@ function texts(value) {
 }
 
 function OptionCard({option, type, name, checked, recommended, onSelect}) {
-  const detail = option.tradeoff || option.description;
+  const detail = [option.tradeoff, option.description].find(value => typeof value === 'string' && value.trim());
   const points = POINT_KINDS.flatMap(([field, mark, word]) => texts(option[field]).map(text => ({mark, word, text})));
   return (
     <label className="ec-option">

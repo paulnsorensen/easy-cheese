@@ -643,6 +643,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 320, height: 640}]) {
         const conversation = page.getByRole('complementary', {name: 'Conversation'});
         await expect(conversation.getByRole('group', {name: 'Fork 3: where does the retry count live?'})).toBeAttached();
         await expect(conversation).not.toHaveCSS('position', 'fixed');
+        await expect(conversation.locator('.mc-composer')).toHaveCSS('position', 'static');
         expect(await nestedScrollPanes(page)).toEqual([]);
         const panes = await page.evaluate(() => ['.mc-requirements', 'section.mc-shapes', 'aside.mc-convo']
           .map(selector => document.querySelector(selector))
@@ -711,6 +712,103 @@ test('fork cards read at body size with separate ids, an inset legend, and gains
     }
     const points = fork.locator('label.ec-option', {hasText: 'Column on jobs'}).locator('li');
     await expect(points).toHaveText([/^✔\s*gain:\s*The count survives a worker crash\.$/, /^✘\s*cost:\s*One schema migration\.$/, /^⚠\s*risk:\s*Old dashboards read the old field until they move\.$/]);
+  } finally {
+    s.child.kill();
+  }
+});
+
+
+test('malformed option details do not blank the canvas or block submission', async ({page}) => {
+  const document = denseDocument({requirements: false, artifacts: false});
+  document.questions[0].options[0] = {id: 'fallback', label: 'Fallback', tradeoff: {invalid: true}, description: 'Use the valid description.'};
+  document.questions[0].options[1] = {id: 'omitted', label: 'Omitted', tradeoff: {invalid: true}, description: '  '};
+  const s = await serveDocument(document);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(s.url);
+    const fork = page.getByRole('group', {name: 'Fork 1: where does the retry count live?'});
+    await expect(fork.getByText('Use the valid description.')).toBeVisible();
+    await expect(fork.locator('.ec-option-detail')).toHaveCount(2);
+    await fork.getByRole('radio', {name: /Fallback/}).check();
+    const sent = submitResponse(page);
+    await page.getByRole('button', {name: 'Send to agent'}).click();
+    await sent;
+    expect(poll(s.state).feedback.answers['F-1'].selected).toEqual(['fallback']);
+    expect(errors).toEqual([]);
+  } finally {
+    s.child.kill();
+  }
+});
+
+test('unbroken summary leaves send controls inside the desktop viewport', async ({page}) => {
+  const document = denseDocument({requirements: false, artifacts: false});
+  document.summary = 'S'.repeat(2000);
+  const s = await serveDocument(document);
+  try {
+    await page.setViewportSize({width: 1280, height: 640});
+    await page.goto(s.url);
+    const sendEnd = page.getByRole('button', {name: 'send & end'});
+    await expect(sendEnd).toBeVisible();
+    const bounds = await sendEnd.boundingBox();
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(1280);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  } finally {
+    s.child.kill();
+  }
+});
+
+test('Tab keeps normal and tall option focus clear of the pinned desktop composer', async ({page}) => {
+  const document = denseDocument({requirements: false, artifacts: false});
+  document.questions[2].options[0].tradeoff = document.questions[2].options[0].tradeoff.repeat(20);
+  const s = await serveDocument(document);
+  try {
+    await page.setViewportSize({width: 1280, height: 640});
+    await page.goto(s.url);
+    await expect(page.locator('.mc-composer')).toHaveCSS('position', 'sticky');
+    const fork = page.getByRole('group', {name: 'Fork 1: where does the retry count live?'});
+    const other = fork.getByRole('button', {name: 'other…'});
+    await other.evaluate(node => window.scrollTo(0, window.scrollY + node.getBoundingClientRect().top - window.innerHeight + 28));
+    await fork.getByRole('radio', {name: /Fork 1 option c/}).focus();
+    await page.keyboard.press('Tab');
+    await expect(other).toBeFocused();
+    const geometry = await page.evaluate(() => {
+      const button = document.activeElement.getBoundingClientRect();
+      const composer = document.querySelector('.mc-composer').getBoundingClientRect();
+      return {buttonBottom: button.bottom, composerTop: composer.top, composerBottom: composer.bottom, height: window.innerHeight};
+    });
+    expect(geometry.composerBottom).toBeLessThanOrEqual(geometry.height);
+    expect(geometry.buttonBottom).toBeLessThanOrEqual(geometry.composerTop);
+    const composerInput = page.getByRole('textbox', {name: 'Message the agent'});
+    await composerInput.evaluate(node => { node.style.height = '260px'; });
+    const nextRadio = page.getByRole('group', {name: 'Fork 2: where does the retry count live?'}).getByRole('radio', {name: /Fork 2 option a/});
+    await nextRadio.evaluate(node => window.scrollTo(0, window.scrollY + node.getBoundingClientRect().top - window.innerHeight + 28));
+    await page.keyboard.press('Tab');
+    await expect(nextRadio).toBeFocused();
+    const resized = await nextRadio.evaluate(node => ({
+      cardBottom: node.closest('.ec-option').getBoundingClientRect().bottom,
+      composerTop: document.querySelector('.mc-composer').getBoundingClientRect().top,
+      composerHeight: document.querySelector('.mc-composer').getBoundingClientRect().height,
+    }));
+    expect(resized.composerHeight).toBeGreaterThan(260);
+    expect(resized.cardBottom).toBeLessThanOrEqual(resized.composerTop);
+    const tallRadio = page.getByRole('group', {name: 'Fork 3: where does the retry count live?'}).getByRole('radio', {name: /Fork 3 option a/});
+    await page.getByRole('group', {name: 'Fork 2: where does the retry count live?'}).getByRole('button', {name: 'other…'}).focus();
+    await tallRadio.evaluate(node => {
+      const composerTop = document.querySelector('.mc-composer').getBoundingClientRect().top;
+      window.scrollBy(0, node.getBoundingClientRect().top - composerTop + 28);
+    });
+    await page.keyboard.press('Tab');
+    await expect(tallRadio).toBeFocused();
+    const tall = await tallRadio.evaluate(node => ({
+      radioTop: node.getBoundingClientRect().top,
+      radioBottom: node.getBoundingClientRect().bottom,
+      cardHeight: node.closest('.ec-option').getBoundingClientRect().height,
+      composerTop: document.querySelector('.mc-composer').getBoundingClientRect().top,
+    }));
+    expect(tall.cardHeight).toBeGreaterThan(tall.composerTop);
+    expect(tall.radioTop).toBeGreaterThanOrEqual(0);
+    expect(tall.radioBottom).toBeLessThanOrEqual(tall.composerTop);
   } finally {
     s.child.kill();
   }
