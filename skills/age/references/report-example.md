@@ -34,12 +34,14 @@ End with `## Confidence` and `## Next step`.
 The worked instantiation and the full skeleton follow below.
 
 Omit empty severity sections.
-When ten or more `low` findings exist, collapse the `## Low` section to one line:
+When ten or more `low` findings exist, keep every row in the canonical `## Low` section.
+Collapse only the displayed summary to one line unless the user passes `--full`:
 
 ```markdown
-## Low
-*N low-severity findings suppressed.* Re-run with `--full` (or `/age --full`) to see them.
+*N low-severity findings. Re-run with `--full` (or `/age --full`) to display them.*
 ```
+
+Do not pass a collapsed summary to `findings recommend` or the handoff writer.
 
 ```markdown
 ## Blocker
@@ -130,8 +132,7 @@ The user reads this section to challenge what grounded the review.>
 <one row per medium finding. Omit this section when no medium finding exists.>
 
 ## Low
-<one row per low finding. Omit this section when no low finding exists.
-Collapse this section to one line when ten or more low findings exist.>
+<one row per low finding, regardless of count. Omit this section when no low finding exists.>
 
 ## Agent resolution
 <one bullet per resolved worker: role, selected type, effort, and `degraded: true` when a fallback ran.>

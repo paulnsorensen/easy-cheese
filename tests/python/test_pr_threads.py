@@ -22,7 +22,7 @@ class _Proc:
 
 
 def _comment(cid: int, login: str, body: str = "b") -> dict[str, object]:
-    return {"databaseId": cid, "url": f"https://x/{cid}", "body": body, "author": {"login": login}}
+    return {"fullDatabaseId": str(cid), "url": f"https://x/{cid}", "body": body, "author": {"login": login}}
 
 
 def _thread(
@@ -52,20 +52,23 @@ def _install(
     comments: list[dict[str, object]],
     reviews: list[dict[str, object]] | None = None,
     more: bool = False,
+    calls: list[list[str]] | None = None,
 ) -> None:
     monkeypatch.delenv("RESPOND_GH_HANDLE", raising=False)
 
     def run(cmd: list[str], **_kw: object) -> _Proc:
+        if calls is not None:
+            calls.append(cmd)
         if cmd[:3] == ["gh", "repo", "view"]:
             return _Proc("o/r\n")
         if cmd[:4] == ["gh", "api", "user", "--jq"]:
             return _Proc(HANDLE + "\n")
         if cmd[:3] == ["gh", "api", "graphql"]:
             return _Proc(_graphql(threads, more=more))
-        if cmd[:3] == ["gh", "api", "--paginate"] and cmd[3].endswith("/comments"):
+        if cmd[:3] == ["gh", "api", "--paginate"] and cmd[3].startswith("repos/o/r/pulls/884/comments"):
             # two concatenated pages, as gh --paginate prints them
             return _Proc(json.dumps(comments[:1]) + json.dumps(comments[1:]))
-        if cmd[:3] == ["gh", "api", "--paginate"] and cmd[3].endswith("/reviews"):
+        if cmd[:3] == ["gh", "api", "--paginate"] and cmd[3].startswith("repos/o/r/pulls/884/reviews"):
             return _Proc(json.dumps(reviews or []))
         raise AssertionError(f"unmocked: {cmd}")
 
@@ -106,6 +109,40 @@ def test_open_thread_is_returned_with_fields(
             "outdated": False,
         }
     ]
+
+
+def test_full_database_id_above_int_max_joins_rest(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cid = 2_147_483_648
+    calls: list[list[str]] = []
+    _install(
+        monkeypatch,
+        threads=[_thread("T1", [_comment(cid, "rev")])],
+        comments=[_rest(cid)],
+        calls=calls,
+    )
+    thread = cast(list[dict[str, object]], _run(capsys)["threads"])[0]
+    assert thread["root_comment_id"] == cid
+    assert thread["path"] == f"f{cid}.py"
+    assert thread["outdated"] is False
+    assert any("fullDatabaseId" in arg for call in calls for arg in call)
+    assert [call[3] for call in calls if call[:3] == ["gh", "api", "--paginate"]] == [
+        "repos/o/r/pulls/884/comments?per_page=100",
+        "repos/o/r/pulls/884/reviews?per_page=100",
+    ]
+
+
+@pytest.mark.parametrize("value", [None, "", "0", "abc", "-1", True])
+def test_actionable_root_without_valid_id_fails(
+    monkeypatch: pytest.MonkeyPatch, value: object
+) -> None:
+    root = _comment(1, "rev")
+    root["fullDatabaseId"] = value
+    _install(monkeypatch, threads=[_thread("T1", [root])], comments=[_rest(1)])
+    with pytest.raises(fromargs.CliError, match="fullDatabaseId") as exc:
+        _ = pr_threads.pr_threads(884, handle=HANDLE)
+    assert exc.value.exit_code == 4
 
 
 def test_outdated_filtered_by_default_and_kept_with_flag(
@@ -331,7 +368,7 @@ def test_a_root_comment_by_the_handle_is_not_an_answer(
 def test_a_reply_by_a_deleted_user_does_not_count_as_an_answer_or_crash(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    ghost: dict[str, object] = {"databaseId": 2, "url": "u", "body": "b", "author": None}
+    ghost: dict[str, object] = {"fullDatabaseId": "2", "url": "u", "body": "b", "author": None}
     _install(
         monkeypatch,
         threads=[_thread("T1", [_comment(1, "rev"), ghost])],

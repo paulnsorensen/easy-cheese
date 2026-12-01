@@ -43,7 +43,7 @@ _THREADS_QUERY = (
     "query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){"
     "pullRequest(number:$pr){reviewThreads(first:100){pageInfo{hasNextPage} nodes{"
     "id isResolved isOutdated comments(first:100){pageInfo{hasNextPage} nodes{"
-    "databaseId url body author{login}}}}}}}}"
+    "fullDatabaseId url body author{login}}}}}}}}"
 )
 
 _RESOLVE_MUTATION = (
@@ -141,8 +141,14 @@ def _graphql_threads(repo: str, pr: int) -> tuple[list[_Obj], bool]:
 
 def _build_thread(node: _Obj, rest: dict[int, _Obj]) -> _Obj:
     root = _dict(_list(_dict(node.get("comments")).get("nodes"))[0])
-    root_id = root.get("databaseId")
-    rest_root = rest.get(root_id, {}) if isinstance(root_id, int) else {}
+    raw_id = root.get("fullDatabaseId")
+    if not isinstance(raw_id, str) or not raw_id.isascii() or not raw_id.isdecimal() or int(raw_id) <= 0:
+        raise fromargs.CliError(
+            f"actionable thread {_str(node.get('id'))} has invalid fullDatabaseId: {raw_id!r}",
+            exit_code=4,
+        )
+    root_id = int(raw_id)
+    rest_root = rest.get(root_id, {})
     return {
         "thread_id": _str(node.get("id")),
         "root_comment_id": root_id,
@@ -162,7 +168,7 @@ def _is_outdated(node: _Obj, rest_root: _Obj) -> bool:
 
 
 def _review_bodies(repo: str, pr: int, handle: str) -> list[_Obj]:
-    reviews = _parse_pages(_gh_api(["--paginate", f"repos/{repo}/pulls/{pr}/reviews"]))
+    reviews = _parse_pages(_gh_api(["--paginate", f"repos/{repo}/pulls/{pr}/reviews?per_page=100"]))
     seen: set[object] = set()
     out: list[_Obj] = []
     for review in reviews:
@@ -198,7 +204,7 @@ def pr_threads(pr: int, include_outdated: bool = False, handle: str = "") -> _Ob
     """
     repo = resolve_repo()
     who = handle or resolve_handle()
-    rest_comments = _parse_pages(_gh_api(["--paginate", f"repos/{repo}/pulls/{pr}/comments"]))
+    rest_comments = _parse_pages(_gh_api(["--paginate", f"repos/{repo}/pulls/{pr}/comments?per_page=100"]))
     rest: dict[int, _Obj] = {}
     for comment in rest_comments:
         comment_id = comment.get("id")

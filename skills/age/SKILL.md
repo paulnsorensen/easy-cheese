@@ -38,8 +38,7 @@ Take it from `--slug <slug>` on a scoped or range review.
 Derive it with `slugify` only when the caller supplies neither.
 A caller in a pipeline always passes the pipeline slug.
 
-`--full` expands the `## Low` section when ten or more low-severity findings exist.
-The default report collapses that section to a one-line summary.
+In conversation, summarize ten or more low findings unless `--full` is set.
 
 `--safe` re-introduces cure selection.
 `--open-pr` propagates through `/cure` to terminal `/plate`.
@@ -131,6 +130,7 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
 5. Write the report body to `.cheese/age/<slug>-body.md`.
    Write the body only. Do not write the handoff preamble into that file.
    Do not write `.cheese/age/<slug>.md` yourself. The gated writer creates it.
+   Include every finding row, regardless of `--full`.
    Run `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
    Set `<next>` to its `next` value.
    The writer derives `next` from the body again and refuses a mismatch.
@@ -170,7 +170,7 @@ Use `speculating` for an inference from an indirect signal.
 Do not ship a `don't know` grading as a finding row.
 Gather the missing evidence or drop the claim.
 Reserve `don't know` for the report-level `## Confidence` line.
-Add suppressed lows to the cure-selection table only when the user passes `--full`.
+`--full` does not change cure selection.
 
 Set `status: ok` when the review completes.
 Set `status: halt: <reason>` when the review cannot reach evidence.

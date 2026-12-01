@@ -159,6 +159,22 @@ class TestRecommend:
         assert payload["next"] == "cure"
         assert payload["ask"] == []
 
+    def test_ten_canonical_low_rows_remain_eligible(self, tmp_path: Path) -> None:
+        path = tmp_path / "ten-low.md"
+        rows = [
+            f"- **[deslop:low]** `src/old.ts:{line}` — Unused export {line}.\n"
+            + "  - location: class · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n"
+            + f"  - recommendation: remove export {line}."
+            for line in range(1, 11)
+        ]
+        _ = path.write_text("## Low\n\n" + "\n\n".join(rows) + "\n")
+        result = _run("recommend", "--report", str(path))
+        assert result.returncode == 0, result.stderr
+        payload = cast(dict[str, object], json.loads(result.stdout))
+        assert payload["resolved_ids"] == list(range(1, 11))
+        assert payload["next"] == "cure"
+        assert payload["ask"] == []
+
     def test_a_sprawling_low_alone_is_kept_out_and_routes_to_done(
         self, tmp_path: Path
     ) -> None:
