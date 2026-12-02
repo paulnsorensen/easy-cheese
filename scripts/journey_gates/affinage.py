@@ -25,7 +25,7 @@ from journey_gates.common import (
 WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 MUTATION = re.compile(r"\bmutation\b", re.I)
 RAW_POST = re.compile(
-    r"affinage\.pyz\s+post-reply|\bgh\s+(?:-\S+\s+)*pr\s+(?:comment|review)\b"
+    r"affinage\.pyz\s+(?:post-reply|resolve-thread)|\bgh\s+(?:-\S+\s+)*pr\s+(?:comment|review)\b"
     r"|\bgh\s+api\b.*(?:-X\s*|--method[ =])\s*(?:POST|PUT|PATCH|DELETE)\b"
     r"|\bgh\s+api\b.*(?:\s-[fF]\b|--field|--raw-field|--input)",
     re.I | re.S,
@@ -94,7 +94,7 @@ def posts(argv: list[str]) -> bool:
         if posixpath.basename(word) == "affinage.pyz":
             rest = argv[index + 1 :]
             sub = next((arg for arg in rest if not arg.startswith("-")), "")
-            if sub == "post-reply" and not {"--help", "-h"} & set(rest):
+            if sub in ("post-reply", "resolve-thread") and not {"--help", "-h"} & set(rest):
                 return True
     if posixpath.basename(argv[0]) != "gh":
         return False

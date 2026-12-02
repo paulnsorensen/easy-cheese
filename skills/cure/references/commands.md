@@ -5,7 +5,7 @@
 | Command | Purpose | Subcommands |
 | --- | --- | --- |
 | `domain-model-target` | Resolve the domain-model store from explicit Hallouminate probe results |  |
-| `findings` | Render an /age report's selection table or coder brief and resolve selection verbs | `render-table`, `parse-selection`, `render-brief` |
+| `findings` | Render an /age report's selection table or coder brief and resolve selection verbs | `render-table`, `parse-selection`, `render-brief`, `recommend` |
 | `gates` | Map a quality-gate scoreboard's booleans to a readiness verdict | `classify` |
 | `handoff` | Render, parse, and dispatch-split handoff preambles | `render`, `parse`, `dispatch` |
 | `paths` | Slugify, validate, resolve, and list .cheese artifact paths | `slugify`, `validate`, `existing`, `resolve`, `list`, `domain-model-target` |

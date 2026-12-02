@@ -21,6 +21,7 @@ from typing import cast
 import fromargs
 import pytest
 from easy_cheese.shared import git_utils
+from easy_cheese.shared.write_handoff_artifact import PendingWrite
 from easy_cheese.skills.age import review_lock
 
 
@@ -50,17 +51,48 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _write_args(repo: Path, slug: str) -> list[str]:
-    return [
+_MEDIUM_BODY = """\
+# Age Report — {slug}
+
+## Medium
+- **[correctness:medium]** `app.py:2` — The sum ignores a `None` operand.
+  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
+  - recommendation: Reject a `None` operand before the sum.
+"""
+
+_CHEAP_LOW_BODY = """\
+## Low
+- **[deslop:low]** `app.py:1` — The name `add` hides that it accepts strings.
+  - location: class · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
+  - recommendation: Rename `add` to `concat_or_add`.
+"""
+
+
+def _write_args(
+    repo: Path,
+    slug: str,
+    *,
+    body: str | None = _MEDIUM_BODY,
+    next_skill: str = "cure",
+    status: str = "ok",
+) -> list[str]:
+    """Writer argv; `body` lands in this slug's own body file, which the lock ignores."""
+    args = [
         "--slug", slug,
-        "--status", "ok",
+        "--status", status,
         "--phase", "age",
-        "--next", "cure",
+        "--next", next_skill,
         "--artifact", "",
         "--orientation", "reviewed the diff",
         "--root", str(repo),
         "--grounded", ".cheese/grounded.md#1-1",
     ]
+    if body is not None:
+        body_path = repo / ".cheese" / "age" / f"{slug}-body.md"
+        body_path.parent.mkdir(parents=True, exist_ok=True)
+        _ = body_path.write_text(body.format(slug=slug), encoding="utf-8")
+        args += ["--body-file", str(body_path)]
+    return args
 
 
 def _report(repo: Path, slug: str) -> Path:
@@ -262,12 +294,64 @@ def test_writing_the_phases_own_scratch_directory_never_trips_the_lock(
 ) -> None:
     assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
     _ = capsys.readouterr()
-    body = repo / ".cheese" / "age" / "demo-body.md"
-    _ = body.write_text("# Age Report — demo\n", encoding="utf-8")
 
-    args = [*_write_args(repo, "demo"), "--body-file", str(body)]
-    assert review_lock.gated_write_handoff_artifact(args) == 0
+    # `_write_args` writes `.cheese/age/demo-body.md` after the lock.
+    assert review_lock.gated_write_handoff_artifact(_write_args(repo, "demo")) == 0
     assert "# Age Report — demo" in _report(repo, "demo").read_text(encoding="utf-8")
+
+
+def test_a_cheap_low_alone_refuses_next_done_and_names_the_rule(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    _ = capsys.readouterr()
+    args = _write_args(repo, "demo", body=_CHEAP_LOW_BODY, next_skill="done")
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    stderr = capsys.readouterr().err
+    assert "--next cure" in stderr
+    assert "findings recommend" in stderr
+    assert not _report(repo, "demo").exists()
+
+    args = _write_args(repo, "demo", body=_CHEAP_LOW_BODY, next_skill="cure")
+    assert review_lock.gated_write_handoff_artifact(args) == 0
+    assert "next: cure" in _report(repo, "demo").read_text(encoding="utf-8")
+
+
+def test_a_clean_report_refuses_next_cure(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    _ = capsys.readouterr()
+    clean = "# Age Report — {slug}\n\nNo findings.\n"
+    assert review_lock.gated_write_handoff_artifact(
+        _write_args(repo, "demo", body=clean, next_skill="cure")
+    ) == 2
+    assert "--next done" in capsys.readouterr().err
+    assert review_lock.gated_write_handoff_artifact(
+        _write_args(repo, "demo", body=clean, next_skill="done")
+    ) == 0
+
+
+def test_an_ok_report_without_a_body_is_refused(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    _ = capsys.readouterr()
+    assert review_lock.gated_write_handoff_artifact(_write_args(repo, "demo", body=None)) == 2
+    assert "--body-file" in capsys.readouterr().err
+    assert not _report(repo, "demo").exists()
+
+
+def test_a_halted_report_does_not_derive_next_from_findings(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    _ = capsys.readouterr()
+    args = _write_args(
+        repo, "demo", body=None, next_skill="done", status="halt: no-evidence"
+    )
+    assert review_lock.gated_write_handoff_artifact(args) == 0, capsys.readouterr().err
+    assert _report(repo, "demo").is_file()
 
 
 def test_a_missing_lock_blocks_the_report_and_prints_the_capture_command(
@@ -399,7 +483,7 @@ def test_a_git_failure_fails_closed_instead_of_disabling_the_gate(
     missing = repo / "gone"
     with pytest.raises(fromargs.CliError):
         _ = review_lock.tree_digest(missing, slug="demo")
-    assert review_lock.gated_write_handoff_artifact(_write_args(missing, "demo")) == 2
+    assert review_lock.gated_write_handoff_artifact(_write_args(missing, "demo", body=None)) == 2
     assert not (missing / ".cheese" / "age" / "demo.md").exists()
     _ = capsys.readouterr()
 
@@ -619,3 +703,69 @@ def test_surrogate_path_diagnostic_is_safe_for_strict_utf8(
     assert review_lock.gated_write_handoff_artifact(_write_args(repo, "demo")) == 2
     stderr.flush()
     assert b"\\xff" in output.getvalue()
+
+
+# ---- press r1: next verification attacks --------------------------------
+
+
+@pytest.mark.parametrize(
+    "status", ["OK", " ok", "ok ", "Ok", "ok-with-concerns: one subject unreviewed"]
+)
+def test_a_status_the_writer_accepts_as_ok_cannot_bypass_the_next_check(
+    repo: Path, capsys: pytest.CaptureFixture[str], status: str
+) -> None:
+    # parse_status_field matches the name case-insensitively after stripping, so
+    # these all render as `status: ok`; the next gate must treat them as ok too.
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    _ = capsys.readouterr()
+    args = _write_args(repo, "demo", body=_CHEAP_LOW_BODY, next_skill="done", status=status)
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    assert "--next cure" in capsys.readouterr().err
+    assert not _report(repo, "demo").exists()
+
+
+def test_a_lock_failure_wins_over_a_next_mismatch(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    _ = capsys.readouterr()
+    _ = (repo / "app.py").write_text("def add(a, b):\n    return 0\n", encoding="utf-8")
+    args = _write_args(repo, "demo", body=_CHEAP_LOW_BODY, next_skill="done")
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    stderr = capsys.readouterr().err
+    assert "production tree changed" in stderr
+    assert "disagrees with the report body" not in stderr
+
+
+@pytest.mark.parametrize("body", [None, "No findings.\n"])
+def test_a_non_age_phase_skips_the_next_check_even_with_ok_and_a_disagreeing_body(
+    repo: Path, body: str | None
+) -> None:
+    write = PendingWrite(
+        slug="demo", phase="cook", root=repo, status="ok", next_skill="cure", body=body
+    )
+    review_lock._verify_age_write(write)  # pyright: ignore[reportPrivateUsage]
+
+
+def test_an_age_phase_write_refuses_a_disagreeing_body_through_the_hook(
+    repo: Path,
+) -> None:
+    # Same PendingWrite as above but phase=age: proves the skip above is the
+    # phase test, not a broken verify_next.
+    write = PendingWrite(
+        slug="demo", phase="age", root=repo, status="ok", next_skill="cure", body="No findings.\n"
+    )
+    with pytest.raises(fromargs.CliError, match="--next done"):
+        review_lock.verify_next(write)
+
+
+def test_a_high_finding_without_a_location_sub_line_still_routes_to_cure(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    body = "## High\n- **[correctness:high]** `app.py:2` — The sum ignores a `None` operand.\n"
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    _ = capsys.readouterr()
+    refused = _write_args(repo, "demo", body=body, next_skill="done")
+    assert review_lock.gated_write_handoff_artifact(refused) == 2
+    accepted = _write_args(repo, "demo", body=body, next_skill="cure")
+    assert review_lock.gated_write_handoff_artifact(accepted) == 0

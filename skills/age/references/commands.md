@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `age-route` | Plan scoped review subjects from evidence-bearing context (JSON in, JSON out) |  |
 | `artifact-path` | Resolve the durable or transient artifact path for a phase and slug |  |
-| `findings` | Render an /age report's selection table or coder brief and resolve selection verbs | `render-table`, `parse-selection`, `render-brief` |
+| `findings` | Render an /age report's selection table or coder brief and resolve selection verbs | `render-table`, `parse-selection`, `render-brief`, `recommend` |
 | `gates` | Map each quality-gate result to a readiness verdict | `classify` |
 | `handoff` | Render, parse, and dispatch-split handoff preambles | `render`, `parse`, `dispatch` |
 | `html-report` | Render an /age markdown report into one offline HTML file |  |

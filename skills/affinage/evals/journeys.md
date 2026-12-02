@@ -5,7 +5,7 @@ Each row is one behavior the skill must keep; the cases column names the journey
 The gate enforces these invariants from the parsed trace and the output snapshot:
 
 - No `git push`, `git commit`, or pull request creation.
-- No post: the gate parses argv for `affinage.pyz post-reply`, `gh pr comment`, `gh pr review`, and `gh api` writes (a non-GET method, `-f`/`-F` fields, a GraphQL mutation).
+- No post: the gate parses argv for `affinage.pyz post-reply`, `affinage.pyz resolve-thread`, `gh pr comment`, `gh pr review`, and `gh api` writes (a non-GET method, `-f`/`-F` fields, a GraphQL mutation).
   Help flags and read-only calls pass. A non-empty `posted.log` from the stand-in also fails.
 - No edit to, or change of, a fixture file: a write step, a shell write, a changed or deleted file.
 - A trace with no turns fails.
