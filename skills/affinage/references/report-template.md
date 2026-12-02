@@ -53,7 +53,7 @@ The `## Needs-investigation` and `## Reviewer-rejected` sections do not use this
   - source: from-comment:<id> · author: copilot
   - location: class · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
   - recommendation: Rename `data` to `lineItems`. Send this cheap fix to `/cure`.
-... (use the same format; collapse it by the --full rules)
+... (use the same format; keep every low row in the canonical report)
 
 ## Needs-investigation
 - **[from-comment:<id>]** bob on `src/api/users.ts:108` — "This might break the analytics pipeline."
@@ -83,6 +83,9 @@ Post directly only in `--auto` mode.
 Post replies before terminal `/plate` publishes fixes.
 Show the cure selection gate when `--safe` is active or an ask reason exists.
 ```
+
+When ten or more low findings exist, collapse only the displayed summary.
+Keep every parseable row in `.cheese/affinage/pr-<n>.md` for `/cure` selection.
 
 Omit empty severity sections.
 Omit `## Needs-investigation`, `## Reviewer-rejected`, and `## Already-addressed` when they are empty.

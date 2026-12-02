@@ -53,7 +53,7 @@
 <path class="ln" d="M541 470 V498" marker-end="url(#a)"/><path class="ln" d="M659 470 V498" marker-end="url(#a)"/>
 <text class="lbl" x="14" y="464">read-only, fresh-context reviewers</text>
 <path class="br" d="M368 494 V488 H714 V494"/>
-<text class="lbl" x="541" y="483" text-anchor="middle" style="fill:var(--accent)">protected: own reviewer at normal / deep</text>
+<text class="lbl" x="541" y="483" text-anchor="middle" style="fill:var(--accent)">protected: own reviewer at deep, or normal above score 60</text>
 
 <rect class="box agent" x="14" y="500" width="110" height="96" rx="8"/>
 <text class="t" x="69" y="522" text-anchor="middle">general</text>

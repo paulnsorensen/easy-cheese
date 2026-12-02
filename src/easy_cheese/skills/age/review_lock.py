@@ -52,7 +52,13 @@ from typing import Annotated, BinaryIO, Callable, Protocol, cast
 
 import fromargs
 
-from easy_cheese.shared import git_utils, paths, write_handoff_artifact
+from easy_cheese.shared import findings, git_utils, paths, write_handoff_artifact
+from easy_cheese_schemas.handback_status import (
+    HANDBACK_STATUSES,
+    Disposition,
+    StatusError,
+    parse_status_field,
+)
 
 PHASE = "age"
 SCRATCH_DIR = ".cheese"
@@ -621,15 +627,47 @@ def main(argv: list[str] | None = None) -> int:
     return build_app().run(argv)
 
 
-def _verify_age_write(slug: str, phase: str, root: Path) -> None:
-    """Refuse an age report written from a context that moved the production tree."""
-    if phase == PHASE:
-        verify(root=root, slug=slug)
+_RECOMMEND_COMMAND = "python3 skills/age/scripts/age.pyz findings recommend --report"
+
+
+def verify_next(write: write_handoff_artifact.PendingWrite) -> None:
+    """Refuse an ok age report whose `next` disagrees with its own findings.
+
+    The body decides `next`: `cure` when the recommended set is non-empty,
+    else `done`. Only a status that proceeds (`ok`, `ok-with-concerns`) is
+    checked; a halted or retried report carries no findings to derive from.
+    """
+    try:
+        status_name, _ = parse_status_field(write.status, require_reason=False)
+    except StatusError as exc:
+        raise fromargs.CliError(str(exc)) from exc
+    if HANDBACK_STATUSES[status_name].disposition is not Disposition.PROCEED:
+        return
+    if write.body is None:
+        raise fromargs.CliError(
+            f"a {status_name} age report for {write.slug!r} needs --body-file: the writer "
+            + "derives next from the report's findings."
+        )
+    expected = findings.recommend(findings.parse_findings_report(write.body))
+    if write.next_skill != expected.next_skill:
+        raise fromargs.CliError(
+            f"--next {write.next_skill} disagrees with the report body: the "
+            + f"{expected.selection!r} set has {len(expected.resolved_ids)} "
+            + f"finding(s), so pass --next {expected.next_skill}. Run "
+            + f"`{_RECOMMEND_COMMAND} <body-file>` for the set."
+        )
+
+
+def _verify_age_write(write: write_handoff_artifact.PendingWrite) -> None:
+    """Refuse an age report over inline fixes, or with a `next` its body contradicts."""
+    if write.phase == PHASE:
+        verify(root=write.root, slug=write.slug)
+        verify_next(write)
 
 
 def gated_write_handoff_artifact(argv: list[str]) -> int:
-    """`write-handoff-artifact`, refusing an age report written over inline fixes."""
-    # One parse: the gate reads the same --slug/--phase/--root the writer uses.
+    """`write-handoff-artifact` with the age review-lock and next checks."""
+    # One parse: the checks read the same --slug/--phase/--root the writer uses.
     return write_handoff_artifact.build_app(before_write=_verify_age_write).run(argv)
 
 
