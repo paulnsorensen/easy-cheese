@@ -48,6 +48,16 @@ The check warns and does not reject.
 A rejection breaks the ADR 008 rule that `review.py` stores any JSON object.
 A rejection also stops the browser tests from publishing broken documents, so the browser defence becomes untestable.
 
+### Open defect: desktop shell does not scroll
+
+The rule "the page scrolls on short screens" holds on a phone, not on a short desktop viewport.
+`.mc-shell` sets `block-size: 100dvh` (`frontend/mold-review/src/style.css:16`), so the document is never taller than the viewport.
+The requirements pane takes up to `min(42dvh, 420px)` (`style.css:24`), and the nested scroll panes get the remainder.
+Issue #900 measured the result at 1280x640: the page did not scroll, the shapes pane was 0 px tall, and the fork pane was 160 px tall.
+Issue #900 carries the label `triage/clear-fix`.
+Issues #901 to #904 cover related phone-layout and fork-card readability work, and each is `triage/needs-design`.
+Do not cite the scroll rule as a guarantee for desktop widths until #900 closes.
+
 ## Related records
 
 - [Replace subject layouts with Mold shape views and pins](./mold-review-canvas-008.md)
@@ -59,4 +69,4 @@ A rejection also stops the browser tests from publishing broken documents, so th
 [^5]: `frontend/mold-review/tests/canvas.spec.js:506-529`
 [^6]: `src/easy_cheese/skills/mold/review.py:505-603`; `tests/python/test_mold_review.py:382-531`; broken documents in `frontend/mold-review/tests/canvas.spec.js:325-357` and `:463-504`
 
-_Source: PR #848, issue #849; `skills/mold/references/review-canvas.md`, `src/easy_cheese/skills/mold/review.py`, `frontend/mold-review/src/main.jsx`, `frontend/mold-review/src/style.css`, `frontend/mold-review/tests/canvas.spec.js` · Updated: 2026-11-02_
+_Source: PR #848, issues #849 and #900; `skills/mold/references/review-canvas.md`, `src/easy_cheese/skills/mold/review.py`, `frontend/mold-review/src/main.jsx`, `frontend/mold-review/src/style.css`, `frontend/mold-review/tests/canvas.spec.js` · Updated: 2026-11-22_
