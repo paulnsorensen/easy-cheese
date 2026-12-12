@@ -72,8 +72,13 @@ def test_plate_topology_decides_every_shape_without_a_question() -> None:
     assert "joins the part whose source generates it" in flat
     assert "Never stack parts that do not depend on each other" in flat
     assert "With no clean boundary, choose `single`" in flat
-    assert "`Plated as <shape>: <reason>`" in flat
+    assert "Write `Plated as <shape>: <reason>` in the PR body only." in flat
     assert "map a legacy `stacked` shape to `stacked_linear`" in flat
+
+
+def test_plate_keeps_routine_layout_narration_out_of_chat() -> None:
+    skill = " ".join(read("skills/plate/SKILL.md").split())
+    assert "Do not announce or explain the chosen PR layout in progress updates or completion reports unless the user asks." in skill
 
 
 def test_plate_repair_topology_requires_run_branch_and_one_overlap_rule() -> None:
