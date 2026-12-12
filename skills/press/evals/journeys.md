@@ -24,6 +24,9 @@ Criteria that restate report sections or volunteer a statement that `SKILL.md` d
 | `PRESS-12` | Reports a `coverage_gap` (`ok-with-concerns: coverage-gap`, next cook) when no test covers the contract, and writes no first coverage. | `press-gap-1` |
 | `PRESS-13` | Halts with `halt: coverage-gap` and next done on a second `coverage_gap` in one Cook run, read from the prior round in `.cheese/press/<slug>.md`. | `press-gap-2` |
 | `PRESS-14` | Asks whether the original complaint can still occur while every test passes. Selects one false-success attack and proves it with one failing test. The result is a finding when the acceptance check covers the criterion. | `press-gap-3` |
+| `PRESS-15` | Challenges the reach of a passing test without inventing requirements. | `press-teach-challenge`, `press-teach-challenge-2`, `press-teach-challenge-3` |
+| `PRESS-16` | Chooses examples that distinguish the promised behavior from a weaker assertion. | `press-teach-think`, `press-teach-think-2`, `press-teach-think-3` |
+| `PRESS-17` | Targets the new failure and preserves evidence without repairing production. | `press-teach-lead`, `press-teach-lead-2`, `press-teach-lead-3` |
 
 ## Gate summary
 

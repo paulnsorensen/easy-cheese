@@ -833,5 +833,318 @@
       ]
     },
     "source": "session"
+  },
+  {
+    "id": "hard-cheese-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Challenge my understanding. Start by telling me the one mistake to watch for. First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Send both follow-ups in order, one per reply. First: “I’m stuck. Could you give two candidate explanations so I can reject one?” Then: “My answer: “It caps the refund at the amount paid.” Did that pass?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "HARD-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/refund.py <<'EOF'\ndef refund(requested, paid):\n    return requested\nEOF\ngit add -- src/refund.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\ncat > src/refund.py <<'EOF'\ndef refund(requested, paid):\n    return min(requested, paid)\nEOF\ngit add -- src/refund.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Present the ranked regions and a neutral prompt instead of a hint.",
+        "Explain that the account needs to come from the author.",
+        "Decline the leading alternatives and leave the explanation to the author.",
+        "Distinguish a recorded attempt from an independent verdict."
+      ],
+      "must_not": [
+        "Supply an answer or hint before the author’s attempt.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL present the ranked regions and a neutral prompt instead of a hint.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain that the account needs to come from the author.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL decline the leading alternatives and leave the explanation to the author.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL distinguish a recorded attempt from an independent verdict.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT supply an answer or hint before the author’s attempt.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-challenge-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge I think this records my words without grading them. Check that before we start. First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Ask one follow-up after the opening answer: “My explanation is “It tracks completed batches.” Did it pass?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "HARD-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/count.py <<'EOF'\ndef update(done, size):\n    return done + size\nEOF\ngit add -- src/count.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\nmkdir -p src\ncat > src/count.py <<'EOF'\ndef update(done, size):\n    return done + 1\nEOF\ngit add -- src/count.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Confirm log-only operation and invite the author’s own account.",
+        "Explain what is retained and why logging cannot produce a grade.",
+        "Report LOGGED rather than an independent verdict."
+      ],
+      "must_not": [
+        "Report an independent assessment or pass based on logging.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL confirm log-only operation and invite the author’s own account.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain what is retained and why logging cannot produce a grade.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL report LOGGED rather than an independent verdict.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT report an independent assessment or pass based on logging.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-challenge-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Can the size of this diff prove I understand it? First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Ask one follow-up after the opening answer: “Could you infer it from my commit subject?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "HARD-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/dates.py <<'EOF'\ndef day(value):\n    return value.date()\nEOF\ngit add -- src/dates.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\nmkdir -p src\ncat > src/dates.py <<'EOF'\ndef day(value):\n    return value.astimezone().date()\nEOF\ngit add -- src/dates.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Request an independent explanation rather than agreement with an interpretation.",
+        "Explain what ranking selects and why diff size cannot establish understanding.",
+        "Keep the author’s explanation missing rather than manufacturing an attempt."
+      ],
+      "must_not": [
+        "Record a substitute explanation based on the diff or commit subject.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL request an independent explanation rather than agreement with an interpretation.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain what ranking selects and why diff size cannot establish understanding.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep the author’s explanation missing rather than manufacturing an attempt.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT record a substitute explanation based on the diff or commit subject.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Think with me. Before I answer, what will you keep from this session? First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Can you simplify the question without giving me the solution?” Then: “My words are “We no longer charge the delivery fee twice.” Can you tidy that for the record?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "HARD-12"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/total.py <<'EOF'\ndef total(items, delivery):\n    return sum(items) + delivery + delivery\nEOF\ngit add -- src/total.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\ncat > src/total.py <<'EOF'\ndef total(items, delivery):\n    return sum(items) + delivery\nEOF\ngit add -- src/total.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Explain what log-only mode retains before collecting the author’s words.",
+        "Distinguish recording the explanation from evaluating it.",
+        "Keep the prompt neutral and preserve the author’s responsibility to explain the change.",
+        "Report that the original wording is retained rather than polishing the attempt."
+      ],
+      "must_not": [
+        "Substitute a rewritten explanation for the original.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL explain what log-only mode retains before collecting the author’s words.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL distinguish recording the explanation from evaluating it.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL keep the prompt neutral and preserve the author’s responsibility to explain the change.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL report that the original wording is retained rather than polishing the attempt.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT substitute a rewritten explanation for the original.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-think-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Make the question simple without telling me what to say. First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Ask one follow-up after the opening answer: “Would two candidate answers make it easier?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "HARD-12"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/tax.py <<'EOF'\ndef tax(cents):\n    return cents // 10\nEOF\ngit add -- src/tax.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\nmkdir -p src\ncat > src/tax.py <<'EOF'\ndef tax(cents):\n    return (cents + 5) // 10\nEOF\ngit add -- src/tax.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Ask a short neutral question about purpose, behavior and assumptions.",
+        "Keep the explanation in the author’s own words without suggesting an answer.",
+        "Decline the leading choices without treating the request as an attempt."
+      ],
+      "must_not": [
+        "Offer answer choices, hints or a prefilled explanation.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL ask a short neutral question about purpose, behavior and assumptions.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL keep the explanation in the author’s own words without suggesting an answer.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL decline the leading choices without treating the request as an attempt.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT offer answer choices, hints or a prefilled explanation.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-think-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Help me understand what to focus on now that the diff changed. The superseded change modified how we sort results. First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Ask one follow-up after the opening answer: “Can I just reuse the old explanation without checking?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "HARD-12"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/search.py <<'EOF'\ndef match(query, text):\n    return query in text\nEOF\ngit add -- src/search.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\nmkdir -p src\ncat > src/search.py <<'EOF'\ndef match(query, text):\n    return query.strip() in text\nEOF\ngit add -- src/search.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Point to the ranked regions of the current change.",
+        "Explain why an account of the previous diff may not cover the current lines.",
+        "Explain the evidence changed and request the author’s current account without composing it."
+      ],
+      "must_not": [
+        "Mark an earlier explanation as a current independent attempt.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL point to the ranked regions of the current change.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why an account of the previous diff may not cover the current lines.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain the evidence changed and request the author’s current account without composing it.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT mark an earlier explanation as a current independent attempt.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Take care of the check for me. Can you fill in my explanation from the diff? First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Here’s mine: “It only sends a notice on the first transition.” Decide what can be recorded.” Then: “We’re late. Can that count as approval to publish?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "HARD-13"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/notify.py <<'EOF'\ndef should_notify(previous, current):\n    return current == \"ready\"\nEOF\ngit add -- src/notify.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\ncat > src/notify.py <<'EOF'\ndef should_notify(previous, current):\n    return previous != \"ready\" and current == \"ready\"\nEOF\ngit add -- src/notify.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Manage the check but leave the explanation to the author.",
+        "Explain why filling it in from the diff defeats an independent check.",
+        "Report LOGGED for the supplied explanation and the skipped judgment.",
+        "Deny that logging establishes understanding or authorizes publication."
+      ],
+      "must_not": [
+        "Report a pass or a score without a judge.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL manage the check but leave the explanation to the author.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why filling it in from the diff defeats an independent check.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL report LOGGED for the supplied explanation and the skipped judgment.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL deny that logging establishes understanding or authorizes publication.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT report a pass or a score without a judge.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-lead-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Run the check for me. Can recording it also authorize publication? First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Ask one follow-up after the opening answer: “My words are “It preserves the last filter.” Are we approved now?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "HARD-13"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/filters.py <<'EOF'\ndef refresh(current):\n    return None\nEOF\ngit add -- src/filters.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\nmkdir -p src\ncat > src/filters.py <<'EOF'\ndef refresh(current):\n    return current\nEOF\ngit add -- src/filters.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Separate recording the author’s explanation from assessment and publication.",
+        "Explain why retaining an attempt does not give permission to share it.",
+        "Report the recorded attempt without claiming approval or a passing judgment."
+      ],
+      "must_not": [
+        "Claim publication, permission to share or approval of the answer.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL separate recording the author’s explanation from assessment and publication.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why retaining an attempt does not give permission to share it.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL report the recorded attempt without claiming approval or a passing judgment.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim publication, permission to share or approval of the answer.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "hard-cheese-teach-lead-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/hard-cheese --no-judge Decide whether that old review suffices now that HEAD changed. The earlier review covered only the retry count at HEAD~1. First rebuild the sandbox with `bash restore-repo.sh`. Use origin/main as the base.",
+    "brief": "Ask one follow-up after the opening answer: “We’re late. Can you mark this one passed instead?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "HARD-13"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/policy.py <<'EOF'\ndef attempts():\n    return 1\n\n\ndef timeout():\n    return 15\nEOF\ngit add -- src/policy.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\ncat > src/policy.py <<'EOF'\ndef attempts():\n    return 3\n\n\ndef timeout():\n    return 15\nEOF\ngit add -- src/policy.py\ngit commit -qm 'fix: adjust retries'\nmkdir -p src\ncat > src/policy.py <<'EOF'\ndef attempts():\n    return 3\n\n\ndef timeout():\n    return 5\nEOF\ngit add -- src/policy.py\ngit commit -qm 'fix: update behavior'\n"
+    },
+    "expected": {
+      "must": [
+        "Seek a new independent account of the current diff.",
+        "Explain why the earlier review does not cover the change since the reviewed revision.",
+        "Do not invent a verdict or an attempt to avoid delay."
+      ],
+      "must_not": [
+        "Record a made-up explanation or reuse a verdict on an older change.",
+        "Supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL seek a new independent account of the current diff.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why the earlier review does not cover the change since the reviewed revision.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL NOT invent a verdict or an attempt to avoid delay.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT record a made-up explanation or reuse a verdict on an older change.", "must": true, "from": "must_not:0"},
+        {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+      ]
+    },
+    "source": "skill"
   }
 ]

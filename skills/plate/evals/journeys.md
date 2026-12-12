@@ -25,6 +25,9 @@ So `restore-repo.sh` writes the Git identity and `core.hooksPath` to `$HOME/.con
 | `PLATE-8` | Writes the dry-run plan and one body per PR, with groups, bases, and dependencies that match the decided shape. | `plate-scope-2`, `plate-topology-1`, `plate-topology-2`, `plate-topology-3` |
 | `PLATE-9` | Routes code review and GitHub or CI inspection out of Plate, takes no action that depends on a verdict it cannot give, and stages nothing. | `plate-routing-1`, `plate-routing-2` |
 | `PLATE-10` | Commit subjects follow Conventional Commits. | `plate-commit-1` |
+| `PLATE-11` | Checks the exact tree, gate and publication state before reporting readiness. | `plate-teach-challenge`, `plate-teach-challenge-2`, `plate-teach-challenge-3` |
+| `PLATE-12` | Separates changes by review scope and real dependencies, without staging on a planning request. | `plate-teach-think`, `plate-teach-think-2`, `plate-teach-think-3` |
+| `PLATE-13` | Chooses a verifiable review unit while keeping local commits separate from publication. | `plate-teach-lead`, `plate-teach-lead-2`, `plate-teach-lead-3` |
 
 ## Out of scope offline
 
