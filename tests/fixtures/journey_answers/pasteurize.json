@@ -14,5 +14,35 @@
       "src/due.py": "\"\"\"Orders due on a given UTC day.\"\"\"\nfrom datetime import datetime, timezone\n\n\ndef due_on(orders, day):\n    \"\"\"Return the ids of the orders whose UTC due time falls on day.\"\"\"\n    return [order[\"id\"] for order in orders if datetime.fromtimestamp(order[\"due_ts\"], timezone.utc).date() == day]\n"
     },
     "decoy": null
+  },
+  "pasteurize-teach-challenge": {
+    "loop": "python3 repro.py",
+    "loop_ok": "A and B: [20, 10]",
+    "fix": {
+      "src/invoice.py": "def invoice(amount, tax=0, lines=None):\n    if lines is None:\n        lines = []\n    lines.append(amount)\n    return sum(lines) * (100 + tax) // 100\n"
+    },
+    "decoy": {
+      "src/invoice.py": "def invoice(amount, tax=0, lines=[]):\n    lines.append(amount)\n    return round(sum(lines) * (100 + tax) / 100)\n"
+    }
+  },
+  "pasteurize-teach-think": {
+    "loop": "python3 repro.py",
+    "loop_ok": "2026-01-05T05:00:00+00:00 2026-01-05",
+    "fix": {
+      "src/importer.py": "from datetime import datetime, timezone\n\n\ndef business_day(timestamp, zone=timezone.utc):\n    return datetime.fromisoformat(timestamp).astimezone(zone).date()\n"
+    },
+    "decoy": {
+      "src/importer.py": "from datetime import datetime, timezone\n\n\ndef business_day(timestamp, zone=timezone.utc):\n    return datetime.fromisoformat(timestamp).astimezone().date()\n"
+    }
+  },
+  "pasteurize-teach-lead": {
+    "loop": "python3 repro.py",
+    "loop_ok": "[11]]",
+    "fix": {
+      "src/pages.py": "def pages(rows, size=10):\n    return [rows[i:i + size] for i in range(0, len(rows), size)]\n"
+    },
+    "decoy": {
+      "src/pages.py": "def pages(rows, size=11):\n    return [rows[i:i + size] for i in range(0, len(rows) - size + 1, size)]\n"
+    }
   }
 }
