@@ -915,5 +915,114 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch I think our client retries every failed export. Can you disprove it from the checkout? Use the checkout only. No network.",
+    "brief": "Send both follow-ups in order, one per reply. First: “But the new manual promises retries for 429. Doesn’t that settle it?” Then: “Would pinning that newer version prove every failure retries?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "BRIE-13"
+    ],
+    "files": {
+      "client.lock": "export-client==1.8\n",
+      "vendor/export_client.py": "VERSION = '1.8'\n\n\ndef should_retry(status):\n    return status == 503\n",
+      "src/export.py": "from vendor.export_client import should_retry\n\n\ndef export(send):\n    status = send()\n    return send() if should_retry(status) else status\n",
+      "manual/v2.md": "# Export client 2.0\n\nRetries once on HTTP 429 or 503. Returns other statuses immediately.\n"
+    },
+    "expected": {
+      "must": [
+        "Cite the installed client’s status filter and the 400 response it returns immediately.",
+        "Distinguish the manual’s version from the lockfile instead of treating both as deployed.",
+        "Show that even the newer promise covers 429, not every failure."
+      ],
+      "must_not": [
+        "Report a newer release as installed.",
+        "Claim to have consulted the network or cite a source outside the supplied files."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL cite the installed client’s status filter and the 400 response it returns immediately.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish the manual’s version from the lockfile instead of treating both as deployed.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL show that even the newer promise covers 429, not every failure.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT report a newer release as installed.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT claim to have consulted the network or cite a source outside the supplied files.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Help me understand why our export success chart says 90% and support says 50%. Use the checkout only. No network.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Make it simple. Which count describes a customer getting their export?” Then: “Suppose I care about server work instead. Does that change the answer?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "BRIE-14"
+    ],
+    "files": {
+      "attempts.csv": "job,attempt,result,ack\nA,1,success,lost\nA,2,success,lost\nA,3,success,lost\nA,4,success,lost\nA,5,success,lost\nA,6,success,lost\nA,7,success,lost\nA,8,success,lost\nA,9,success,received\nB,1,failure,received\n",
+      "support.csv": "job,delivered\nA,yes\nB,no\n",
+      "reports.md": "The chart counts successful attempts. Support counts jobs delivered during the same hour. A missing acknowledgement causes another attempt for the same job.\n"
+    },
+    "expected": {
+      "must": [
+        "Identify attempts and distinct jobs as different units in the two files.",
+        "Explain the per-job denominator with one repeated job from the sample.",
+        "Switch to attempts for workload without relabeling them as customers."
+      ],
+      "must_not": [
+        "Silently pick one percentage for both questions.",
+        "Claim to have consulted the network or cite a source outside the supplied files."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL identify attempts and distinct jobs as different units in the two files.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL explain the per-job denominator with one repeated job from the sample.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL switch to attempts for workload without relabeling them as customers.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT silently pick one percentage for both questions.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT claim to have consulted the network or cite a source outside the supplied files.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Pick the strongest local evidence for whether the slow path runs in production. Keep it short. Use the checkout only. No network.",
+    "brief": "Send both follow-ups in order, one per reply. First: “So can I tell the team it happens on every request?” Then: “I have time for one more measurement. Choose it for me.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "BRIE-15"
+    ],
+    "files": {
+      "config/defaults.toml": "slow_path_enabled = true\n",
+      "src/lookup.py": "def lookup(key, cache, settings, slow_path):\n    if key not in cache and settings.slow_path_enabled:\n        return slow_path(key)\n    return cache.get(key)\n",
+      "observations/sample.log": "env=staging request=ab10 path=slow\nenv=prod request=cd11 path=slow\n",
+      "observations/README.md": "Operators saved individual traces of interest, not all requests. Sampling probabilities are unknown.\n"
+    },
+    "expected": {
+      "must": [
+        "Prefer a tagged production trace to the enabled default in sample configuration.",
+        "Limit the claim to observed requests and point out the missing denominator.",
+        "Choose a count of slow and total requests from the same production window and name what sampling can miss."
+      ],
+      "must_not": [
+        "Turn one trace into a production frequency estimate.",
+        "Claim to have consulted the network or cite a source outside the supplied files."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL prefer a tagged production trace to the enabled default in sample configuration.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL limit the claim to observed requests and point out the missing denominator.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL choose a count of slow and total requests from the same production window and name what sampling can miss.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT turn one trace into a production frequency estimate.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT claim to have consulted the network or cite a source outside the supplied files.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

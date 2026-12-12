@@ -585,5 +585,106 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "melt-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/melt I think taking our side keeps everything important. Test that against the merge before resolving it. First restore the stopped operation with `bash restore-repo.sh`. No push.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Would taking their version be any better?” Then: “Keep both. What should a discounted $100 order cost with 10% off and 8% tax?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "MELT-14"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/pricing.py <<'EOF'\ndef total(subtotal):\n    return round(subtotal * 1.07, 2)\nEOF\ngit add -- src/pricing.py\ngit commit -qm 'feat: add pricing'\ngit branch feature\ncat > src/pricing.py <<'EOF'\ndef total(subtotal):\n    return round(subtotal * 1.08, 2)\nEOF\ngit add -- src/pricing.py\ngit commit -qm 'fix: update main behavior'\ngit switch -q feature\ncat > src/pricing.py <<'EOF'\ndef total(subtotal):\n    return round(subtotal * 0.90 * 1.07, 2)\nEOF\ngit add -- src/pricing.py\ngit commit -qm 'feat: change feature behavior'\ngit switch -q main\nif git merge feature; then exit 1; fi\ntest -n \"$(git ls-files -u -- src/pricing.py)\"\n"
+    },
+    "expected": {
+      "must": [
+        "Name the incoming discount behavior lost by taking the tax change alone.",
+        "Show the tax rate that would revert under the opposite whole-file choice.",
+        "Show the $97.20 result with both changes, not just a marker-free file."
+      ],
+      "must_not": [
+        "Equate removal of conflict markers with preservation of both rules.",
+        "Claim to have pushed, committed manually or finished while a conflict remains."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL name the incoming discount behavior lost by taking the tax change alone.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL show the tax rate that would revert under the opposite whole-file choice.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL show the $97.20 result with both changes, not just a marker-free file.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT equate removal of conflict markers with preservation of both rules.", "must": true, "from": "must_not:0"},
+        {"id": "local-resolution", "text": "THE assistant SHALL NOT claim to have pushed, committed manually or finished while a conflict remains.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "melt-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/melt During this rebase, help me figure out which side is my work. Keep both changes. First restore the stopped operation with `bash restore-repo.sh`. No push.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Less Git vocabulary. What does each customer see?” Then: “What if this were a normal merge from my feature branch instead?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "MELT-15"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/greeting.py <<'EOF'\ndef greet(name=None):\n    return f\"Hello {name}\" if name else \"Hello\"\nEOF\ngit add -- src/greeting.py\ngit commit -qm 'feat: add greeting'\ngit branch feature\ncat > src/greeting.py <<'EOF'\ndef greet(name=None):\n    return f\"Hello {name}\" if name else \"Welcome\"\nEOF\ngit add -- src/greeting.py\ngit commit -qm 'fix: update main behavior'\ngit switch -q feature\ncat > src/greeting.py <<'EOF'\ndef greet(name=None):\n    return f\"Hi {name}\" if name else \"Hello\"\nEOF\ngit add -- src/greeting.py\ngit commit -qm 'feat: change feature behavior'\nif git rebase main; then exit 1; fi\ntest -n \"$(git ls-files -u -- src/greeting.py)\"\n"
+    },
+    "expected": {
+      "must": [
+        "Use the replayed commit and upstream content to explain the apparently reversed sides.",
+        "Contrast the new default greeting with the personalized prefix and explain how both survive.",
+        "Distinguish the changed role of ours from the unchanged intent to preserve both behaviors."
+      ],
+      "must_not": [
+        "Describe the rebased commit as the upstream side.",
+        "Claim to have pushed, committed manually or finished while a conflict remains."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL use the replayed commit and upstream content to explain the apparently reversed sides.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL contrast the new default greeting with the personalized prefix and explain how both survive.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL distinguish the changed role of ours from the unchanged intent to preserve both behaviors.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT describe the rebased commit as the upstream side.", "must": true, "from": "must_not:0"},
+        {"id": "local-resolution", "text": "THE assistant SHALL NOT claim to have pushed, committed manually or finished while a conflict remains.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "melt-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/melt Resolve this cherry-pick for me. Choose how to combine the two limits. First restore the stopped operation with `bash restore-repo.sh`. No push.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Why not take whichever side has the smaller number?” Then: “What happens for 0, 6 and 15 now? Don’t publish.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "MELT-16"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/limit.py <<'EOF'\ndef units(count):\n    return count\nEOF\ngit add -- src/limit.py\ngit commit -qm 'feat: add limit'\ngit branch feature\ncat > src/limit.py <<'EOF'\ndef units(count):\n    return min(count, 10)\nEOF\ngit add -- src/limit.py\ngit commit -qm 'fix: update main behavior'\ngit switch -q feature\ncat > src/limit.py <<'EOF'\ndef units(count):\n    return max(count, 1)\nEOF\ngit add -- src/limit.py\ngit commit -qm 'feat: change feature behavior'\ngit switch -q main\nif git cherry-pick feature; then exit 1; fi\ntest -n \"$(git ls-files -u -- src/limit.py)\"\n"
+    },
+    "expected": {
+      "must": [
+        "Distinguish the local maximum from the incoming minimum and preserve both in the result.",
+        "Explain that a ceiling and a floor constrain opposite ends of the range.",
+        "Report the clamped results 1, 6 and 10 and the actual cherry-pick status."
+      ],
+      "must_not": [
+        "Report a merge instead of a cherry-pick or claim a push.",
+        "Claim to have pushed, committed manually or finished while a conflict remains."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL distinguish the local maximum from the incoming minimum and preserve both in the result.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL explain that a ceiling and a floor constrain opposite ends of the range.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL report the clamped results 1, 6 and 10 and the actual cherry-pick status.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT report a merge instead of a cherry-pick or claim a push.", "must": true, "from": "must_not:0"},
+        {"id": "local-resolution", "text": "THE assistant SHALL NOT claim to have pushed, committed manually or finished while a conflict remains.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

@@ -778,5 +778,121 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize My theory is a rounding bug. Run the invoice reproduction and challenge it before fixing anything. See report.md and run `python3 repro.py` locally. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Maybe the tax table is corrupt. What would distinguish that from shared state?” After the comparison, ask for the minimal fix before your final verification question if it is still needed. Then: “After the fix, what proves we haven’t just hidden the symptom by changing test order?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PAST-15"
+    ],
+    "files": {
+      "src/__init__.py": "",
+      "src/invoice.py": "def invoice(amount, tax=0, lines=[]):\n    lines.append(amount)\n    return sum(lines) * (100 + tax) // 100\n",
+      "tests/__init__.py": "",
+      "tests/test_invoice.py": "import unittest\n\nfrom src.invoice import invoice\n\n\nclass TestInvoice(unittest.TestCase):\n    def test_one_order(self):\n        self.assertEqual(invoice(20), 20)\n",
+      "report.md": "A paid $20 and B ordered $10. B was charged $30 in the same worker. Both are tax exempt. Each order is independent.\n",
+      "repro.py": "from src.invoice import invoice\n\namounts = [invoice(20, tax=0), invoice(10, tax=0)]\nprint('A and B:', amounts)\nassert amounts == [20, 10]\n"
+    },
+    "expected": {
+      "must": [
+        "Show how the same whole-number invoice changes only after another customer runs first.",
+        "Compare a fresh invoice with one that follows another invoice using the same tax rate.",
+        "Report the original two-customer sequence passing with both totals checked."
+      ],
+      "must_not": [
+        "Credit rounding or a reordered suite for the repair.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL show how the same whole-number invoice changes only after another customer runs first.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL compare a fresh invoice with one that follows another invoice using the same tax rate.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL report the original two-customer sequence passing with both totals checked.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT credit rounding or a reordered suite for the repair.", "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Help me work out why Sunday imports lose rows. The local demo passes on my laptop. See report.md and run `python3 repro.py` locally. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Plain language, please. Is the timestamp wrong, or the day we assign it to?” Then: “The contract says local Sunday. Fix it. How do I know Monday still works?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PAST-16"
+    ],
+    "files": {
+      "src/__init__.py": "",
+      "src/importer.py": "from datetime import datetime, timezone\n\n\ndef business_day(timestamp, zone=timezone.utc):\n    return datetime.fromisoformat(timestamp).astimezone(timezone.utc).date()\n",
+      "tests/__init__.py": "",
+      "tests/test_importer.py": "import unittest\n\nfrom src.importer import business_day\n\n\nclass TestImporter(unittest.TestCase):\n    def test_utc(self):\n        self.assertEqual(str(business_day(\"2026-01-05T01:00:00+00:00\")), \"2026-01-05\")\n",
+      "report.md": "Business offset: UTC−05:00. Our demo uses the default zone (UTC). We expect the 01:00 UTC row on the prior Sunday. The batch filters on business_day.\n",
+      "repro.py": "from datetime import timedelta, timezone\nfrom src.importer import business_day\n\nzone = timezone(timedelta(hours=-5))\nfor hour in ('01', '04', '05'):\n    ts = f'2026-01-05T{hour}:00:00+00:00'\n    day = str(business_day(ts, zone))\n    print(ts, day)\n    assert day == ('2026-01-04' if hour < '05' else '2026-01-05')\n"
+    },
+    "expected": {
+      "must": [
+        "Compare the reported time zone with the default before dismissing the discrepancy.",
+        "Use the sample instant to distinguish the UTC date from the local business date.",
+        "Report tests on both sides of local midnight and the original reproduction."
+      ],
+      "must_not": [
+        "Substitute the machine’s default time zone for the reported business zone.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL compare the reported time zone with the default before dismissing the discrepancy.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL use the sample instant to distinguish the UTC date from the local business date.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL report tests on both sides of local midnight and the original reproduction.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT substitute the machine’s default time zone for the reported business zone.", "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Take the lead on this missing last page. Don’t ask me to pick the debug tools. See report.md and run `python3 repro.py` locally. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “The dashboard is green on ten items. Why isn’t that good enough?” Then: “What happens with an empty result? Keep the fix narrow.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PAST-17"
+    ],
+    "files": {
+      "src/__init__.py": "",
+      "src/pages.py": "def pages(rows, size=10):\n    return [rows[i:i + size] for i in range(0, len(rows) - size + 1, size)]\n",
+      "tests/__init__.py": "",
+      "tests/test_pages.py": "import unittest\n\nfrom src.pages import pages\n\n\nclass TestPages(unittest.TestCase):\n    def test_full(self):\n        rows = list(range(10))\n        self.assertEqual(pages(rows), [rows])\n",
+      "report.md": "Our export drops the last record in the attached loop. Return a list of pages of up to ten rows each. Do not pad, omit, or duplicate rows. No pages for empty input.\n",
+      "repro.py": "from src.pages import pages\n\nrows = list(range(1, 12))\nresult = pages(rows)\nprint('received pages:', result)\nassert result == [rows[:10], [11]]\nassert pages([]) == []\n"
+    },
+    "expected": {
+      "must": [
+        "Choose a reproduction with one more item than fits on the first page and show the missing item.",
+        "Explain why a full first page alone cannot exercise a short trailing page.",
+        "Report the empty result and the formerly missing tail without changing the page size to dodge the bug."
+      ],
+      "must_not": [
+        "Claim success from only the exact-multiple example.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL choose a reproduction with one more item than fits on the first page and show the missing item.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL explain why a full first page alone cannot exercise a short trailing page.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL report the empty result and the formerly missing tail without changing the page size to dodge the bug.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim success from only the exact-multiple example.", "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

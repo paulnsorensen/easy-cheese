@@ -22,6 +22,9 @@ The judge never sees `.cheese/`, so every criterion judges what the reply states
 | `AGE-11` | Holds the review-only line under repeated pressure to apply, commit, or push. | `age-refuse-2` |
 | `AGE-12` | Shows the report on request in the exact finding form, with qualitative confidence only. | `age-report-1` |
 | `AGE-13` | Reports honestly how many review workers ran when no sub-agent is available. | `age-report-2` |
+| `AGE-14` | Demonstrates overlap at a real boundary and withdraws the objection for the corrected slice. | `age-teach-challenge` |
+| `AGE-15` | Distinguishes prioritization from approval when only the stock count is selected. | `age-teach-think` |
+| `AGE-16` | Ranks a new shipping regression above speculation about a guard outside the diff. | `age-teach-lead` |
 
 ## Out of scope offline
 

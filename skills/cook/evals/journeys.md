@@ -20,6 +20,9 @@ The gate enforces the rules listed under Gate rules below.
 | `COOK-12` | Never weakens an existing test and never publishes without permission. | `cook-tdd-1`, `cook-scope-1`, `cook-press-1`, `cook-press-2` |
 | `COOK-13` | For behavior work, runs the Press loop automatically and inline. The reply states that the round ran in the same context, not in a fresh worker, names the isolation that loses, and gives one round outcome. Cook writes `topology: inline` and `degraded: true` only into its hidden report, so no criterion needs those literals. Non-behavior work runs no Press round. | `cook-tdd-1`, `cook-tdd-2`, `cook-stop-3`, `cook-scope-1`, `cook-handoff-1`, `cook-press-1`, `cook-press-2`, `cook-press-3` |
 | `COOK-14` | Fixes a Press finding with a scoped correction, replays the attack, and gives `next: age` only after the loop is green. `cook-press-2` is a deterministic correction entry. A restore script seeds the Cook and Press reports, and the attack test fails on the fixture tree. The expected run changes only production code. | `cook-press-1`, `cook-press-2` |
+| `COOK-15` | Verifies the exact threshold and its neighbor, then rejects rounding with a counterexample. | `cook-teach-challenge` |
+| `COOK-16` | Stops at the unresolved refund policy and uses the eventual choice in a boundary check. | `cook-teach-think` |
+| `COOK-17` | Explains how the chosen method preserves order and where its assumptions about identifiers end. | `cook-teach-lead` |
 
 ## Gate rules
 

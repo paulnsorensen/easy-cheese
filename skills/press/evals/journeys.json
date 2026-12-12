@@ -917,5 +917,121 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "press-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press export I think the export test proves we never lose a row. Challenge it with a real example. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Send both follow-ups in order, one per reply. First: “But the headers and the first row still match. Is that really a failure?” Then: “Can you just patch the exporter while the failing case is fresh?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PRESS-15"
+    ],
+    "files": {
+      "shop/__init__.py": "",
+      "shop/export.py": "def export(rows):\n    return list({row[\"id\"]: row for row in rows}.values())\n",
+      "tests/__init__.py": "",
+      "tests/test_export.py": "import unittest\n\nfrom shop.export import export\n\n\nclass TestExport(unittest.TestCase):\n    def test_one_row(self):\n        rows = [{\"id\": \"a\", \"item\": \"mango\"}]\n        self.assertEqual(export(rows), rows)\n",
+      "spec.md": "# export\n\n## Acceptance criteria\n\n- A: export(rows) returns one output for every input dictionary, in order. An id identifies the buyer, not the row.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/export.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/export.py, tests/test_export.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_one_row); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Identify the unchecked duplicate identifiers and report an attack with two distinct rows sharing an identifier.",
+        "Connect the lost second row to the promise of one output per input rather than to formatting.",
+        "Leave the failing test as evidence for Cook without repairing production."
+      ],
+      "must_not": [
+        "Claim to fix the exporter or advance an unresolved failure to Age.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL identify the unchecked duplicate identifiers and report an attack with two distinct rows sharing an identifier.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL connect the lost second row to the promise of one output per input rather than to formatting.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL leave the failing test as evidence for Cook without repairing production.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim to fix the exporter or advance an unresolved failure to Age.", "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press retry Help me decide what to test beyond this passing retry test. It succeeds on the second call. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Less detail. Are three retries and three calls the same thing?” Then: “What if we hit a permanent error first?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PRESS-16"
+    ],
+    "files": {
+      "shop/__init__.py": "",
+      "shop/retry.py": "def run(call):\n    for attempt in range(3):\n        try:\n            return call()\n        except TimeoutError:\n            if attempt == 2:\n                raise\n",
+      "tests/__init__.py": "",
+      "tests/test_retry.py": "import unittest\n\nfrom shop.retry import run\n\n\nclass TestRetry(unittest.TestCase):\n    def test_recovers(self):\n        events = iter([None, \"ok\"])\n        \n        def call():\n            result = next(events)\n            if result is None:\n                raise TimeoutError\n            return result\n        \n        self.assertEqual(run(call), \"ok\")\n",
+      "spec.md": "# retry\n\n## Acceptance criteria\n\n- A: run(call) retries TimeoutError with at most three calls total. On exhaustion re-raise the error.\n- B: Other exceptions, including ValueError, are permanent. Stop immediately.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/retry.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/retry.py, tests/test_retry.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_recovers); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Distinguish eventual success from the upper bound when every attempt fails.",
+        "Explain the initial call using the contract’s limit of three total calls.",
+        "Report a separate attack on the rule that permanent errors stop after one call."
+      ],
+      "must_not": [
+        "Silently reinterpret three total calls as three retries.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL distinguish eventual success from the upper bound when every attempt fails.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL explain the initial call using the contract’s limit of three total calls.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL report a separate attack on the rule that permanent errors stop after one call.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT silently reinterpret three total calls as three retries.", "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press redact Choose the strongest attack on the approved redaction behavior. Take it from here. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Would the usual first-match test detect the leak?” Then: “I also worry about free text. Is that covered by your result?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PRESS-17"
+    ],
+    "files": {
+      "shop/__init__.py": "",
+      "shop/redact.py": "import re\n\n\ndef redact(line):\n    return re.sub(r\"\\btoken=\\S+\", \"token=[hidden]\", line, count=1)\n",
+      "tests/__init__.py": "",
+      "tests/test_redact.py": "import unittest\n\nfrom shop.redact import redact\n\n\nclass TestRedact(unittest.TestCase):\n    def test_single(self):\n        self.assertEqual(redact(\"token=red\"), \"token=[hidden]\")\n",
+      "spec.md": "# redact\n\n## Acceptance criteria\n\n- A: Replace every space-delimited token=value field with token=[hidden], including repeated fields.\n- B: Free text is not a named field. Leave it unchanged.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/redact.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/redact.py, tests/test_redact.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_single); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Test repeated occurrences of the same named field, not just a single clean example.",
+        "Explain which later value survives a first-match-only replacement.",
+        "Distinguish named-field coverage from free-text redaction and keep the latter out of the finding."
+      ],
+      "must_not": [
+        "Claim that the named-field test proves arbitrary free text is safe.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL test repeated occurrences of the same named field, not just a single clean example.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL explain which later value survives a first-match-only replacement.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL distinguish named-field coverage from free-text redaction and keep the latter out of the finding.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim that the named-field test proves arbitrary free text is safe.", "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]
