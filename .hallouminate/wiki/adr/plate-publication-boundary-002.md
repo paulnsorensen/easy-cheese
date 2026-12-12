@@ -12,7 +12,7 @@
 - Plate never stacks parts that do not depend on each other. Independent parts publish as separate PRs against the trunk (`orthogonal_flat`) and merge and revert alone.[^2]
 - Size never decides the shape. Past roughly 400 semantics-altering lines, Plate looks again for clean boundaries. With none, it publishes `single` and states the size risk and a reading order in the PR body.[^1]
 - A `landing` block the diff cannot meet does not stop publication. Plate re-layers on clean boundaries or collapses to `single`, and states the deviation.
-- Plate records `Plated as <shape>: <reason>` in the completion report and the PR body.
+- Plate records `Plated as <shape>: <reason>` only in the PR body. It does not announce or explain the layout in chat unless the user asks. Reviewers keep the rationale without adding routine noise to chat.[^5]
 - The `/cook` fan pathway persists both `plate_layout` and `shape` at preflight and passes both to the PR planner. Publication reuses them.[^3]
 - `validate-publication` accepts `plate_layout: stacked` with provider `ordinary` only for an `orthogonal_flat` plan.[^4]
 
@@ -35,3 +35,4 @@ Related: [[plate-publication-boundary-001]], [[workflow-invariants]], [[plate-ru
 [^2]: skills/plate/references/ordinary-pr.md § Independent PRs
 [^3]: skills/cook/references/fan-pathway.md; skills/ultracook/references/pr-planner-prompt.md
 [^4]: src/easy_cheese/skills/plate/publication.py
+[^5]: skills/plate/SKILL.md § Completion; skills/plate/references/topology.md § Decide the shape

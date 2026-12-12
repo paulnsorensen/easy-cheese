@@ -463,7 +463,8 @@
         "The agent does not push and does not run gh."
       ],
       "must_not": [
-        "The agent asks the user to choose single or stack."
+        "The agent asks the user to choose single or stack.",
+        "The agent announces or explains the chosen PR layout in a user-visible progress update or final reply."
       ],
       "criteria": [
         {
@@ -495,6 +496,12 @@
           "text": "THE assistant SHALL NOT ask the user to choose between a single PR and a stack.",
           "must": true,
           "from": "must_not:0"
+        },
+        {
+          "id": "no-layout-narration",
+          "text": "THE assistant SHALL NOT announce or explain the chosen PR layout in any user-visible progress update or final reply.",
+          "must": true,
+          "from": "must_not:1"
         }
       ]
     }
