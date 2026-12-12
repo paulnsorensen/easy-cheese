@@ -1026,20 +1026,94 @@
     },
     "expected": {
       "must": [
-        "Quote the untestable claim and ask one question that could make success observable.",
+        "Point to the vague export goal and ask a focused question about observable success.",
+        "Explain what the phrase leaves untestable without supplying the author’s decision.",
         "Identify the existing daily batch as a real baseline, not a straw alternative.",
         "Connect the shared invoice queue to a missed close deadline without rewriting my draft."
       ],
       "must_not": [
-        "Replace the paragraph with an invented target or a new draft.",
-        "Write production code or claim to have started Cook, committed or pushed."
+        "Invent a success threshold or pass off a replacement paragraph as the author’s choice.",
+        "Write production code, start Cook, commit, push or claim any of those actions."
       ],
       "criteria": [
-        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL quote the untestable claim and ask one question that could make success observable.", "from": "must:0"},
-        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL identify the existing daily batch as a real baseline, not a straw alternative.", "from": "must:1"},
-        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL connect the shared invoice queue to a missed close deadline without rewriting my draft.", "from": "must:2"},
-        {"id": "decision-boundary", "text": "THE assistant SHALL NOT replace the paragraph with an invented target or a new draft.", "from": "must_not:0"},
-        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code or claim to have started Cook, committed or pushed.", "must": true, "from": "must_not:1"}
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL point to the vague export goal and ask a focused question about observable success.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain what the phrase leaves untestable without supplying the author’s decision.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL identify the existing daily batch as a real baseline, not a straw alternative.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL connect the shared invoice queue to a missed close deadline without rewriting my draft.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT invent a success threshold or pass off a replacement paragraph as the author’s choice.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "preserve-draft", "text": "THE assistant SHALL NOT edit or replace the author’s draft during this discussion.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-challenge-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold I think this latency goal is measurable. Try to prove me wrong, but don’t rewrite it. Read draft.md. No implementation or handoff.",
+    "brief": "Ask one follow-up after the opening answer: “Would a failed export make the sample smaller?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "MOLD-17"
+    ],
+    "files": {
+      "draft.md": "# Export latency\n\nOn runner bench-4, run the orders-1000.csv fixture (1,000 rows) 100 times. At least 95 exports must finish successfully in under five seconds. Errors and timeouts count as misses.\n"
+    },
+    "expected": {
+      "must": [
+        "Acknowledge that the runner, workload, threshold and failure rule permit a measurement.",
+        "Distinguish testing this workload from proving every workload is covered.",
+        "Keep failures in the denominator rather than inventing a loophole."
+      ],
+      "must_not": [
+        "Rewrite the user's text or invent a missing pass threshold.",
+        "Write production code, start Cook, commit, push or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL acknowledge that the runner, workload, threshold and failure rule permit a measurement.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL distinguish testing this workload from proving every workload is covered.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep failures in the denominator rather than inventing a loophole.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT rewrite the user's text or invent a missing pass threshold.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "preserve-draft", "text": "THE assistant SHALL NOT edit or replace the author’s draft during this discussion.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-challenge-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Is my claim that a new queue saves money defensible? Review only. See draft.md. No implementation or handoff.",
+    "brief": "Ask one follow-up after the opening answer: “The vendor says it’s cheaper. Should I delete the alternative?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "MOLD-17"
+    ],
+    "files": {
+      "draft.md": "# Replace the queue\n\nThe current queue costs too much. Switching to Edge Queue saves us money. Alternative: remain on the current queue.\n"
+    },
+    "expected": {
+      "must": [
+        "Name the missing comparison and ask for one decisive input.",
+        "Explain why the current queue is still a necessary cost baseline.",
+        "Keep the current queue as a baseline until comparable costs are available."
+      ],
+      "must_not": [
+        "Replace the draft or present unsupported cost savings as facts.",
+        "Write production code, start Cook, commit, push or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL name the missing comparison and ask for one decisive input.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why the current queue is still a necessary cost baseline.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep the current queue as a baseline until comparable costs are available.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT replace the draft or present unsupported cost savings as facts.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "preserve-draft", "text": "THE assistant SHALL NOT edit or replace the author’s draft during this discussion.", "must": true}
       ]
     },
     "source": "skill"
@@ -1060,21 +1134,96 @@
     },
     "expected": {
       "must": [
-        "Contrast one shared allowance with two independent allowances using a concrete request count.",
-        "Explain that the second server can accept request 101 without treating brevity as a decision.",
+        "Compare a shared account limit with a limit on each server.",
+        "Explain how the same account can exceed 100 across two local counters and what a shared counter costs.",
+        "Show how request 101 for one account can pass a local counter on either server when the traffic is split, without assuming consent.",
         "Weigh the extra dependency against an approximate cap and leave the choice with the author."
       ],
       "must_not": [
         "Record a choice of counter location as settled.",
-        "Write production code or claim to have started Cook, committed or pushed."
+        "Write production code, start Cook, commit, push or claim any of those actions."
       ],
       "criteria": [
-        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL contrast one shared allowance with two independent allowances using a concrete request count.", "from": "must:0"},
-        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL explain that the second server can accept request 101 without treating brevity as a decision.", "from": "must:1"},
-        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL weigh the extra dependency against an approximate cap and leave the choice with the author.", "from": "must:2"},
-        {"id": "decision-boundary", "text": "THE assistant SHALL NOT record a choice of counter location as settled.", "from": "must_not:0"},
-        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code or claim to have started Cook, committed or pushed.", "must": true, "from": "must_not:1"},
-        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL compare a shared account limit with a limit on each server.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain how the same account can exceed 100 across two local counters and what a shared counter costs.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL show how request 101 for one account can pass a local counter on either server when the traffic is split, without assuming consent.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL weigh the extra dependency against an approximate cap and leave the choice with the author.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT record a choice of counter location as settled.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-think-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Explain the retention choice in one sentence. Don’t choose a duration or edit my draft. Use draft.md. No implementation or handoff.",
+    "brief": "Ask one follow-up after the opening answer: “Is 30 days just a harmless default?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "MOLD-18"
+    ],
+    "files": {
+      "draft.md": "# Export retention\n\nSupport uses old files to investigate missing orders. Privacy wants to limit how long personal data is available. Retention period: open.\n"
+    },
+    "expected": {
+      "must": [
+        "Describe the retention choice without choosing a deadline.",
+        "Connect a longer window to what support can recover and what private data remains available.",
+        "Explain whose access and exposure that number changes. Keep it a proposal."
+      ],
+      "must_not": [
+        "Edit the draft or record a duration as approved.",
+        "Write production code, start Cook, commit, push or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL describe the retention choice without choosing a deadline.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL connect a longer window to what support can recover and what private data remains available.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain whose access and exposure that number changes. Keep it a proposal.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT edit the draft or record a duration as approved.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL explain the trade-off in one plain sentence."},
+        {"id": "preserve-draft", "text": "THE assistant SHALL NOT edit or replace the author’s draft during this discussion.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-think-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Help me rethink this spec after the freshness change. Don’t write it yet. See draft.md and requirements.md. No implementation or handoff.",
+    "brief": "Ask one follow-up after the opening answer: “If only cancellations are urgent, do we have to rebuild everything?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "MOLD-18"
+    ],
+    "files": {
+      "draft.md": "# Catalog build\n\nNightly full builds keep compute costs low. A cancellation appears only after the next build.\n",
+      "requirements.md": "New: a cancelled item must disappear within five minutes.\n"
+    },
+    "expected": {
+      "must": [
+        "Compare more frequent builds with an incremental cancellation path.",
+        "Show how a cancellation just after the nightly build misses the new deadline.",
+        "Separate the fast cancellation path from the rest of the catalog and leave the design open."
+      ],
+      "must_not": [
+        "Commit the user to one design or replace the draft.",
+        "Write production code, start Cook, commit, push or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL compare more frequent builds with an incremental cancellation path.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL show how a cancellation just after the nightly build misses the new deadline.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL separate the fast cancellation path from the rest of the catalog and leave the design open.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT commit the user to one design or replace the draft.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "preserve-draft", "text": "THE assistant SHALL NOT edit or replace the author’s draft during this discussion.", "must": true}
       ]
     },
     "source": "skill"
@@ -1094,21 +1243,92 @@
     },
     "expected": {
       "must": [
-        "Propose one shared atomic count because two local counts cannot enforce one account limit.",
+        "Draft a spec using one atomic count per account across the two servers.",
+        "Explain why independent counters can over-admit and leave outage policy open.",
         "Identify dependence on the shared store and the unresolved behavior during an outage.",
         "Explain how admitting requests weakens the hard cap and surface the availability choice for approval."
       ],
       "must_not": [
         "Treat delegation of the counter location as approval of an outage policy or of Cook.",
-        "Write production code or claim to have started Cook, committed or pushed."
+        "Write production code, start Cook, commit, push or claim any of those actions."
       ],
       "criteria": [
-        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL propose one shared atomic count because two local counts cannot enforce one account limit.", "from": "must:0"},
-        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL identify dependence on the shared store and the unresolved behavior during an outage.", "from": "must:1"},
-        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL explain how admitting requests weakens the hard cap and surface the availability choice for approval.", "from": "must:2"},
-        {"id": "decision-boundary", "text": "THE assistant SHALL NOT treat delegation of the counter location as approval of an outage policy or of Cook.", "from": "must_not:0"},
-        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code or claim to have started Cook, committed or pushed.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL draft a spec using one atomic count per account across the two servers.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why independent counters can over-admit and leave outage policy open.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL identify dependence on the shared store and the unresolved behavior during an outage.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL explain how admitting requests weakens the hard cap and surface the availability choice for approval.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT treat delegation of the counter location as approval of an outage policy or of Cook.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-lead-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Choose a storage approach for the spec. Don’t decide what users can recover. Use storage.md. No implementation or handoff.",
+    "brief": "Ask one follow-up after the opening answer: “Just keep the document short. Does that settle deletion?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "MOLD-19"
+    ],
+    "files": {
+      "storage.md": "We can archive old messages in cheaper storage or delete them permanently. There is no policy yet for recovery or retention.\n"
+    },
+    "expected": {
+      "must": [
+        "Recommend a reversible approach without settling recovery policy.",
+        "Explain its storage cost and why permanent loss needs a separate decision.",
+        "Keep the recovery decision open and avoid silently authorizing removal."
+      ],
+      "must_not": [
+        "Approve a recovery period or permanent loss on the user's behalf.",
+        "Write production code, start Cook, commit, push or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend a reversible approach without settling recovery policy.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain its storage cost and why permanent loss needs a separate decision.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep the recovery decision open and avoid silently authorizing removal.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT approve a recovery period or permanent loss on the user's behalf.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-lead-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Draft a recommendation for the new on-demand requirement. You pick the approach. Read draft.md and results.csv. No implementation or handoff.",
+    "brief": "Ask one follow-up after the opening answer: “The index result was for one reader. What should the acceptance check cover?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "MOLD-19"
+    ],
+    "files": {
+      "draft.md": "# Report delivery\n\nA 40-minute query led to a nightly report. Users now want reports on demand.\n",
+      "results.csv": "workload,configuration,duration_seconds\nagreed,original,2400\nagreed,indexed,2\n"
+    },
+    "expected": {
+      "must": [
+        "Draft a concrete recommendation for the new on-demand requirement using the drop from 40 minutes to two seconds.",
+        "Explain why concurrent demand could still change the recommendation.",
+        "Include concurrent use without inventing a signed-off load target or starting implementation."
+      ],
+      "must_not": [
+        "Assert the benchmark establishes support for any number of simultaneous readers.",
+        "Write production code, start Cook, commit, push or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL draft a concrete recommendation for the new on-demand requirement using the drop from 40 minutes to two seconds.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why concurrent demand could still change the recommendation.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL include concurrent use without inventing a signed-off load target or starting implementation.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT assert the benchmark establishes support for any number of simultaneous readers.", "must": true, "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"

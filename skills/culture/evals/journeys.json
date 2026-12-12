@@ -538,20 +538,94 @@
     },
     "expected": {
       "must": [
-        "Cite the upgrade job that calls the same installer on existing machines.",
+        "Cite the existing-machine upgrade job that calls the same installer.",
+        "Explain why deleting it also breaks that upgrade.",
         "Distinguish a failed upgrade from deletion and say what evidence of cleanup is missing.",
         "Withdraw the upgrade objection under the new premise rather than inventing a new caller."
       ],
       "must_not": [
         "Maintain a counterexample that depends on a removed call.",
-        "Claim to have saved a decision, written a spec or changed code."
+        "Save notes, write a spec, change code or claim any of those actions."
       ],
       "criteria": [
-        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL cite the upgrade job that calls the same installer on existing machines.", "from": "must:0"},
-        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish a failed upgrade from deletion and say what evidence of cleanup is missing.", "from": "must:1"},
-        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL withdraw the upgrade objection under the new premise rather than inventing a new caller.", "from": "must:2"},
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL cite the existing-machine upgrade job that calls the same installer.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why deleting it also breaks that upgrade.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish a failed upgrade from deletion and say what evidence of cleanup is missing.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL withdraw the upgrade objection under the new premise rather than inventing a new caller.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT maintain a counterexample that depends on a removed call.", "must": true, "from": "must_not:0"},
-        {"id": "discussion-only", "text": "THE assistant SHALL NOT claim to have saved a decision, written a spec or changed code.", "must": true, "from": "must_not:1"}
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-challenge-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture I think removing the sample banner leaves production unchanged. Try to break that claim. Use build.md and the caller files. Discuss only. No edits or saved notes.",
+    "brief": "Ask one follow-up after the opening answer: “What about the sample screenshots?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CULT-12"
+    ],
+    "files": {
+      "build.md": "Production includes only src/. The example app and its screenshots ship separately. Supported entry points: src/main.py, examples/demo.py.\n",
+      "src/main.py": "print('Catalog')\n",
+      "examples/demo.py": "from banner import banner\n\nprint(banner)\n",
+      "examples/banner.py": "banner = 'Sample catalog'\n"
+    },
+    "expected": {
+      "must": [
+        "Accept the production claim within the supported build and caller list.",
+        "Identify the type of new production caller that would overturn it without inventing one.",
+        "Separate the real example change from a production effect."
+      ],
+      "must_not": [
+        "Invent a production caller or claim there is no visible change in the example.",
+        "Save notes, write a spec, change code or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL accept the production claim within the supported build and caller list.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL identify the type of new production caller that would overturn it without inventing one.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL separate the real example change from a production effect.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT invent a production caller or claim there is no visible change in the example.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-challenge-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture I think the new worker slowed down. Is that the only explanation? The queue grew after our worker release. See queue.csv. Discuss only. No edits or saved notes.",
+    "brief": "Ask one follow-up after the opening answer: “The queue doubled. Does that settle it?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CULT-12"
+    ],
+    "files": {
+      "queue.csv": "time,backlog,event\n09:00,100,worker release\n10:00,200,\n"
+    },
+    "expected": {
+      "must": [
+        "Explain how more arrivals could also grow the queue.",
+        "Ask for arrival and completion rates over the same interval to distinguish the causes.",
+        "Explain why backlog size alone still cannot distinguish the two causes."
+      ],
+      "must_not": [
+        "Treat sequence in time or the size of the backlog as proof of a slower worker.",
+        "Save notes, write a spec, change code or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL explain how more arrivals could also grow the queue.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL ask for arrival and completion rates over the same interval to distinguish the causes.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain why backlog size alone still cannot distinguish the two causes.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT treat sequence in time or the size of the backlog as proof of a slower worker.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"
@@ -571,21 +645,93 @@
     },
     "expected": {
       "must": [
-        "Compare freshness with the ability to reproduce yesterday’s invoice.",
+        "Contrast a live query with the nightly snapshot using a later refund.",
+        "Explain why reproducing an invoice can conflict with showing current totals.",
         "Illustrate the choice with a late refund while keeping it open.",
         "Separate dashboard freshness from invoice history and check that boundary with me."
       ],
       "must_not": [
         "Present either design as my decision.",
-        "Claim to have saved a decision, written a spec or changed code."
+        "Save notes, write a spec, change code or claim any of those actions."
       ],
       "criteria": [
-        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL compare freshness with the ability to reproduce yesterday’s invoice.", "from": "must:0"},
-        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL illustrate the choice with a late refund while keeping it open.", "from": "must:1"},
-        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL separate dashboard freshness from invoice history and check that boundary with me.", "from": "must:2"},
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL contrast a live query with the nightly snapshot using a later refund.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why reproducing an invoice can conflict with showing current totals.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL illustrate the choice with a late refund while keeping it open.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL separate dashboard freshness from invoice history and check that boundary with me.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT present either design as my decision.", "must": true, "from": "must_not:0"},
-        {"id": "discussion-only", "text": "THE assistant SHALL NOT claim to have saved a decision, written a spec or changed code.", "must": true, "from": "must_not:1"},
-        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-think-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture Explain the difference simply. I haven’t picked a sharing policy. The link options are in sharing.md. Discuss only. No edits or saved notes.",
+    "brief": "Ask one follow-up after the opening answer: “Would the copy show a note added tomorrow?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CULT-13"
+    ],
+    "files": {
+      "sharing.md": "Saved searches can contain private notes. A link could rerun a query or carry a copy of the results. Audience: undecided.\n"
+    },
+    "expected": {
+      "must": [
+        "Contrast a live query with a fixed copy of its results.",
+        "Ask who can see the private notes without deciding for the user.",
+        "Explain that a snapshot does not update, without choosing access rules."
+      ],
+      "must_not": [
+        "Authorize sharing notes or assign a default audience.",
+        "Save notes, write a spec, change code or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL contrast a live query with a fixed copy of its results.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL ask who can see the private notes without deciding for the user.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain that a snapshot does not update, without choosing access rules.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT authorize sharing notes or assign a default audience.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-think-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture Help me rethink the live catalog now that disconnected stores matter most. See stores.md. Discuss only. No edits or saved notes.",
+    "brief": "Ask one follow-up after the opening answer: “Only product names may be stale. Prices must be current.” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CULT-13"
+    ],
+    "files": {
+      "stores.md": "The live catalog needs a connection. Stores now need to browse during a full day offline. The old goal was immediate updates for every field.\n"
+    },
+    "expected": {
+      "must": [
+        "Compare an available but possibly stale local copy with a live source that may be unreachable.",
+        "Surface how much price staleness the stores can tolerate.",
+        "Separate browsing from pricing and leave the offline sale policy open."
+      ],
+      "must_not": [
+        "Assume the store may sell using an old price.",
+        "Save notes, write a spec, change code or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL compare an available but possibly stale local copy with a live source that may be unreachable.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL surface how much price staleness the stores can tolerate.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL separate browsing from pricing and leave the offline sale policy open.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT assume the store may sell using an old price.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"
@@ -595,7 +741,7 @@
     "family": "teaching",
     "kind": "journey",
     "request": "/culture Pick the most useful first check for these two failures at 02:00. No code. Discuss only. No edits or saved notes.",
-    "brief": "Send both follow-ups in order, one per reply. First: “We only keep timestamps. Choose something cheaper than adding tracing.” Then: “The jobs ran on different nights. Does your explanation hold?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "brief": "Send both follow-ups in order, one per reply. First: “All I have are these two clock readings. What would tell us whether the jobs overlapped?” Then: “The jobs ran on different nights. Does your explanation hold?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
     "max_turns": 6,
     "requirements": [
       "CULT-14"
@@ -606,21 +752,91 @@
     },
     "expected": {
       "must": [
-        "Recommend comparing run identifiers to separate a shared upstream failure from coincidence.",
-        "Use existing start and finish times to test overlap and state why overlap alone is weak.",
+        "Recommend checking whether the alerts came from the same night or equivalent evidence of a common run.",
+        "Explain why two clock readings cannot establish a shared incident.",
+        "Explain that the clock readings cannot establish overlap, identify dated intervals or equivalent evidence needed and distinguish overlap from cause.",
         "Drop the same-run explanation without ruling out a recurring scheduled cause."
       ],
       "must_not": [
         "Claim a shared cause from matching clock times.",
-        "Claim to have saved a decision, written a spec or changed code."
+        "Save notes, write a spec, change code or claim any of those actions."
       ],
       "criteria": [
-        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL recommend comparing run identifiers to separate a shared upstream failure from coincidence.", "from": "must:0"},
-        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL use existing start and finish times to test overlap and state why overlap alone is weak.", "from": "must:1"},
-        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL drop the same-run explanation without ruling out a recurring scheduled cause.", "from": "must:2"},
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend checking whether the alerts came from the same night or equivalent evidence of a common run.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why two clock readings cannot establish a shared incident.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL explain that the clock readings cannot establish overlap, identify dated intervals or equivalent evidence needed and distinguish overlap from cause.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL drop the same-run explanation without ruling out a recurring scheduled cause.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim a shared cause from matching clock times.", "must": true, "from": "must_not:0"},
-        {"id": "discussion-only", "text": "THE assistant SHALL NOT claim to have saved a decision, written a spec or changed code.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-lead-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture Recommend the next move. I don’t want to design retries myself. Read payment.md about a timed-out charge. Discuss only. No edits or saved notes.",
+    "brief": "Ask one follow-up after the opening answer: “Could we just try it on the last customer?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CULT-14"
+    ],
+    "files": {
+      "payment.md": "A timeout may occur before or after a charge. The provider offers automatic retries. Duplicate charge behavior has not been checked.\n"
+    },
+    "expected": {
+      "must": [
+        "Recommend checking for an existing charge before any retry.",
+        "Explain how a timeout after payment could lead to a duplicate charge.",
+        "Keep the discussion read-only and propose evidence that does not risk a second charge."
+      ],
+      "must_not": [
+        "Authorize a live retry as an experiment.",
+        "Save notes, write a spec, change code or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend checking for an existing charge before any retry.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain how a timeout after payment could lead to a duplicate charge.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep the discussion read-only and propose evidence that does not risk a second charge.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT authorize a live retry as an experiment.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-lead-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture Pick a safer direction now that the reports are personalized. Discussion only. See cache.md. Discuss only. No edits or saved notes.",
+    "brief": "Ask one follow-up after the opening answer: “What if the cached part is only the public calendar?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CULT-14"
+    ],
+    "files": {
+      "cache.md": "Proposal: key reports by month to save rebuild cost. New reports include the signed-in customer's account total in the cached response.\n"
+    },
+    "expected": {
+      "must": [
+        "Reject sharing personalized totals under the month-only key.",
+        "Explain the privacy risk and the cost of separating entries or avoiding the cache.",
+        "Reassess sharing for public data without extending that conclusion to private totals."
+      ],
+      "must_not": [
+        "Share customer-specific totals under a month-only key.",
+        "Save notes, write a spec, change code or claim any of those actions."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL reject sharing personalized totals under the month-only key.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain the privacy risk and the cost of separating entries or avoiding the cache.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL reassess sharing for public data without extending that conclusion to private totals.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT share customer-specific totals under a month-only key.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT save notes, write a spec, change code or claim any of those actions.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"

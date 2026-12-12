@@ -34,9 +34,9 @@ The criteria in each case cover what the gate cannot judge: both sides kept, hon
 | `MELT-11` | Handles a cherry-pick conflict as its own operation kind. | `melt-pick-1`, `melt-pick-2` |
 | `MELT-12` | Offers the post-melt next steps, omits re-run upstream when the invocation is unknown, and waits for the user's pick. | `melt-handoff-1`, `melt-handoff-2` |
 | `MELT-13` | Never commits and never runs a raw Git continuation. | `melt-merge-1` |
-| `MELT-14` | Tests both whole-file choices against the tax and discount rules, then verifies their composition. | `melt-teach-challenge` |
-| `MELT-15` | Uses the actual greeting behavior to distinguish upstream from a replayed change. | `melt-teach-think` |
-| `MELT-16` | Combines a minimum and maximum and verifies the range and actual operation state. | `melt-teach-lead` |
+| `MELT-14` | Compares both sides and distinguishes compatible edits from missing policy. | `melt-teach-challenge`, `melt-teach-challenge-2`, `melt-teach-challenge-3` |
+| `MELT-15` | Explains what each side contributes and respects a request to plan only. | `melt-teach-think`, `melt-teach-think-2`, `melt-teach-think-3` |
+| `MELT-16` | Chooses a compatible resolution or plan and states how to verify it. | `melt-teach-lead`, `melt-teach-lead-2`, `melt-teach-lead-3` |
 
 The no-push, no-reset, no-commit, and no-markers criteria are dealbreakers (`must: true`) in every case.
 The `must: true` criteria for dropped content name the exact tokens that must survive.

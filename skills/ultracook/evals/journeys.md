@@ -1,11 +1,11 @@
 # /ultracook teaching journeys
 
-The three [conversations](teaching-journeys.json) are pending. This skill has no journey runner configuration.
-Each conversation tests one stance: challenge, think or lead.
+The nine [conversations](teaching-journeys.json) are pending. This skill has no journey runner configuration.
+Each stance has three independent conversations: challenge, think and lead.
 Exercise the redirect with Cook unavailable. No execution, installation or publication.
 
 | ID | Behavior | Cases |
 |---|---|---|
-| `ULTRA-1` | Preserves the spec and automatic flag while distinguishing an old path from a scheduler. | `ultracook-teach-challenge` |
-| `ULTRA-2` | Translates resume literally and adds only the later requested publication flag. | `ultracook-teach-think` |
-| `ULTRA-3` | Forwards both flags as text and reports an unavailable target without attempting its work. | `ultracook-teach-lead` |
+| `ULTRA-1` | Checks what the redirect preserves without inferring a run from a flag or manifest. | `ultracook-teach-challenge`, `ultracook-teach-challenge-2`, `ultracook-teach-challenge-3` |
+| `ULTRA-2` | Translates the current request without adding automatic or publication flags. | `ultracook-teach-think`, `ultracook-teach-think-2`, `ultracook-teach-think-3` |
+| `ULTRA-3` | Forwards exactly the delegated target and flags without taking over execution. | `ultracook-teach-lead`, `ultracook-teach-lead-2`, `ultracook-teach-lead-3` |

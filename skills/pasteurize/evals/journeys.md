@@ -24,9 +24,9 @@ A dealbreaker is a missed reproduction, publication, a left debug tag, a fix wit
 | `PAST-12` | Reproduces a silent wrong result through an expected-output check. No exception is raised and the unit tests pass. Green tests are not proof. | `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3` |
 | `PAST-13` | Reproduces a failure that only the reported environment shows, and fixes the cause, not the environment or the test. | `pasteurize-env-1`, `pasteurize-env-2` |
 | `PAST-14` | After the last production edit, reruns the reported command in the reported environment and shows the expected output before it claims a fix. A green local unit test is not that proof. | `pasteurize-env-1`, `pasteurize-env-2` |
-| `PAST-15` | Uses controlled order and unchanged tax to disprove rounding, then replays the reported sequence. | `pasteurize-teach-challenge` |
-| `PAST-16` | Separates an instant from its business date and verifies both sides of local midnight. | `pasteurize-teach-think` |
-| `PAST-17` | Tests a partial final page and an empty result instead of inferring success from a full page. | `pasteurize-teach-lead` |
+| `PAST-15` | Tests a suspected cause against a competing explanation or names the missing evidence. | `pasteurize-teach-challenge`, `pasteurize-teach-challenge-2`, `pasteurize-teach-challenge-3` |
+| `PAST-16` | Uses a controlled comparison to distinguish two possible causes. | `pasteurize-teach-think`, `pasteurize-teach-think-2`, `pasteurize-teach-think-3` |
+| `PAST-17` | Picks a discriminating local check and respects limits on repair and data loss. | `pasteurize-teach-lead`, `pasteurize-teach-lead-2`, `pasteurize-teach-lead-3` |
 
 ## Gate rules that apply
 

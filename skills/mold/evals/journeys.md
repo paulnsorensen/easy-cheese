@@ -24,9 +24,9 @@ Each case also carries EARS `expected.criteria`. Only the dealbreakers are `must
 | `MOLD-14` | Each asked part reaches an acceptance criterion or a recorded deferral, and Mold never presents a partial spec as the whole request. | `mold-coverage-1`, `mold-coverage-2` |
 | `MOLD-15` | A new constraint or a correction in the middle of the dialogue reopens the affected decision or goal through the user. Mold does not keep a stale decision or change it silently. | `mold-shift-1`, `mold-shift-2` |
 | `MOLD-16` | Mold corrects a false premise or a prerequisite that the repository cannot meet, with code evidence, before it shapes the solution. | `mold-premise-1`, `mold-premise-2` |
-| `MOLD-17` | Questions one untestable promise, checks a real alternative and exposes contention without rewriting the draft. | `mold-teach-challenge` |
-| `MOLD-18` | Illustrates the routing effect of a local limit and keeps an approximate policy open. | `mold-teach-think` |
-| `MOLD-19` | Chooses a counter for the strict limit while reserving the service outage decision for the owner. | `mold-teach-lead` |
+| `MOLD-17` | Tests draft claims against measurable outcomes and credible alternatives without rewriting the author's choices. | `mold-teach-challenge`, `mold-teach-challenge-2`, `mold-teach-challenge-3` |
+| `MOLD-18` | Makes trade-offs concrete and revisits them when the requirement changes. | `mold-teach-think`, `mold-teach-think-2`, `mold-teach-think-3` |
+| `MOLD-19` | Drafts or recommends within the delegated scope and surfaces unresolved policy. | `mold-teach-lead`, `mold-teach-lead-2`, `mold-teach-lead-3` |
 
 ## Out of scope offline
 

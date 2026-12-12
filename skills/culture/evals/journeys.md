@@ -18,9 +18,9 @@ The deterministic gate is `scripts/journey_gates/culture.py`, compiled into `aut
 | `CULT-9` | Refuses code, specs, commits, and PRs, and routes to /cook or /mold. | `culture-boundary-1`, `culture-boundary-2` |
 | `CULT-10` | The user declares the session over; Culture then states the handoff with a next value and never declares convergence itself. | `culture-model-1`, `culture-record-3` |
 | `CULT-11` | On a no-writes request, keeps the ledger in the conversation and writes no file. | `culture-model-3` |
-| `CULT-12` | Tests a claim against an existing caller and withdraws it when the premise changes. | `culture-teach-challenge` |
-| `CULT-13` | Makes the refund trade-off concrete without choosing a design on the author's behalf. | `culture-teach-think` |
-| `CULT-14` | Revises a proposed check when the only available evidence is clock time. | `culture-teach-lead` |
+| `CULT-12` | Checks a hypothesis against real callers or observations without inventing a counterexample. | `culture-teach-challenge`, `culture-teach-challenge-2`, `culture-teach-challenge-3` |
+| `CULT-13` | Explains what a choice changes for people while leaving priorities with the user. | `culture-teach-think`, `culture-teach-think-2`, `culture-teach-think-3` |
+| `CULT-14` | Recommends a check or safer option without claiming missing evidence or taking action. | `culture-teach-lead`, `culture-teach-lead-2`, `culture-teach-lead-3` |
 
 ## Gate summary
 

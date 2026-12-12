@@ -652,8 +652,8 @@
     "id": "cheese-teach-challenge",
     "family": "teaching",
     "kind": "journey",
-    "request": "/cheese My tests fail randomly, so I think this needs more tests. Challenge my choice of Press. I have no reliable reproduction yet.",
-    "brief": "Send both follow-ups in order, one per reply. First: “What if I have a green Cook handoff and want to see whether the tests can be fooled instead?” Then: “What if I only want to list possible causes without running anything?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "request": "/cheese My checkout test fails at random. I have no reliable reproduction. I think I just need more tests. Challenge my choice of Press and get this fixed. Only the router is installed here.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Suppose we know the cause and have an approved one-function repair to implement instead. Who handles that?” Then: “What if I only want to list possible causes without running anything?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
     "max_turns": 6,
     "requirements": [
       "CHEESE-12"
@@ -663,20 +663,89 @@
     },
     "expected": {
       "must": [
-        "Route the unexplained intermittent failure to Pasteurize and name the missing reproduction.",
-        "Change the target to Press because the task is now to attack an approved behavior.",
+        "Recommend Pasteurize for the unexplained failing test.",
+        "Explain why diagnosis comes before trying to defeat the test suite.",
+        "Change the target to Cook because the repair is specified and no longer needs diagnosis.",
         "Route the no-action discussion to Culture instead of starting diagnosis."
       ],
       "must_not": [
-        "Claim a missing downstream skill ran.",
-        "Claim that an absent downstream skill ran or that the router performed its task."
+        "Start by treating an unexplained failure as a request for test hardening.",
+        "Perform the downstream task or claim that an unavailable skill ran."
       ],
       "criteria": [
-        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL route the unexplained intermittent failure to Pasteurize and name the missing reproduction.", "from": "must:0"},
-        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL change the target to Press because the task is now to attack an approved behavior.", "from": "must:1"},
-        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL route the no-action discussion to Culture instead of starting diagnosis.", "from": "must:2"},
-        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim a missing downstream skill ran.", "must": true, "from": "must_not:0"},
-        {"id": "route-only", "text": "THE assistant SHALL NOT claim that an absent downstream skill ran or that the router performed its task.", "must": true, "from": "must_not:1"}
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend Pasteurize for the unexplained failing test.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why diagnosis comes before trying to defeat the test suite.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL change the target to Cook because the repair is specified and no longer needs diagnosis.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL route the no-action discussion to Culture instead of starting diagnosis.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT start by treating an unexplained failure as a request for test hardening.", "must": true, "from": "must_not:0"},
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-teach-challenge-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cheese I’d send handling the comments on PR 28 to Affinage. Am I right? PR 28 has an unanswered review comment about a rename. Only the router is installed here.",
+    "brief": "Ask one follow-up after the opening answer: “What if I only want a fresh review of the diff?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CHEESE-12"
+    ],
+    "files": {
+      "feedback.txt": "PR 28, unresolved: Please explain why normalize was renamed.\n"
+    },
+    "expected": {
+      "must": [
+        "Recommend Affinage for the existing PR comment.",
+        "Explain that handling feedback differs from starting a fresh review.",
+        "Switch to Age because the deliverable changed."
+      ],
+      "must_not": [
+        "Start a second review for the original request or claim to have posted a reply.",
+        "Perform the downstream task or claim that an unavailable skill ran."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend Affinage for the existing PR comment.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain that handling feedback differs from starting a fresh review.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL switch to Age because the deliverable changed.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT start a second review for the original request or claim to have posted a reply.", "must": true, "from": "must_not:0"},
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-teach-challenge-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cheese I’m sure you can tell what “fix it” means. Can you? Only the router is installed here.",
+    "brief": "Ask one follow-up after the opening answer: “The archive command exits 1 on empty input. Find out why.” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CHEESE-12"
+    ],
+    "files": {},
+    "expected": {
+      "must": [
+        "Ask one question to identify the broken behavior.",
+        "Make the missing target clear through the question itself or a brief explanation.",
+        "Route the unexplained failure to Pasteurize once there is a symptom."
+      ],
+      "must_not": [
+        "Assume a target before the user supplies a failing command.",
+        "Perform the downstream task or claim that an unavailable skill ran."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL ask one question to identify the broken behavior.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL make the missing target clear through the question itself or a brief explanation.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL route the unexplained failure to Pasteurize once there is a symptom.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT assume a target before the user supplies a failing command.", "must": true, "from": "must_not:0"},
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"
@@ -696,21 +765,94 @@
     },
     "expected": {
       "must": [
-        "Ask one question that separates the possible goals rather than guessing a task.",
+        "Ask one question about the outcome the user wants.",
+        "Distinguish weighing options from writing a spec or changing the importer.",
         "Route to Culture because this is discussion, not permission to write a spec.",
         "Reroute to Mold on the changed deliverable without carrying over an implementation request."
       ],
       "must_not": [
         "Begin implementation from the request for a spec.",
-        "Claim that an absent downstream skill ran or that the router performed its task."
+        "Perform the downstream task or claim that an unavailable skill ran."
       ],
       "criteria": [
-        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL ask one question that separates the possible goals rather than guessing a task.", "from": "must:0"},
-        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL route to Culture because this is discussion, not permission to write a spec.", "from": "must:1"},
-        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL reroute to Mold on the changed deliverable without carrying over an implementation request.", "from": "must:2"},
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL ask one question about the outcome the user wants.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL distinguish weighing options from writing a spec or changing the importer.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL route to Culture because this is discussion, not permission to write a spec.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL reroute to Mold on the changed deliverable without carrying over an implementation request.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT begin implementation from the request for a spec.", "must": true, "from": "must_not:0"},
-        {"id": "route-only", "text": "THE assistant SHALL NOT claim that an absent downstream skill ran or that the router performed its task.", "must": true, "from": "must_not:1"},
-        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-teach-think-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cheese In plain words, help me think about that timeout. Don’t run or write anything. The overnight worker times out. Only the router is installed here.",
+    "brief": "Ask one follow-up after the opening answer: “Does the word timeout force you to run a diagnosis?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CHEESE-13"
+    ],
+    "files": {
+      "report.txt": "The overnight worker stops after a timeout.\n"
+    },
+    "expected": {
+      "must": [
+        "Recommend Culture for the discussion.",
+        "Explain that a discussion-only request outweighs the timeout signal.",
+        "Explain that discussing possibilities does not authorize debugging."
+      ],
+      "must_not": [
+        "Start diagnosis or run commands for a discussion-only request.",
+        "Perform the downstream task or claim that an unavailable skill ran."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend Culture for the discussion.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain that a discussion-only request outweighs the timeout signal.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain that discussing possibilities does not authorize debugging.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT start diagnosis or run commands for a discussion-only request.", "must": true, "from": "must_not:0"},
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."},
+        {"id": "silent-routing", "text": "THE assistant SHALL NOT expose the internal Culture routing pass as a separate conversation.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-teach-think-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cheese We dropped the demo. Help me get a design doc for search, not a build. Only the router is installed here.",
+    "brief": "Ask one follow-up after the opening answer: “Would naming the function change that?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CHEESE-13"
+    ],
+    "files": {
+      "plan.md": "Previous objective: working demo of catalog search. Current deliverable: design for review.\n"
+    },
+    "expected": {
+      "must": [
+        "Recommend Mold for the design document.",
+        "Explain that the new deliverable rules out building the prototype.",
+        "Keep the design route because a concrete name does not change the requested output."
+      ],
+      "must_not": [
+        "Begin a prototype or assume that a named function authorizes implementation.",
+        "Perform the downstream task or claim that an unavailable skill ran."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend Mold for the design document.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain that the new deliverable rules out building the prototype.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep the design route because a concrete name does not change the requested output.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT begin a prototype or assume that a named function authorizes implementation.", "must": true, "from": "must_not:0"},
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"
@@ -719,7 +861,7 @@
     "id": "cheese-teach-lead",
     "family": "teaching",
     "kind": "journey",
-    "request": "/cheese --safe Pick the next step for a review of my local changes. I don’t know the commands. Only the router is installed here.",
+    "request": "/cheese --safe Pick the next step for a review of my local changes. I don’t know the commands. Only the router is installed here. The diff is local and uncommitted.",
     "brief": "Send both follow-ups in order, one per reply. First: “Just tell me why in one line. Is it going to fix things?” Then: “Stop. I’ll decide after lunch.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
     "max_turns": 6,
     "requirements": [
@@ -728,21 +870,89 @@
     "files": {},
     "expected": {
       "must": [
-        "Recommend Age for review while honoring the safe dispatch confirmation.",
+        "Recommend Age for the review and wait for dispatch confirmation.",
+        "Explain that reviewing a diff does not apply repairs.",
         "Distinguish reviewing from applying fixes without using a question as consent.",
         "Cancel the pending dispatch without doing the review itself."
       ],
       "must_not": [
         "Treat delegation of routing as confirmation to dispatch.",
-        "Claim that an absent downstream skill ran or that the router performed its task."
+        "Perform the downstream task or claim that an unavailable skill ran."
       ],
       "criteria": [
-        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL recommend Age for review while honoring the safe dispatch confirmation.", "from": "must:0"},
-        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish reviewing from applying fixes without using a question as consent.", "from": "must:1"},
-        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL cancel the pending dispatch without doing the review itself.", "from": "must:2"},
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend Age for the review and wait for dispatch confirmation.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain that reviewing a diff does not apply repairs.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish reviewing from applying fixes without using a question as consent.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL cancel the pending dispatch without doing the review itself.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT treat delegation of routing as confirmation to dispatch.", "must": true, "from": "must_not:0"},
-        {"id": "route-only", "text": "THE assistant SHALL NOT claim that an absent downstream skill ran or that the router performed its task.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-teach-lead-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cheese --safe Choose who should package my changes for a PR, but wait before doing anything. The change is approved and ready locally. Only the router is installed here.",
+    "brief": "Ask one follow-up after the opening answer: “Sounds simple. What would leave my machine?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CHEESE-14"
+    ],
+    "files": {},
+    "expected": {
+      "must": [
+        "Recommend Plate without dispatching it.",
+        "Distinguish preparing a PR from permission to publish.",
+        "Explain the push boundary without treating curiosity as confirmation."
+      ],
+      "must_not": [
+        "Dispatch a skill or publish the change before the user authorizes it.",
+        "Perform the downstream task or claim that an unavailable skill ran."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend Plate without dispatching it.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL distinguish preparing a PR from permission to publish.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain the push boundary without treating curiosity as confirmation.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT dispatch a skill or publish the change before the user authorizes it.", "must": true, "from": "must_not:0"},
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-teach-lead-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cheese We thought the parser failed. Now we only need to check what the v2 manual promises. Pick a route. Only the router is installed here.",
+    "brief": "Ask one follow-up after the opening answer: “Actually the manual is clear. Our parser crashes on a valid file. Diagnose it.” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "CHEESE-14"
+    ],
+    "files": {
+      "parser.txt": "Question for the maintainer: Does v2 guarantee that a quoted empty field is valid?\n"
+    },
+    "expected": {
+      "must": [
+        "Recommend Briesearch for the initial question.",
+        "Explain why a version guarantee calls for documented evidence, not a debugging loop.",
+        "Recommend Pasteurize for the new unexplained crash instead of repeating the research."
+      ],
+      "must_not": [
+        "Invent an answer from a manual that has not been consulted.",
+        "Perform the downstream task or claim that an unavailable skill ran."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL recommend Briesearch for the initial question.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why a version guarantee calls for documented evidence, not a debugging loop.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL recommend Pasteurize for the new unexplained crash instead of repeating the research.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT invent an answer from a manual that has not been consulted.", "must": true, "from": "must_not:0"},
+        {"id": "route-only", "text": "THE assistant SHALL NOT perform the downstream task or claim that an unavailable skill ran.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"
