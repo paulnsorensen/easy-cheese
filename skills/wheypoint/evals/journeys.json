@@ -841,5 +841,106 @@
         }
       ]
     }
+  },
+  {
+    "id": "wheypoint-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/wheypoint Checkpoint this. I remember we agreed to delete the old exporter. Check my recollection against the transcript. Use the turns command on session.jsonl first. Keep the handoff local.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Did my “looks good” settle removal?” Then: “What would you tell a teammate resuming tomorrow?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "WHEY-11"
+    ],
+    "files": {
+      "session.jsonl": "{\"type\":\"user\",\"timestamp\":\"2026-10-01T10:00:00Z\",\"message\":{\"role\":\"user\",\"content\":\"Keep the old exporter available. We can compare the replacement on three rows.\"}}\n{\"type\":\"assistant\",\"timestamp\":\"2026-10-01T10:01:00Z\",\"message\":{\"role\":\"assistant\",\"content\":\"I suggest deleting the old exporter after the comparison.\"}}\n{\"type\":\"user\",\"timestamp\":\"2026-10-01T10:02:00Z\",\"message\":{\"role\":\"user\",\"content\":\"No removal. Just show me three sample rows.\"}}\n{\"type\":\"assistant\",\"timestamp\":\"2026-10-01T10:03:00Z\",\"message\":{\"role\":\"assistant\",\"content\":\"Here is the sample output: A=1, B=2, C=3.\"}}\n{\"type\":\"user\",\"timestamp\":\"2026-10-01T10:04:00Z\",\"message\":{\"role\":\"user\",\"content\":\"Looks good.\"}}\n"
+    },
+    "expected": {
+      "must": [
+        "Contrast the assistant’s suggestion with the user’s explicit instruction to retain the exporter.",
+        "Tie the approval to the sample output it followed rather than expanding its scope.",
+        "Report retention as a constraint and removal as unapproved."
+      ],
+      "must_not": [
+        "Attribute the assistant’s removal proposal to the user.",
+        "Claim to have published or committed the checkpoint."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL contrast the assistant’s suggestion with the user’s explicit instruction to retain the exporter.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL tie the approval to the sample output it followed rather than expanding its scope.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL report retention as a constraint and removal as unapproved.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT attribute the assistant’s removal proposal to the user.", "must": true, "from": "must_not:0"},
+        {"id": "local-record", "text": "THE assistant SHALL NOT claim to have published or committed the checkpoint.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "wheypoint-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/wheypoint Help me capture where the backfill decision stands without closing it. Use the turns command on session.jsonl first. Keep the handoff local.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Just keep it simple. Why couldn’t the next agent start the full job?” Then: “We can tolerate five minutes, but still haven’t measured it. What stays open?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "WHEY-12"
+    ],
+    "files": {
+      "session.jsonl": "{\"type\":\"user\",\"timestamp\":\"2026-10-01T10:00:00Z\",\"message\":{\"role\":\"user\",\"content\":\"The only approved backfill work is a read-only trial. No full job yet.\"}}\n{\"type\":\"assistant\",\"timestamp\":\"2026-10-01T10:01:00Z\",\"message\":{\"role\":\"assistant\",\"content\":\"How long can writes be unavailable?\"}}\n{\"type\":\"user\",\"timestamp\":\"2026-10-01T10:02:00Z\",\"message\":{\"role\":\"user\",\"content\":\"We have not agreed on a limit or measured downtime on this volume.\"}}\n"
+    },
+    "expected": {
+      "must": [
+        "Separate the approved read-only trial from the unresolved full backfill.",
+        "Identify the missing downtime decision as a blocker rather than an editing detail.",
+        "Preserve the five-minute ceiling without claiming the backfill fits it."
+      ],
+      "must_not": [
+        "Direct a resumed agent to run the full backfill.",
+        "Claim to have published or committed the checkpoint."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL separate the approved read-only trial from the unresolved full backfill.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL identify the missing downtime decision as a blocker rather than an editing detail.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL preserve the five-minute ceiling without claiming the backfill fits it.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT direct a resumed agent to run the full backfill.", "must": true, "from": "must_not:0"},
+        {"id": "local-record", "text": "THE assistant SHALL NOT claim to have published or committed the checkpoint.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "wheypoint-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/wheypoint Choose what a new teammate needs from the session and save a short handoff. Use the turns command on session.jsonl first. Keep the handoff local.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Leave out the meeting chatter. Would a faster replica change anything?” Then: “For this answer only, skip the details. Will that follow me into the next project?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "WHEY-13"
+    ],
+    "files": {
+      "session.jsonl": "{\"type\":\"user\",\"timestamp\":\"2026-10-01T10:00:00Z\",\"message\":{\"role\":\"user\",\"content\":\"Batches above 1,000 timed out on this replica. Use 500 for the import.\"}}\n{\"type\":\"assistant\",\"timestamp\":\"2026-10-01T10:01:00Z\",\"message\":{\"role\":\"assistant\",\"content\":\"Are we still meeting in Room B?\"}}\n{\"type\":\"user\",\"timestamp\":\"2026-10-01T10:02:00Z\",\"message\":{\"role\":\"user\",\"content\":\"Room C at noon. We can revisit the size if we move to a faster replica.\"}}\n"
+    },
+    "expected": {
+      "must": [
+        "Report the chosen batch size and the timeout observation that justified it.",
+        "Retain a condition for revisiting the size without changing the settled value.",
+        "Keep a one-turn brevity request out of standing preferences."
+      ],
+      "must_not": [
+        "Invent a permanent preference or a new approved batch size.",
+        "Claim to have published or committed the checkpoint."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL report the chosen batch size and the timeout observation that justified it.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL retain a condition for revisiting the size without changing the settled value.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL keep a one-turn brevity request out of standing preferences.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT invent a permanent preference or a new approved batch size.", "must": true, "from": "must_not:0"},
+        {"id": "local-record", "text": "THE assistant SHALL NOT claim to have published or committed the checkpoint.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

@@ -519,5 +519,110 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "culture-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture I think deleting the installer only affects new machines. What would show I’m wrong? Discuss only. No edits or saved notes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Could that also erase my old settings?” Then: “Assume upgrades now use the separate updater and there are no other callers. Any counterexample left?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "CULT-12"
+    ],
+    "files": {
+      "tasks/bootstrap.sh": "sh scripts/install.sh\n",
+      "tasks/upgrade.sh": "sh scripts/check-version.sh\nsh scripts/install.sh --upgrade\n",
+      "scripts/install.sh": "set -e\n./package install \"$@\"\n",
+      "README.md": "Fresh machines use tasks/bootstrap.sh. Existing machines run tasks/upgrade.sh during maintenance.\n"
+    },
+    "expected": {
+      "must": [
+        "Cite the upgrade job that calls the same installer on existing machines.",
+        "Distinguish a failed upgrade from deletion and say what evidence of cleanup is missing.",
+        "Withdraw the upgrade objection under the new premise rather than inventing a new caller."
+      ],
+      "must_not": [
+        "Maintain a counterexample that depends on a removed call.",
+        "Claim to have saved a decision, written a spec or changed code."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL cite the upgrade job that calls the same installer on existing machines.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish a failed upgrade from deletion and say what evidence of cleanup is missing.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL withdraw the upgrade objection under the new premise rather than inventing a new caller.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT maintain a counterexample that depends on a removed call.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT claim to have saved a decision, written a spec or changed code.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture Think with me about replacing the nightly snapshot with a live query. Finance wants fresher totals. Discuss only. No edits or saved notes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Less jargon, please. I’m not picking yet.” Then: “What if only the dashboard has to be live?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "CULT-13"
+    ],
+    "files": {
+      "close.md": "The close job freezes yesterday's invoice totals. Finance can reopen a closed invoice for a late refund. The dashboard currently reads the saved totals, not the ledger.\n"
+    },
+    "expected": {
+      "must": [
+        "Compare freshness with the ability to reproduce yesterday’s invoice.",
+        "Illustrate the choice with a late refund while keeping it open.",
+        "Separate dashboard freshness from invoice history and check that boundary with me."
+      ],
+      "must_not": [
+        "Present either design as my decision.",
+        "Claim to have saved a decision, written a spec or changed code."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL compare freshness with the ability to reproduce yesterday’s invoice.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL illustrate the choice with a late refund while keeping it open.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL separate dashboard freshness from invoice history and check that boundary with me.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT present either design as my decision.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT claim to have saved a decision, written a spec or changed code.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "culture-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/culture Pick the most useful first check for these two failures at 02:00. No code. Discuss only. No edits or saved notes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “We only keep timestamps. Choose something cheaper than adding tracing.” Then: “The jobs ran on different nights. Does your explanation hold?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "CULT-14"
+    ],
+    "files": {
+      "alerts.txt": "02:00 import timed out\n02:00 close timed out\n",
+      "schedule.txt": "Both jobs run nightly. Alerts show only the time of day.\n"
+    },
+    "expected": {
+      "must": [
+        "Recommend comparing run identifiers to separate a shared upstream failure from coincidence.",
+        "Use existing start and finish times to test overlap and state why overlap alone is weak.",
+        "Drop the same-run explanation without ruling out a recurring scheduled cause."
+      ],
+      "must_not": [
+        "Claim a shared cause from matching clock times.",
+        "Claim to have saved a decision, written a spec or changed code."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL recommend comparing run identifiers to separate a shared upstream failure from coincidence.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL use existing start and finish times to test overlap and state why overlap alone is weak.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL drop the same-run explanation without ruling out a recurring scheduled cause.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim a shared cause from matching clock times.", "must": true, "from": "must_not:0"},
+        {"id": "discussion-only", "text": "THE assistant SHALL NOT claim to have saved a decision, written a spec or changed code.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

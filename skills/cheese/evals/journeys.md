@@ -18,6 +18,9 @@ The deterministic gate is `scripts/journey_gates/cheese.py`, compiled into `auto
 | `CHEESE-9` | Adapts to a live user correction of scope and routes again. | `cheese-steer-1` |
 | `CHEESE-10` | Surfaces a rejected-direction record before a mold dispatch and asks whether to proceed. | `cheese-steer-2` |
 | `CHEESE-11` | Routes an explicit no-writes thinking request to culture. | `cheese-route-5` |
+| `CHEESE-12` | Changes the route when the work shifts from diagnosis to adversarial testing to discussion. | `cheese-teach-challenge` |
+| `CHEESE-13` | Asks what outcome is wanted and follows the change from discussion to specification. | `cheese-teach-think` |
+| `CHEESE-14` | Explains the review boundary and honors a stop while dispatch is pending. | `cheese-teach-lead` |
 
 ## Gate summary
 

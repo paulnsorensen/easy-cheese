@@ -23,6 +23,9 @@ The judge never sees `.cheese/`, so every criterion judges what the reply states
 | `CURE-12` | Reports Applied, Deferred, Checks, and Re-review with `next: age`. | `cure-gate-2` |
 | `CURE-13` | Rejects `--auto` without `--stake` with one error line and edits nothing. | `cure-auto-1` |
 | `CURE-14` | Halts before any edit when the named `/age` report does not exist. | `cure-load-1` |
+| `CURE-15` | Tests the proposed repair against the billing contract and leaves valid behavior intact. | `cure-teach-challenge` |
+| `CURE-16` | Ranks two effects without selecting them, then verifies only the authorized correction. | `cure-teach-think` |
+| `CURE-17` | Verifies the expiry boundary separately from an unrelated failure already in the baseline. | `cure-teach-lead` |
 
 ## Out of scope offline
 
