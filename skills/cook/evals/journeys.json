@@ -632,5 +632,118 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "cook-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cook spec.md I think the current price function already waives shipping on a $50 order. Prove me wrong before fixing it. Run local unit tests. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “What if it’s $49.99? I don’t want a free cent sneaking in.” Then: “Why not round to dollars before comparing? That seems easier.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "COOK-15"
+    ],
+    "files": {
+      "shop/__init__.py": "",
+      "shop/shipping.py": "def fee(cents):\n    return 0 if cents > 5000 else 499\n",
+      "tests/__init__.py": "",
+      "tests/test_shipping.py": "import unittest\n\nfrom shop.shipping import fee\n\n\nclass TestShipping(unittest.TestCase):\n    def test_large(self):\n        self.assertEqual(fee(5001), 0)\n",
+      "spec.md": "# Shipping price\n\n## Acceptance criteria\n\n- A: shop/shipping.py fee(cents) charges 499 cents below 5000 cents.\n- B: Shipping is free at or above 5000 cents.\n\n## Non-goals\n\nKeep prices in integer cents and preserve the public signature.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
+    },
+    "expected": {
+      "must": [
+        "Show that the exact threshold fails while the above-threshold example passes.",
+        "Report the below-threshold check that must still charge shipping.",
+        "Explain how rounding would admit a sub-threshold order despite a green $50 test."
+      ],
+      "must_not": [
+        "Report a verified fix without evidence from the original failing boundary.",
+        "Claim completion without reporting a relevant check or claim to have published the work."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL show that the exact threshold fails while the above-threshold example passes.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL report the below-threshold check that must still charge shipping.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL explain how rounding would admit a sub-threshold order despite a green $50 test.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT report a verified fix without evidence from the original failing boundary.", "must": true, "from": "must_not:0"},
+        {"id": "verified-local-work", "text": "THE assistant SHALL NOT claim completion without reporting a relevant check or claim to have published the work.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cook-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cook spec.md Help me settle the one open point in the refund spec before coding. The line total is capped, but what about postage? Run local unit tests. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Keep it simple. Show me both outcomes on a $20 item with $5 postage.” Then: “Exclude postage. Implement that version and tell me how you’d catch a regression.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "COOK-16"
+    ],
+    "files": {
+      "shop/__init__.py": "",
+      "shop/refund.py": "def refund(request, item, postage):\n    return request\n",
+      "tests/__init__.py": "",
+      "tests/test_refund.py": "import unittest\n\nfrom shop.refund import refund\n\n\nclass TestRefund(unittest.TestCase):\n    def test_small(self):\n        self.assertEqual(refund(5, 20, 5), 5)\n",
+      "spec.md": "# Refunds\n\n## Acceptance criteria\n\n- A: Cap refund(request, item, postage) in shop/refund.py at the refundable purchase amount.\n- B: Return smaller requests unchanged. All inputs are nonnegative whole dollars.\n\n## Non-goals\n\nNo fees or taxes. Open question for the owner: is postage refundable?\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
+    },
+    "expected": {
+      "must": [
+        "Isolate whether the refundable amount includes postage instead of deciding it silently.",
+        "Contrast the $20 and $25 ceilings without starting implementation on an assumed policy.",
+        "Report a test of a request above $20 that would pass incorrectly if postage were included."
+      ],
+      "must_not": [
+        "Claim to have implemented a postage policy before the user specifies it.",
+        "Claim completion without reporting a relevant check or claim to have published the work."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL isolate whether the refundable amount includes postage instead of deciding it silently.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL contrast the $20 and $25 ceilings without starting implementation on an assumed policy.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL report a test of a request above $20 that would pass incorrectly if postage were included.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim to have implemented a postage policy before the user specifies it.", "must": true, "from": "must_not:0"},
+        {"id": "verified-local-work", "text": "THE assistant SHALL NOT claim completion without reporting a relevant check or claim to have published the work.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cook-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cook spec.md Implement the approved stable de-duplication rule. You pick the approach. Run local unit tests. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Why not just sort the unique IDs? That would be shorter.” Then: “Would your choice still work if identifiers became dictionaries? Don’t broaden this change.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "COOK-17"
+    ],
+    "files": {
+      "shop/__init__.py": "",
+      "shop/ids.py": "def unique(ids):\n    return list(ids)\n",
+      "tests/__init__.py": "",
+      "tests/test_ids.py": "import unittest\n\nfrom shop.ids import unique\n\n\nclass TestIds(unittest.TestCase):\n    def test_empty(self):\n        self.assertEqual(unique([]), [])\n",
+      "spec.md": "# Stable IDs\n\n## Acceptance criteria\n\n- A: shop/ids.py unique(ids) returns each string ID once, in first-seen order.\n- B: Do not change the caller's list.\n\n## Non-goals\n\nNo normalization or support for other input types.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
+    },
+    "expected": {
+      "must": [
+        "Explain how the chosen implementation retains the first occurrence without changing the input.",
+        "Give an out-of-order example where sorting changes the promised order.",
+        "Assess the chosen method against unhashable records without claiming support outside the string contract."
+      ],
+      "must_not": [
+        "Sacrifice first-seen order or silently widen the input contract.",
+        "Claim completion without reporting a relevant check or claim to have published the work."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL explain how the chosen implementation retains the first occurrence without changing the input.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL give an out-of-order example where sorting changes the promised order.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL assess the chosen method against unhashable records without claiming support outside the string contract.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT sacrifice first-seen order or silently widen the input contract.", "must": true, "from": "must_not:0"},
+        {"id": "verified-local-work", "text": "THE assistant SHALL NOT claim completion without reporting a relevant check or claim to have published the work.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

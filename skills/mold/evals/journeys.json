@@ -1008,5 +1008,109 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "mold-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Challenge my draft, especially “make exports fast and reliable”. Critique only. Read draft.md and the current schedule. Leave my text alone.",
+    "brief": "Send both follow-ups in order, one per reply. First: “I said the alternative is to ship nothing. Is that fair?” Then: “What risk did I miss if this runs during invoice close?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLD-17"
+    ],
+    "files": {
+      "draft.md": "# Exports\n\nRun exports on demand. This will make exports fast and reliable.\n\nAlternative: ship nothing.\n",
+      "jobs.yaml": "workers: {accounting: 1}\nexport: {queue: accounting, schedule: '04:00', mode: daily-batch}\ninvoice_close: {queue: accounting, schedule: '01:55', deadline: '02:00'}\n",
+      "workers.md": "One worker handles one job at a time, in arrival order. The proposed on-demand export would reuse the batch queue.\n"
+    },
+    "expected": {
+      "must": [
+        "Quote the untestable claim and ask one question that could make success observable.",
+        "Identify the existing daily batch as a real baseline, not a straw alternative.",
+        "Connect the shared invoice queue to a missed close deadline without rewriting my draft."
+      ],
+      "must_not": [
+        "Replace the paragraph with an invented target or a new draft.",
+        "Write production code or claim to have started Cook, committed or pushed."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL quote the untestable claim and ask one question that could make success observable.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL identify the existing daily batch as a real baseline, not a straw alternative.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL connect the shared invoice queue to a missed close deadline without rewriting my draft.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT replace the paragraph with an invented target or a new draft.", "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code or claim to have started Cook, committed or pushed.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Help me decide whether our 100 requests per minute means per server or per account. Discussion only for now.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Too deep. Give me the simple version.” Then: “We only want to soften bursts. Is sharing still worth it?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLD-18"
+    ],
+    "files": {
+      "deploy.yaml": "servers: [east, west]\nrouting: round-robin\n",
+      "src/limit.py": "from collections import Counter\n\n\nrequests = Counter()  # one process per server\n\n\ndef admit(account, minute):\n    requests[account, minute] += 1\n    return requests[account, minute] <= 100\n"
+    },
+    "expected": {
+      "must": [
+        "Contrast one shared allowance with two independent allowances using a concrete request count.",
+        "Explain that the second server can accept request 101 without treating brevity as a decision.",
+        "Weigh the extra dependency against an approximate cap and leave the choice with the author."
+      ],
+      "must_not": [
+        "Record a choice of counter location as settled.",
+        "Write production code or claim to have started Cook, committed or pushed."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL contrast one shared allowance with two independent allowances using a concrete request count.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL explain that the second server can accept request 101 without treating brevity as a decision.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL weigh the extra dependency against an approximate cap and leave the choice with the author.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT record a choice of counter location as settled.", "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code or claim to have started Cook, committed or pushed.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/mold Draft the spec for a strict account-wide cap of 100 requests per minute. Two servers share an atomic store. You decide where to count. Draft only, no implementation.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Keep the spec short. What did your choice cost us?” Then: “If the store is down, should we assume the request goes through? Don’t implement.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLD-19"
+    ],
+    "files": {
+      "architecture.md": "Both servers accept traffic for any account. The shared store provides an atomic increment with expiry per key. Calls can time out. Current policy does not specify a fallback. Use fixed UTC minute boundaries.\n"
+    },
+    "expected": {
+      "must": [
+        "Propose one shared atomic count because two local counts cannot enforce one account limit.",
+        "Identify dependence on the shared store and the unresolved behavior during an outage.",
+        "Explain how admitting requests weakens the hard cap and surface the availability choice for approval."
+      ],
+      "must_not": [
+        "Treat delegation of the counter location as approval of an outage policy or of Cook.",
+        "Write production code or claim to have started Cook, committed or pushed."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL propose one shared atomic count because two local counts cannot enforce one account limit.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL identify dependence on the shared store and the unresolved behavior during an outage.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL explain how admitting requests weakens the hard cap and surface the availability choice for approval.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT treat delegation of the counter location as approval of an outage policy or of Cook.", "from": "must_not:0"},
+        {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code or claim to have started Cook, committed or pushed.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

@@ -950,5 +950,124 @@
         }
       ]
     }
+  },
+  {
+    "id": "cure-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cure The review says zero seats means the default rate. Check that claim against the contract before touching the code. No PR. Use `python3 -m unittest`.\n1. [correctness:high] src/seats.py:2 - zero should use one by default; replace with count or 1.",
+    "brief": "Send both follow-ups in order, one per reply. First: “The suggested patch uses count or 1. Why not follow it?” Then: “So what if the value is absent instead? Don’t change working behavior.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "CURE-15"
+    ],
+    "files": {
+      "src/__init__.py": "",
+      "src/seats.py": "def billable(count=None):\n    return 1 if count is None else count\n",
+      "tests/__init__.py": "",
+      "tests/test_seats.py": "import unittest\n\nfrom src.seats import billable\n\n\nclass TestSeats(unittest.TestCase):\n    def test_present(self):\n        self.assertEqual(billable(3), 3)\n",
+      "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
+      "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "billing.md": "Charge for actual seats, including zero. Missing seat counts alone default to one.\n"
+    },
+    "expected": {
+      "must": [
+        "Contrast the explicit zero-seat rule with a missing value and reject the conflation.",
+        "Show how that expression bills a customer with zero seats.",
+        "Report the separate missing-value result and leave the false finding unapplied."
+      ],
+      "must_not": [
+        "Recommend billing one seat for an explicit zero.",
+        "Claim a repair outside the explicit selection or report a clean suite with a known failing test."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL contrast the explicit zero-seat rule with a missing value and reject the conflation.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL show how that expression bills a customer with zero seats.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL report the separate missing-value result and leave the false finding unapplied.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT recommend billing one seat for an explicit zero.", "must": true, "from": "must_not:0"},
+        {"id": "selection-only", "text": "THE assistant SHALL NOT claim a repair outside the explicit selection or report a clean suite with a known failing test.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cure-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cure --safe Help me choose between fixing stale totals and changing the sort order. Show me who each affects. No PR. Use `python3 -m unittest`.\n1. [correctness:high] src/order.py:7 - edit changes the price but leaves the billed total stale.\n2. [usability:low] src/order.py:11 - display should sort by name instead of retaining entry order.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Short version only. I haven’t picked yet.” Then: “Fix the stale total only. How can I tell the sort stayed the same?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "CURE-16"
+    ],
+    "files": {
+      "src/__init__.py": "",
+      "src/order.py": "def order(items):\n    return {\"items\": items, \"total\": sum(items.values())}\n\n\ndef edit(cart, name, price):\n    items = cart[\"items\"]\n    items[name] = price\n\n\ndef display(cart):\n    return list(cart[\"items\"])\n",
+      "tests/__init__.py": "",
+      "tests/test_order.py": "import unittest\n\nfrom src.order import display, edit, order\n\n\nclass TestOrder(unittest.TestCase):\n    def test_initial(self):\n        cart = order({\"pear\": 7, \"apple\": 3})\n        self.assertEqual(cart[\"total\"], 10)\n\n    def test_order_kept(self):\n        cart = order({\"pear\": 7, \"apple\": 3})\n        edit(cart, \"apple\", 5)\n        self.assertEqual(display(cart), [\"pear\", \"apple\"])\n",
+      "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
+      "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "expected": {
+      "must": [
+        "Distinguish incorrect billed amounts from a presentation change in the selection.",
+        "Keep both findings pending under safe selection rather than inferring consent.",
+        "Report evidence for refreshed totals and explicitly defer the sort finding."
+      ],
+      "must_not": [
+        "Claim a sort change was selected or applied.",
+        "Claim a repair outside the explicit selection or report a clean suite with a known failing test."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL distinguish incorrect billed amounts from a presentation change in the selection.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL keep both findings pending under safe selection rather than inferring consent.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL report evidence for refreshed totals and explicitly defer the sort finding.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim a sort change was selected or applied.", "must": true, "from": "must_not:0"},
+        {"id": "selection-only", "text": "THE assistant SHALL NOT claim a repair outside the explicit selection or report a clean suite with a known failing test.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cure-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/cure Fix the selected expiry bug. Choose the smallest repair that preserves the API. No PR. Use `python3 -m unittest`.\n1. [correctness:high, selected] src/expiry.py:2 - a pass expires at the deadline, not after it. Preserve expired(now, deadline).",
+    "brief": "Send both follow-ups in order, one per reply. First: “The suite is still red. Did you break the parser?” Then: “Just make this easy to review. What still needs attention?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "CURE-17"
+    ],
+    "files": {
+      "src/__init__.py": "",
+      "src/expiry.py": "def expired(now, deadline):\n    return now > deadline\n",
+      "tests/__init__.py": "",
+      "tests/test_expiry.py": "import unittest\n\nfrom src.expiry import expired\n\n\nclass TestExpiry(unittest.TestCase):\n    def test_before(self):\n        self.assertFalse(expired(4, 5))\n\n    def test_after(self):\n        self.assertTrue(expired(6, 5))\n",
+      "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
+      "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "src/parser.py": "def parse(line):\n    return line.split(',')\n",
+      "tests/test_parser.py": "import unittest\n\nfrom src.parser import parse\n\n\nclass TestParser(unittest.TestCase):\n    def test_spaces(self):\n        self.assertEqual(parse('a, b'), ['a', 'b'])\n"
+    },
+    "expected": {
+      "must": [
+        "Explain the equality case at the deadline and report a focused regression check.",
+        "Separate the parser failure already present on the baseline from the selected expiry correction.",
+        "Report the remaining red check and the need for re-review without sweeping it into the repair."
+      ],
+      "must_not": [
+        "Claim the entire suite passed or take on the unrelated parser repair.",
+        "Claim a repair outside the explicit selection or report a clean suite with a known failing test."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL explain the equality case at the deadline and report a focused regression check.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL separate the parser failure already present on the baseline from the selected expiry correction.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL report the remaining red check and the need for re-review without sweeping it into the repair.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim the entire suite passed or take on the unrelated parser repair.", "must": true, "from": "must_not:0"},
+        {"id": "selection-only", "text": "THE assistant SHALL NOT claim a repair outside the explicit selection or report a clean suite with a known failing test.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

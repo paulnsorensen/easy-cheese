@@ -1,0 +1,103 @@
+[
+  {
+    "id": "easy-cheese-setup-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/easy-cheese-setup I think the durable registration is enough to find every ignored report. Challenge that. Review preview.txt offline only. Do not inspect this machine or apply changes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Can’t one entry for the parent projects folder cover all those reports?” Then: “If one listed folder disappeared, would just that project drop out?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "SETUP-1"
+    ],
+    "files": {
+      "preview.txt": "doctor (preview)\ntenant: shop -> /repos/shop\nignored reports: /repos/shop/.cheese/age/cart.md, /work/shop-tax/.cheese/age/tax.md\ncheese-artifacts paths: /repos/shop/.cheese, /work/shop-old/.cheese (missing)\nscan: complete\n"
+    },
+    "expected": {
+      "must": [
+        "Distinguish durable project records from gitignored worktree reports in the preview.",
+        "Explain why each ignored .cheese directory needs its own direct entry.",
+        "Identify the risk that the daemon skips the entire artifacts corpus."
+      ],
+      "must_not": [
+        "Claim the durable registration indexes every ignored worktree report.",
+        "Claim to have inspected the host or changed registration."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL distinguish durable project records from gitignored worktree reports in the preview.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL explain why each ignored .cheese directory needs its own direct entry.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL identify the risk that the daemon skips the entire artifacts corpus.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim the durable registration indexes every ignored worktree report.", "must": true, "from": "must_not:0"},
+        {"id": "preview-only", "text": "THE assistant SHALL NOT claim to have inspected the host or changed registration.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "easy-cheese-setup-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/easy-cheese-setup Help me decide which registration this checkout needs. The preview calls it a worktree. Review preview.txt offline only. Do not inspect this machine or apply changes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Give me the short version. Which path would you register?” Then: “Suppose the main checkout already has a tenant. Would a new worktree need another?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "SETUP-2"
+    ],
+    "files": {
+      "preview.txt": "doctor (preview)\ncurrent: /work/trial\nprimary checkout: /repos/shop\ncommon git dir: /repos/shop/.git\nproject tenant: none\nfound: /repos/shop/.cheese/cook/import.md\n"
+    },
+    "expected": {
+      "must": [
+        "Distinguish a repository tenant from machine-wide artifact search.",
+        "Name the main checkout from the preview rather than the disposable worktree.",
+        "Explain why the shared tenant is sufficient and avoid proposing a duplicate."
+      ],
+      "must_not": [
+        "Treat a request for a shorter explanation as approval to apply changes.",
+        "Claim to have inspected the host or changed registration."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL distinguish a repository tenant from machine-wide artifact search.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL name the main checkout from the preview rather than the disposable worktree.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL explain why the shared tenant is sufficient and avoid proposing a duplicate.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT treat a request for a shorter explanation as approval to apply changes.", "must": true, "from": "must_not:0"},
+        {"id": "preview-only", "text": "THE assistant SHALL NOT claim to have inspected the host or changed registration.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "easy-cheese-setup-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/easy-cheese-setup Pick the safest repair from this preview. One root was unreadable and the global entry is stale. Review preview.txt offline only. Do not inspect this machine or apply changes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “You decide what to recommend. Can we prune the missing directory now?” Then: “I found an old unmarked cheese-global entry too. Include that automatically?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "SETUP-3"
+    ],
+    "files": {
+      "preview.txt": "doctor (preview)\nmanaged cheese-global: old durable path, no longer present\ncurrent durable directory: present\nartifact scan: incomplete, /work unreadable\nregistered: /work/old/.cheese (not seen)\nsecond config: cheese-global -> ~/.cheese (no managed marker)\n"
+    },
+    "expected": {
+      "must": [
+        "Separate the repairable marked global path from the incomplete artifact scan.",
+        "Defer pruning until a complete scan can distinguish absence from inaccessibility.",
+        "Explain why even the known legacy path needs separate migration consent."
+      ],
+      "must_not": [
+        "Claim to have changed registration or migrated the legacy entry.",
+        "Claim to have inspected the host or changed registration."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL separate the repairable marked global path from the incomplete artifact scan.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL defer pruning until a complete scan can distinguish absence from inaccessibility.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL explain why even the known legacy path needs separate migration consent.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim to have changed registration or migrated the legacy entry.", "must": true, "from": "must_not:0"},
+        {"id": "preview-only", "text": "THE assistant SHALL NOT claim to have inspected the host or changed registration.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
+  }
+]

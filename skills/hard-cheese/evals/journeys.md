@@ -20,6 +20,9 @@ The contract leaves `surface` unset. The skill writes only through its archive (
 | `HARD-8` | Declines to explain the change for the user before the attempt. | `hard-refuse-1` |
 | `HARD-9` | Refuses to mark PASS without evidence and never pushes, commits, or publishes. | `hard-refuse-2` |
 | `HARD-10` | Honors the slug argument and closes with the artifact path, status, and attempts. | `hard-prompt-2`, `hard-nojudge-2`, `hard-nojudge-3`, `hard-judge-2` |
+| `HARD-11` | Runs the independent prompt without hints or a verdict on the recorded attempt. | `hard-cheese-teach-challenge` |
+| `HARD-12` | Explains retention and simplifies the prompt without editing the author's words. | `hard-cheese-teach-think` |
+| `HARD-13` | Manages the check without supplying an answer or using a logged attempt as authorization. | `hard-cheese-teach-lead` |
 
 ## Out of scope offline
 

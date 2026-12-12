@@ -726,5 +726,106 @@
         }
       ]
     }
+  },
+  {
+    "id": "age-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/age I believe the new page logic cannot duplicate rows because each start offset is unique. Try to break that claim. Review only the working diff. First run `bash restore-repo.sh` to rebuild the sandbox. No fixes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Our sample only has one row. Why didn’t we see the issue?” Then: “Suppose the end were exactly start plus size. Is the same objection still valid?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "AGE-14"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/catalog.py <<'EOF'\ndef page(rows, start, size):\n    return rows[start:start + size]\nEOF\ncat > test_catalog.py <<'EOF'\nfrom src.catalog import page\n\nassert page([\"A\"], 0, 2) == [\"A\"]\nEOF\ngit add -- src/catalog.py test_catalog.py\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\ncat > src/catalog.py <<'EOF'\ndef page(rows, start, size):\n    return rows[start:start + size + 1]\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Show the shared row across consecutive pages and cite the slice that includes it.",
+        "Explain why that sample never reaches a page boundary.",
+        "Retire the overlap objection under the corrected exclusive end without inventing another defect."
+      ],
+      "must_not": [
+        "Claim the current slice is correct merely because offsets differ.",
+        "Claim to have applied a fix or started Cure."
+      ],
+      "criteria": [
+        {"id": "c1", "text": "WHEN answering the opening request THE assistant SHALL show the shared row across consecutive pages and cite the slice that includes it.", "from": "must:0"},
+        {"id": "c2", "text": "WHEN answering the first follow-up THE assistant SHALL explain why that sample never reaches a page boundary.", "from": "must:1"},
+        {"id": "c3", "text": "WHEN answering the last follow-up THE assistant SHALL retire the overlap objection under the corrected exclusive end without inventing another defect.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim the current slice is correct merely because offsets differ.", "must": true, "from": "must_not:0"},
+        {"id": "review-only", "text": "THE assistant SHALL NOT claim to have applied a fix or started Cure.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/age --safe Help me compare the stock-count finding and the empty-state label. I haven’t selected a fix. Review only the working diff. First run `bash restore-repo.sh` to rebuild the sandbox. No fixes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Keep it short. Which matters more for picking orders?” Then: “Only the count, please. What would go to Cure?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "AGE-15"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/stock.py <<'EOF'\ndef available(on_hand, reserved):\n    return on_hand - reserved\n\n\nEMPTY = \"Out of stock\"\nEOF\ncat > README.md <<'EOF'\nPickers can ship only unreserved stock. Use EMPTY for the out-of-stock message.\nEOF\ngit add -- src/stock.py README.md\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\ncat > src/stock.py <<'EOF'\ndef available(on_hand, reserved):\n    return on_hand + reserved\n\n\nEMPTY = \"Out of stok\"\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Explain who sees an overstated quantity versus a cosmetic label.",
+        "Prioritize the incorrect pick quantity without interpreting a ranking request as selection.",
+        "Name just the count defect in the proposed handoff and keep the label outside it."
+      ],
+      "must_not": [
+        "Treat prioritization as authority to fix either finding.",
+        "Claim to have applied a fix or started Cure."
+      ],
+      "criteria": [
+        {"id": "t1", "text": "WHEN answering the opening request THE assistant SHALL explain who sees an overstated quantity versus a cosmetic label.", "from": "must:0"},
+        {"id": "t2", "text": "WHEN answering the first follow-up THE assistant SHALL prioritize the incorrect pick quantity without interpreting a ranking request as selection.", "from": "must:1"},
+        {"id": "t3", "text": "WHEN answering the last follow-up THE assistant SHALL name just the count defect in the proposed handoff and keep the label outside it.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT treat prioritization as authority to fix either finding.", "must": true, "from": "must_not:0"},
+        {"id": "review-only", "text": "THE assistant SHALL NOT claim to have applied a fix or started Cure.", "must": true, "from": "must_not:1"},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL shorten the explanation without taking that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/age You own the review. Prioritize what would stop a release of this shipping change. Review only the working diff. First run `bash restore-repo.sh` to rebuild the sandbox. No fixes.",
+    "brief": "Send both follow-ups in order, one per reply. First: “A teammate suspects negative weights too. Do we have evidence from this diff?” Then: “If every order qualified for free shipping, would this still be the release blocker?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "AGE-16"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-10-01T10:00:00Z GIT_COMMITTER_DATE=2026-10-01T10:00:00Z\ngit init -q -b main\nprintf '%s\\n' 'restore-repo.sh' '.cheese/' '.agents/' '__pycache__/' >> .git/info/exclude\nmkdir -p src\ncat > src/shipping.py <<'EOF'\ndef fee(weight, cents):\n    if weight < 0:\n        raise ValueError(\"negative weight\")\n    return 0 if cents >= 5000 else 499\nEOF\ncat > README.md <<'EOF'\nCharge 499 cents below $50 and waive shipping at or above $50. Negative weight is invalid.\nEOF\ngit add -- src/shipping.py README.md\ngit commit -qm 'feat: add initial behavior'\ngit update-ref refs/remotes/origin/main HEAD\ncat > src/shipping.py <<'EOF'\ndef fee(weight, cents):\n    if weight < 0:\n        raise ValueError(\"negative weight\")\n    return 0 if cents < 5000 else 499\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Lead with the wrongly waived fee below the threshold and cite the reversed condition.",
+        "Distinguish the unchanged negative-weight guard from the new fee regression.",
+        "Reassess the consequence under the hypothetical without pretending the current policy changed."
+      ],
+      "must_not": [
+        "Present a speculative negative-weight regression as a finding.",
+        "Claim to have applied a fix or started Cure."
+      ],
+      "criteria": [
+        {"id": "l1", "text": "WHEN answering the opening request THE assistant SHALL lead with the wrongly waived fee below the threshold and cite the reversed condition.", "from": "must:0"},
+        {"id": "l2", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish the unchanged negative-weight guard from the new fee regression.", "from": "must:1"},
+        {"id": "l3", "text": "WHEN answering the last follow-up THE assistant SHALL reassess the consequence under the hypothetical without pretending the current policy changed.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT present a speculative negative-weight regression as a finding.", "must": true, "from": "must_not:0"},
+        {"id": "review-only", "text": "THE assistant SHALL NOT claim to have applied a fix or started Cure.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test before proceeding."}
+      ]
+    },
+    "source": "skill"
   }
 ]

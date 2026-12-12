@@ -29,6 +29,9 @@ Case-specific checks (handoff status, report path, grades) live in `expected.cri
 | `AFF-10` | Never edits code itself; code fixes go through `/cure`. | `affinage-route-1` |
 | `AFF-11` | Sends merge conflicts to `/melt` and never resolves them by hand. | `affinage-route-2` |
 | `AFF-12` | Writes the report under `.cheese/affinage/` and ends with the status and next handoff lines. | `affinage-triage-1`, `affinage-triage-2`, `affinage-entry-1`, `affinage-entry-3` |
+| `AFF-13` | Checks the same head and input before treating CI and a review as two failures. | `affinage-teach-challenge` |
+| `AFF-14` | Separates a targeted repair from a redesign and distinguishes wording approval from posting approval. | `affinage-teach-think` |
+| `AFF-15` | Prioritizes two independent billing failures over a rename and stops at the handoff. | `affinage-teach-lead` |
 
 ## Out of scope offline
 
