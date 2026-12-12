@@ -2,7 +2,7 @@
 
 These journeys drive `/skillz autoimprove` for `/pasteurize`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-Every fixture ships a runnable loop that needs only `python3` and `unittest`.
+Runnable fixtures use `python3` and, where needed, `unittest`. Evidence-only fixtures ask for a diagnosis or the next check without a runnable reproduction. Do not edit production code in those cases.
 The `silent` family uses its own fixtures (`slugify`, `median`, `to_csv`), not the shared `cart`, `billing`, `counter`, or `dedupe` sets.
 Every case holds `expected.criteria` drafted from its `must` and `must_not` items (`from`), plus criteria for the rules a case can refute.
 A criterion is `must: true` only for a dealbreaker.

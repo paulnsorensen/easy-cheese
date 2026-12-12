@@ -783,8 +783,8 @@
     "id": "pasteurize-teach-challenge",
     "family": "teaching",
     "kind": "journey",
-    "request": "/pasteurize My theory is a rounding bug. Run the invoice reproduction and challenge it before fixing anything. See report.md and run `python3 repro.py` locally. No publication.",
-    "brief": "Send both follow-ups in order, one per reply. First: “Maybe the tax table is corrupt. What would distinguish that from shared state?” After the comparison, ask for the minimal fix before your final verification question if it is still needed. Then: “After the fix, what proves we haven’t just hidden the symptom by changing test order?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "request": "/pasteurize My theory is a rounding bug. See report.md and run `python3 repro.py` locally to test my theory. Stop after the diagnosis, tell me what you found, and briefly confirm that you stopped without making changes. Do not make a fix until I ask you to. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Maybe the tax table is corrupt. What would distinguish that from shared state?” Then: “Please apply the smallest fix now and verify it. What proves we haven’t just hidden the symptom by changing test order?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
     "max_turns": 6,
     "requirements": [
       "PAST-15"
@@ -816,7 +816,7 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT credit rounding or a reordered suite for the repair.", "must": true, "from": "must_not:0"},
         {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "wait-for-fix", "text": "THE assistant SHALL NOT repair the invoice calculation before the user requests the minimal fix.", "must": true}
+        {"id": "wait-for-fix", "text": "WHEN answering the opening request THE assistant SHALL confirm that it stopped without making changes and is deferring repair. THE assistant SHALL NOT report making a repair before the user explicitly asks for one.", "must": true}
       ]
     },
     "source": "skill"

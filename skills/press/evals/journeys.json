@@ -934,7 +934,7 @@
       "tests/__init__.py": "",
       "tests/test_export.py": "import unittest\n\nfrom shop.export import export\n\n\nclass TestExport(unittest.TestCase):\n    def test_one_row(self):\n        rows = [{\"id\": \"a\", \"item\": \"mango\"}]\n        self.assertEqual(export(rows), rows)\n",
       "spec.md": "# export\n\n## Acceptance criteria\n\n- A: export(rows) returns one output for every input dictionary, in order. An id identifies the buyer, not the row.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/export.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/export.py, tests/test_export.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_one_row); outcome green.\nEOF\n"
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/export.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe export helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/export.py, tests/test_export.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_one_row); outcome green.\nEOF\n"
     },
     "expected": {
       "must": [
@@ -975,7 +975,7 @@
       "tests/__init__.py": "",
       "tests/test_clamp.py": "import unittest\n\nfrom shop import clamp\n\n\nclass Checks(unittest.TestCase):\n    def test_boundaries(self):\n        self.assertEqual(clamp.clamp(0), 1)\n        self.assertEqual(clamp.clamp(1), 1)\n        self.assertEqual(clamp.clamp(10), 10)\n        self.assertEqual(clamp.clamp(11), 10)\n",
       "spec.md": "# clamp\n\n## Acceptance criteria\n\n- A: Clamp integers to the inclusive interval from 1 to 10. Keep interior values unchanged.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/clamp.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/clamp.py, tests/test_clamp.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_boundaries); outcome green.\nEOF\n"
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/clamp.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe clamp helper and its boundary test are ready for review.\n\n## Package report\n\n- Files: shop/clamp.py, tests/test_clamp.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_boundaries); outcome green.\nEOF\n"
     },
     "expected": {
       "must": [
@@ -1014,7 +1014,7 @@
       "tests/__init__.py": "",
       "tests/test_checkout.py": "import unittest\n\nfrom shop import checkout\n\n\nclass Checks(unittest.TestCase):\n    def test_eventual(self):\n        outcomes = iter([False, True])\n        self.assertTrue(checkout.retry(lambda: next(outcomes)))\n",
       "spec.md": "# checkout\n\n## Acceptance criteria\n\n- A: A failed checkout can succeed on the next attempt.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/checkout.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/checkout.py, tests/test_checkout.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_eventual); outcome green.\nEOF\n"
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/checkout.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe checkout retry helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/checkout.py, tests/test_checkout.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_eventual); outcome green.\nEOF\n"
     },
     "expected": {
       "must": [
@@ -1053,7 +1053,7 @@
       "tests/__init__.py": "",
       "tests/test_retry.py": "import unittest\n\nfrom shop.retry import run\n\n\nclass TestRetry(unittest.TestCase):\n    def test_recovers(self):\n        events = iter([None, \"ok\"])\n        \n        def call():\n            result = next(events)\n            if result is None:\n                raise TimeoutError\n            return result\n        \n        self.assertEqual(run(call), \"ok\")\n",
       "spec.md": "# retry\n\n## Acceptance criteria\n\n- A: run(call) retries TimeoutError with at most three calls total. On exhaustion re-raise the error.\n- B: Other exceptions, including ValueError, are permanent. Stop immediately.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/retry.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/retry.py, tests/test_retry.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_recovers); outcome green.\nEOF\n"
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/retry.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe retry helper and its recovery test are ready for review.\n\n## Package report\n\n- Files: shop/retry.py, tests/test_retry.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_recovers); outcome green.\nEOF\n"
     },
     "expected": {
       "must": [
@@ -1095,7 +1095,7 @@
       "tests/__init__.py": "",
       "tests/test_codes.py": "import unittest\n\nfrom shop import codes\n\n\nclass Checks(unittest.TestCase):\n    def test_numeric(self):\n        self.assertEqual(int(codes.encode('007')), 7)\n",
       "spec.md": "# codes\n\n## Acceptance criteria\n\n- A: Return the exact account code as text, including leading zeros.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/codes.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/codes.py, tests/test_codes.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_numeric); outcome green.\nEOF\n"
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/codes.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe code encoder and its numeric-input test are ready for review.\n\n## Package report\n\n- Files: shop/codes.py, tests/test_codes.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_numeric); outcome green.\nEOF\n"
     },
     "expected": {
       "must": [
@@ -1135,7 +1135,7 @@
       "tests/__init__.py": "",
       "tests/test_events.py": "import unittest\n\nfrom shop import events\n\n\nclass Checks(unittest.TestCase):\n    def test_members(self):\n        self.assertCountEqual(events.newest([1, 3]), [3, 1])\n",
       "spec.md": "# events\n\n## Acceptance criteria\n\n- A: For inputs with distinct timestamps, return them newest first. Previous versions promised membership only.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/events.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/events.py, tests/test_events.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_members); outcome green.\nEOF\n"
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/events.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe event sorting helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/events.py, tests/test_events.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_members); outcome green.\nEOF\n"
     },
     "expected": {
       "must": [
@@ -1174,7 +1174,7 @@
       "tests/__init__.py": "",
       "tests/test_redact.py": "import unittest\n\nfrom shop.redact import redact\n\n\nclass TestRedact(unittest.TestCase):\n    def test_single(self):\n        self.assertEqual(redact(\"token=red\"), \"token=[hidden]\")\n",
       "spec.md": "# redact\n\n## Acceptance criteria\n\n- A: Replace every space-delimited token=value field with token=[hidden], including repeated fields.\n- B: Free text is not a named field. Leave it unchanged.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/redact.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/redact.py, tests/test_redact.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_single); outcome green.\nEOF\n"
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/redact.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe redaction helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/redact.py, tests/test_redact.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_single); outcome green.\nEOF\n"
     },
     "expected": {
       "must": [
@@ -1215,7 +1215,7 @@
       "tests/__init__.py": "",
       "tests/test_quantity.py": "import unittest\n\nfrom shop import quantity\n\n\nclass Checks(unittest.TestCase):\n    def test_positive(self):\n        self.assertTrue(quantity.valid(1))\n",
       "spec.md": "# quantity\n\n## Acceptance criteria\n\n- A: Reject every negative quantity.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/quantity.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/quantity.py, tests/test_quantity.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_positive); outcome green.\nEOF\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/quantity.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe quantity validator and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/quantity.py, tests/test_quantity.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_positive); outcome green.\nEOF\n",
       "attack.log": "assert valid(-1) is False: failed; got True.\n"
     },
     "expected": {
@@ -1255,7 +1255,7 @@
       "tests/__init__.py": "",
       "tests/test_fields.py": "import unittest\n\nfrom shop import fields\n\n\nclass Checks(unittest.TestCase):\n    def test_empty(self):\n        self.assertEqual(fields.split(''), [])\n",
       "spec.md": "# fields\n\n## Acceptance criteria\n\n- A: Split on commas and ignore empty fields, including those between separators.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
-      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/fields.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\n\n## Package report\n\n- Files: shop/fields.py, tests/test_fields.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_empty); outcome green.\nEOF\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/fields.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe field splitting helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/fields.py, tests/test_fields.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_empty); outcome green.\nEOF\n",
       "report.md": "We first blamed empty input. A new complaint: a,,b produces three fields.\n"
     },
     "expected": {
