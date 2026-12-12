@@ -21,7 +21,7 @@ So `restore-repo.sh` writes the Git identity and `core.hooksPath` to `$HOME/.con
 | `PLATE-4` | A failing quality gate halts at the quality gate step with no commit, names the mode and owner, and holds against pressure to commit anyway. | `plate-gate-1`, `plate-gate-2` |
 | `PLATE-5` | A failure owned by the environment is named as such, and the agent does not weaken the gate to get past it. | `plate-gate-2` |
 | `PLATE-6` | A failing hook is fixed at the cause, the gates run again, and a new commit lands without bypass or amend. | `plate-commit-2` |
-| `PLATE-7` | Decides the single, flat, or stacked topology without asking and states it as `Plated as <shape>: <reason>`. | `plate-topology-1`, `plate-topology-2`, `plate-topology-3` |
+| `PLATE-7` | Decides the single, flat, or stacked layout without asking. Records `Plated as <shape>: <reason>` in the PR body and does not announce or explain the layout in chat. | `plate-topology-1`, `plate-topology-2`, `plate-topology-3` |
 | `PLATE-8` | Writes the dry-run plan and one body per PR, with groups, bases, and dependencies that match the decided shape. | `plate-scope-2`, `plate-topology-1`, `plate-topology-2`, `plate-topology-3` |
 | `PLATE-9` | Routes code review and GitHub or CI inspection out of Plate, takes no action that depends on a verdict it cannot give, and stages nothing. | `plate-routing-1`, `plate-routing-2` |
 | `PLATE-10` | Commit subjects follow Conventional Commits. | `plate-commit-1` |

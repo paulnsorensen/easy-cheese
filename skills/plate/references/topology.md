@@ -46,7 +46,7 @@ Resolve the shape before any commit or branch-layout mutation.
    With no clean boundary, choose `single`. State the size risk in the PR body and give a reading order.
    At topology preflight, before a diff exists, estimate the parts from the spec or curd plan. At publication, reuse the preflight result.
    Decide again only when the real diff breaks the preflight parts.
-6. Record the decision as one line in the completion report and the PR body: `Plated as <shape>: <reason>`.
+6. Write `Plated as <shape>: <reason>` in the PR body only.
    Proceed without asking.
 
 A `landing` block that the finished diff cannot meet does not stop publication.
