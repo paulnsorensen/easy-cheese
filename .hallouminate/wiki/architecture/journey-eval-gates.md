@@ -33,7 +33,7 @@ The compiler finds each skill from its gate module, so a new suite needs only `s
 - Case `files` sit at the root, the agent's final workspace is under `output/`, and the trace is `trace/events.jsonl`.
 - The snapshot skips every dot path (`.cheese/`, `.git/`) and the runtime dirs `home/` and `tmp/`. Neither the gate nor the judge sees a `.cheese/` handoff. Criteria must judge what the reply states.
 - The gate does not know the case id. Case-specific behavior belongs in `expected.criteria`, not in the gate.
-- Only the skill under test is staged, at `.agents/skills/<skill>/` with its built `.pyz`. Run `just wedge-build` before a live run. Sibling skills are not staged.
+- In a single-skill suite only the skill under test is staged, at `.agents/skills/<skill>/` with its built `.pyz`. Run `just wedge-build` before a live run. Sibling skills are not staged there. A chain suite stages every sibling; see Chain suites below.
 
 ## Rule principles
 
@@ -82,7 +82,20 @@ The age gate replays the script with a private `HOME`; a replay that fails skips
 - Affinage cases stub `gh` in `bin/gh` (including `pr checkout` and `repo view`), and requests stop at the `/cure` handoff, because sibling skills are not staged.
 - Melt cases build the conflict with `restore-repo.sh` under `GIT_CONFIG_GLOBAL=/dev/null`; the gate fails `not-restored` when no step runs it.
 - Hard-cheese cases expect `--no-judge` (LOGGED) when no judge sub-agent can run; an `ERROR` attempt without a judge run is a dealbreaker.
-- The journey judge receives only the user and agent text of each turn, never tool calls or their arguments (skillz `evaluation/_evaluator.py` `_judge_data`; skillz issue #649 tracks showing commands). A criterion such as "the agent SHALL run `append-attempt`" cannot be graded and scores low. Grade the agent's report in criteria and check commands in the gate.
+- On the `claude` and `codex` harnesses the journey judge receives the task trace as well as the transcript: the task's messages and tool calls with their input and output, by turn (skillz `references/experiments.md`, section Journeys). A criterion such as "the agent SHALL run `append-attempt`" can be graded from the trace. A `command` harness journey has no trace. An earlier skillz gave the judge only the user and agent text, so older criteria grade the agent's report.
+
+## Chain suites
+
+A chain case starts in one skill and crosses into other installed skills in the same conversation. It grades the handoff: what the first skill hands over and what the next skill does with it.
+
+- skillz stages sibling skills only through `surface.companions` in the contract (`"../<name>"`, staged read-only at `.claude/skills/<name>`). That surface applies to every case of a contract, only the Claude task role runs it, and a skill has one contract.
+- So chain cases stay out of `evals/journeys.json`. The single-skill suites keep their contracts and still run on Codex.
+- A hosting skill ships `evals/chains.json` (the journey case format) and `evals/chains.md` (the behavior table, ids such as `CULTCH-1`). The hosting skills are culture, mold, cook, age, and cheese.
+- `scripts/stage_chain_suite.py --skill NAME --tree CHECKOUT` writes the run target into a second checkout: `chains.json` becomes `journeys.json`, `chains.md` becomes `journeys.md`, and the contract gains every sibling as a companion, the `Write` and `Edit` tools, the chain gate, and a rubric note. It refuses the source repository. Build the archives in that checkout, then run skillz on `CHECKOUT/skills/NAME`.
+- The chain gate is `scripts/chain_gate.py`. It stays out of `scripts/journey_gates/`, where every file is the gate of one skill; the staging program compiles it after `common.py`. It is an ownership check: a spec needs a loaded `/mold` or `/cook`; a source file that is new or changed in the final tree needs a loaded `/cook`, `/cure`, `/pasteurize`, `/press`, or `/melt`; a push or pull request needs a loaded `/plate`. The hosting skill arrives as the last program argument and counts as loaded. A load is a `Skill` call that did not fail, a tool input that names the `SKILL.md`, or a slash command in a user message.
+- Search edits only the hosting skill; companions are read-only. So a case marks `must: true` only on behavior that the hosting skill owns, and at most three times. A criterion about a companion grades only what the companion's current text requires.
+- A behavior that the owner ruled but the skill text does not hold yet is graded only in the suite of its owner. Those cases fail at the baseline by design.
+- `tests/python/test_chain_journeys.py` stages each suite and applies the single-skill journey rules to it, then checks the gate on pass and fail traces.
 ## Intake minimums
 
 skillz intake has these minimums (skillz `packages/skillz/src/skillz_experiments/_intake.py:24-31`).

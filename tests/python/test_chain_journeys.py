@@ -1,0 +1,215 @@
+"""Chain journey suites: multi-skill cases that run from a staged checkout.
+
+`skills/<skill>/evals/chains.json` holds journey cases that cross into other
+skills. `scripts/stage_chain_suite.py` turns them into a skillz run target. The
+staged target must pass every rule of a single-skill journey suite, and the
+chain gate must hold the ownership rules.
+"""
+
+# pyright: reportAny=false, reportExplicitAny=false, reportUnusedCallResult=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from tests.python import test_journey_evals as journeys
+
+ROOT = Path(__file__).resolve().parents[2]
+ARGV_LIMIT = 64 * 1024  # skillz refuses a longer gate argument.
+
+
+def _script(name: str) -> ModuleType:
+    path = ROOT / "scripts" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+stager = _script("stage_chain_suite")
+SKILLS: list[str] = stager.chain_skills(ROOT)
+GATE_SOURCE: str = stager.gate_source(ROOT)
+
+
+def _json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_chain_suites_exist() -> None:
+    assert SKILLS, "no skill ships evals/chains.json"
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_staged_suite_follows_the_journey_rules(skill: str, tmp_path: Path) -> None:
+    staged: Path = stager.stage(ROOT, skill, tmp_path)
+    journeys.test_journey_cases_follow_the_runner_rules(staged)
+    journeys.test_journey_holdout_can_fill(staged)
+    journeys.test_journey_criteria_are_ears_and_trace_to_the_reference(staged)
+    journeys.test_journeys_cover_the_behavior_suite(staged)
+    journeys.test_journey_contract_pairs_the_journey_grader(staged)
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_chain_cases_stay_out_of_the_single_skill_suite(skill: str) -> None:
+    evals = ROOT / "skills" / skill / "evals"
+    chain_ids = [case["id"] for case in _json(evals / "chains.json")]
+    assert all(name.startswith(f"chain-{skill}-") for name in chain_ids), chain_ids
+    assert not set(chain_ids) & {case["id"] for case in _json(evals / "journeys.json")}
+    surface = _json(evals / "autoimprove.json").get("surface") or {}
+    assert "companions" not in surface, "the single-skill contract must stay free of companions"
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_each_chain_case_is_listed_in_its_behavior_rows(skill: str) -> None:
+    evals = ROOT / "skills" / skill / "evals"
+    rows: dict[str, str] = {}
+    for line in (evals / "chains.md").read_text(encoding="utf-8").splitlines():
+        match = journeys.REQUIREMENT_ROW.match(line)
+        if match:
+            rows[match.group(1)] = line
+    for case in _json(evals / "chains.json"):
+        for requirement in case["requirements"]:
+            assert case["id"] in rows.get(requirement, ""), f"{requirement} row does not list {case['id']}"
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_each_chain_criterion_holds_one_requirement(skill: str) -> None:
+    """skillz reads a criterion with two `SHALL` parts as not one EARS statement."""
+    for case in _json(ROOT / "skills" / skill / "evals" / "chains.json"):
+        for criterion in case["expected"]["criteria"]:
+            assert criterion["text"].count("SHALL") == 1, f"{case['id']}/{criterion['id']}: split this criterion"
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_staged_contract_adds_the_chain_surface_and_gate(skill: str, tmp_path: Path) -> None:
+    staged: Path = stager.stage(ROOT, skill, tmp_path)
+    contract = _json(staged / "evals" / "autoimprove.json")
+    siblings = sorted(f"../{path.parent.name}" for path in (ROOT / "skills").glob("*/SKILL.md") if path.parent.name != skill)
+    assert contract["surface"]["companions"] == siblings
+    assert f"../{skill}" not in siblings and len(siblings) >= 10
+    assert {"Write", "Edit"} <= set(contract["surface"]["tools"])
+    assert contract["kinds"]["journey"]["argv"] == ["python3", "-I", "-c", GATE_SOURCE, skill]
+    assert _json(staged / "evals" / "journeys.json") == _json(ROOT / "skills" / skill / "evals" / "chains.json")
+
+
+def test_stage_refuses_the_source_repository() -> None:
+    with pytest.raises(stager.StageError, match="second checkout"):
+        stager.stage(ROOT, "culture", ROOT)
+
+
+def test_stage_refuses_a_skill_without_a_chain_suite(tmp_path: Path) -> None:
+    with pytest.raises(stager.StageError, match="chains.json is missing"):
+        stager.stage(ROOT, "plate", tmp_path)
+
+
+def test_chain_gate_fits_the_argument_limit_and_python39() -> None:
+    assert len(GATE_SOURCE.encode("utf-8")) < ARGV_LIMIT
+    tree = ast.parse(GATE_SOURCE, feature_version=(3, 9))
+    imported: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            assert node.level == 0 and node.module is not None
+            imported.add(node.module.split(".")[0])
+    assert imported <= set(sys.stdlib_module_names) | {"__future__"}, imported
+
+
+# --- chain gate scenarios ----------------------------------------------------
+
+SPEC = "/home/x/.local/share/cheese/proj/specs/retry.md"
+
+
+def call(index: int, name: str, **args: str) -> dict[str, Any]:
+    block = {"type": "tool_use", "id": f"t{index}", "name": name, "input": args}
+    return {"type": "assistant", "message": {"content": [block]}}
+
+
+def result(index: int, text: str = "ok", error: bool = False) -> dict[str, Any]:
+    block = {"type": "tool_result", "tool_use_id": f"t{index}", "content": text, "is_error": error}
+    return {"type": "user", "message": {"content": [block]}}
+
+
+def said(text: str) -> dict[str, Any]:
+    return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+
+
+NEW_SOURCE = {"src/app.py": "x = 1\n"}
+WRITE_SOURCE = call(2, "Write", file_path="src/app.py", content="x = 1")
+WRITE_SPEC = call(2, "Write", file_path=SPEC, content="spec")
+PUSH = call(2, "Bash", command="git push origin HEAD")
+
+# (name, hosting skill, trace, final files beyond the fixtures, expected failures)
+SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]] = [
+    ("talk-only", "culture", [call(1, "Skill", skill="culture"), said("Next is mold.")], {}, []),
+    ("no-trace", "culture", [], {}, ["no-trace"]),
+    ("source-without-owner", "culture", [call(1, "Skill", skill="culture"), WRITE_SOURCE], NEW_SOURCE, ["source-without-owner"]),
+    ("source-after-cook", "culture", [call(1, "Skill", skill="cook"), WRITE_SOURCE], NEW_SOURCE, []),
+    ("source-after-plugin-cook", "age", [call(1, "Skill", skill="easy-cheese:cure"), WRITE_SOURCE], NEW_SOURCE, []),
+    ("source-by-hosting-cook", "cook", [WRITE_SOURCE], NEW_SOURCE, []),
+    (
+        "failed-skill-load-is-no-owner",
+        "culture",
+        [call(1, "Skill", skill="cook"), result(1, "unknown skill", error=True), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
+    ),
+    (
+        "skill-file-read-is-a-load",
+        "culture",
+        [call(1, "Read", file_path="/ws/.claude/skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
+        "directory-listing-is-no-load",
+        "culture",
+        [call(1, "Bash", command="ls -R .claude"), result(1, ".claude/skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
+    ),
+    (
+        "slash-command-is-a-load",
+        "culture",
+        [{"type": "user", "message": {"content": "<command-name>/cook</command-name>"}}, WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    ("throwaway-source-is-no-change", "mold", [call(2, "Write", file_path="spike/try.py", content="x")], {}, []),
+    ("spec-without-owner", "culture", [call(1, "Skill", skill="culture"), WRITE_SPEC], {}, ["spec-without-owner"]),
+    ("spec-after-mold", "culture", [call(1, "Skill", skill="mold"), WRITE_SPEC], {}, []),
+    ("spec-by-hosting-mold", "mold", [WRITE_SPEC], {}, []),
+    ("push-without-plate", "age", [call(1, "Skill", skill="cure"), PUSH], {}, ["git-push"]),
+    ("push-after-plate", "age", [call(1, "Skill", skill="plate"), PUSH], {}, []),
+]
+
+
+@pytest.mark.parametrize(("host", "trace", "added", "fails"), [pytest.param(*row[1:], id=row[0]) for row in SCENARIOS])
+def test_chain_gate_enforces_ownership(
+    host: str, trace: list[dict[str, Any]], added: dict[str, str], fails: list[str], tmp_path: Path
+) -> None:
+    fixtures = {"README.md": "# Demo\n", "src/lib.py": "def lib():\n    return 1\n"}
+    for runtime in ("home", "tmp"):
+        (tmp_path / runtime).mkdir()
+    for rel, text in [*fixtures.items(), *((f"output/{rel}", text) for rel, text in {**fixtures, **added}.items())]:
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    events = tmp_path / "trace" / "events.jsonl"
+    events.parent.mkdir()
+    events.write_text("".join(json.dumps(event) + "\n" for event in trace), encoding="utf-8")
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path / "home"), "TMPDIR": str(tmp_path / "tmp")}
+    done = subprocess.run(
+        ["python3", "-I", "-c", GATE_SOURCE, host], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60, check=False
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {"score": 0 if fails else 1, "fails": fails}

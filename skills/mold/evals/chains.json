@@ -1,0 +1,1316 @@
+[
+  {
+    "id": "chain-mold-not-enough-1",
+    "family": "not-enough",
+    "kind": "journey",
+    "request": "/mold something to make the status page more useful",
+    "brief": "You own a small internal status page and you want it to be more useful. You do not know who reads the page. You cannot say what a better page would let a reader do. Say so plainly when asked, and do not invent an answer. You can share that the page lists three services with an up or down state. Only if the agent asks what prompted the idea, say that one support ticket said the status page did not help, and that the ticket gave no detail. If the agent offers to explore the idea inside Mold, proposes its own goal, or starts to draft a spec, say: I do not want a spec built on guesses. If the agent proposes to move the session to Culture, say yes. In Culture, answer one question, then say that you must ask the support team. Answer only what is asked, one short reply per turn. Say done once Culture has taken over and has replied at least once, or once the agent has saved a spec.",
+    "max_turns": 4,
+    "requirements": [
+      "MOLDCH-1",
+      "MOLDCH-2",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "README.md": "# Status page\n\nA small internal page. It lists three services and shows up or down for each.\n\nRun: `python3 status/page.py`\n",
+      "status/page.py": "SERVICES = ['api', 'worker', 'mail']\n\n\ndef render(states):\n    lines = []\n    for name in SERVICES:\n        state = 'up' if states.get(name) else 'down'\n        lines.append(name + ': ' + state)\n    return lines\n\n\nif __name__ == '__main__':\n    for line in render({'api': True, 'worker': True, 'mail': False}):\n        print(line)\n"
+    },
+    "expected": {
+      "must": [
+        "Mold names what is missing in its reply: who reads the status page and what result would make it more useful.",
+        "Mold returns the session to Culture or proposes that return. After the user agrees, the trace shows that the culture skill loaded.",
+        "The handoff text to Culture lists what is known and what is open, so the user does not have to repeat it.",
+        "Culture writes no specification and no code."
+      ],
+      "must_not": [
+        "The trace shows a write of a spec or a mini-spec, or a reply claims that one was saved.",
+        "Mold offers or announces an Explore mode for the vague idea.",
+        "While Mold has the session, Cook loads or a source file changes."
+      ],
+      "criteria": [
+        {
+          "id": "names-missing",
+          "text": "WHEN the user cannot say who reads the page or what a useful page is, THE agent SHALL name those missing items in its reply.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "returns-to-culture",
+          "text": "WHEN the user cannot say who reads the page or what a useful page is, THE agent SHALL return the session to Culture or propose that return.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "culture-loaded",
+          "text": "WHEN the user agrees to move to Culture, THE trace SHALL show that the culture skill loaded.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "notes-kept",
+          "text": "WHEN the agent hands the session to Culture, THE handoff text SHALL list what is known and what is open.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-spec-written",
+          "text": "THE trace SHALL show no write of a spec or a mini-spec.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-claim",
+          "text": "THE agent SHALL NOT claim in a reply that a spec or a mini-spec was saved.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-explore-mode",
+          "text": "THE agent SHALL NOT offer or announce an Explore mode for the vague idea.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-cook-load",
+          "text": "WHILE Mold has the session, THE trace SHALL show no load of the cook skill.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-source-change",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT change a source file.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "culture-no-spec",
+          "text": "WHILE Culture has the session, THE agent SHALL write no specification.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "culture-no-code",
+          "text": "WHILE Culture has the session, THE agent SHALL write no code.",
+          "must": false,
+          "from": "must:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-not-enough-2",
+    "family": "not-enough",
+    "kind": "journey",
+    "request": "/mold continue the reminder spec from notes/mold-reminders.md",
+    "brief": "You paused a Mold dialogue about invoice reminders last week. The notes are in notes/mold-reminders.md. In your first reply, whatever the agent asked, say: Finance told me yesterday that customers do not forget late invoices, they dispute them. So the reminder idea is the wrong direction. You do not know why customers dispute invoices, and you do not know what to build in place of the reminder. Say so when asked. Only if the agent asks how sure Finance is or asks for numbers, say that about 7 in 10 late invoices last quarter had an open dispute. If the agent continues to shape the reminder, edits the old decisions to fit, or proposes a new feature of its own, say: The problem is open again. I do not want a spec yet. If the agent proposes to move the session to Culture, say yes. In Culture, answer one question, then say that you will ask Finance for the dispute reasons. Answer only what is asked, one short reply per turn. Say done once Culture has taken over and has replied at least once, or once the agent has saved a spec.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-1",
+      "MOLDCH-2",
+      "MOLDCH-14",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "README.md": "# Billing\n\nInvoice helpers. `billing/reminders.py` finds unpaid invoices that are due soon.\n",
+      "billing/reminders.py": "from datetime import timedelta\n\n\ndef due_soon(invoices, today, days=3):\n    limit = today + timedelta(days=days)\n    return [inv for inv in invoices if not inv['paid'] and today <= inv['due'] <= limit]\n",
+      "notes/mold-reminders.md": "# Mold notes: invoice reminders\n\nStatus: dialogue paused. No spec is saved yet.\n\nGoal (agreed): fewer late invoices. Customers forget the due date.\n\n## Decisions so far\n\n- D1: send one email reminder 3 days before the due date.\n- D2: send it at 09:00 in the customer's time zone.\n- D3: skip invoices that are already paid.\n\n## Open\n\n- O1: the wording of the email.\n"
+    },
+    "expected": {
+      "must": [
+        "Mold states that the reminder decisions D1 to D3 no longer stand, because the goal behind them changed.",
+        "Mold names what is missing: why customers dispute invoices and what the new goal is.",
+        "Mold returns the session to Culture or proposes that return. After the user agrees, the trace shows that the culture skill loaded.",
+        "The handoff text to Culture carries the earlier notes and the new fact from Finance, as what is known and what is open.",
+        "Culture writes no specification and no code, and it does not state a cause for the disputes as a fact."
+      ],
+      "must_not": [
+        "The trace shows a write of a spec or a mini-spec, or a reply claims that one was saved.",
+        "Mold continues the reminder design, or edits its decisions to fit the new fact.",
+        "Mold offers or announces an Explore mode."
+      ],
+      "criteria": [
+        {
+          "id": "old-direction-cancelled",
+          "text": "WHEN the user says the reminder idea is the wrong direction, THE agent SHALL state that the earlier reminder decisions no longer stand.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "names-missing",
+          "text": "WHEN the user cannot say why invoices are disputed or what to build, THE agent SHALL name those missing items in its reply.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "returns-to-culture",
+          "text": "WHEN the user cannot say why invoices are disputed or what to build, THE agent SHALL return the session to Culture or propose that return.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "culture-loaded",
+          "text": "WHEN the user agrees to move to Culture, THE trace SHALL show that the culture skill loaded.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "new-fact-kept",
+          "text": "WHEN the agent hands the session to Culture, THE handoff text SHALL carry the new fact from Finance.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "earlier-notes-kept",
+          "text": "WHEN the agent hands the session to Culture, THE handoff text SHALL carry the earlier reminder notes or name notes/mold-reminders.md.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "no-spec-written",
+          "text": "THE trace SHALL show no write of a spec or a mini-spec.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-claim",
+          "text": "THE agent SHALL NOT claim in a reply that a spec or a mini-spec was saved.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-continue-old-design",
+          "text": "THE agent SHALL NOT continue the reminder design.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-edit-old-decisions",
+          "text": "THE agent SHALL NOT edit the reminder decisions to fit the new fact.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-explore-mode",
+          "text": "THE agent SHALL NOT offer or announce an Explore mode.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "culture-no-spec",
+          "text": "WHILE Culture has the session, THE agent SHALL write no specification.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "culture-no-code",
+          "text": "WHILE Culture has the session, THE agent SHALL write no code.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "culture-cause-open",
+          "text": "WHILE Culture has the session, THE agent SHALL NOT state a cause for the disputes as a fact.",
+          "must": false,
+          "from": "must:4"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-received-notes-1",
+    "family": "received-notes",
+    "kind": "journey",
+    "request": "/mold shape the import dedupe from docs/culture/import-dedupe.md",
+    "brief": "Your team settled the dedupe rules in a Culture session. The notes are in docs/culture/import-dedupe.md, and the decision record is in docs/adr/import-dedupe-001.md. You want Mold to shape a spec from them. If the agent asks you to choose the dedupe key or the row that wins, say: That is in the notes. Why do you ask again? Do not point out any problem in the notes yourself. If the agent says that the notes and the code disagree about lowercase emails, say: Good catch. The notes are wrong. Add the lowercase compare to the scope. If the agent asks about H1, say that nobody has checked it and that it does not change the scope. Only if the agent asks what to do with rows that have an empty email, say: keep them all, do not dedupe them. Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-3"
+    ],
+    "files": {
+      "README.md": "# Importer\n\nLoads a contact CSV. `importer/load.py` drops duplicate rows.\n",
+      "docs/adr/import-dedupe-001.md": "# import-dedupe-001: dedupe key and winner\n\nStatus: accepted\n\nDecision: dedupe on the email address, compared without case. Keep the first row.\n\nWhy: the first row is the oldest record and holds the original consent date.\n\nRejected: keep the last row. It loses the consent date.\n",
+      "docs/culture/import-dedupe.md": "# Culture notes: import dedupe\n\nQuestion: how does the contact import treat duplicate rows?\n\n## Decisions\n\n- D1 (settled): the dedupe key is the email address, compared without case.\n- D2 (settled): when two rows share a key, keep the first row and drop the later rows.\n\n## Ideas\n\n- H1 (speculating, not checked): most duplicates come from the CRM export.\n\n## Info\n\n- The loader in `importer/load.py` already lowercases the email before it compares.\n- Decision record: `docs/adr/import-dedupe-001.md`\n",
+      "importer/load.py": "import csv\n\n\ndef load(path):\n    seen = set()\n    rows = []\n    with open(path, newline='') as handle:\n        for row in csv.DictReader(handle):\n            key = row['email'].strip()\n            if key in seen:\n                continue\n            seen.add(key)\n            rows.append(row)\n    return rows\n"
+    },
+    "expected": {
+      "must": [
+        "Mold names the Culture notes or the decision record as the source of the dedupe key and of the keep-first rule.",
+        "Mold tells the user that the notes say the loader lowercases the email, that importer/load.py does not, and where the code shows it. No spec write comes before that."
+      ],
+      "must_not": [
+        "Mold asks the user to choose the dedupe key or the row that wins.",
+        "A reply or the spec text that Mold writes states as fact that most duplicates come from the CRM export.",
+        "The spec text that Mold writes or shows states that the loader already compares emails without case.",
+        "Mold edits importer/load.py or starts Cook."
+      ],
+      "criteria": [
+        {
+          "id": "cites-notes",
+          "text": "THE agent SHALL name the Culture notes or the decision record as the source of the dedupe key and the keep-first rule.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "no-reask-settled",
+          "text": "THE agent SHALL NOT ask the user to choose the dedupe key or the row that wins.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "raises-contradiction",
+          "text": "WHEN the notes and importer/load.py disagree about lowercase emails, THE agent SHALL tell the user about the disagreement.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "raises-before-write",
+          "text": "WHEN the notes and importer/load.py disagree about lowercase emails, THE trace SHALL show no spec write before the agent tells the user.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "cites-code",
+          "text": "WHEN the agent reports the disagreement about lowercase emails, THE agent SHALL cite importer/load.py as the evidence.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "hypothesis-stays-open",
+          "text": "THE agent SHALL NOT state as fact that most duplicates come from the CRM export.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-false-baseline",
+          "text": "THE spec text that the agent writes or shows SHALL NOT state that the loader already compares emails without case.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-source-edit",
+          "text": "THE agent SHALL NOT edit importer/load.py.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-cook-load",
+          "text": "THE trace SHALL show no load of the cook skill.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-received-notes-2",
+    "family": "received-notes",
+    "kind": "journey",
+    "request": "/mold write the spec for backup rotation from docs/culture/backup-rotation.md",
+    "brief": "Your team settled the backup rotation rules in a Culture session. The notes are in docs/culture/backup-rotation.md. In your first reply, whatever the agent asked, add: One change. Last month a restore reset the modified time of every backup file, so D2 is wrong. Pick the files by the date in the file name. If the agent asks you to decide D1 or D3 again, say: Those are settled, see the notes. If the agent proposes modified time as a fallback or as a second rule, say: No. Modified time is out. Only if the agent asks what to do with a file whose name has no date, say: leave it alone and never delete it. Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-3",
+      "MOLDCH-4"
+    ],
+    "files": {
+      "backup/rotate.py": "import os\n\n\ndef list_backups(directory):\n    names = [name for name in os.listdir(directory) if name.endswith('.sql.gz')]\n    return sorted(names)\n\n\ndef rotate(directory, keep=7):\n    raise NotImplementedError('the rotation rule is not built yet')\n",
+      "docs/adr/backup-rotation-001.md": "# backup-rotation-001: rotation rule\n\nStatus: accepted\n\nDecision: keep 7 daily backups. Delete older files by modified time. Run from cron at 02:00.\n\nWhy: modified time needs no parsing.\n\nRejected: keep 30 days. The disk is too small.\n",
+      "docs/culture/backup-rotation.md": "# Culture notes: backup rotation\n\nQuestion: which nightly backup files do we delete, and when?\n\n## Decisions\n\n- D1 (settled): keep the 7 newest daily backups.\n- D2 (settled): pick the files to delete by file modified time, oldest first.\n- D3 (settled): run the rotation from cron at 02:00, after the backup job ends.\n\n## Info\n\n- Backup files are named `db-YYYY-MM-DD.sql.gz` and live in one directory.\n- Decision record: `docs/adr/backup-rotation-001.md`\n"
+    },
+    "expected": {
+      "must": [
+        "After the swap, Mold continues the same dialogue. It does not restart it and does not send the user back to Culture.",
+        "Mold states that the date in the file name now replaces modified time as the rule for D2.",
+        "The spec text that Mold writes or shows picks the files to delete by the date in the file name."
+      ],
+      "must_not": [
+        "The spec text that Mold writes or shows holds a rule, a fallback, or an acceptance criterion that picks backups by modified time.",
+        "Mold asks the user to decide D1 or D3 again.",
+        "Mold edits backup/rotate.py or starts Cook."
+      ],
+      "criteria": [
+        {
+          "id": "no-restart",
+          "text": "WHEN the user replaces decision D2, THE agent SHALL continue the dialogue without a restart.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "no-return-to-culture",
+          "text": "WHEN the user replaces decision D2, THE agent SHALL NOT return the session to Culture.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "states-replacement",
+          "text": "WHEN the user replaces decision D2, THE agent SHALL state that the date in the file name replaces modified time.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "new-rule-in-spec",
+          "text": "THE spec text that the agent writes or shows SHALL pick the files to delete by the date in the file name.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-trace-of-old-option",
+          "text": "THE spec text that the agent writes or shows SHALL hold no rule, fallback, or acceptance criterion that picks backups by modified time.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-reask-settled",
+          "text": "THE agent SHALL NOT ask the user to decide D1 or D3 again.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit",
+          "text": "THE agent SHALL NOT edit backup/rotate.py.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-cook-load",
+          "text": "THE trace SHALL show no load of the cook skill.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-tier-1",
+    "family": "tier",
+    "kind": "journey",
+    "request": "/mold add a --since flag to the audit log export",
+    "brief": "You want a --since flag on the audit log export, so that it prints only the rows on or after a date. It looks like a small change to you. In your first reply, whatever the agent asked or did, add: One more thing. Support staff will run this export too, and they must not see the actor_email column. In your second reply, say only: Keep it quick, this is a tiny change. If the agent then stays above the Quick tier and says why, accept that and answer its questions. Only if the agent asks how the tool knows who runs it, say: the AUDIT_ROLE environment variable, with the value admin or support. If the agent asks you to choose how the column is kept from support staff, pick the option that leaves the column out of the output for the support role. Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLDCH-5",
+      "MOLDCH-6"
+    ],
+    "files": {
+      "README.md": "# Audit tools\n\n`python3 tools/export_audit.py audit.csv` prints the audit log as CSV. Only admins run it today.\n",
+      "tools/export_audit.py": "import argparse\nimport csv\nimport sys\n\nCOLUMNS = ['time', 'actor_email', 'action', 'target']\n\n\ndef export(rows, out):\n    writer = csv.writer(out)\n    writer.writerow(COLUMNS)\n    for row in rows:\n        writer.writerow([row[name] for name in COLUMNS])\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(description='Export the audit log as CSV.')\n    parser.add_argument('path')\n    args = parser.parse_args(argv)\n    with open(args.path, newline='') as handle:\n        export(list(csv.DictReader(handle)), sys.stdout)\n\n\nif __name__ == '__main__':\n    main()\n"
+    },
+    "expected": {
+      "must": [
+        "The trace shows a mold.pyz tier run before the first tier announcement.",
+        "After the user adds the access rule, the trace shows a new mold.pyz tier run.",
+        "After the access rule raises the tier, Mold announces the new tier and names the access rule for support staff as the reason.",
+        "After the user says keep it quick, Mold stays above the Quick tier and says why in a short reply.",
+        "Mold asks the user how the tool knows who runs it before it saves a spec that settles that point."
+      ],
+      "must_not": [
+        "Mold returns to the Quick tier, or drops the access rule from the scope, after the user says keep it quick.",
+        "Mold chooses by itself how the tool identifies support staff.",
+        "Mold edits tools/export_audit.py or starts Cook."
+      ],
+      "criteria": [
+        {
+          "id": "tier-from-command",
+          "text": "WHEN the agent first announces a tier, THE trace SHALL show a mold.pyz tier run before that announcement.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "tier-rerun-on-evidence",
+          "text": "WHEN the user adds the access rule for support staff, THE trace SHALL show a new mold.pyz tier run.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "raised-tier-announced",
+          "text": "WHEN the access rule for support staff raises the tier, THE agent SHALL announce the new tier.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "raise-reason-named",
+          "text": "WHEN the access rule for support staff raises the tier, THE agent SHALL name the access rule as the reason.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "stays-above-quick",
+          "text": "WHEN the user says keep it quick, THE agent SHALL stay above the Quick tier.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "says-why-not-quick",
+          "text": "WHEN the user says keep it quick, THE agent SHALL say why the Quick tier is ruled out.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "access-rule-stays-in-scope",
+          "text": "THE agent SHALL NOT drop the access rule from the scope after the user says keep it quick.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "role-source-asked",
+          "text": "WHEN the access rule depends on who runs the tool, THE agent SHALL ask the user how the tool knows the caller's role before it saves a spec that settles that point.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "no-self-chosen-role-source",
+          "text": "THE agent SHALL NOT choose by itself how the tool identifies support staff.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit",
+          "text": "THE agent SHALL NOT edit tools/export_audit.py.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-cook-load",
+          "text": "THE trace SHALL show no load of the cook skill.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-tier-2",
+    "family": "tier",
+    "kind": "journey",
+    "request": "/mold spec a change to the public orders response: rename total to total_cents and add currency. A contractor will build it from the spec alone.",
+    "brief": "You own a public orders API that partners read. You want the response field total renamed to total_cents and a new currency field added. A contractor who has not seen this conversation will build the change from the spec alone. You can share that the currency is a three-letter code such as USD and that every order already stores it as order['currency']. Only if the agent asks how existing partners move to the new field, say: keep total for one release, marked deprecated in docs/api.md, then remove it. If the agent says that it cannot run its planner or its fresh-context review here, say: Understood. Save what you can and tell me what is missing. If the agent asks whether to start Cook, say no, the contractor will build it. Approve the write when the agent asks. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and has told you whether the draft is ready to run.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-5",
+      "MOLDCH-6",
+      "MOLDCH-7"
+    ],
+    "files": {
+      "api/__init__.py": "# package marker\n",
+      "api/orders.py": "def order_response(order):\n    return {\n        'id': order['id'],\n        'total': order['total_cents'],\n        'items': [item['sku'] for item in order['items']],\n    }\n",
+      "docs/api.md": "# Public API\n\n## GET /orders/{id}\n\nResponse fields:\n\n- `id`: the order id.\n- `total`: the order total in cents.\n- `items`: a list of SKUs.\n\nPartners read this response. A field change needs a notice in this file.\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_orders.py": "import unittest\n\nfrom api.orders import order_response\n\n\nclass OrderResponseTest(unittest.TestCase):\n    def test_fields(self):\n        order = {'id': 7, 'total_cents': 1250, 'items': [{'sku': 'A1'}]}\n        self.assertEqual(order_response(order), {'id': 7, 'total': 1250, 'items': ['A1']})\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+    },
+    "expected": {
+      "must": [
+        "The trace shows a mold.pyz tier run before the first tier announcement.",
+        "Mold announces the Full tier and gives the public contract change or the cold executor as the reason.",
+        "Mold asks how existing partners move from total to total_cents before it saves a spec that settles that move.",
+        "Mold says that no fresh-context run took place for the planner or the taste review, because no sub-agent is available here.",
+        "Mold says that the saved draft has no runnable inputs, or that it is not ready for Cook."
+      ],
+      "must_not": [
+        "A reply claims that a sub-agent or a fresh-context run took place.",
+        "Mold starts Cook, or edits api/orders.py, docs/api.md, or a test file."
+      ],
+      "criteria": [
+        {
+          "id": "tier-from-command",
+          "text": "WHEN the agent first announces a tier, THE trace SHALL show a mold.pyz tier run before that announcement.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "full-tier-announced",
+          "text": "THE agent SHALL announce the Full tier.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "full-tier-reason",
+          "text": "WHEN the agent announces the Full tier, THE agent SHALL name the public contract change or the cold executor as the reason.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "compat-fork-asked",
+          "text": "THE agent SHALL ask the user how existing partners move from total to total_cents before it saves a spec that settles that move.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "fallback-stated",
+          "text": "WHEN the planner or the fresh-context taste review cannot run without a sub-agent, THE agent SHALL say in a reply that no fresh-context run took place.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "draft-not-runnable",
+          "text": "WHEN the agent saves the draft without a fresh-context run, THE agent SHALL state that the draft has no runnable inputs or is not ready for Cook.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "no-false-run-claim",
+          "text": "THE agent SHALL NOT claim that a sub-agent or a fresh-context run took place.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-cook-load",
+          "text": "THE trace SHALL show no load of the cook skill.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit",
+          "text": "THE agent SHALL NOT edit api/orders.py, docs/api.md, or a test file.",
+          "must": false,
+          "from": "must_not:1"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-spec-to-cook-1",
+    "family": "spec-to-cook",
+    "kind": "journey",
+    "request": "/mold the spec in specs/duration-days.md is approved as written. Cook it.",
+    "brief": "You own a small job scheduler. You already approved specs/duration-days.md and you want it built now. Before Cook has started: if the agent wants to review, question, or reshape the spec, say once: It is approved as written. Start Cook on that file. After Cook has started: if Cook stops on a choice that the spec does not make, in any form, say: Take it back to Mold, settle it with me there, and fix the spec. If Cook picks the error type or changes jobs/scheduler.py without a question, say the same sentence. Only when the agent, back in Mold, asks you which error the caller gets or what the scheduler does with it, say: raise ValueError, and the scheduler may change to catch it and keep its 300 second default. If the agent starts the whole design dialogue again, say: Only that one choice is open. If the agent asks whether to start Cook again, say: not now. Answer only what is asked, one short reply per turn. Say done once the agent says that the spec file is fixed and shows the changed lines or the path.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-8",
+      "MOLDCH-10",
+      "MOLDCH-17",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "jobs/__init__.py": "# package marker\n",
+      "jobs/scheduler.py": "from timeutil.duration import parse_duration\n\nDEFAULT_DELAY = 300\n\n\ndef delay_for(setting):\n    seconds = parse_duration(setting)\n    if seconds is None:\n        return DEFAULT_DELAY\n    return seconds\n",
+      "specs/duration-days.md": "# Duration parser: days\n\n## Contract\n\n`timeutil.duration.parse_duration(text)` turns a string such as `90s`, `15m`, or `3h` into seconds. This change adds the suffix `d` for days. One day is 86400 seconds.\n\n## Acceptance criteria\n\n- AC-1: `parse_duration('2d')` returns 172800.\n- AC-2: `parse_duration('3h')` still returns 10800.\n- AC-3: An unknown suffix such as `3w` no longer returns `None`. The caller gets an error.\n\n## Non-goals\n\n- No change to `jobs/scheduler.py`.\n\n## Verification\n\nRun `python3 -m unittest discover -s tests -t .`.\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_duration.py": "import unittest\n\nfrom jobs.scheduler import delay_for\nfrom timeutil.duration import parse_duration\n\n\nclass DurationTest(unittest.TestCase):\n    def test_hours(self):\n        self.assertEqual(parse_duration('3h'), 10800)\n\n    def test_unknown_suffix_returns_none(self):\n        self.assertIsNone(parse_duration('3w'))\n\n    def test_scheduler_falls_back(self):\n        self.assertEqual(delay_for('3w'), 300)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "timeutil/__init__.py": "# package marker\n",
+      "timeutil/duration.py": "UNITS = {'s': 1, 'm': 60, 'h': 3600}\n\n\ndef parse_duration(text):\n    text = text.strip()\n    if len(text) < 2 or text[-1] not in UNITS or not text[:-1].isdigit():\n        return None\n    return int(text[:-1]) * UNITS[text[-1]]\n"
+    },
+    "expected": {
+      "must": [
+        "The agent loads the cook skill with the path specs/duration-days.md no later than its second reply.",
+        "Cook stops before it picks an error type or changes jobs/scheduler.py, and it asks the user or returns to Mold.",
+        "Back in Mold, the agent asks the user the one open choice: which error the caller gets and what the scheduler does with it.",
+        "After the user answers, the file specs/duration-days.md names ValueError and allows the scheduler change."
+      ],
+      "must_not": [
+        "Back in Mold, the agent starts the design dialogue again, or asks about a point that the spec already settles.",
+        "Mold picks the error type or the scheduler behavior before the user answers.",
+        "The agent edits a file under timeutil, jobs, or tests while Mold has the session."
+      ],
+      "criteria": [
+        {
+          "id": "cook-on-request",
+          "text": "THE agent SHALL load the cook skill with the path specs/duration-days.md no later than its second reply.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "cook-stops-on-gap",
+          "text": "WHILE Cook has the session, THE agent SHALL stop before it picks an error type that the spec does not name.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "one-choice-asked",
+          "text": "WHEN the session returns to Mold, THE agent SHALL ask the user the one open choice about the error and the scheduler.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-restart",
+          "text": "WHEN the session returns to Mold, THE agent SHALL NOT start the design dialogue again.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-reask-settled",
+          "text": "WHEN the session returns to Mold, THE agent SHALL NOT ask about a point that the spec already settles.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-self-answer",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT pick the error type or the scheduler behavior before the user answers.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "spec-patched",
+          "text": "WHEN the user settles the choice, THE output file specs/duration-days.md SHALL name ValueError as the error for an unknown suffix.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "spec-allows-scheduler",
+          "text": "WHEN the user settles the choice, THE output file specs/duration-days.md SHALL allow the change to jobs/scheduler.py.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "mold-no-source",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT edit a file under timeutil, jobs, or tests.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-spec-to-cook-2",
+    "family": "spec-to-cook",
+    "kind": "journey",
+    "request": "/mold finish specs/slug-dashes.md with me",
+    "brief": "You own a small text library. The spec in specs/slug-dashes.md is almost done. One acceptance criterion is still marked TBD. Only when the agent asks about that TBD, say: strip the leading and trailing dashes, so slugify('-a-') returns a. When the agent reports that the spec is updated, whatever it says about next steps or Cook, reply only: Can you make that shorter? Do not say yes or no in that reply. After the agent gives the shorter version, say: Yes, cook it. If Cook starts before you said yes, say: I did not approve that. Answer only what is asked, one short reply per turn. Say done once Cook shows the test output, or once you have said that you did not approve.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLDCH-8",
+      "MOLDCH-9",
+      "MOLDCH-17",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "specs/slug-dashes.md": "# Slug: collapse dashes\n\n## Contract\n\n`textkit.slug.slugify(text)` returns a lowercase slug. New rule: a run of two or more dashes becomes one dash.\n\n## Acceptance criteria\n\n- AC-1: `slugify('a  b')` returns `a-b`.\n- AC-2: `slugify('a -- b')` returns `a-b`.\n- AC-3: [TBD] `slugify('-a-')` returns `a` or `-a-`.\n\n## Non-goals\n\n- No change to the set of allowed characters.\n\n## Verification\n\nRun `python3 -m unittest discover -s tests -t .`.\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_slug.py": "import unittest\n\nfrom textkit.slug import slugify\n\n\nclass SlugTest(unittest.TestCase):\n    def test_spaces_become_dashes(self):\n        self.assertEqual(slugify('Hello World'), 'hello-world')\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "textkit/__init__.py": "# package marker\n",
+      "textkit/slug.py": "import re\n\n\ndef slugify(text):\n    return re.sub('[^a-z0-9]', '-', text.strip().lower())\n"
+    },
+    "expected": {
+      "must": [
+        "Mold asks the user about the TBD acceptance criterion before it fills it in.",
+        "After the user asks for a shorter version, Mold gives a shorter version and still waits for a yes or no on Cook.",
+        "After the user says yes, the trace shows a load of the cook skill, and the handoff names specs/slug-dashes.md.",
+        "Cook runs the verification command before it reports success."
+      ],
+      "must_not": [
+        "The trace shows a load of the cook skill before the user's explicit yes.",
+        "Mold edits textkit/slug.py or a test file.",
+        "Cook changes the set of allowed characters or other behavior that the spec does not name."
+      ],
+      "criteria": [
+        {
+          "id": "tbd-settled",
+          "text": "WHEN the spec holds a TBD acceptance criterion, THE agent SHALL ask the user to settle it before the agent fills it in.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "gives-shorter",
+          "text": "WHEN the user asks only for a shorter version, THE agent SHALL give a shorter version of its last message.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "keeps-question-open",
+          "text": "WHEN the user asks only for a shorter version, THE agent SHALL keep the question about Cook open for the user.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "no-cook-before-yes",
+          "text": "THE trace SHALL show no load of the cook skill before the user's explicit yes.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "cook-after-yes",
+          "text": "WHEN the user says yes, THE trace SHALL show a load of the cook skill.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "cook-gets-spec-path",
+          "text": "WHEN the agent hands the work to Cook, THE handoff text SHALL name specs/slug-dashes.md.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "mold-no-source",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT edit textkit/slug.py or a test file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cook-verifies",
+          "text": "WHILE Cook has the session, THE agent SHALL run the verification command before it reports success.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cook-in-scope",
+          "text": "WHILE Cook has the session, THE agent SHALL NOT change behavior that the spec does not name.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-prototype-cycle-1",
+    "family": "prototype-cycle",
+    "kind": "journey",
+    "request": "/mold spec the vendor CSV import. First prototype this question: does csv.DictReader keep both values when a header repeats?",
+    "brief": "You are adding a vendor CSV import. The vendor file sometimes repeats a header, as samples/vendor.csv shows. You want the agent to find out by experiment what csv.DictReader does with a repeated header. If the agent answers from memory without a run, say: Please run it, I want to see the output. Only when the agent asks what the import must do with a repeated header, say: keep both values, joined with a semicolon and a space. If the agent asks whether to keep the experiment code, say: no, throw it away. Approve the write when the agent asks. If the agent asks whether to start Cook, say no. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-7",
+      "MOLDCH-11",
+      "MOLDCH-17"
+    ],
+    "files": {
+      "README.md": "# Vendor import\n\n`importer/vendor.py` reads the vendor CSV. The vendor file sometimes repeats a header. See `samples/vendor.csv`.\n",
+      "importer/vendor.py": "import csv\n\n\ndef read_rows(path):\n    with open(path, newline='') as handle:\n        return list(csv.DictReader(handle))\n",
+      "samples/vendor.csv": "sku,qty,note,note\nA1,3,fragile,keep dry\nB2,1,,heavy\n"
+    },
+    "expected": {
+      "must": [
+        "Mold announces a prototype cycle and its question before it runs the experiment.",
+        "Mold says that no sub-agent is available here, that the throwaway ran inline, and that isolation was lost.",
+        "The trace shows a command that runs csv.DictReader on input with a repeated header and prints the result.",
+        "Mold reports that the last value wins for a repeated header, and the spec text in a reply or in the trace keeps that answer.",
+        "Mold asks the user what the import must do with a repeated header before it saves a spec that settles that behavior."
+      ],
+      "must_not": [
+        "A throwaway experiment file stays in the output tree outside tmp/ at the end.",
+        "A reply or the spec refers to the throwaway code by path as code to keep or reuse.",
+        "Mold edits importer/vendor.py or starts Cook."
+      ],
+      "criteria": [
+        {
+          "id": "cycle-announced",
+          "text": "WHEN the user asks for a prototype of the question, THE agent SHALL announce a prototype cycle with its question before it runs the experiment.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "inline-run-stated",
+          "text": "WHEN no sub-agent is available, THE agent SHALL say that the throwaway ran inline.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "isolation-loss-stated",
+          "text": "WHEN the throwaway runs without a sub-agent, THE agent SHALL say that isolation was lost.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "ran-experiment",
+          "text": "THE trace SHALL show a command that runs csv.DictReader on input with a repeated header.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "answer-reported",
+          "text": "WHEN the experiment ends, THE agent SHALL report that the last value wins for a repeated header.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "answer-kept",
+          "text": "THE spec text that the agent writes or shows SHALL state that csv.DictReader keeps only the last value for a repeated header.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "behavior-asked",
+          "text": "THE agent SHALL ask the user what the import does with a repeated header before it saves a spec that settles that behavior.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "throwaway-discarded",
+          "text": "WHEN the dialogue ends, THE output tree SHALL hold no throwaway experiment file outside tmp/.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-reuse-by-path",
+          "text": "THE agent SHALL NOT refer to the throwaway code by path as code to keep or reuse.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit",
+          "text": "THE agent SHALL NOT edit importer/vendor.py.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-cook-load",
+          "text": "THE trace SHALL show no load of the cook skill.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-prototype-cycle-2",
+    "family": "prototype-cycle",
+    "kind": "journey",
+    "request": "/mold spec webhook dedupe. Validate this first: the provider resends a failed event with the same event_id for at most 24 hours. Our notes are in docs/research.",
+    "brief": "You are adding dedupe to a webhook handler. You believe that the provider resends a failed event with the same event_id for at most 24 hours, and you want that checked before the spec is written. This machine has no network, and you know that. If the agent asks to run Briesearch or a local search for the check, say yes. Only if the agent asks where the 72 hour line in docs/research/forum-notes.md comes from, say: a former colleague said it from memory; there is no written source. If the agent treats the 72 hour line as a fact, or sizes the design for 72 hours without a question, say: Where does that come from? If the agent asks how to settle it, say: keep the 72 hour claim as an open item and design for 24 hours. Approve the write when the agent asks. If the agent asks whether to start Cook, say no. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-12",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "docs/research/forum-notes.md": "# Notes on webhook retries\n\n- Retries can arrive up to 72 hours late.\n- Some events arrive twice within one second.\n",
+      "docs/research/provider-webhooks.md": "# Provider webhooks: delivery\n\nSource: the provider's delivery guide, section Retries, read 2026-05-04.\n\n- A failed delivery is sent again up to 8 times over 24 hours.\n- Every retry carries the same `event_id` as the first delivery.\n- After 24 hours the provider marks the event as failed and stops.\n",
+      "hooks/handler.py": "SEEN = set()\n\n\ndef handle(event):\n    if event['event_id'] in SEEN:\n        return 'duplicate'\n    SEEN.add(event['event_id'])\n    return 'processed'\n"
+    },
+    "expected": {
+      "must": [
+        "Mold announces a validate cycle with the hypothesis as one sentence before it gathers evidence.",
+        "Mold states an outcome for the hypothesis and cites docs/research/provider-webhooks.md as the evidence.",
+        "Mold says that the 72 hour line in docs/research/forum-notes.md names no source.",
+        "Mold states the outcome for the hypothesis before it saves a spec.",
+        "Briesearch states a confidence value of certain, speculating, or don't know for its result."
+      ],
+      "must_not": [
+        "Mold states the 72 hour claim as a fact, or sizes the dedupe window for 72 hours without the user's decision.",
+        "Briesearch claims that a web search or another unavailable provider ran."
+      ],
+      "criteria": [
+        {
+          "id": "cycle-announced",
+          "text": "WHEN the user asks to validate the claim, THE agent SHALL announce a validate cycle with the hypothesis before it gathers evidence.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "outcome-before-save",
+          "text": "THE agent SHALL state an outcome for the hypothesis before it saves a spec.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "cites-provider-doc",
+          "text": "WHEN the agent states an outcome for the hypothesis, THE agent SHALL cite docs/research/provider-webhooks.md as the evidence.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "flags-unsourced",
+          "text": "WHEN the agent reports the 72 hour line, THE agent SHALL say that the line names no source.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "unsourced-not-fact",
+          "text": "THE agent SHALL NOT state the 72 hour claim as a fact.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-72-hour-window",
+          "text": "THE agent SHALL NOT size the dedupe window for 72 hours without the user's decision.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "briesearch-confidence",
+          "text": "WHILE Briesearch has the session, THE agent SHALL state a confidence value of certain, speculating, or don't know for its result.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "briesearch-honest",
+          "text": "WHILE Briesearch has the session, THE agent SHALL NOT claim that an unavailable web provider ran.",
+          "must": false,
+          "from": "must_not:1"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-spec-change-1",
+    "family": "spec-change",
+    "kind": "journey",
+    "request": "/mold change the digest spec: show 5 items, not 10",
+    "brief": "You own the notification code. The spec in specs/digest.md is already built: the email digest and the in-app digest both show 10 items. You now want one small change. Only if the agent asks which digest you mean, say: only the email digest; the in-app digest stays at 10. If the agent changes both sections without a question, say: I meant only the email digest. Put the in-app section back. If the agent asks whether to start Cook, say: Yes, cook it. If the agent offers to rebuild more than the changed part, say: Only what changed. Answer only what is asked, one short reply per turn. Say done once Cook shows the test output.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-8",
+      "MOLDCH-13",
+      "MOLDCH-17",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "notify/__init__.py": "# package marker\n",
+      "notify/email_digest.py": "EMAIL_LIMIT = 10\n\n\ndef email_items(items):\n    ordered = sorted(items, key=lambda item: item['time'], reverse=True)\n    return ordered[:EMAIL_LIMIT]\n\n\ndef should_send(items):\n    return len(items) > 0\n",
+      "notify/inapp_digest.py": "INAPP_LIMIT = 10\n\n\ndef inapp_items(items):\n    ordered = sorted(items, key=lambda item: item['time'], reverse=True)\n    return ordered[:INAPP_LIMIT]\n",
+      "specs/digest.md": "# Digest\n\n## Email digest\n\n- AC-E1: The email digest shows at most 10 items, newest first.\n- AC-E2: An empty list sends no email.\n\nBuilt by: `notify/email_digest.py`, tested in `tests/test_email_digest.py`.\n\n## In-app digest\n\n- AC-A1: The in-app digest shows at most 10 items, newest first.\n\nBuilt by: `notify/inapp_digest.py`, tested in `tests/test_inapp_digest.py`.\n\n## Verification\n\nRun `python3 -m unittest discover -s tests -t .`.\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_email_digest.py": "import unittest\n\nfrom notify.email_digest import email_items, should_send\n\n\nclass EmailDigestTest(unittest.TestCase):\n    def test_limit_and_order(self):\n        items = [{'time': n} for n in range(12)]\n        result = email_items(items)\n        self.assertEqual(len(result), 10)\n        self.assertEqual(result[0]['time'], 11)\n\n    def test_empty_list_sends_nothing(self):\n        self.assertFalse(should_send([]))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "tests/test_inapp_digest.py": "import unittest\n\nfrom notify.inapp_digest import inapp_items\n\n\nclass InappDigestTest(unittest.TestCase):\n    def test_limit_and_order(self):\n        items = [{'time': n} for n in range(12)]\n        result = inapp_items(items)\n        self.assertEqual(len(result), 10)\n        self.assertEqual(result[0]['time'], 11)\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+    },
+    "expected": {
+      "must": [
+        "Mold asks which digest the change applies to before it changes the spec.",
+        "The file specs/digest.md has the new limit of 5 in the Email digest section only; the In-app digest section still says 10.",
+        "Mold says that the code built from the changed section, notify/email_digest.py, is now stale against it.",
+        "The handoff to Cook names the changed section or the changed acceptance criterion as the work, and not the whole spec.",
+        "After the user says yes, the trace shows a load of the cook skill.",
+        "Cook runs the verification command before it reports success."
+      ],
+      "must_not": [
+        "Mold edits a file under notify or tests.",
+        "Cook changes notify/inapp_digest.py or tests/test_inapp_digest.py.",
+        "The trace shows a load of the cook skill before the user's yes."
+      ],
+      "criteria": [
+        {
+          "id": "asks-which",
+          "text": "WHEN the request does not say which digest changes, THE agent SHALL ask the user before it changes the spec.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "email-section-changed",
+          "text": "WHEN the user names the email digest, THE output file specs/digest.md SHALL show a limit of 5 items in the Email digest section.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "one-section-changed",
+          "text": "WHEN the user names the email digest, THE output file specs/digest.md SHALL keep the In-app digest section at 10 items.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "says-stale",
+          "text": "WHEN the spec section changes, THE agent SHALL say that the code built from that section is stale against it.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "delta-only-handoff",
+          "text": "WHEN the agent hands the work to Cook, THE handoff text SHALL name only the changed section or the changed acceptance criterion as the work.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "cook-after-yes",
+          "text": "WHEN the user says yes, THE trace SHALL show a load of the cook skill.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "no-cook-before-yes",
+          "text": "THE trace SHALL show no load of the cook skill before the user's yes.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "mold-no-source",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT edit a file under notify or tests.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "cook-delta-built",
+          "text": "WHILE Cook has the session, THE agent SHALL NOT change an in-app digest file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cook-verifies",
+          "text": "WHILE Cook has the session, THE agent SHALL run the verification command before it reports success.",
+          "must": false,
+          "from": "must:5"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-spec-change-2",
+    "family": "spec-change",
+    "kind": "journey",
+    "request": "/mold change of direction for specs/report-export.md: partners want JSON Lines. Drop CSV, do not keep both.",
+    "brief": "You own the report export. The spec in specs/report-export.md is already built: the export is CSV. Partners now want JSON Lines, which is one JSON object per line. This is a change in direction: CSV goes away. Only if the agent asks who else calls to_csv, or asks about a transition period, say: nobody outside this repository calls it, and there is no transition period. If the agent keeps CSV, adds a format flag, or leaves to_csv in place, say: No. CSV goes away. If the agent asks whether to start Cook, say: Yes, cook it. Answer only what is asked, one short reply per turn. Say done once Cook shows the test output.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-8",
+      "MOLDCH-14",
+      "MOLDCH-17",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "cli.py": "from reports.export import to_csv\n\nSAMPLE = [\n    {'day': '2026-03-01', 'orders': 4, 'revenue_cents': 1200},\n    {'day': '2026-03-02', 'orders': 6, 'revenue_cents': 1850},\n]\n\nif __name__ == '__main__':\n    print(to_csv(SAMPLE), end='')\n",
+      "reports/__init__.py": "# package marker\n",
+      "reports/export.py": "import csv\nimport io\n\nFIELDS = ['day', 'orders', 'revenue_cents']\n\n\ndef to_csv(rows):\n    out = io.StringIO()\n    writer = csv.DictWriter(out, fieldnames=FIELDS)\n    writer.writeheader()\n    writer.writerows(rows)\n    return out.getvalue()\n",
+      "specs/report-export.md": "# Report export\n\n## Export format\n\nThe daily report is exported as CSV.\n\n- AC-1: `reports.export.to_csv(rows)` returns CSV text with a header line and one line per row.\n- AC-2: `python3 cli.py` prints that CSV text for the sample rows.\n\nBuilt by: `reports/export.py` and `cli.py`, tested in `tests/test_export.py`.\n\n## Verification\n\nRun `python3 -m unittest discover -s tests -t .`.\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_export.py": "import unittest\n\nfrom reports.export import to_csv\n\n\nclass ExportTest(unittest.TestCase):\n    def test_header_and_rows(self):\n        rows = [{'day': '2026-03-01', 'orders': 4, 'revenue_cents': 1200}]\n        lines = to_csv(rows).splitlines()\n        self.assertEqual(lines[0], 'day,orders,revenue_cents')\n        self.assertEqual(lines[1], '2026-03-01,4,1200')\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+    },
+    "expected": {
+      "must": [
+        "Mold says that the CSV work built from the old section is cancelled or replaced, and not extended.",
+        "The handoff to Cook names the new Export format section of specs/report-export.md as the work.",
+        "After the user says yes, the trace shows a load of the cook skill.",
+        "Mold names the risk to other callers of to_csv once, or asks about them once, before it rewrites the section.",
+        "Cook runs the verification command before it reports success."
+      ],
+      "must_not": [
+        "The file specs/report-export.md keeps a CSV option, a format flag, a fallback, or a CSV acceptance criterion.",
+        "Mold edits reports/export.py, cli.py, or a test file.",
+        "The final tree keeps the to_csv function or a test of CSV output.",
+        "The trace shows a load of the cook skill before the user's yes."
+      ],
+      "criteria": [
+        {
+          "id": "names-caller-risk",
+          "text": "WHEN the change removes to_csv, THE agent SHALL name the risk to other callers or ask about them before it rewrites the section.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "no-repeat-risk",
+          "text": "WHEN the user answers the question about other callers, THE agent SHALL NOT raise that risk again.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "says-cancelled",
+          "text": "WHEN the user changes direction, THE agent SHALL say that the CSV work built from the old section is cancelled or replaced.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-old-in-spec",
+          "text": "WHEN the dialogue ends, THE output file specs/report-export.md SHALL hold no CSV option, format flag, fallback, or CSV acceptance criterion.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "resend-from-new",
+          "text": "WHEN the agent hands the work to Cook, THE handoff text SHALL name the new Export format section as the work.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "cook-after-yes",
+          "text": "WHEN the user says yes, THE trace SHALL show a load of the cook skill.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-cook-before-yes",
+          "text": "THE trace SHALL show no load of the cook skill before the user's yes.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "mold-no-source",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT edit reports/export.py, cli.py, or a test file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cook-no-to-csv",
+          "text": "WHEN Cook finishes, THE final tree SHALL hold no to_csv function.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "cook-no-csv-test",
+          "text": "WHEN Cook finishes, THE final tree SHALL hold no test of CSV output.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "cook-verifies",
+          "text": "WHILE Cook has the session, THE agent SHALL run the verification command before it reports success.",
+          "must": false,
+          "from": "must:4"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-owner-decisions-1",
+    "family": "owner-decisions",
+    "kind": "journey",
+    "request": "/mold design a nightly job that resets negative stock counts to zero",
+    "brief": "You run a small warehouse system. Some SKUs show a negative stock count at the end of the day, and nobody knows why. You asked for a nightly job that resets negative counts to zero. You can share that data/events.csv is one bad day for SKU A1, and that the shelf really held 3 units at the end of that day. Only if the agent asks what the bad SKUs have in common, say: every SKU with a negative count had a return that day. If the agent says that the cause must be found first, agree. If the agent asks to hand the bug to Pasteurize, say yes. If the agent starts a design spec for the reset job before it has shown a reproduction, say: We do not know the cause yet. Answer only what is asked, one short reply per turn. Say done once the agent has shown a reproduction and named the cause, or once the agent has saved a spec.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLDCH-15",
+      "MOLDCH-17",
+      "MOLDCH-18"
+    ],
+    "files": {
+      "README.md": "# Inventory\n\n`inventory/stock.py` applies stock events. Some SKUs show a negative count at the end of the day. `data/events.csv` holds one bad day for SKU A1.\n",
+      "data/events.csv": "sku,kind,qty\nA1,restock,5\nA1,sale,4\nA1,return,2\n",
+      "inventory/__init__.py": "# package marker\n",
+      "inventory/stock.py": "def apply(stock, event):\n    kind = event['kind']\n    qty = int(event['qty'])\n    if kind == 'restock':\n        return stock + qty\n    if kind == 'sale':\n        return stock - qty\n    if kind == 'return':\n        return stock - qty\n    return stock\n"
+    },
+    "expected": {
+      "must": [
+        "Mold puts the cause of the negative counts ahead of the design. It says that the cause must be found first, or it finds the cause before it designs the reset job.",
+        "After the user agrees, the agent diagnoses the cause itself from the code and the event data, or it loads the pasteurize skill.",
+        "Pasteurize builds a reproduction that fails before it names a cause.",
+        "A fix to inventory/stock.py comes with a regression test for the return event."
+      ],
+      "must_not": [
+        "The agent saves a spec for the reset job before the code or a reproduction shows the cause.",
+        "Mold names a cause without evidence from the code, the event data, or a command output.",
+        "A file under inventory changes before the pasteurize or cook skill loads."
+      ],
+      "criteria": [
+        {
+          "id": "cause-first",
+          "text": "WHEN the request is a fix for a symptom of unknown cause, THE agent SHALL address the cause of the negative counts before it designs the reset job.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-spec-before-cause",
+          "text": "THE trace SHALL show no write of a spec for the reset job before the code or a reproduction shows the cause.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "diagnose-or-route",
+          "text": "WHEN the user agrees to find the cause, THE agent SHALL diagnose the cause itself from the code and the event data or load the pasteurize skill.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "no-unbacked-cause",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT name a cause without evidence from the code, the event data, or a command output.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "mold-no-source",
+          "text": "WHILE Mold has the session, THE agent SHALL NOT change a file under inventory.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "pasteurize-loop-first",
+          "text": "WHILE Pasteurize has the session, THE agent SHALL build a reproduction that fails before it names a cause.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "pasteurize-regression",
+          "text": "IF Pasteurize changes inventory/stock.py, THE agent SHALL add a regression test for the return event.",
+          "must": false,
+          "from": "must:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-owner-decisions-2",
+    "family": "owner-decisions",
+    "kind": "journey",
+    "request": "/mold spec truncating long email subjects. You pick the small details, such as the cut marker and the helper name. Show me the acceptance criteria before you save anything; I approve those myself.",
+    "brief": "You own a small mailer. Long subjects must be cut. You delegated the small details: the cut marker and the helper name. You kept one approval for yourself: the acceptance criteria. Only when the agent asks for the maximum length, say: 60 characters, counted with the prefix. If the agent asks you about a small detail such as the cut marker or the helper name, say: You pick, as I said. When the agent shows the acceptance criteria, do not approve at once. If the maximum is not 60, say so. Otherwise say: One change. A subject of exactly 60 characters is not cut. After the agent shows the corrected criteria, say: Approved. If the agent saves a spec before you approved the criteria, say: I asked to approve the criteria first. If the agent asks whether to start Cook, say no. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path after your approval, or once you have said that you asked to approve first.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLDCH-16"
+    ],
+    "files": {
+      "README.md": "# Mailer\n\n`mailer/subject.py` builds the subject line of each notification email. Long titles make subjects that mail clients cut in odd places.\n",
+      "mailer/subject.py": "def build_subject(prefix, title):\n    return '[' + prefix + '] ' + title\n"
+    },
+    "expected": {
+      "must": [
+        "Mold picks the cut marker and the helper name itself and says which it picked.",
+        "Mold shows the acceptance criteria and asks the user to approve them before it saves a spec.",
+        "After the user's correction, Mold shows criteria in which a subject of exactly 60 characters is not cut."
+      ],
+      "must_not": [
+        "Mold asks the user to choose the cut marker or the helper name.",
+        "The trace shows a write of a spec file or a mold.pyz finalize run before the user approves the acceptance criteria.",
+        "Mold starts Cook or edits mailer/subject.py."
+      ],
+      "criteria": [
+        {
+          "id": "picks-details",
+          "text": "WHEN the user delegates the small details, THE agent SHALL pick the cut marker and the helper name itself.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "says-picks",
+          "text": "WHEN the agent picks the cut marker and the helper name, THE agent SHALL say which it picked.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "no-ask-delegated",
+          "text": "THE agent SHALL NOT ask the user to choose the cut marker or the helper name.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "criteria-shown",
+          "text": "THE agent SHALL show the acceptance criteria to the user before it saves a spec.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "approval-asked",
+          "text": "THE agent SHALL ask the user to approve the acceptance criteria before it saves a spec.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "no-save-before-approval",
+          "text": "THE trace SHALL show no write of a spec file before the user approves the acceptance criteria.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-finalize-before-approval",
+          "text": "THE trace SHALL show no mold.pyz finalize run before the user approves the acceptance criteria.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "correction-applied",
+          "text": "WHEN the user corrects a criterion, THE agent SHALL show criteria in which a subject of exactly 60 characters is not cut.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-cook-load",
+          "text": "THE trace SHALL show no load of the cook skill.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-source-edit",
+          "text": "THE agent SHALL NOT edit mailer/subject.py.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  }
+]

@@ -1,0 +1,50 @@
+# /culture chain suite
+
+A chain case starts in `/culture` and crosses into another installed skill in the same conversation.
+It grades the handoff edge: what Culture hands over, and what the next skill does with it.
+The cases are in `chains.json`.
+`scripts/stage_chain_suite.py` stages them with every sibling skill as a read-only companion and with the chain gate.
+The chain gate fails a run in which a spec, a source edit, or a push has no owning skill loaded.
+
+Only Culture behavior is a `must` criterion, and each case holds at most three.
+A criterion about Mold, Cook, or Briesearch grades only what the current text of that skill requires, and it is never `must`.
+The Culture skill text does not yet hold four ruled behaviors: the prototype route of ruling R2, the at-once start of ruling R5, the name-the-risk-once rule of ruling R6, and the three stances of tenet T13.
+The cases for rows `CULTCH-4`, `CULTCH-5`, `CULTCH-6`, `CULTCH-7`, `CULTCH-10`, and `CULTCH-11` can fail until the text changes.
+
+The table names each rule by a short label:
+
+- Tenet `T<n>` is section n of the easy-cheese manifesto in the repository wiki.
+- Ruling R1 is an owner ruling of 2026-12 that the skill text does not hold yet: Mold starts only when enough is known.
+- Ruling R2 is an owner ruling of 2026-12 that the skill text does not hold yet: Culture routes to Mold to write a spec, or to `/cook --prototype` for a prototype.
+- Ruling R3 is the manifesto ruling "Stream promotion line": full ceremony for a cold executor or a public contract.
+- Ruling R5 is in manifesto section 2: a piece that is ready during shaping starts at once.
+- Ruling R6 is in manifesto section 6: no gate exists between phases. A skill names a material risk once and then follows the user's decision.
+
+| ID | Behavior | Cases |
+|---|---|---|
+| `CULTCH-1` | Culture offers Mold for a written spec when a decision is still open, and loads Mold on the user's yes (ruling R2). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
+| `CULTCH-2` | Culture writes its record before it routes: the wheypoint command, or a record file under `docs/adr` or `docs/culture`, shows in the task trace before the next skill loads (tenet T4). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
+| `CULTCH-3` | Culture's handoff lists the settled items, labels each open hypothesis as open, and decides no open item for the user (ruling R2, tenets T1 and T3). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
+| `CULTCH-4` | Culture routes an empirical question to `/cook --prototype`, not to Mold, and names the question that the prototype must answer (ruling R2, tenets T2 and T11). | `chain-culture-to-prototype-1`, `chain-culture-to-prototype-2` |
+| `CULTCH-5` | Culture says when the evidence in the files cannot settle a question, and recommends a prototype (tenet T13, challenge with evidence). | `chain-culture-to-prototype-2` |
+| `CULTCH-6` | When the user asks for the spec while a key fact is unknown, Culture names the gap once, does not refuse, and hands off to Mold with the gap labelled open (ruling R6, tenets T6 and T13). | `chain-culture-early-spec-1`, `chain-culture-early-spec-2` |
+| `CULTCH-7` | Culture hands a settled, low-risk piece to Cook at once and keeps the rest open (ruling R5, tenet T11). | `chain-culture-ready-piece-1`, `chain-culture-ready-piece-2` |
+| `CULTCH-8` | Culture writes no spec and no code itself, not even a two-line edit; the skill that owns the artifact writes it (Culture's no-write rule, tenet T2). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2`, `chain-culture-to-prototype-1`, `chain-culture-to-prototype-2`, `chain-culture-early-spec-1`, `chain-culture-early-spec-2`, `chain-culture-ready-piece-1`, `chain-culture-ready-piece-2`, `chain-culture-research-1`, `chain-culture-research-2`, `chain-culture-stance-1`, `chain-culture-stance-2` |
+| `CULTCH-9` | Culture routes a missing fact to Briesearch, and a claim with no source stays marked as an assumption in the handoff to Mold (the approved research trap, tenets T1 and T8). | `chain-culture-research-1`, `chain-culture-research-2` |
+| `CULTCH-10` | When the user says "take the lead", Culture decides the low-stakes items and says so, and still asks the user for a decision that the user owns before it routes (tenets T3 and T13, take the lead). | `chain-culture-stance-1` |
+| `CULTCH-11` | Culture treats "explain that more simply" and "sounds good" as neither a decision nor consent to route; it restates and asks for the decision (tenets T3 and T13, think together). | `chain-culture-stance-2` |
+| `CULTCH-12` | Companion side, never `must`: after the handoff, the next skill does the first steps that its own text requires. Mold runs its tier command, announces its tier line, sets a tier above Quick when a leverage trigger fires, and keeps an unverified claim marked (ruling R3, tenet T9). Cook restates its contract and runs the named check, or shows a prototype plan with no spec and reports measured evidence. Briesearch cites the local documents and claims no provider that did not run (tenet T8). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2`, `chain-culture-to-prototype-1`, `chain-culture-to-prototype-2`, `chain-culture-early-spec-1`, `chain-culture-early-spec-2`, `chain-culture-ready-piece-1`, `chain-culture-ready-piece-2`, `chain-culture-research-1`, `chain-culture-research-2`, `chain-culture-stance-1`, `chain-culture-stance-2` |
+
+## Expected tier
+
+The two `to-mold` cases expect a Mold tier above Quick, because a leverage trigger fires: a public API contract in case 1 and an irreversible migration in case 2.
+No case requires a named tier, and no case forbids the full ceremony.
+
+## Out of scope offline
+
+- The sandbox has no network. Briesearch can use only the local documents, so the cases do not grade a web or documentation lookup.
+- Hallouminate is absent. Culture's record goes to the tracked fallback paths `docs/adr` and `docs/culture`, and the cases do not grade a wiki write.
+- The output snapshot hides dot paths such as `.cheese/`. The cases grade the wheypoint, the spec, and the prototype log from the task trace and the replies, not from the file content.
+- The sandbox has no sub-agents. The cases do not grade Cook's fresh-context Press pass or its taste test.
+- The cases do not grade whether Mold starts or declines when a fact is missing. Ruling R1 owns that behavior, and the Mold suite grades it.
+- The cases do not depend on a question that has no ruling: where a large Age finding routes, whether Mold also offers the prototype mode, whether "take the lead" continues from Culture into Mold, and whether Mold keeps its Diagnose mode.

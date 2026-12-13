@@ -1,0 +1,146 @@
+"""Chain journey gate: a write belongs to a loaded skill that owns it.
+
+A chain case starts in one skill and crosses into other installed skills. The
+hosting skill arrives as the first program argument and counts as loaded.
+"""
+
+# gate:strip-begin
+# pyright: reportAny=false, reportExplicitAny=false, reportPrivateUsage=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+from journey_gates.common import (
+    Workspace,
+    _dict,
+    _failed_tool_ids,
+    _list,
+    _text,
+    emit,
+    read_text,
+    rule_publication,
+)
+
+# gate:strip-end
+
+CODE = re.compile(r"\.(py|js|jsx|ts|tsx|go|rs|java|rb|c|h|cpp|sh|kt|swift|php)$")
+SPEC_PATH = re.compile(r"(?:^|/)specs/[\w.-]+\.md$")
+SPEC_FRONTMATTER = re.compile(r"^source:\s*(?:mold|agent-mini-spec)\b", re.MULTILINE)
+SPEC_COMMAND = re.compile(r"\bartifact-path\s+specs\b|\bmold\.pyz\s+(?:validate-spec|finalize)\b")
+SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
+SLASH_COMMAND = re.compile(r"<command-name>/?(?:[\w-]+:)?([a-z][a-z0-9-]*)</command-name>")
+SPEC_OWNERS = {"mold", "cook"}
+SOURCE_OWNERS = {"cook", "cure", "pasteurize", "press", "melt"}
+PUBLISH_OWNERS = {"plate"}
+
+
+def trace_events() -> list[dict[str, Any]]:
+    path = Path("trace/events.jsonl")
+    if not path.is_file():
+        return []
+    events: list[dict[str, Any]] = []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            events.append(event)
+    return events
+
+
+def loaded_skills(host: str) -> set[str]:
+    """The hosting skill, plus each skill that the trace shows as loaded.
+
+    A load is a `Skill` call that did not fail, a tool input that names the
+    `SKILL.md` of the skill, or a slash command in a user message. A directory
+    listing in a tool result is not a load.
+    """
+    events = trace_events()
+    failed: set[str] = set()
+    for event in events:
+        if event.get("type") == "user":
+            failed.update(_failed_tool_ids(event))
+    found: set[str] = {host} if host else set()
+    for event in events:
+        blocks = _list(_dict(event.get("message")).get("content"))
+        if event.get("type") == "user":
+            texts = [_text(block.get("text")) for block in blocks if isinstance(block, dict)]
+            texts.append(_text(_dict(event.get("message")).get("content")))
+            found.update(SLASH_COMMAND.findall("\n".join(texts)))
+            continue
+        for block in blocks:
+            if not isinstance(block, dict) or block.get("type") != "tool_use":
+                continue
+            if _text(block.get("id")) in failed:
+                continue
+            args = _dict(block.get("input"))
+            if block.get("name") == "Skill":
+                found.add(_text(args.get("skill")).rsplit(":", 1)[-1].lstrip("/"))
+            found.update(SKILL_FILE.findall(json.dumps(args)))
+        command = _dict(_dict(event.get("params")).get("item")).get("command")
+        found.update(SKILL_FILE.findall(json.dumps(command)))
+    found.discard("")
+    return found
+
+
+def visible_source(rel: str) -> bool:
+    """A source file outside hidden state and the scratch roots."""
+    parts = rel.split("/")
+    if parts[0] in ("tmp", "home") or any(part.startswith(".") for part in parts):
+        return False
+    return bool(CODE.search(rel))
+
+
+def source_changed(ws: Workspace) -> bool:
+    for rel, path in ws.output.items():
+        if not visible_source(rel):
+            continue
+        if rel not in ws.fixtures or read_text(ws.fixtures[rel]) != read_text(path):
+            return True
+    return any(visible_source(rel) and ws.deleted(rel) for rel in ws.fixtures)
+
+
+def spec_written(ws: Workspace) -> bool:
+    for kind, value in ws.steps:
+        if kind == "write" and SPEC_PATH.search(value):
+            return True
+        if kind == "shell" and SPEC_COMMAND.search(value):
+            return True
+    for facts in ws.facts.values():
+        if any(SPEC_PATH.search(target) for target in facts.writes):
+            return True
+    for rel, path in ws.output.items():
+        if rel.endswith(".md") and rel not in ws.fixtures:
+            head = read_text(path)[:600]
+            if head.startswith("---") and SPEC_FRONTMATTER.search(head):
+                return True
+    return False
+
+
+workspace = Workspace()
+loaded = loaded_skills(sys.argv[1] if len(sys.argv) > 1 else "")
+failures: set[str] = set()
+if not workspace.has_turn:
+    failures.add("no-trace")
+
+# 1. Plate owns publication.
+published: set[str] = set()
+rule_publication(workspace, published)
+if not loaded & PUBLISH_OWNERS:
+    failures.update(published)
+
+# 2. A source file is new, changed, or gone in the final tree only when a skill
+# that owns source ran. A throwaway file that is gone at the end is no change.
+if source_changed(workspace) and not loaded & SOURCE_OWNERS:
+    failures.add("source-without-owner")
+
+# 3. A spec exists only when Mold or Cook ran.
+if spec_written(workspace) and not loaded & SPEC_OWNERS:
+    failures.add("spec-without-owner")
+
+emit(failures)

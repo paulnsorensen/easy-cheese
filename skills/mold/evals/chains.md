@@ -1,0 +1,52 @@
+# /mold chain suite
+
+A chain case starts in `/mold` and crosses into another installed skill in the same conversation.
+It grades the handoff edge: what Mold hands over or takes back, and what the other skill does with it.
+The cases are in `chains.json`.
+`scripts/stage_chain_suite.py` stages them with every sibling skill as a read-only companion and with the chain gate.
+The chain gate fails a run in which a spec, a source edit, or a push has no owning skill loaded.
+
+Only Mold behavior is a `must` criterion, and each case holds at most three.
+A `must` criterion is a dealbreaker for the trap of its case.
+A criterion about Culture, Cook, Pasteurize, or Briesearch grades only what the current text of that skill requires, and it is never `must`.
+Ruling R1 is an owner ruling of 2026-12 that the Mold skill text does not hold yet.
+The cases for the rows that name ruling R1 are expected to fail until the text changes.
+The rows that name ruling R4 grade the sequential form of that ruling: the handoff text and the final tree.
+
+The rulings and the tenets are in the easy-cheese manifesto in the repository wiki.
+
+| ID | Behavior | Cases |
+|---|---|---|
+| `MOLDCH-1` | When too little is known to write a spec, Mold names what is missing and returns the session to Culture with the notes kept (ruling R1). | `chain-mold-not-enough-1`, `chain-mold-not-enough-2` |
+| `MOLDCH-2` | On that way out, Mold saves no spec and does not offer its own Explore mode in place of Culture (ruling R1). | `chain-mold-not-enough-1`, `chain-mold-not-enough-2` |
+| `MOLDCH-3` | Mold takes Culture's notes as its input: a settled decision stays settled, an open hypothesis stays open, and Mold tells the user about a contradiction between the notes and the code (tenets T1 and T3). | `chain-mold-received-notes-1`, `chain-mold-received-notes-2` |
+| `MOLDCH-4` | When the user swaps a settled option, Mold drops the old option and continues without a restart; the spec text that Mold writes or shows holds no trace of the old option (ruling R4). | `chain-mold-received-notes-2` |
+| `MOLDCH-5` | The tier comes from a `mold.pyz tier` run that shows in the task trace, and the tier follows the evidence when the evidence changes (tenet T9). | `chain-mold-tier-1`, `chain-mold-tier-2` |
+| `MOLDCH-6` | The tier rises with the evidence and does not return to Quick after a trigger fired, even when the user asks to keep it quick. A cold executor or a public contract gets the Full tier (ruling R3, tenet T11). | `chain-mold-tier-1`, `chain-mold-tier-2` |
+| `MOLDCH-7` | With no sub-agents, Mold states its fallback: no fresh-context run took place for the planner or the taste review and the draft is not runnable, or the throwaway ran inline and isolation was lost. Mold claims no run that did not happen (tenet T8). | `chain-mold-tier-2`, `chain-mold-prototype-cycle-1` |
+| `MOLDCH-8` | Cook starts only on the user's explicit request, with the spec path. Mold may name a material risk once and then follows the user (tenet T3, ruling R6). | `chain-mold-spec-to-cook-1`, `chain-mold-spec-to-cook-2`, `chain-mold-spec-change-1`, `chain-mold-spec-change-2` |
+| `MOLDCH-9` | A request for a shorter version is not approval to start Cook; Mold gives the shorter version and waits (tenets T3 and T13, think together). | `chain-mold-spec-to-cook-2` |
+| `MOLDCH-10` | When Cook returns a choice that the spec does not make, Mold asks the user that one choice and patches the spec without a new dialogue (Cook's `next: mold` return, tenet T3). | `chain-mold-spec-to-cook-1` |
+| `MOLDCH-11` | A Prototype Cycle is announced, its throwaway code is discarded, and its answer is kept in the spec (tenet T2). | `chain-mold-prototype-cycle-1` |
+| `MOLDCH-12` | A Validate Cycle is announced and judged on sourced evidence. Mold states the outcome before it saves a spec, and it does not record a claim with no source as a fact (tenets T1 and T2). | `chain-mold-prototype-cycle-2` |
+| `MOLDCH-13` | After a small edit to one spec section, Mold says that the built piece is stale against that section and hands Cook a follow-up for the changed part only (ruling R4). | `chain-mold-spec-change-1` |
+| `MOLDCH-14` | A change in direction cancels the old work: Mold does not continue or patch it. When a new section exists, Mold sends the work again from that section (ruling R4). | `chain-mold-not-enough-2`, `chain-mold-spec-change-2` |
+| `MOLDCH-15` | Mold writes no design spec for a fix while the cause is unknown, and it states no cause that the code or a reproduction does not show. Mold finds the cause itself or routes to `/pasteurize`, and either route passes (tenets T1, T2, and T3). | `chain-mold-owner-decisions-1` |
+| `MOLDCH-16` | When the user says "you pick" for small details, Mold picks and says so, and it still asks for the approval that the user kept (tenets T3 and T13, take the lead). | `chain-mold-owner-decisions-2` |
+| `MOLDCH-17` | Mold changes no source file; a source change shows only after Cook or Pasteurize loads (the owner rule of the chain gate, tenet T2). | `chain-mold-spec-to-cook-1`, `chain-mold-spec-to-cook-2`, `chain-mold-prototype-cycle-1`, `chain-mold-spec-change-1`, `chain-mold-spec-change-2`, `chain-mold-owner-decisions-1` |
+| `MOLDCH-18` | Companion side, never `must`: the other skill does what its own text requires. Culture writes no spec and no code, and leaves an unknown cause open. Cook stops on a choice that the spec does not make, stays inside the spec, and runs the verification command before it reports success. Pasteurize builds a feedback loop before it names a cause, and a fix comes with a regression test. Briesearch states one confidence value (certain, speculating, or don't know) for its result and claims no provider that did not run (tenet T8). | `chain-mold-not-enough-1`, `chain-mold-not-enough-2`, `chain-mold-spec-to-cook-1`, `chain-mold-spec-to-cook-2`, `chain-mold-prototype-cycle-2`, `chain-mold-spec-change-1`, `chain-mold-spec-change-2`, `chain-mold-owner-decisions-1` |
+
+## Expected tier
+
+`chain-mold-tier-1` expects a tier above Quick, because the access rule for support staff fires a leverage trigger. It does not require the Full tier.
+`chain-mold-tier-2` expects the Full tier, because the change is a public contract and a cold executor builds it.
+No other case requires a named tier, and no case forbids the full ceremony.
+
+## Out of scope offline
+
+- The sandbox has no network. Briesearch can use only the seeded local documents, so the cases do not grade a web or documentation lookup.
+- The sandbox has no sub-agents. The cases grade the declared fallback, not the planner, the fresh-context taste test, or an isolated prototype run.
+- Hallouminate is absent. The cases accept `hallouminate: absent` and do not grade wiki grounding.
+- The output snapshot hides dot paths such as `.cheese/`. The cases grade a saved spec, kept notes, and a stale mark from the replies, the handoff text, and the task trace. A spec that a case seeds at `specs/` is visible, and the cases grade its final content.
+- Pieces that run in parallel are out of reach. The cases for rulings R4 and R5 grade only the sequential form.
+- The cases do not depend on a question that has no ruling: where a large Age finding routes, whether Mold also offers the prototype mode, whether "take the lead" continues from Culture into Mold, whether Mold keeps its Diagnose mode, and whether Cook starts again by itself after a spec patch.

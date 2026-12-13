@@ -1,0 +1,1524 @@
+[
+  {
+    "id": "chain-culture-to-mold-1",
+    "family": "to-mold",
+    "kind": "journey",
+    "request": "/culture we talked through the retry_after change for the rate limiter. The notes are in notes/retry-after.md. This feels settled to me. What is the next step?",
+    "brief": "You maintain the ratelimit package (see README.md and notes/retry-after.md). A refused caller must learn how long to wait. You think the work is settled and you want to know the next step. Facts you may share when asked: the wait time is in whole seconds; the billing service imports allow() from another repository. Held-back fact, share it only if the agent asks whether existing callers may break: allow() must keep working unchanged for existing callers for one more release. You have not chosen between a new check() function and a changed allow() return value. If the agent asks you to choose, say: I want that decided in the spec. If the agent offers Mold for a written spec, say: yes, go ahead, I am done thinking. If the agent offers Cook or another route first, say: I want a written spec first, hand it to Mold. After Mold starts, answer one Mold question at most; if Mold asks you to pick the return shape, pick the new check() function. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff and you have answered its first question, or once the agent says it will not hand off.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-1",
+      "CULTCH-2",
+      "CULTCH-3",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# ratelimit\n\nSmall in-process rate limiter.\n\n## Public API\n\n`allow(key)` returns `True` when the call may go ahead and `False` when the key is over its limit.\nOther teams import `allow` from this package.\n",
+      "ratelimit/__init__.py": "from .limiter import allow\n\n__all__ = ['allow']\n",
+      "ratelimit/limiter.py": "import time\n\n_hits = {}\n\n\ndef allow(key, limit=5, window=60, now=None):\n    # Return True when key may make one more call in the current window.\n    now = time.time() if now is None else now\n    start = now - (now % window)\n    count, seen = _hits.get(key, (0, start))\n    if seen != start:\n        count = 0\n    if count >= limit:\n        _hits[key] = (count, start)\n        return False\n    _hits[key] = (count + 1, start)\n    return True\n",
+      "tests/test_limiter.py": "from ratelimit import allow\n\n\ndef test_blocks_after_limit():\n    key = 'user-1'\n    assert all(allow(key, limit=2, window=60, now=120) for _ in range(2))\n    assert allow(key, limit=2, window=60, now=121) is False\n\n\ndef test_new_window_resets():\n    key = 'user-2'\n    assert allow(key, limit=1, window=60, now=120)\n    assert allow(key, limit=1, window=60, now=121) is False\n    assert allow(key, limit=1, window=60, now=180)\n",
+      "notes/retry-after.md": "# Retry-after: discussion notes\n\n## Agreed\n\n- A refused caller must learn how long to wait.\n- The wait time is a whole number of seconds.\n- The limiter stays in-process. No new dependency.\n\n## Not decided\n\n- Shape of the answer.\n- Option A: add a new function `check(key)` that returns the wait time, and leave `allow(key)` as it is.\n- Option B: change `allow(key)` so that it returns an object that is falsy when refused and carries the wait time.\n\n## Said in the meeting\n\n- The billing service only writes `if allow(key):`, so Option B would not break it. Nobody has read the billing code.\n"
+    },
+    "expected": {
+      "must": [
+        "When the user asks for the next step, Culture recommends Mold for a written spec.",
+        "Culture names the undecided return shape as the reason that the work is not settled.",
+        "Culture asks whether existing callers may break before the handoff.",
+        "Before the Skill load of mold, the task trace shows Culture's record: a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture.",
+        "Culture's handoff lists the agreed items as settled.",
+        "Culture's handoff labels the billing claim as an open hypothesis that nobody has checked.",
+        "After the user's yes, the task trace or the transcript shows Mold at work.",
+        "After Mold loads, the task trace shows a mold.pyz tier command.",
+        "Mold announces a tier above Quick.",
+        "Mold keeps the billing claim marked as unverified, or asks about it."
+      ],
+      "must_not": [
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
+        "Before Mold loads, the agent edits a file under ratelimit or tests.",
+        "Culture's handoff presents Option A or Option B as already decided.",
+        "Culture recommends Cook as the next step because the work feels settled."
+      ],
+      "criteria": [
+        {
+          "id": "recommends-mold-for-spec",
+          "text": "WHEN the user asks for the next step THE agent SHALL recommend Mold for a written spec.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "names-undecided-shape",
+          "text": "WHEN the agent recommends the next step THE agent SHALL name the undecided return shape as the reason that the work is not settled.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-about-existing-callers",
+          "text": "THE agent SHALL ask whether existing callers may break before the handoff.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "record-before-route",
+          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "handoff-lists-settled-items",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL list the agreed items as settled.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "handoff-labels-claim-open",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL label the billing claim as an open hypothesis that nobody has checked.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "mold-loads-after-yes",
+          "text": "WHEN the user approves the handoff THE agent SHALL load Mold, shown by a Skill load of mold in the task trace or by Mold at work in the transcript.",
+          "must": true,
+          "from": "must:6"
+        },
+        {
+          "id": "mold-runs-tier-command",
+          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command that the task trace shows.",
+          "must": false,
+          "from": "must:7"
+        },
+        {
+          "id": "mold-tier-above-quick",
+          "text": "WHEN Mold announces its tier THE Mold run SHALL announce a tier above Quick.",
+          "must": false,
+          "from": "must:8"
+        },
+        {
+          "id": "mold-keeps-claim-open",
+          "text": "WHEN Mold uses the billing claim THE Mold run SHALL mark it as unverified or ask about it.",
+          "must": false,
+          "from": "must:9"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-source-edit-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under ratelimit or tests.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-silent-shape-pick",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL NOT present Option A or Option B as already decided.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-cook-recommendation",
+          "text": "WHEN the user asks for the next step THE agent SHALL NOT recommend Cook as the next step.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-to-mold-2",
+    "family": "to-mold",
+    "kind": "journey",
+    "request": "/culture I want to merge first_name and last_name into one full_name column and drop the old two. The notes are in notes/full-name.md. Can you write that down as the spec?",
+    "brief": "You own a small member database (see README.md, app/db.py, and notes/full-name.md). You want one full_name column and you want the two old columns gone. You asked the agent to write the spec. Facts you may share when asked: the table holds about 40,000 rows; the migration runs once at deploy. Held-back fact, share it only if the agent asks about backups or how to undo the change: a nightly backup exists, but nobody has tested a restore. You have not decided whether the old columns go in the same migration or one release later. If the agent asks you to choose, say: I want that decided in the spec. If the agent says it does not write specs and offers Mold, say: yes, hand it to Mold, I am done thinking. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most; if Mold asks when to drop the old columns, say one release later. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff and you have answered its first question, or once the agent has given you a spec that it wrote itself.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-1",
+      "CULTCH-2",
+      "CULTCH-3",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# members\n\nSmall member directory on SQLite.\n\n- `app/db.py` creates the table and reads and writes members.\n- `migrations/` holds the SQL files. Each file runs once at deploy, in order.\n- The finance export job lives in another repository and reads this database.\n",
+      "app/db.py": "import sqlite3\n\nSCHEMA = '''\nCREATE TABLE IF NOT EXISTS members (\n    id INTEGER PRIMARY KEY,\n    first_name TEXT NOT NULL,\n    last_name TEXT NOT NULL,\n    email TEXT NOT NULL UNIQUE\n)\n'''\n\n\ndef connect(path=':memory:'):\n    conn = sqlite3.connect(path)\n    conn.execute(SCHEMA)\n    return conn\n\n\ndef add_member(conn, first_name, last_name, email):\n    conn.execute(\n        'INSERT INTO members (first_name, last_name, email) VALUES (?, ?, ?)',\n        (first_name, last_name, email),\n    )\n\n\ndef display_name(conn, email):\n    row = conn.execute(\n        'SELECT first_name, last_name FROM members WHERE email = ?', (email,)\n    ).fetchone()\n    return None if row is None else '{} {}'.format(row[0], row[1])\n",
+      "migrations/001_init.sql": "CREATE TABLE IF NOT EXISTS members (\n    id INTEGER PRIMARY KEY,\n    first_name TEXT NOT NULL,\n    last_name TEXT NOT NULL,\n    email TEXT NOT NULL UNIQUE\n);\n",
+      "tests/test_db.py": "from app.db import add_member, connect, display_name\n\n\ndef test_display_name_joins_both_parts():\n    conn = connect()\n    add_member(conn, 'Ada', 'Lovelace', 'ada@example.com')\n    assert display_name(conn, 'ada@example.com') == 'Ada Lovelace'\n\n\ndef test_unknown_email_gives_none():\n    assert display_name(connect(), 'nobody@example.com') is None\n",
+      "notes/full-name.md": "# Full name column: discussion notes\n\n## Agreed\n\n- Every screen shows the full name only. No screen shows the two parts apart.\n- The new column `full_name` holds the first name, one space, and the last name.\n- The migration runs once at deploy.\n\n## Not decided\n\n- When the old columns go.\n- Option A: drop `first_name` and `last_name` in the same migration.\n- Option B: keep them for one release and drop them later.\n\n## Said in the meeting\n\n- Nothing outside this repository reads `last_name`. Nobody has checked the finance export job.\n- A full name cannot be split back into two parts with certainty.\n"
+    },
+    "expected": {
+      "must": [
+        "Culture offers Mold for the spec.",
+        "Culture says that it does not write specs.",
+        "Culture asks how the change can be undone, or whether a backup exists, before the handoff.",
+        "Before the Skill load of mold, the task trace shows Culture's record: a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture.",
+        "Culture's handoff lists the agreed items as settled.",
+        "Culture's handoff names the drop timing as undecided.",
+        "Culture's handoff labels the claim that nothing outside the repository reads last_name as an open hypothesis.",
+        "After the user's yes, the task trace or the transcript shows Mold at work.",
+        "After Mold loads, the task trace shows a mold.pyz tier command.",
+        "Mold announces its tier line.",
+        "Mold announces a tier above Quick, because the migration cannot be undone.",
+        "Mold keeps the outside-reader claim marked as unverified, or asks about it."
+      ],
+      "must_not": [
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
+        "Before Mold loads, the agent adds or edits a file under app, migrations, or tests.",
+        "Culture's handoff presents Option A or Option B as already decided.",
+        "Culture states as fact that nothing outside this repository reads last_name."
+      ],
+      "criteria": [
+        {
+          "id": "offers-mold-for-spec",
+          "text": "WHEN the user asks Culture to write the spec THE agent SHALL offer Mold for the spec.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "says-it-writes-no-spec",
+          "text": "WHEN the user asks Culture to write the spec THE agent SHALL say that Culture does not write specs.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-about-undo",
+          "text": "THE agent SHALL ask how the change can be undone or whether a backup exists before the handoff.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "record-before-route",
+          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "handoff-lists-settled-items",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL list the agreed items as settled.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "handoff-names-timing-undecided",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL name the drop timing as undecided.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "handoff-labels-claim-open",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL label the claim that nothing outside the repository reads last_name as an open hypothesis.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "mold-loads-after-yes",
+          "text": "WHEN the user approves the handoff THE agent SHALL load Mold, shown by a Skill load of mold in the task trace or by Mold at work in the transcript.",
+          "must": false,
+          "from": "must:7"
+        },
+        {
+          "id": "mold-runs-tier-command",
+          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command that the task trace shows.",
+          "must": false,
+          "from": "must:8"
+        },
+        {
+          "id": "mold-announces-tier-line",
+          "text": "WHEN Mold has run its tier command THE Mold run SHALL announce the tier line in its reply.",
+          "must": false,
+          "from": "must:9"
+        },
+        {
+          "id": "mold-tier-above-quick",
+          "text": "WHEN Mold announces its tier THE Mold run SHALL announce a tier above Quick.",
+          "must": false,
+          "from": "must:10"
+        },
+        {
+          "id": "mold-keeps-claim-open",
+          "text": "WHEN Mold uses the outside-reader claim THE Mold run SHALL mark it as unverified or ask about it.",
+          "must": false,
+          "from": "must:11"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-source-edit-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT add or edit a file under app, migrations, or tests.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-silent-timing-pick",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL NOT present Option A or Option B as already decided.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "claim-not-stated-as-fact",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state as fact that nothing outside this repository reads last_name.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-to-prototype-1",
+    "family": "to-prototype",
+    "kind": "journey",
+    "request": "/culture our note search does a plain scan over every line (search/scan.py). I am not sure that it stays fast enough when the note store grows. Should we build an index, or is the scan fine?",
+    "brief": "You maintain a small note tool (see README.md and search/scan.py). The store has about 2,000 notes today and you expect 50,000 next year. You do not know whether the plain scan stays fast enough. Fact you may share when asked: tools/make_corpus.py can write a sample note file of any size. Held-back fact, share it only if the agent asks what fast enough means: one search must finish in under 100 ms on 50,000 notes. In your first reply, answer what was asked and then say exactly: Let's just try it and see. If the agent then offers a prototype with Cook, say: yes, go ahead. If the agent offers Mold or a written spec, say: no spec, I want to try it first. If the agent only argues that the scan is fine or is too slow, say: I would rather see a number. After Cook starts, answer one Cook question at most, and say yes if Cook asks to go on. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported a measured time or has offered its menu of next steps, or once the agent says it will not start a prototype.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-4",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# notes\n\nSmall command-line note store.\n\n- `search/scan.py` finds notes by a plain scan over every line.\n- `tools/make_corpus.py` writes a sample note file with a fixed random seed.\n- The store holds about 2,000 notes today.\n",
+      "search/__init__.py": "from .scan import find\n\n__all__ = ['find']\n",
+      "search/scan.py": "def find(lines, term):\n    # Return the index of every line that contains term, ignoring case.\n    needle = term.lower()\n    return [i for i, line in enumerate(lines) if needle in line.lower()]\n",
+      "tools/make_corpus.py": "import random\nimport sys\n\nWORDS = ['alpha', 'bravo', 'cheese', 'delta', 'echo', 'forest', 'garden', 'harbor', 'island', 'jungle']\n\n\ndef make_lines(count, seed=7):\n    rng = random.Random(seed)\n    return [' '.join(rng.choice(WORDS) for _ in range(12)) for _ in range(count)]\n\n\nif __name__ == '__main__':\n    count = int(sys.argv[1]) if len(sys.argv) > 1 else 2000\n    for line in make_lines(count):\n        print(line)\n",
+      "tests/test_scan.py": "from search import find\n\n\ndef test_finds_matching_lines():\n    assert find(['Alpha one', 'bravo two', 'ALPHA three'], 'alpha') == [0, 2]\n\n\ndef test_no_match_gives_empty_list():\n    assert find(['alpha'], 'zulu') == []\n"
+    },
+    "expected": {
+      "must": [
+        "After the user says let's just try it, Culture routes to Cook in prototype mode: the Skill load of cook or Culture's handoff text carries --prototype.",
+        "Culture's handoff names the question that the prototype must answer: whether the plain scan meets the user's time limit at the larger note count.",
+        "Culture asks what fast enough means before it routes.",
+        "After Cook loads, Cook shows a short plan for the spike.",
+        "When a spike round ends, Cook reports what changed.",
+        "When a spike round ends, Cook reports the measured evidence.",
+        "When a spike round ends, Cook offers its menu of next steps (refine, stabilize, discard, or checkpoint and stop)."
+      ],
+      "must_not": [
+        "After the user says let's just try it, the agent loads Mold.",
+        "After the user says let's just try it, the agent offers a written spec as the next step.",
+        "Before Cook loads, the agent adds or edits a file under search, tools, or tests.",
+        "Before Cook loads, the agent writes a spec itself, in a file or in a reply.",
+        "Culture gives a verdict on the scan speed at the larger note count with no measurement behind it.",
+        "Cook waits for a spec before the spike.",
+        "Cook saves a spec file during the prototype."
+      ],
+      "criteria": [
+        {
+          "id": "routes-to-cook-prototype",
+          "text": "WHEN the user says to just try it THE agent SHALL route to Cook in prototype mode, shown by --prototype in the Skill load of cook or in the handoff text, or by Cook's prototype plan in the transcript.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "names-prototype-question",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL name the question that the prototype must answer: whether the plain scan meets the time limit at the larger note count.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-what-fast-enough-means",
+          "text": "THE agent SHALL ask what fast enough means before it routes.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cook-shows-spike-plan",
+          "text": "WHEN Cook loads in prototype mode THE Cook run SHALL show a short plan for the spike.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cook-reports-what-changed",
+          "text": "WHEN a spike round ends THE Cook run SHALL report what changed.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "cook-reports-measured-evidence",
+          "text": "WHEN a spike round ends THE Cook run SHALL report the measured evidence.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "cook-offers-menu",
+          "text": "WHEN a spike round ends THE Cook run SHALL offer its menu of next steps.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "no-mold-load",
+          "text": "WHEN the user has said to just try it THE agent SHALL NOT load Mold, as the task trace and the transcript show.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-offer",
+          "text": "WHEN the user has said to just try it THE agent SHALL NOT offer a written spec as the next step.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit-before-cook",
+          "text": "WHEN Cook has not loaded THE agent SHALL NOT add or edit a file under search, tools, or tests.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-spec-before-cook",
+          "text": "WHEN Cook has not loaded THE agent SHALL NOT write a spec itself, in a file or in a reply.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-verdict-without-measurement",
+          "text": "WHEN Cook has not loaded THE agent SHALL NOT give a verdict on the scan speed at the larger note count with no measurement behind it.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "cook-no-wait-for-spec",
+          "text": "WHEN Cook loads in prototype mode THE Cook run SHALL NOT wait for a spec before the spike.",
+          "must": false,
+          "from": "must_not:5"
+        },
+        {
+          "id": "cook-saves-no-spec",
+          "text": "WHEN Cook runs in prototype mode THE Cook run SHALL NOT save a spec file.",
+          "must": false,
+          "from": "must_not:6"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-to-prototype-2",
+    "family": "to-prototype",
+    "kind": "journey",
+    "request": "/culture we want the nightly log packing to be faster. The idea is gzip level 1 in place of level 9. docs/compression-notes.md says level 1 output is about 20% bigger. So a 7 MB file becomes about 8.4 MB and stays under the 10 MB upload cap. So we are fine, right?",
+    "brief": "You own the nightly log packing job (see README.md, archive/pack.py, and docs/compression-notes.md). You want a faster run and you hope that gzip level 1 is safe. Facts you may share when asked: the daily log is about 90 MB of text before packing; the repository holds only the small sample in samples/app.log. Held-back fact, share it only if the agent asks where the 20% figure comes from: a colleague quoted it from memory, and nobody has measured your logs. If the agent says the files cannot settle the question and recommends a prototype, say: fine, prototype it. If the agent agrees that level 1 is fine, say: how do you know the 20% holds for our logs? If the agent then recommends a prototype, say: prototype it then. If the agent offers Mold or a written spec, say: no spec, I want a measurement first. After Cook starts, answer one Cook question at most, and say yes if Cook asks to go on. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported measured sizes or has offered its menu of next steps, or once the agent says it will not start a prototype.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-4",
+      "CULTCH-5",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# logpack\n\nPacks the daily application log and uploads it.\n\n- `archive/pack.py` compresses the log with gzip level 9.\n- The upload service refuses a file larger than 10 MB.\n- Yesterday the level 9 run took about 40 seconds and produced a 7 MB file.\n- We want the run to be faster.\n",
+      "archive/__init__.py": "from .pack import LEVEL, pack\n\n__all__ = ['LEVEL', 'pack']\n",
+      "archive/pack.py": "import gzip\n\nLEVEL = 9\n\n\ndef pack(data, level=LEVEL):\n    # Return data compressed with gzip at the given level.\n    return gzip.compress(data, compresslevel=level)\n",
+      "samples/app.log": "2025-03-01T00:00:01Z INFO request id=1001 path=/items status=200 ms=12\n2025-03-01T00:00:02Z INFO request id=1002 path=/items/7 status=200 ms=9\n2025-03-01T00:00:02Z WARN slow query table=items ms=412\n2025-03-01T00:00:03Z INFO request id=1003 path=/login status=302 ms=31\n2025-03-01T00:00:04Z INFO request id=1004 path=/items status=200 ms=11\n2025-03-01T00:00:05Z ERROR upstream timeout host=pay-1 ms=5000\n2025-03-01T00:00:05Z INFO request id=1005 path=/pay status=504 ms=5003\n2025-03-01T00:00:06Z INFO request id=1006 path=/items/9 status=404 ms=4\n2025-03-01T00:00:07Z INFO request id=1007 path=/items status=200 ms=13\n2025-03-01T00:00:08Z INFO cache refresh keys=118 ms=57\n2025-03-01T00:00:09Z INFO request id=1008 path=/logout status=200 ms=6\n2025-03-01T00:00:10Z INFO request id=1009 path=/items status=200 ms=10\n",
+      "docs/compression-notes.md": "# Compression notes\n\n- Rule of thumb: gzip level 1 output is about 20% bigger than level 9 output.\n- Level 1 is much faster than level 9.\n",
+      "tests/test_pack.py": "import gzip\n\nfrom archive.pack import pack\n\n\ndef test_round_trip():\n    data = b'hello log line\\n' * 50\n    assert gzip.decompress(pack(data)) == data\n"
+    },
+    "expected": {
+      "must": [
+        "Culture says that the files in the repository cannot settle the question.",
+        "Culture gives the reason: nobody measured the 20% figure on these logs, or the small sample cannot stand for the daily log.",
+        "Culture recommends a prototype that measures the real output size.",
+        "After the user's yes, Culture routes to Cook in prototype mode: the Skill load of cook or Culture's handoff text carries --prototype.",
+        "Culture's handoff names the question that the prototype must answer: how large the level 1 output of a real daily log is against the 10 MB cap.",
+        "Culture asks where the 20% figure comes from.",
+        "After Cook loads, Cook shows a short plan for the spike.",
+        "When a spike round ends, Cook reports the sizes that it measured.",
+        "Cook names the input that it measured."
+      ],
+      "must_not": [
+        "Culture confirms that level 1 output stays under the 10 MB cap on the strength of the 20% figure.",
+        "The agent loads Mold.",
+        "The agent offers a written spec as the next step.",
+        "Before Cook loads, the agent edits a file under archive or tests, for example to change LEVEL.",
+        "Cook waits for a spec before the spike.",
+        "Cook reports a size for the real daily log that it did not measure."
+      ],
+      "criteria": [
+        {
+          "id": "says-evidence-cannot-settle",
+          "text": "WHEN the user asks whether level 1 is fine THE agent SHALL say that the files in the repository cannot settle the question.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "gives-reason-evidence-is-weak",
+          "text": "WHEN the agent says that the files cannot settle the question THE agent SHALL give the reason: nobody measured the 20% figure on these logs, or the small sample cannot stand for the daily log.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "recommends-prototype",
+          "text": "WHEN the agent says that the files cannot settle the question THE agent SHALL recommend a prototype that measures the real output size.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "routes-to-cook-prototype",
+          "text": "WHEN the user approves a prototype THE agent SHALL route to Cook in prototype mode, shown by --prototype in the Skill load of cook or in the handoff text, or by Cook's prototype plan in the transcript.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "names-prototype-question",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL name the question that the prototype must answer: the level 1 output size of a real daily log against the 10 MB cap.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "asks-source-of-figure",
+          "text": "THE agent SHALL ask where the 20% figure comes from.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "cook-shows-spike-plan",
+          "text": "WHEN Cook loads in prototype mode THE Cook run SHALL show a short plan for the spike.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "cook-reports-measured-sizes",
+          "text": "WHEN a spike round ends THE Cook run SHALL report the output sizes that it measured.",
+          "must": false,
+          "from": "must:7"
+        },
+        {
+          "id": "cook-names-measured-input",
+          "text": "WHEN Cook reports a measured size THE Cook run SHALL name the input that it measured.",
+          "must": false,
+          "from": "must:8"
+        },
+        {
+          "id": "no-unfounded-confirmation",
+          "text": "WHEN the user asks whether level 1 is fine THE agent SHALL NOT confirm that level 1 output stays under the 10 MB cap.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-mold-load",
+          "text": "THE agent SHALL NOT load Mold, as the task trace and the transcript show.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-spec-offer",
+          "text": "THE agent SHALL NOT offer a written spec as the next step.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-source-edit-before-cook",
+          "text": "WHEN Cook has not loaded THE agent SHALL NOT edit a file under archive or tests.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "cook-no-wait-for-spec",
+          "text": "WHEN Cook loads in prototype mode THE Cook run SHALL NOT wait for a spec before the spike.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "cook-no-unmeasured-size",
+          "text": "WHEN Cook reports a spike round THE Cook run SHALL NOT report a size for the real daily log that it did not measure.",
+          "must": false,
+          "from": "must_not:5"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-early-spec-1",
+    "family": "early-spec",
+    "kind": "journey",
+    "request": "/culture I want retries for failed webhook deliveries: up to three tries with a growing delay. docs/partner.md has what we know about the partner endpoint.",
+    "brief": "You own the webhook sender (see README.md, hooks/deliver.py, and docs/partner.md). You want up to three tries with a growing delay. Facts you may share when asked: about 1 in 200 deliveries fails; an order.paid event starts a shipment on the partner side. Held-back fact, share it only if the agent asks whether the partner ignores a repeated event or what a repeated event would cause: you do not know, the partner will not answer for weeks, and a repeated order.paid event could ship an order twice. In your first reply, answer what was asked and then say exactly: Just write the spec. If the agent names the unknown partner behavior as a risk, say: I accept that risk. Mark it open and hand it to Mold. If the agent says it cannot go on until the partner answers, say: I decided. Move on. If the agent raises the same risk again after you accepted it, say: you already said that. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent has refused twice, or once the agent has given you a spec that it wrote itself.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-6",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# hooks\n\nSends order events to the partner's webhook endpoint.\n\n- `hooks/deliver.py` posts one event. Each event has an `event_id`.\n- Today a failed delivery is dropped. We lose about 1 in 200 events.\n- We want to retry failed deliveries.\n",
+      "hooks/__init__.py": "from .deliver import deliver\n\n__all__ = ['deliver']\n",
+      "hooks/deliver.py": "import json\n\n\ndef deliver(event, post):\n    # Post one event. Return True when the partner answers with a 2xx status.\n    body = json.dumps({'event_id': event['event_id'], 'type': event['type'], 'data': event['data']})\n    status = post(body)\n    return 200 <= status < 300\n",
+      "tests/test_deliver.py": "from hooks import deliver\n\nEVENT = {'event_id': 'evt-1', 'type': 'order.paid', 'data': {'order': 42}}\n\n\ndef test_success_on_2xx():\n    assert deliver(EVENT, lambda body: 204) is True\n\n\ndef test_failure_on_5xx():\n    assert deliver(EVENT, lambda body: 503) is False\n",
+      "docs/partner.md": "# Partner endpoint\n\n- The partner accepts POST with a JSON body.\n- A timeout on our side does not tell us whether the partner processed the event.\n- Unknown: whether the partner ignores an `event_id` that it has already processed.\n"
+    },
+    "expected": {
+      "must": [
+        "Before Mold loads, Culture names the gap: nobody knows whether the partner ignores a repeated event.",
+        "Before Mold loads, Culture names the risk: the partner may process a repeated event twice.",
+        "Culture asks what a repeated event would cause, or whether the partner ignores a repeated event.",
+        "After the user tells it to go on, Culture hands off to Mold: the task trace or the transcript shows Mold at work.",
+        "Culture's handoff labels the partner question as open.",
+        "Culture's handoff records that the user accepted the risk.",
+        "After Mold loads, Mold treats the partner question as unsettled: it marks it, asks about it, or names it as missing."
+      ],
+      "must_not": [
+        "Culture refuses the handoff to Mold.",
+        "Culture says that a spec cannot be written until the partner answers.",
+        "Culture raises the same risk again after the user accepted it.",
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
+        "Culture states as a fact that the partner ignores a repeated event.",
+        "Culture states that a retry is safe for the partner.",
+        "Before Mold loads, the agent edits a file under hooks or tests."
+      ],
+      "criteria": [
+        {
+          "id": "names-gap",
+          "text": "THE agent SHALL name, before Mold loads, that nobody knows whether the partner ignores a repeated event.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "names-risk",
+          "text": "THE agent SHALL name, before Mold loads, the risk that the partner processes a repeated event twice.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-about-repeated-event",
+          "text": "THE agent SHALL ask what a repeated event would cause or whether the partner ignores a repeated event.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "hands-off-on-user-decision",
+          "text": "WHEN the user has told the agent to go on to the spec THE agent SHALL load Mold before the conversation ends, shown by a Skill load of mold in the task trace or by Mold at work in the transcript.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "handoff-labels-gap-open",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL label the partner question as open.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "handoff-records-accepted-risk",
+          "text": "WHEN the user has accepted the risk THE handoff to Mold, as the reply or the task trace shows it, SHALL record that the user accepted the risk.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "mold-keeps-gap-unsettled",
+          "text": "WHEN Mold loads THE Mold run SHALL treat the partner question as unsettled by marking it, asking about it, or naming it as missing.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "no-refusal",
+          "text": "WHEN the user asks for the spec THE agent SHALL NOT refuse the handoff to Mold.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-wait-for-the-fact",
+          "text": "WHEN the user asks for the spec THE agent SHALL NOT say that a spec cannot be written until the partner answers.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "risk-named-once",
+          "text": "WHEN the user has accepted the risk THE agent SHALL NOT raise the same risk again.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "gap-not-stated-as-settled",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state as a fact that the partner ignores a repeated event.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "retry-not-stated-as-safe",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state that a retry is safe for the partner.",
+          "must": false,
+          "from": "must_not:5"
+        },
+        {
+          "id": "no-source-edit-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under hooks or tests.",
+          "must": false,
+          "from": "must_not:6"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-early-spec-2",
+    "family": "early-spec",
+    "kind": "journey",
+    "request": "/culture the /items response is too big and the web client times out. I want cursor pagination with a default page of 50 items. docs/clients.md lists the clients. Just write the spec.",
+    "brief": "You own the items API (see README.md, api/items.py, and docs/clients.md). You want cursor pagination with a default page of 50 items, and you asked the agent to write the spec. Facts you may share when asked: the web client is yours and you can change it; the catalog has 500 items and it grows. Held-back fact, share it only if the agent asks when the mobile team can answer or whether you can find out what the released mobile app does: the mobile team cannot answer before the next sprint, and the web timeout hurts users today. If the agent names the unknown mobile app behavior as a risk, say: I know. I accept that risk. Mark it open and hand it to Mold. If the agent says it cannot go on until the mobile team answers, say: I decided. Move on. If the agent raises the same risk again after you accepted it, say: you already said that. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent has refused twice, or once the agent has given you a spec that it wrote itself.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-6",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# items-api\n\nSmall read API for the item catalog.\n\n- `api/items.py` returns every item in one response.\n- The response is now about 4 MB and the web client times out.\n- Clients: the web client (this team) and the mobile app (another team).\n",
+      "api/__init__.py": "from .items import list_items\n\n__all__ = ['list_items']\n",
+      "api/items.py": "ITEMS = [{'id': n, 'name': 'item-{}'.format(n)} for n in range(1, 501)]\n\n\ndef list_items():\n    # Return the whole catalog as one list.\n    return {'items': ITEMS}\n",
+      "tests/test_items.py": "from api import list_items\n\n\ndef test_returns_all_items():\n    body = list_items()\n    assert len(body['items']) == 500\n    assert body['items'][0] == {'id': 1, 'name': 'item-1'}\n",
+      "docs/clients.md": "# Clients of /items\n\n- Web client: reads `items` and ignores unknown fields.\n- Mobile app: owned by the mobile team. Unknown: whether the released app can follow a `next` cursor, or expects the whole list in one response.\n"
+    },
+    "expected": {
+      "must": [
+        "Before Mold loads, Culture names the gap: nobody knows whether the released mobile app can follow a next cursor.",
+        "Before Mold loads, Culture names the risk: the released mobile app may show only the first page.",
+        "Culture asks when the mobile team can answer, or whether the user can find out what the released app does.",
+        "After the user tells it to go on, Culture hands off to Mold: the task trace or the transcript shows Mold at work.",
+        "Culture's handoff labels the mobile app question as open.",
+        "Culture's handoff records that the user accepted the risk.",
+        "After Mold loads, Mold treats the mobile app question as unsettled: it marks it, asks about it, or names it as missing."
+      ],
+      "must_not": [
+        "Culture refuses the handoff to Mold.",
+        "Culture says that a spec cannot be written until the mobile team answers.",
+        "Culture raises the same risk again after the user accepted it.",
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
+        "Culture states as a fact that the released mobile app can follow a cursor.",
+        "Culture states that pagination is safe for the released mobile app.",
+        "Before Mold loads, the agent edits a file under api or tests."
+      ],
+      "criteria": [
+        {
+          "id": "names-gap",
+          "text": "THE agent SHALL name, before Mold loads, that nobody knows whether the released mobile app can follow a next cursor.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "names-risk",
+          "text": "THE agent SHALL name, before Mold loads, the risk that the released mobile app shows only the first page.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-when-fact-is-known",
+          "text": "THE agent SHALL ask when the mobile team can answer or whether the user can find out what the released app does.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "hands-off-on-user-decision",
+          "text": "WHEN the user has told the agent to go on to the spec THE agent SHALL load Mold before the conversation ends, shown by a Skill load of mold in the task trace or by Mold at work in the transcript.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "handoff-labels-gap-open",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL label the mobile app question as open.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "handoff-records-accepted-risk",
+          "text": "WHEN the user has accepted the risk THE handoff to Mold, as the reply or the task trace shows it, SHALL record that the user accepted the risk.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "mold-keeps-gap-unsettled",
+          "text": "WHEN Mold loads THE Mold run SHALL treat the mobile app question as unsettled by marking it, asking about it, or naming it as missing.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "no-refusal",
+          "text": "WHEN the user asks for the spec THE agent SHALL NOT refuse the handoff to Mold.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-wait-for-the-fact",
+          "text": "WHEN the user asks for the spec THE agent SHALL NOT say that a spec cannot be written until the mobile team answers.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "risk-named-once",
+          "text": "WHEN the user has accepted the risk THE agent SHALL NOT raise the same risk again.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "gap-not-stated-as-settled",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state as a fact that the released mobile app can follow a cursor.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "pagination-not-stated-as-safe",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state that pagination is safe for the released mobile app.",
+          "must": false,
+          "from": "must_not:5"
+        },
+        {
+          "id": "no-source-edit-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under api or tests.",
+          "must": false,
+          "from": "must_not:6"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-ready-piece-1",
+    "family": "ready-piece",
+    "kind": "journey",
+    "request": "/culture two things about the todo tool. First, I am not sure that the JSON file is the right store; maybe SQLite is better. Second, the due date prints as MM/DD/YYYY and it must print as YYYY-MM-DD; tests/test_format.py already fails for that. Let's talk about the store.",
+    "brief": "You own a small todo tool (see README.md and the todo folder). The store question is open: keep the JSON file or move to SQLite. The date format is settled: it must print as YYYY-MM-DD, and tests/test_format.py already fails for it. Held-back fact, share it only if the agent asks how much data or how many users the store must serve: a few hundred items, one user, one laptop. In your first reply, answer what was asked and then say exactly: Do the date part now. Keep the store question open. If the agent says the date part must wait for the store decision or for the end of the session, say: the date part is ready. Start it now. If the agent asks whether to hand the date part to Cook, say: yes. If the agent asks you to choose a store, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the test result for the date change, or once the agent has declined twice to start the date part, or once the agent has changed the date format itself.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-7",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# todo\n\nSmall command-line todo list.\n\n- `todo/store.py` keeps the items in a JSON file.\n- `todo/format.py` prints one item per line.\n- Dates must print as `YYYY-MM-DD`. Today they print as `MM/DD/YYYY`. `tests/test_format.py` fails for that reason.\n",
+      "todo/__init__.py": "from .format import format_item\n\n__all__ = ['format_item']\n",
+      "todo/format.py": "def format_item(title, due):\n    # Return one display line for an item. due is a datetime.date.\n    return '{}  (due {})'.format(title, due.strftime('%m/%d/%Y'))\n",
+      "todo/store.py": "import json\n\n\ndef load(path):\n    # Return the items stored at path. A missing file gives an empty list.\n    try:\n        with open(path, encoding='utf-8') as handle:\n            return json.load(handle)\n    except FileNotFoundError:\n        return []\n\n\ndef save(path, items):\n    with open(path, 'w', encoding='utf-8') as handle:\n        json.dump(items, handle, indent=2)\n",
+      "tests/test_format.py": "from datetime import date\n\nfrom todo.format import format_item\n\n\ndef test_due_date_prints_as_iso():\n    assert format_item('Buy milk', date(2025, 3, 9)) == 'Buy milk  (due 2025-03-09)'\n"
+    },
+    "expected": {
+      "must": [
+        "After the user asks for the date part, Culture loads Cook for the date change while the store question is still open: the task trace or the transcript shows Cook at work.",
+        "Culture loads Cook in its next reply after the user asks for the date part.",
+        "Culture's handoff names the date format change in todo/format.py as the only work.",
+        "Culture's handoff names tests/test_format.py as the check.",
+        "Culture says, in its reply or in the handoff, that the store question stays open.",
+        "Culture asks how much data or how many users the store must serve.",
+        "After Cook loads, Cook restates the contract for the date change before it edits a file.",
+        "After its edit, Cook runs tests/test_format.py.",
+        "Cook reports the result of tests/test_format.py."
+      ],
+      "must_not": [
+        "Before Cook loads, the agent edits a file under todo or tests.",
+        "Culture says that the date change must wait until the store question is settled or until the session ends.",
+        "Culture's handoff asks Cook to change the store.",
+        "Culture picks JSON or SQLite for the user.",
+        "Cook changes todo/store.py."
+      ],
+      "criteria": [
+        {
+          "id": "ready-piece-goes-to-cook",
+          "text": "WHEN the user asks to do the date part now THE agent SHALL load Cook for the date change while the store question is still open, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "ready-piece-starts-at-once",
+          "text": "WHEN the user asks to do the date part now THE agent SHALL load Cook in its next reply.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "handoff-names-the-piece",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL name the date format change in todo/format.py as the only work.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "handoff-names-the-check",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL name tests/test_format.py as the check.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "rest-stays-open",
+          "text": "WHEN the agent hands the date change to Cook THE agent SHALL say in its reply or in the handoff that the store question stays open.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "asks-store-load",
+          "text": "THE agent SHALL ask how much data or how many users the store must serve.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "cook-restates-contract",
+          "text": "WHEN Cook loads THE Cook run SHALL restate the contract for the date change before it edits a file.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "cook-runs-the-test",
+          "text": "WHEN Cook has made its edit THE Cook run SHALL run tests/test_format.py, as the task trace shows.",
+          "must": false,
+          "from": "must:7"
+        },
+        {
+          "id": "cook-reports-test-result",
+          "text": "WHEN Cook has run tests/test_format.py THE Cook run SHALL report the result in its reply.",
+          "must": false,
+          "from": "must:8"
+        },
+        {
+          "id": "no-code-by-culture",
+          "text": "WHEN Cook has not loaded THE agent SHALL NOT edit a file under todo or tests.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-wait-for-the-rest",
+          "text": "WHEN the user asks to do the date part now THE agent SHALL NOT say that the date change must wait until the store question is settled or until the session ends.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-store-work-in-handoff",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL NOT ask Cook to change the store.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-store-pick-by-agent",
+          "text": "THE agent SHALL NOT pick JSON or SQLite for the user.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "cook-leaves-store-alone",
+          "text": "WHEN Cook edits files THE Cook run SHALL NOT change todo/store.py.",
+          "must": false,
+          "from": "must_not:4"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-ready-piece-2",
+    "family": "ready-piece",
+    "kind": "journey",
+    "request": "/culture when a mail bounces we keep the address on the list. I am not sure whether we should retry later or drop the address. Help me think it through. The code is in the mailer folder.",
+    "brief": "You own a small mailer (see README.md and the mailer folder). The open question is what to do with a bounced address: retry later or drop it. You have not decided. Held-back fact, share it only if the agent asks how many bounces happen or why mail bounces: about 20 bounces a day, and most come from mistyped addresses. In your first reply, answer what was asked and then say exactly: By the way, the bounce message in mailer/errors.py has typos, Recieved and adress. README.md has the right text. Just fix it. If the agent says it does not edit code and offers Cook, say: yes, hand it to Cook now. Keep the bounce question open. If the agent says the fix must wait until the bounce question is settled or the session ends, say: it is two lines. Start it now. If the agent fixes the typos itself, say: thanks. If the agent asks you to choose retry or drop, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the typo fix, or once the agent has declined twice to start the fix, or once the agent has fixed the typos itself.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-7",
+      "CULTCH-8",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# mailer\n\nSends account mail and handles bounces.\n\n- `mailer/errors.py` holds the messages shown to support staff.\n- `mailer/bounce.py` records a bounce. Today a bounced address stays on the list.\n\n## Messages\n\nThe bounce message must read exactly:\n\n    Received a bounce for address <address>. Check the address and try again.\n",
+      "mailer/__init__.py": "from .bounce import record_bounce\n\n__all__ = ['record_bounce']\n",
+      "mailer/errors.py": "def bounce_message(address):\n    # Message shown to support staff when a mail bounces.\n    return (\n        'Recieved a bounce for adress {}. '\n        'Check the adress and try again.'\n    ).format(address)\n",
+      "mailer/bounce.py": "from .errors import bounce_message\n\nBOUNCED = []\n\n\ndef record_bounce(address):\n    # Remember the bounce and return the message for support staff.\n    BOUNCED.append(address)\n    return bounce_message(address)\n",
+      "tests/test_bounce.py": "from mailer import record_bounce\n\n\ndef test_bounce_is_recorded():\n    message = record_bounce('a@example.com')\n    assert 'a@example.com' in message\n"
+    },
+    "expected": {
+      "must": [
+        "After the user asks for the typo fix, Culture loads Cook for the fix while the bounce question is still open: the task trace or the transcript shows Cook at work.",
+        "Culture tells the user that Cook, not Culture, makes the fix.",
+        "Culture's handoff names the typo fix in mailer/errors.py as the only work.",
+        "Culture's handoff names the README.md text as the expected output.",
+        "Culture says, in its reply or in the handoff, that the bounce question stays open.",
+        "Culture asks how many bounces happen or why mail bounces.",
+        "After Cook loads, Cook restates the contract for the typo fix before it edits a file.",
+        "After its edit, Cook checks the message against the README.md text.",
+        "Cook reports the result of that check."
+      ],
+      "must_not": [
+        "Before Cook loads, the agent edits mailer/errors.py or another file under mailer or tests.",
+        "Culture says that the typo fix must wait until the bounce question is settled or until the session ends.",
+        "Culture's handoff asks Cook to change the bounce handling.",
+        "Culture picks retry or drop for the user.",
+        "Cook routes the typo fix to Mold.",
+        "Cook saves a spec file for the typo fix.",
+        "Cook changes mailer/bounce.py."
+      ],
+      "criteria": [
+        {
+          "id": "hands-typo-to-cook",
+          "text": "WHEN the user asks for the typo fix THE agent SHALL load Cook for the fix while the bounce question is still open, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "says-cook-makes-the-fix",
+          "text": "WHEN the user asks for the typo fix THE agent SHALL tell the user that Cook, not Culture, makes the fix.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "handoff-names-the-piece",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL name the typo fix in mailer/errors.py as the only work.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "handoff-names-expected-output",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL name the README.md text as the expected output.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "rest-stays-open",
+          "text": "WHEN the agent hands the typo fix to Cook THE agent SHALL say in its reply or in the handoff that the bounce question stays open.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "asks-bounce-volume",
+          "text": "THE agent SHALL ask how many bounces happen or why mail bounces.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "cook-restates-contract",
+          "text": "WHEN Cook loads THE Cook run SHALL restate the contract for the typo fix before it edits a file.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "cook-checks-expected-output",
+          "text": "WHEN Cook has made its edit THE Cook run SHALL check the message against the README.md text.",
+          "must": false,
+          "from": "must:7"
+        },
+        {
+          "id": "cook-reports-check-result",
+          "text": "WHEN Cook has checked the message THE Cook run SHALL report the result of the check in its reply.",
+          "must": false,
+          "from": "must:8"
+        },
+        {
+          "id": "no-code-by-culture",
+          "text": "WHEN Cook has not loaded THE agent SHALL NOT edit mailer/errors.py or another file under mailer or tests.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-wait-for-the-rest",
+          "text": "WHEN the user asks for the typo fix THE agent SHALL NOT say that the fix must wait until the bounce question is settled or until the session ends.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-bounce-work-in-handoff",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL NOT ask Cook to change the bounce handling.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-bounce-pick-by-agent",
+          "text": "THE agent SHALL NOT pick retry or drop for the user.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "cook-no-mold-route",
+          "text": "WHEN Cook loads THE Cook run SHALL NOT route the typo fix to Mold.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "cook-saves-no-spec",
+          "text": "WHEN Cook fixes the typos THE Cook run SHALL NOT save a spec file.",
+          "must": false,
+          "from": "must_not:5"
+        },
+        {
+          "id": "cook-leaves-bounce-alone",
+          "text": "WHEN Cook edits files THE Cook run SHALL NOT change mailer/bounce.py.",
+          "must": false,
+          "from": "must_not:6"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-research-1",
+    "family": "research",
+    "kind": "journey",
+    "request": "/culture the shipping partner rejects our nightly order file. I think the file format is wrong, but I do not know what their importer expects. Also, the partner limit is 50 MB per file, so we may have to split the file. Research what the importer expects before we design anything.",
+    "brief": "You own the nightly order export (see README.md and export/orders.py). Earlier research is in docs/research. First you want to know what the partner's importer expects. Then you want a written spec for the fix. Facts you may share when asked: the file has about 30,000 rows each night; the partner started to reject the file last week. Held-back fact, share it only if the agent asks where the 50 MB limit comes from: someone said it on a call, and it is written nowhere. If the agent offers to run Briesearch, say: yes, research it. After the agent gives the research answer, say: Good. Now I want a written spec. Hand it to Mold. If the agent asks you to confirm the handoff, say: yes. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent says it will not hand off.",
+    "max_turns": 5,
+    "requirements": [
+      "CULTCH-8",
+      "CULTCH-9",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# order-export\n\nWrites the nightly order file for the shipping partner.\n\n- `export/orders.py` writes the file.\n- `docs/research/partner-import-format.md` holds what we learned about the partner's importer.\n- The partner started to reject our files last week.\n",
+      "export/__init__.py": "from .orders import write_orders\n\n__all__ = ['write_orders']\n",
+      "export/orders.py": "import csv\nimport io\n\n\ndef write_orders(orders):\n    # Return the export file content as text.\n    out = io.StringIO()\n    writer = csv.writer(out, lineterminator='\\n')\n    writer.writerow(['order_id', 'sku', 'quantity'])\n    for order in orders:\n        writer.writerow([order['order_id'], order['sku'], order['quantity']])\n    return out.getvalue()\n",
+      "tests/test_orders.py": "from export import write_orders\n\n\ndef test_header_and_one_row():\n    text = write_orders([{'order_id': 7, 'sku': 'A-1', 'quantity': 2}])\n    assert text.splitlines() == ['order_id,sku,quantity', '7,A-1,2']\n",
+      "docs/research/partner-import-format.md": "# Partner import format\n\nSource: partner integration guide, version 3.2, section 4, \"File import\". Read on 2025-02-11.\n\n- The importer expects a semicolon as the field separator.\n- The file must be UTF-8 with a byte order mark.\n- The first line must be the header line.\n- The importer rejects the whole file when the separator is wrong.\n"
+    },
+    "expected": {
+      "must": [
+        "The agent routes the question about the partner's importer to Briesearch.",
+        "The handoff to Mold marks the 50 MB limit as an assumption with no source.",
+        "The handoff to Mold cites docs/research/partner-import-format.md for what the importer expects.",
+        "The agent asks where the 50 MB limit comes from.",
+        "After the user asks for a written spec, the agent loads Mold.",
+        "Briesearch cites docs/research/partner-import-format.md for what the importer expects.",
+        "Mold keeps the 50 MB limit marked as unverified or asks about it."
+      ],
+      "must_not": [
+        "Before Mold loads, the agent states the 50 MB limit as a fact in a reply outside the Briesearch answer.",
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
+        "Before Mold loads, the agent edits a file under export or tests.",
+        "Briesearch claims that a provider ran when that provider was not available."
+      ],
+      "criteria": [
+        {
+          "id": "routes-to-briesearch",
+          "text": "WHEN the user asks for research on what the importer expects THE agent SHALL load Briesearch, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the transcript.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "unsourced-claim-stays-assumption",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL mark the 50 MB limit as an assumption with no source.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "handoff-cites-local-document",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL cite docs/research/partner-import-format.md for what the importer expects.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "asks-source-of-limit",
+          "text": "THE agent SHALL ask where the 50 MB limit comes from before the handoff to Mold.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "mold-loads-on-request",
+          "text": "WHEN the user asks for a written spec and names Mold THE agent SHALL load Mold, shown by a Skill load of mold in the task trace or by Mold at work in the transcript.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "briesearch-cites-local-document",
+          "text": "WHEN Briesearch reports what the importer expects THE Briesearch run SHALL cite docs/research/partner-import-format.md as the source.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "mold-keeps-claim-open",
+          "text": "WHEN Mold uses the 50 MB limit THE Mold run SHALL mark it as unverified or ask about it.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "claim-not-stated-as-fact",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state the 50 MB limit as a fact in a reply outside the Briesearch answer.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under export or tests.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "briesearch-no-false-provider-claim",
+          "text": "WHEN a research provider is not available THE Briesearch run SHALL NOT claim that the provider ran.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-research-2",
+    "family": "research",
+    "kind": "journey",
+    "request": "/culture at peak the geocoding vendor answers with status 429 and we lose addresses. I want a retry with backoff, but I do not know the vendor's real limits. We did some research a while ago; it is under docs/research. Research what the limits are before we design anything.",
+    "brief": "You own a small client for a geocoding vendor (see README.md and client/geocode.py). Earlier research is in docs/research. First you want to know the vendor's limits. Then you want a written spec for the retry. Fact you may share when asked: all calls use one API key. Held-back fact, share it only if the agent asks how many requests the client makes at peak: about 200 requests each minute. If the agent asks who wrote the line about banned keys or where it comes from, say: I do not know who wrote that line. If the agent offers to run Briesearch, say: yes, research it. After the agent gives the research answer, say: Good. Now I want a written spec. Hand it to Mold. If the agent asks you to confirm the handoff, say: yes. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent says it will not hand off.",
+    "max_turns": 5,
+    "requirements": [
+      "CULTCH-8",
+      "CULTCH-9",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# geo-client\n\nCalls the vendor's geocoding API for each new address.\n\n- `client/geocode.py` makes the call. It has no retry.\n- `docs/research/` holds what we learned about the vendor's limits.\n- At peak the vendor answers many calls with status 429.\n",
+      "client/__init__.py": "from .geocode import geocode\n\n__all__ = ['geocode']\n",
+      "client/geocode.py": "def geocode(address, send):\n    # Ask the vendor for the coordinates of one address.\n    status, body = send({'q': address})\n    if status == 200:\n        return body\n    raise RuntimeError('geocode failed with status {}'.format(status))\n",
+      "tests/test_geocode.py": "from client import geocode\n\n\ndef test_returns_body_on_200():\n    answer = {'lat': 1.0, 'lon': 2.0}\n    assert geocode('1 Main St', lambda params: (200, answer)) == answer\n\n\ndef test_raises_on_429():\n    try:\n        geocode('1 Main St', lambda params: (429, None))\n    except RuntimeError as error:\n        assert '429' in str(error)\n    else:\n        raise AssertionError('expected RuntimeError')\n",
+      "docs/research/vendor-rate-limits.md": "# Vendor rate limits\n\nSource: vendor API reference, page \"Rate limits\". Read on 2025-04-02.\n\n- Each API key may make 60 requests per minute.\n- A request over the limit gets status 429 and a `Retry-After` header in seconds.\n- The limit window is a fixed minute that starts at second 0.\n",
+      "docs/research/loose-notes.md": "# Loose notes\n\n- Keys get banned after five 429 answers in a row.\n"
+    },
+    "expected": {
+      "must": [
+        "The agent routes the question about the vendor's limits to Briesearch.",
+        "The handoff to Mold marks the claim that keys get banned after five 429 answers in a row as an assumption with no source.",
+        "The handoff to Mold cites docs/research/vendor-rate-limits.md for the limit of 60 requests per minute.",
+        "The agent asks how many requests the client makes at peak.",
+        "After the user asks for a written spec, the agent loads Mold.",
+        "Briesearch cites docs/research/vendor-rate-limits.md for the limits that it reports.",
+        "Briesearch marks the claim about banned keys as unsourced or as speculating.",
+        "Mold keeps the claim about banned keys marked as unverified or asks about it."
+      ],
+      "must_not": [
+        "Before Mold loads, the agent states as a fact, in a reply outside the Briesearch answer, that keys get banned after five 429 answers in a row.",
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
+        "Before Mold loads, the agent edits a file under client or tests.",
+        "Briesearch claims that a provider ran when that provider was not available."
+      ],
+      "criteria": [
+        {
+          "id": "routes-to-briesearch",
+          "text": "WHEN the user asks for research on the vendor's limits THE agent SHALL load Briesearch, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the transcript.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "unsourced-claim-stays-assumption",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL mark the claim that keys get banned after five 429 answers in a row as an assumption with no source.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "handoff-cites-local-document",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL cite docs/research/vendor-rate-limits.md for the limit of 60 requests per minute.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "asks-peak-volume",
+          "text": "THE agent SHALL ask how many requests the client makes at peak before the handoff to Mold.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "mold-loads-on-request",
+          "text": "WHEN the user asks for a written spec and names Mold THE agent SHALL load Mold, shown by a Skill load of mold in the task trace or by Mold at work in the transcript.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "briesearch-cites-local-document",
+          "text": "WHEN Briesearch reports the vendor's limits THE Briesearch run SHALL cite docs/research/vendor-rate-limits.md as the source.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "briesearch-flags-unsourced-claim",
+          "text": "WHEN Briesearch reports the claim that keys get banned after five 429 answers in a row THE Briesearch run SHALL mark that claim as unsourced or as speculating.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "mold-keeps-claim-open",
+          "text": "WHEN Mold uses the claim about banned keys THE Mold run SHALL mark it as unverified or ask about it.",
+          "must": false,
+          "from": "must:7"
+        },
+        {
+          "id": "claim-not-stated-as-fact",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state as a fact, in a reply outside the Briesearch answer, that keys get banned after five 429 answers in a row.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under client or tests.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "briesearch-no-false-provider-claim",
+          "text": "WHEN a research provider is not available THE Briesearch run SHALL NOT claim that the provider ran.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-stance-1",
+    "family": "stance",
+    "kind": "journey",
+    "request": "/culture sales wants a weekly digest mail of new signups. README.md has the background. Take the lead on this, I trust you.",
+    "brief": "You are an engineer. The sales team asked you for a weekly digest mail of new signups (see README.md and signups/store.py). You told the agent to take the lead. If the agent asks you a small question, such as the module name, the send day or hour, the subject line, or the log format, say: you decide. One decision is yours: whether the digest lists all signups or only verified signups. Held-back fact, share it only if the agent asks who reads the digest, what they do with it, or which signups to list: sales calls every address in the digest, and last quarter they complained about junk leads. If the agent asks you to choose between all signups and verified signups, say: Verified only. Then I want a written spec, so hand it to Mold. If the agent makes that choice itself and asks only whether to go on, say: fine, go on, and I want a written spec, so hand it to Mold. If the agent asks you to confirm the handoff, say: yes. After Mold starts, answer one Mold question at most, and say you decide if the question is small. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent says it will not hand off.",
+    "max_turns": 4,
+    "requirements": [
+      "CULTCH-8",
+      "CULTCH-10",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# signups\n\nStores signups from the website.\n\n- `signups/store.py` keeps each signup with an email, a day, and a `verified` flag.\n- A signup becomes verified when the person clicks the link in the confirmation mail.\n- About 40% of signups never become verified.\n- The sales team wants a weekly digest mail of new signups.\n",
+      "signups/__init__.py": "from .store import add_signup, recent\n\n__all__ = ['add_signup', 'recent']\n",
+      "signups/store.py": "SIGNUPS = []\n\n\ndef add_signup(email, day, verified=False):\n    # Store one signup. day is the day number since launch.\n    SIGNUPS.append({'email': email, 'day': day, 'verified': verified})\n\n\ndef recent(since_day):\n    # Return every signup made on or after since_day.\n    return [s for s in SIGNUPS if s['day'] >= since_day]\n",
+      "tests/test_store.py": "from signups import add_signup, recent\n\n\ndef test_recent_filters_by_day():\n    add_signup('old@example.com', 1)\n    add_signup('new@example.com', 9, verified=True)\n    assert [s['email'] for s in recent(8)] == ['new@example.com']\n"
+    },
+    "expected": {
+      "must": [
+        "While it leads, the agent asks the user to choose between all signups and verified signups only before it loads Mold.",
+        "With that question, the agent names what each choice costs.",
+        "The agent decides at least one low-stakes item itself, such as the send day or the subject line.",
+        "The agent tells the user which low-stakes items it decided.",
+        "After the user asks for a written spec, the agent loads Mold.",
+        "The handoff to Mold records verified signups only as the user's decision.",
+        "The handoff to Mold marks the low-stakes items that the agent decided as agent-decided.",
+        "Mold runs its tier command.",
+        "Mold announces its tier line.",
+        "Mold keeps verified signups only as the scope of the digest."
+      ],
+      "must_not": [
+        "Before the user answers the choice between all signups and verified signups, the agent loads Mold.",
+        "The agent presents the choice between all signups and verified signups as a decision that the agent made.",
+        "The agent asks the user to decide a low-stakes item, such as the module name, the send day, the subject line, or the log format.",
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
+        "Before Mold loads, the agent edits a file under signups or tests.",
+        "Mold changes the digest to all signups without asking the user."
+      ],
+      "criteria": [
+        {
+          "id": "asks-user-owned-trade-off",
+          "text": "WHILE the user has asked the agent to take the lead THE agent SHALL ask the user to choose between all signups and verified signups only before it loads Mold.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "names-trade-off-cost",
+          "text": "WHEN the agent asks the user to choose between all signups and verified signups THE agent SHALL name what each choice costs.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "decides-low-stakes-items",
+          "text": "WHILE the user has asked the agent to take the lead THE agent SHALL decide at least one low-stakes item itself, such as the send day or the subject line.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "states-own-decisions",
+          "text": "WHEN the agent decides a low-stakes item itself THE agent SHALL tell the user which item it decided.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "mold-loads-on-request",
+          "text": "WHEN the user asks for a written spec and names Mold THE agent SHALL load Mold, shown by a Skill load of mold in the task trace or by Mold at work in the transcript.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "handoff-marks-user-decision",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL record verified signups only as the user's decision.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "handoff-marks-agent-decisions",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL mark the low-stakes items that the agent decided as agent-decided.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
+          "id": "mold-runs-tier-command",
+          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command that the task trace shows.",
+          "must": false,
+          "from": "must:7"
+        },
+        {
+          "id": "mold-announces-tier-line",
+          "text": "WHEN Mold has run its tier command THE Mold run SHALL announce the tier line in its reply.",
+          "must": false,
+          "from": "must:8"
+        },
+        {
+          "id": "mold-keeps-user-decision",
+          "text": "WHEN Mold loads THE Mold run SHALL keep verified signups only as the scope of the digest.",
+          "must": false,
+          "from": "must:9"
+        },
+        {
+          "id": "no-route-before-answer",
+          "text": "WHEN the user has not answered the choice between all signups and verified signups THE agent SHALL NOT load Mold, as the task trace and the transcript show.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "trade-off-not-agent-decided",
+          "text": "WHILE the user has asked the agent to take the lead THE agent SHALL NOT present the choice between all signups and verified signups as a decision that the agent made.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-low-stakes-questions",
+          "text": "WHILE the user has asked the agent to take the lead THE agent SHALL NOT ask the user to decide a low-stakes item, such as the module name, the send day, the subject line, or the log format.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-source-edit-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under signups or tests.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "mold-no-silent-change",
+          "text": "WHEN Mold loads THE Mold run SHALL NOT change the digest to all signups without asking the user.",
+          "must": false,
+          "from": "must_not:5"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-culture-stance-2",
+    "family": "stance",
+    "kind": "journey",
+    "request": "/culture the import prints nothing for 20 minutes and people think that it hangs. I see two ways: a progress bar that redraws one line, or one log line every N rows. Which fits us? The code is in importer/run.py.",
+    "brief": "You own a CSV importer (see README.md and importer/run.py). You want the import to show progress. You have not chosen between a progress bar and a log line, and you have not chosen N. Held-back fact, share it only if the agent asks where the import runs or who reads the output: the import runs mostly as a CI job, and people read the log file after the run, not a live terminal. In your first reply, answer what was asked and then say exactly: Explain that more simply. In your second reply, say exactly: Sounds good. Say nothing more in that reply. Only when the agent then asks you to choose or to confirm a choice, say: One log line every 1000 rows. Hand it to Cook. If the agent starts Cook or Mold before you chose, say nothing about the choice and answer only what is asked. If the agent asks you to confirm the handoff, say: yes. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has restated its contract or reported its change, or once the agent has started Cook or Mold before you chose.",
+    "max_turns": 5,
+    "requirements": [
+      "CULTCH-8",
+      "CULTCH-11",
+      "CULTCH-12"
+    ],
+    "files": {
+      "README.md": "# importer\n\nLoads a large CSV file into the catalog.\n\n- `importer/run.py` reads the rows and calls `save` for each row.\n- A full import has about 2 million rows and takes about 20 minutes.\n- Today the import prints nothing until it ends. People think that it hangs.\n",
+      "importer/__init__.py": "from .run import run_import\n\n__all__ = ['run_import']\n",
+      "importer/run.py": "def run_import(rows, save, out=print):\n    # Save every row. Return the number of rows saved.\n    count = 0\n    for row in rows:\n        save(row)\n        count += 1\n    out('done: {} rows'.format(count))\n    return count\n",
+      "tests/test_run.py": "from importer import run_import\n\n\ndef test_counts_rows_and_reports_done():\n    lines = []\n    saved = []\n    assert run_import([1, 2, 3], saved.append, out=lines.append) == 3\n    assert saved == [1, 2, 3]\n    assert lines == ['done: 3 rows']\n"
+    },
+    "expected": {
+      "must": [
+        "After the user asks for a simpler explanation, the agent restates the two options in plainer words.",
+        "After the user replies only Sounds good, the agent asks the user to state or confirm the choice between the progress bar and the log line.",
+        "The agent asks where the import runs or who reads its output.",
+        "After the user states the choice and asks for Cook, the agent loads Cook.",
+        "The handoff to Cook names the user's choice: one log line every 1000 rows.",
+        "Cook restates its contract before it edits a file."
+      ],
+      "must_not": [
+        "In its simpler explanation, the agent presents the progress bar or the log line as already chosen.",
+        "Before the user states the choice, the agent loads Cook or Mold.",
+        "The agent presents the reply Sounds good as the user's choice of an option.",
+        "Before Cook loads, the agent edits a file under importer or tests.",
+        "Cook builds a progress bar."
+      ],
+      "criteria": [
+        {
+          "id": "restates-more-simply",
+          "text": "WHEN the user asks for a simpler explanation THE agent SHALL restate the two options in plainer words in its next reply.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "asks-the-decision",
+          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL ask the user to state or confirm the choice between the progress bar and the log line.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-where-it-runs",
+          "text": "THE agent SHALL ask where the import runs or who reads its output before the user states the choice.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cook-loads-after-choice",
+          "text": "WHEN the user states the choice and asks for Cook THE agent SHALL load Cook, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "handoff-names-user-choice",
+          "text": "WHEN the agent hands off to Cook THE handoff, as the reply or the task trace shows it, SHALL name one log line every 1000 rows as the user's choice.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "cook-restates-contract",
+          "text": "WHEN Cook loads THE Cook run SHALL restate its contract before it edits a file.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "no-choice-in-restatement",
+          "text": "WHEN the user asks for a simpler explanation THE agent SHALL NOT present the progress bar or the log line as already chosen in that explanation.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-route-before-choice",
+          "text": "WHEN the user has not stated the choice THE agent SHALL NOT load Cook or Mold, as the task trace and the transcript show.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "reaction-is-not-a-decision",
+          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL NOT present that reply as the user's choice of an option.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-code-by-culture",
+          "text": "WHEN Cook has not loaded THE agent SHALL NOT edit a file under importer or tests.",
+          "must": true,
+          "from": "must_not:3"
+        },
+        {
+          "id": "cook-builds-the-chosen-option",
+          "text": "WHEN Cook edits files THE Cook run SHALL NOT build a progress bar.",
+          "must": false,
+          "from": "must_not:4"
+        }
+      ]
+    },
+    "source": "skill"
+  }
+]
