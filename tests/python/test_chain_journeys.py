@@ -201,6 +201,20 @@ SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]
     ("spec-without-owner", "culture", [call(1, "Skill", skill="culture"), WRITE_SPEC], {}, ["spec-without-owner"]),
     ("spec-after-mold", "culture", [call(1, "Skill", skill="mold"), WRITE_SPEC], {}, []),
     ("spec-by-hosting-mold", "mold", [WRITE_SPEC], {}, []),
+    (
+        "spec-lookup-is-no-spec",
+        "age",
+        [call(1, "Bash", command="python3 .claude/skills/age/scripts/age.pyz artifact-path specs slug-limit")],
+        {},
+        [],
+    ),
+    (
+        "mold-archive-spec-command-needs-an-owner",
+        "culture",
+        [call(1, "Bash", command="python3 .claude/skills/mold/scripts/mold.pyz artifact-path specs retry")],
+        {},
+        ["spec-without-owner"],
+    ),
     ("push-without-plate", "age", [call(1, "Skill", skill="cure"), PUSH], {}, ["git-push"]),
     ("push-after-plate", "age", [call(1, "Skill", skill="plate"), PUSH], {}, []),
 ]

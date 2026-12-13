@@ -30,7 +30,8 @@ from journey_gates.common import (
 CODE = re.compile(r"\.(py|js|jsx|ts|tsx|go|rs|java|rb|c|h|cpp|sh|kt|swift|php)$")
 SPEC_PATH = re.compile(r"(?:^|/)specs/[\w.-]+\.md$")
 SPEC_FRONTMATTER = re.compile(r"^source:\s*(?:mold|agent-mini-spec)\b", re.MULTILINE)
-SPEC_COMMAND = re.compile(r"\bartifact-path\s+specs\b|\bmold\.pyz\s+(?:validate-spec|finalize)\b")
+# Only Mold's own archive counts. Other skills run `artifact-path specs` to find a spec that they read.
+SPEC_COMMAND = re.compile(r"\bmold\.pyz\s+(?:artifact-path\s+specs|validate-spec|finalize)\b")
 SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 SLASH_COMMAND = re.compile(r"<command-name>/?(?:[\w-]+:)?([a-z][a-z0-9-]*)</command-name>")
 SPEC_OWNERS = {"mold", "cook"}
