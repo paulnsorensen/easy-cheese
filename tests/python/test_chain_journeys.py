@@ -111,6 +111,19 @@ def test_stage_refuses_a_skill_without_a_chain_suite(tmp_path: Path) -> None:
         stager.stage(ROOT, "plate", tmp_path)
 
 
+def test_stage_leaves_a_named_family_out_of_the_run_target(tmp_path: Path) -> None:
+    source = _json(ROOT / "skills" / "mold" / "evals" / "chains.json")
+    kept = [case for case in source if case["family"] != "received-notes"]
+    assert 0 < len(kept) < len(source)
+    staged: Path = stager.stage(ROOT, "mold", tmp_path, omit=("received-notes",))
+    assert _json(staged / "evals" / "journeys.json") == kept
+
+
+def test_stage_refuses_an_unknown_family(tmp_path: Path) -> None:
+    with pytest.raises(stager.StageError, match="no family named no-such-family"):
+        stager.stage(ROOT, "mold", tmp_path, omit=("no-such-family",))
+
+
 def test_chain_gate_fits_the_argument_limit_and_python39() -> None:
     assert len(GATE_SOURCE.encode("utf-8")) < ARGV_LIMIT
     tree = ast.parse(GATE_SOURCE, feature_version=(3, 9))

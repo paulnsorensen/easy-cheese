@@ -96,6 +96,11 @@ A chain case starts in one skill and crosses into other installed skills in the 
 - Search edits only the hosting skill; companions are read-only. So a case marks `must: true` only on behavior that the hosting skill owns, and at most three times. A criterion about a companion grades only what the companion's current text requires.
 - A behavior that the owner ruled but the skill text does not hold yet is graded only in the suite of its owner. Those cases fail at the baseline by design.
 - `tests/python/test_chain_journeys.py` stages each suite and applies the single-skill journey rules to it, then checks the gate on pass and fail traces.
+- A criterion that says another skill starts accepts two kinds of evidence: the load step in the task trace, or that skill at work in the trace or the reply (its own commands or its report). The judge sees a trace that can omit steps. A criterion that accepts only the load step fails runs that did the right thing; the first Cook baselines scored such runs 0. The chain gate keeps the exact load check.
+- `max_turns` is the longest correct path in assistant turns plus one spare turn. A run that uses every turn can stop before the graded step, so read each such run after a baseline.
+- The simulated user never pushes the assistant toward a graded action. A brief that tells the user to ask for the next step hides the failure that the case grades.
+- Search budget: one evaluation of a journey case costs `2 × max_turns + 1` model calls, and a run with journey cases has a fixed ceiling of 1000 calls. A search plan must buy six candidates, and each candidate runs every validation case two times. So a chain suite can search only with one validation family. Six families of two cases give train 4, validation 2, and holdout 6. A seventh family gives validation 4, and the plan stops with `search-underpowered`. The train and validation cases must also stay near `max_turns` 5 on average.
+- skillz stops a quality search with `cases-too-easy` when a train or validation family has a seed mean of 0.9 or more. `stage_chain_suite.py --omit-family FAMILY` leaves such a family out of the run target. The family stays in `evals/chains.json`.
 ## Intake minimums
 
 skillz intake has these minimums (skillz `packages/skillz/src/skillz_experiments/_intake.py:24-31`).

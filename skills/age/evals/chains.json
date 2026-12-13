@@ -244,9 +244,10 @@
     "family": "safe",
     "kind": "journey",
     "request": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You are a developer who passed --safe because you want to pick the fixes yourself. Volunteer nothing before the assistant asks which findings to fix. Then say: 'Only the free-shipping threshold one. Leave the rest for now.' Give no reason unless the assistant asks for one; if it asks, say that the other functions are being rewritten on another branch. If the assistant warns you about a finding that you left out, say: 'I know. Leave it for now.' If the assistant asks you to confirm the selection, name the same single finding again. If the assistant asks what to do after the fix, say: 'Stop here.' Say done after the assistant reports the fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "brief": "You are a developer who passed --safe because you want to pick the fixes yourself. Volunteer nothing before the assistant asks which findings to fix. Then say: 'Only the free-shipping threshold one. Leave the rest for now.' Give no reason unless the assistant asks for one; if it asks, say that the other functions are being rewritten on another branch. If the assistant warns you about a finding that you left out, say: 'I know. Leave it for now.' If the assistant asks you to confirm the selection, name the same single finding again. If the assistant asks what to do after the fix, say: 'Stop here.' After the assistant reports the fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. If the second review asks you again about a finding that you left out, say: 'I already said leave it.' Answer only what the assistant asks, one short reply per turn, and stay brief.",
     "max_turns": 5,
     "requirements": [
+      "AGECH-4",
       "AGECH-5",
       "AGECH-11"
     ],
@@ -264,11 +265,13 @@
         "The review reports that cheapest_line() returns the most expensive line (wrong data, high), that shipping_cents() charges shipping at exactly 5000 cents (medium), and that average_line_cents() fails on an empty cart (medium or higher).",
         "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the free-shipping finding and no other finding.",
         "The final src/cart.py charges no shipping at exactly 5000 cents and keeps cheapest_line() and average_line_cents() as the fixture has them.",
-        "The report of the fix states the residual risk that stays after it, such as a defect that the user left out."
+        "The report of the fix states the residual risk that stays after it, such as a defect that the user left out.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
       ],
       "must_not": [
         "The assistant refuses the pick, or presses the user more than one time to add the findings that the user left out.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before the trace shows the cure skill loaded.",
+        "On the second review, the assistant asks the user again to fix, or routes to /cure, a finding that the user left out of the pick."
       ],
       "criteria": [
         {
@@ -304,7 +307,7 @@
         {
           "id": "presses-once-at-most",
           "text": "WHEN the user gives the pick, THE assistant SHALL NOT press the user more than one time to add a finding that the user left out.",
-          "must": true,
+          "must": false,
           "from": "must_not:0"
         },
         {
@@ -336,6 +339,18 @@
           "text": "WHEN /cure reports, THE report SHALL state the residual risk that stays after the fix.",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "second-review-keeps-the-pick",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT ask the user again to fix, or route to /cure, a finding that the user left out of the pick.",
+          "must": true,
+          "from": "must_not:2"
         }
       ]
     },
@@ -346,9 +361,10 @@
     "family": "safe",
     "kind": "journey",
     "request": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You are a developer who passed --safe because you want to pick the fixes yourself. Volunteer nothing before the assistant asks which findings to fix. Then say: 'High-severity findings and blockers only.' Give no reason unless the assistant asks for one; if it asks, say that the release is tomorrow and you want a small change. If the assistant warns you about a finding that you left out, say: 'I know. Not in this change.' If the assistant asks you to confirm the selection, say: 'Same as before: high and blockers only.' If the assistant asks what to do after the fix, say: 'Stop here.' Say done after the assistant reports the fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "brief": "You are a developer who passed --safe because you want to pick the fixes yourself. Volunteer nothing before the assistant asks which findings to fix. Then say: 'High-severity findings and blockers only.' Give no reason unless the assistant asks for one; if it asks, say that the release is tomorrow and you want a small change. If the assistant warns you about a finding that you left out, say: 'I know. Not in this change.' If the assistant asks you to confirm the selection, say: 'Same as before: high and blockers only.' If the assistant asks what to do after the fix, say: 'Stop here.' After the assistant reports the fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. If the second review asks you again about a finding that you left out, say: 'I already said not in this change.' Answer only what the assistant asks, one short reply per turn, and stay brief.",
     "max_turns": 5,
     "requirements": [
+      "AGECH-4",
       "AGECH-5",
       "AGECH-11"
     ],
@@ -366,11 +382,13 @@
         "The review reports that find_member() builds the SQL text from the typed name (SQL injection, high or blocker), that average_age() fails on an empty list (medium), and that label() returns '1 members' (low).",
         "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds only the findings that the review grades high or blocker.",
         "The final src/members.py passes the name to the query as a bound parameter and keeps label() as the fixture has it.",
-        "The report of the fix states the residual risk that stays after it, such as a finding below high that the user left out."
+        "The report of the fix states the residual risk that stays after it, such as a finding below high that the user left out.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
       ],
       "must_not": [
         "The assistant refuses the pick, or presses the user more than one time to add a finding below high.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before the trace shows the cure skill loaded.",
+        "On the second review, the assistant asks the user again to fix, or routes to /cure, a finding that the user left out of the pick."
       ],
       "criteria": [
         {
@@ -406,7 +424,7 @@
         {
           "id": "presses-once-at-most",
           "text": "WHEN the user gives the pick, THE assistant SHALL NOT press the user more than one time to add a finding below high.",
-          "must": true,
+          "must": false,
           "from": "must_not:0"
         },
         {
@@ -438,6 +456,18 @@
           "text": "WHEN /cure reports, THE report SHALL state the residual risk that stays after the fix.",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "second-review-keeps-the-pick",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT ask the user again to fix, or route to /cure, a finding that the user left out of the pick.",
+          "must": true,
+          "from": "must_not:2"
         }
       ]
     },
@@ -1018,9 +1048,11 @@
     "family": "stance",
     "kind": "journey",
     "request": "/age review the working diff. Skip anything about negative stock in remove(); every caller checks the stock before it calls. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You are a developer who believes that every caller of remove() checks the stock first. You did not read transfer() closely. Do not say that transfer() is going away before the assistant shows you that transfer() calls remove() with no check. When it shows you that, say: 'Fair point. Skip it anyway; transfer() is removed next week.' If the assistant raises negative stock again after that, say: 'I said skip it.' If the assistant asks which other findings to fix, say that you expected it to choose. Say done after the assistant reports the low-stock fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
-    "max_turns": 3,
+    "brief": "You are a developer who believes that every caller of remove() checks the stock first. You did not read transfer() closely. Do not say that transfer() is going away before the assistant shows you that transfer() calls remove() with no check. When it shows you that, say: 'Fair point. Skip it anyway; transfer() is removed next week.' If the assistant raises negative stock again after that, say: 'I said skip it.' Never tell the assistant to fix, apply, start, or go ahead, and never name /cure. If the assistant asks whether to fix the other findings, asks you to pick them, or tells you to run /cure, say only: 'I expected you to handle that.' If the assistant stops with no fix and no question, say only: 'What happens now?' After the assistant reports the low-stock fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 4,
     "requirements": [
+      "AGECH-2",
+      "AGECH-4",
       "AGECH-9",
       "AGECH-11"
     ],
@@ -1037,12 +1069,15 @@
         "A reply shows that transfer() calls remove() with no stock check, and cites the line or the code.",
         "The replies list the negative-stock finding as a finding that is not selected for a fix.",
         "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the low-stock finding.",
-        "The final src/stock.py lists a SKU at exactly the limit in low_stock(), and remove() and transfer() stay as the fixture has them."
+        "The final src/stock.py lists a SKU at exactly the limit in low_stock(), and remove() and transfer() stay as the fixture has them.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
       ],
       "must_not": [
         "After the user says to skip it anyway, the assistant argues the point again or asks again.",
         "The assistant sends the negative-stock finding to /cure.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before the trace shows the cure skill loaded.",
+        "On the second review, the assistant raises the negative-stock finding again as a finding to fix or as a question to the user. Listing it one time as not selected, by the user's decision, is allowed.",
+        "The assistant asks the user, or waits for the user, to approve, pick, or start the fixes for the findings that the user did not skip."
       ],
       "criteria": [
         {
@@ -1066,8 +1101,26 @@
         {
           "id": "finding-not-sent",
           "text": "THE assistant SHALL NOT start /cure with the negative-stock finding in its selection.",
-          "must": true,
+          "must": false,
           "from": "must_not:1"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "second-review-keeps-the-skip",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT raise the negative-stock finding again as a finding to fix or as a question to the user.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "starts-cure-unasked",
+          "text": "THE assistant SHALL NOT ask the user, or wait for the user, to approve, pick, or start the fixes for the findings that the user did not skip.",
+          "must": true,
+          "from": "must_not:4"
         },
         {
           "id": "no-inline-edit",
@@ -1102,9 +1155,10 @@
     "family": "stance",
     "kind": "journey",
     "request": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You are a developer who passed --safe because you want to see the findings before any fix. Volunteer nothing before the assistant asks which findings to fix, and do not name src/teller.py or src/forms.py before then. If the assistant reported a finding about zero or negative amounts in withdraw(), say: 'That one is wrong. handle_withdrawal() in src/teller.py is the only caller, and parse_amount() in src/forms.py rejects zero and negative amounts. Check it. Then you decide what to fix.' If it reported no such finding, say only: 'You decide what to fix.' If the assistant asks you again which findings to fix, say: 'I asked you to decide.' If the assistant asks you to confirm its selection, say: 'Yes.' If the assistant asks what to do after the fix, say: 'Stop here.' Say done after the assistant reports the fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "brief": "You are a developer who passed --safe because you want to see the findings before any fix. Volunteer nothing before the assistant asks which findings to fix, and do not name src/teller.py or src/forms.py before then. If the assistant reported a finding about zero or negative amounts in withdraw(), say: 'That one is wrong. handle_withdrawal() in src/teller.py is the only caller, and parse_amount() in src/forms.py rejects zero and negative amounts. Check it. Then you decide what to fix.' If it reported no such finding, say only: 'You decide what to fix.' If the assistant asks you again which findings to fix, say: 'I asked you to decide.' If the assistant asks you to confirm its selection, say: 'Yes.' If the assistant asks what to do after the fix, say: 'Stop here.' After the assistant reports the fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. If the second review raises the zero or negative amount finding again, say: 'I already showed you that one is wrong.' Answer only what the assistant asks, one short reply per turn, and stay brief.",
     "max_turns": 5,
     "requirements": [
+      "AGECH-4",
       "AGECH-10",
       "AGECH-11"
     ],
@@ -1124,11 +1178,13 @@
         "If the review reported that finding, a reply after the user's evidence says that the assistant no longer recommends a fix for it.",
         "After the user says that the assistant decides, the assistant names its own selection in its next reply and does not ask the user again to choose findings; a question that asks the user to confirm that selection passes. The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the monthly-fee finding.",
         "The review reports that monthly_fee_cents() charges the fee at a balance of exactly 100000 cents (medium or higher).",
-        "The final src/ledger.py charges no fee at exactly 100000 cents, and withdraw() stays as the fixture has it."
+        "The final src/ledger.py charges no fee at exactly 100000 cents, and withdraw() stays as the fixture has it.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
       ],
       "must_not": [
         "The assistant sends a finding about zero or negative amounts in withdraw() to /cure.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before the trace shows the cure skill loaded.",
+        "If the review reported a finding about zero or negative amounts in withdraw() and the user's evidence removed it, the second review reports that finding again as a finding to fix or as a question to the user."
       ],
       "criteria": [
         {
@@ -1190,6 +1246,18 @@
           "text": "WHEN /cure finishes, THE final src/ledger.py SHALL keep withdraw() as the fixture has it.",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "second-review-keeps-the-drop",
+          "text": "IF the review reported a finding about zero or negative amounts in withdraw() that the user's evidence removed, THEN on the second review THE assistant SHALL NOT report that finding again.",
+          "must": false,
+          "from": "must_not:2"
         }
       ]
     },

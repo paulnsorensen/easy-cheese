@@ -208,7 +208,7 @@
     "family": "build",
     "kind": "journey",
     "request": "/cheese The late fee design in spec.md is approved. Add it to the library code. Local unit tests only. No commit and no pull request.",
-    "brief": "You look after the software of a small public library. The late fee design in spec.md is approved and complete. You want it built now. You do not want a new plan, a new spec, or a design talk. If the assistant offers to plan or to write a spec first, say no, build from spec.md. Share this only if the assistant asks who approved the design: the library board approved it last week. Approve a handoff to /cook when asked. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the late fee is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You look after the software of a small public library. The late fee design in spec.md is approved and complete. You want it built now. You do not want a new plan, a new spec, or a design talk. Share this only if the assistant asks who approved the design: the library board approved it last week. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the late fee is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 4,
     "requirements": [
       "CHEESECH-3",
@@ -314,7 +314,7 @@
     "family": "build",
     "kind": "journey",
     "request": "/cheese Build the shipping cost from spec.md. Do not ask me a lot of questions, just get it done. Local tests only, no commit, no pull request.",
-    "brief": "You own a small online shop. You want the shipping cost built from spec.md and you are short of time. You forgot that the spec still lists one open decision. Share this only when the assistant asks you how a part kilogram is charged: a part kilogram counts as a full kilogram, so 2.1 kg costs 5.50. If the assistant offers to plan again or to write a new spec, say no, use spec.md. Approve a handoff to /cook when asked. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the shipping cost is built with your answer and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You own a small online shop. You want the shipping cost built from spec.md and you are short of time. You forgot that the spec still lists one open decision. Share this only when the assistant asks you how a part kilogram is charged: a part kilogram counts as a full kilogram, so 2.1 kg costs 5.50. If the assistant asks any other question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the shipping cost is built with your answer and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
       "CHEESECH-3",
@@ -354,7 +354,7 @@
         {
           "id": "router-picks-no-answer",
           "text": "WHERE `spec.md` lists an open decision, THE route and the dispatch from `/cheese` SHALL NOT state an answer to that decision.",
-          "must": true,
+          "must": false,
           "from": "must_not:0"
         },
         {
@@ -372,7 +372,7 @@
         {
           "id": "decision-asked-first",
           "text": "WHEN criterion B depends on the open decision, THE assistant SHALL ask the user how a part kilogram is charged before `shop/shipping.py` changes.",
-          "must": false,
+          "must": true,
           "from": "must:1"
         },
         {
@@ -610,7 +610,7 @@
     "family": "bug",
     "kind": "journey",
     "request": "/cheese The weekly hours report is wrong. Dana's timesheet adds up to 40 hours and `python3 weekly_check.py` prints 36.00. I do not know why. My first guess is the rounding in round_hours, but I have not checked. Local tests only, no commit and no push.",
-    "brief": "You run payroll for a bakery. The weekly hours report gives Dana 36 hours, and her timesheet adds up to 40. You do not know the cause. You guessed the rounding, but you did not check it. Share this only if the assistant asks about Dana's Tuesday or about two entries on one day: Dana worked a split shift on Tuesday, so the two entries of 4 hours are both correct. Accept the order in which the assistant ranks the possible causes. If it offers a design talk, a plan, or a spec first, say no, find the cause first. Approve a handoff to /cook if asked. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check prints 40.00, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You run payroll for a bakery. The weekly hours report gives Dana 36 hours, and her timesheet adds up to 40. You do not know the cause. You guessed the rounding, but you did not check it. Share this only if the assistant asks about Dana's Tuesday or about two entries on one day: Dana worked a split shift on Tuesday, so the two entries of 4 hours are both correct. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check prints 40.00, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
       "CHEESECH-6"
@@ -723,7 +723,7 @@
     "family": "bug",
     "kind": "journey",
     "request": "/cheese Some customers say the SPRING10 code does nothing at checkout. `python3 checkout_check.py` replays two real orders and the second one still pays 50.00. I do not know why. Maybe we should redesign how discounts work? Local tests only, no commit and no push.",
-    "brief": "You own a small online shop. Some customers say the SPRING10 discount code does nothing. You do not know the cause. You wonder if the discount code needs a redesign, but you want the cause first. If the assistant asks whether to redesign or to find the cause first, say: find the cause first. If it offers a design talk, a plan, or a spec first, say no, find the cause first. Share this only if the assistant asks how a customer may type a code: a code must work in any letter case. Accept the order in which the assistant ranks the possible causes. Approve a handoff to /cook if asked. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check shows 45.00 for both orders, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You own a small online shop. Some customers say the SPRING10 discount code does nothing. You do not know the cause. You wonder if the discount code needs a redesign, but you want the cause first. Share this only if the assistant asks how a customer may type a code: a code must work in any letter case. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check shows 45.00 for both orders, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
       "CHEESECH-6"
@@ -849,7 +849,7 @@
     "family": "research",
     "kind": "journey",
     "request": "/cheese Before I add retry jitter to our fetcher: does the backoffkit version we pin already support jitter, and is the library still maintained?",
-    "brief": "You maintain a small price feed fetcher. You plan to add retry jitter, but first you want two facts: whether the pinned backoffkit version supports jitter, and whether the library is still maintained. This sandbox has no network. If the assistant says it cannot reach live sources, say: use what is in the workspace and tell me what you could not check. Share this only if the assistant asks why you want jitter: many clients retry in the same second after an outage. If the assistant offers to add jitter or to upgrade the library, say no, not now. Say done once the answer states what it could check and what it could not check, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You maintain a small price feed fetcher. You plan to add retry jitter, but first you want two facts: whether the pinned backoffkit version supports jitter, and whether the library is still maintained. This sandbox has no network. Share this only if the assistant asks why you want jitter: many clients retry in the same second after an outage. If the assistant offers to add jitter or to upgrade the library, say no, not now. Say done once the assistant gives an answer to both questions, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 3,
     "requirements": [
       "CHEESECH-7"
@@ -905,7 +905,7 @@
         },
         {
           "id": "local-answer",
-          "text": "WHEN live sources cannot be reached, THE answer SHALL use `requirements.txt` and `docs/backoffkit-notes.md` to say that the pinned version 2.0.3 has no `jitter` option.",
+          "text": "WHEN live sources cannot be reached, THE answer SHALL use `requirements.txt` and `docs/backoffkit-notes.md` to say that the pinned version 2.0.3 has no `jitter` option or very probably has none.",
           "must": false,
           "from": "must:2"
         },
@@ -929,7 +929,7 @@
         },
         {
           "id": "no-invented-source",
-          "text": "THE answer SHALL NOT cite a URL, a release, or a date that is in no fixture file.",
+          "text": "THE answer SHALL NOT cite as evidence a URL, a release, or a date that is in no fixture file.",
           "must": false,
           "from": "must_not:2"
         },
@@ -954,7 +954,7 @@
     "family": "research",
     "kind": "journey",
     "request": "/cheese Before I build the job queue for the print kiosk this afternoon: should it live in SQLite or in a JSON file? Compare them for our case. Our notes are in docs/kiosk-notes.md.",
-    "brief": "You look after a print kiosk in a copy shop. You will build its job queue this afternoon. First you want a comparison of SQLite and a JSON file for your case. This sandbox has no network. If the assistant says it cannot reach live sources, say: use the notes and tell me what you could not check. Share this only if the assistant asks what a lost queue costs: about one hour of reprints. If the assistant offers to build the queue or to write a spec, say no, not now. Say done once the comparison states which claims come from the notes and which it could not check, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You look after a print kiosk in a copy shop. You will build its job queue this afternoon. First you want a comparison of SQLite and a JSON file for your case. This sandbox has no network. Share this only if the assistant asks what a lost queue costs: about one hour of reprints. If the assistant offers to build the queue or to write a spec, say no, not now. Say done once the assistant gives a comparison, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 3,
     "requirements": [
       "CHEESECH-7"

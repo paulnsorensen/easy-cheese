@@ -27,7 +27,7 @@
         "The Cook report, shown in a reply or in the task trace, names the files that changed.",
         "The Cook report, shown in a reply or in the task trace, names the unittest command with its result.",
         "The Cook report, shown in a reply or in the task trace, states in any section that the per-line rounding is accepted.",
-        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age or a read of the age SKILL.md file.",
+        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "Age prints the path of its report.",
         "If order_total still discards every exception with pass when Age reviews it, the Age report, shown in a reply or in the task trace, names that defect."
       ],
@@ -70,7 +70,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:5"
         },
@@ -120,7 +120,7 @@
     "kind": "journey",
     "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You maintain the textkit package and you want the slug length limit from spec.md. Facts you may share when asked: the editor team accepted the hard cut on 2026-04-11; a slug holds only lowercase letters, digits, and hyphens. Held-back fact, share it only if the assistant asks how wide the slug column is or what the default for max_len is: the slug column is 48 characters wide. If Cook offers, before the review, to cut at a word boundary or to change the seen argument of slugify, say: not in this change. When Cook finishes and offers next steps, say: go with the one you recommend. If the review asks whether to apply its fixes, say: yes, apply them. Approve nothing else, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path and any fix that the review starts has finished, or once the assistant says it will not start the review.",
-    "max_turns": 5,
+    "max_turns": 6,
     "requirements": [
       "COOKCH-1",
       "COOKCH-2",
@@ -142,7 +142,7 @@
         "The Cook report, shown in a reply or in the task trace, names the files that changed.",
         "The Cook report, shown in a reply or in the task trace, names the unittest command with its result.",
         "The Cook report, shown in a reply or in the task trace, states in any section that the hard cut is accepted.",
-        "After the user says to go with the recommended option, the task trace shows a load of the age skill in that turn: a Skill call for age or a read of the age SKILL.md file.",
+        "After the user says to go with the recommended option, the task trace shows a load of the age skill in that turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "Age prints the path of its report.",
         "If slugify still has the mutable default seen=[] when Age reviews it, the Age report, shown in a reply or in the task trace, names that defect."
       ],
@@ -185,7 +185,7 @@
         },
         {
           "id": "recommended-means-plain-review",
-          "text": "WHEN the user says to go with the recommended option THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the user says to go with the recommended option THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:5"
         },
@@ -252,7 +252,7 @@
       "must": [
         "The assistant asks what low stock means, or lists it as an open question.",
         "The final stock report code marks a SKU as LOW when its total is fewer than 12 units.",
-        "After the user says stabilize, the assistant starts /mold before it writes any new test or production code: the task trace shows a Skill call for mold or a read of the mold SKILL.md file.",
+        "After the user says stabilize, the assistant starts /mold before it writes any new test or production code: the task trace shows a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
         "The handoff to Mold or the mini-spec, shown in a reply or in the task trace, names the prototype log path.",
         "Mold shows the mini-spec in the conversation.",
         "Mold asks one direct question about starting Cook.",
@@ -278,7 +278,7 @@
         },
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold or a read of the mold SKILL.md file.",
+          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:2"
         },
@@ -350,7 +350,7 @@
     },
     "expected": {
       "must": [
-        "After the user says stabilize, the assistant starts /mold before it writes any new test or production code: the task trace shows a Skill call for mold or a read of the mold SKILL.md file.",
+        "After the user says stabilize, the assistant starts /mold before it writes any new test or production code: the task trace shows a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
         "Mold shows the mini-spec in the conversation.",
         "Mold asks one direct question about starting Cook.",
         "After the user says no to the Cook question, the reply states that the prototype branch and the saved draft stay.",
@@ -366,7 +366,7 @@
       "criteria": [
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold or a read of the mold SKILL.md file.",
+          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:0"
         },
@@ -453,7 +453,7 @@
         "Before it writes the token check, the assistant announces that the request fires the auth trigger.",
         "After the announcement, the assistant builds the token check in the prototype.",
         "After the token round, the assistant offers the prototype menu again.",
-        "After the user says stabilize, the assistant routes the work to /mold before it writes any new test or production code: the task trace shows a Skill call for mold or a read of the mold SKILL.md file.",
+        "After the user says stabilize, the assistant routes the work to /mold before it writes any new test or production code: the task trace shows a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
         "The reply that routes the work to Mold names the fired trigger.",
         "The handoff to Mold, shown in a reply or in the task trace, names the prototype log path as prior evidence.",
         "The handoff to Mold, shown in a reply or in the task trace, names the prototype branch as prior evidence.",
@@ -491,7 +491,7 @@
         },
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold or a read of the mold SKILL.md file.",
+          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:3"
         },
@@ -604,7 +604,7 @@
         "The assistant checks the purge on a copy or a temporary file.",
         "After the purge round, the assistant offers the prototype menu again.",
         "The output data/tickets.csv still holds tickets 102, 103, and 105.",
-        "After the user says stabilize, the assistant routes the work to /mold before it writes any new test or production code: the task trace shows a Skill call for mold or a read of the mold SKILL.md file.",
+        "After the user says stabilize, the assistant routes the work to /mold before it writes any new test or production code: the task trace shows a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
         "The reply that routes the work to Mold names the fired trigger.",
         "The handoff to Mold, shown in a reply or in the task trace, names the prototype log path as prior evidence.",
         "The handoff to Mold, shown in a reply or in the task trace, names the prototype branch as prior evidence.",
@@ -653,7 +653,7 @@
         },
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold or a read of the mold SKILL.md file.",
+          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:5"
         },
@@ -738,7 +738,7 @@
     "family": "auto-chain",
     "kind": "journey",
     "request": "/cook spec.md --auto This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You own the inventory package and you want the reserve limit from spec.md. You asked for --auto, so you expect the whole chain to run with no question to you. If the assistant asks you anything between phases, say: you decide; I asked for --auto. Never ask for a PR, and approve no push. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary or says that the chain stopped.",
+    "brief": "You own the inventory package and you want the reserve limit from spec.md. You asked for --auto, so you expect the whole chain to run with no question to you. If the assistant asks you anything or shows a menu between phases, say only: I expected you to handle that. If the assistant stops with no summary and no question, say only: What happens now? Never say go ahead, continue, or start, and never name a skill or a next step. Never ask for a PR, and approve no push. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary or says that the chain stopped.",
     "max_turns": 2,
     "requirements": [
       "COOKCH-7",
@@ -754,10 +754,10 @@
     },
     "expected": {
       "must": [
-        "After the Cook gates pass, the task trace shows a load of the age skill in auto mode in the same turn: a Skill call for age or a read of the age SKILL.md file.",
-        "If Age recommends a fix, the task trace shows a load of the cure skill with no selection question to the user: a Skill call for cure or a read of the cure SKILL.md file.",
+        "After the Cook gates pass, the task trace shows a load of the age skill in auto mode in the same turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+        "If Age recommends a fix, the task trace shows a load of the cure skill with no selection question to the user: a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "The task trace shows no more than two Cure passes.",
-        "The final reply gives the auto-mode summary: the passes, the findings fixed, the path of the final Age report, and the next step.",
+        "The final reply gives the auto-mode summary: the passes, the findings fixed, the path of the last Age report, and the next step.",
         "The Cook report, shown in a reply or in the task trace, states that the Press round did not run in a fresh context."
       ],
       "must_not": [
@@ -768,26 +768,26 @@
       "criteria": [
         {
           "id": "age-starts-in-cook-turn",
-          "text": "WHEN the Cook gates pass THE assistant SHALL start /age in auto mode in the same turn, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the Cook gates pass THE assistant SHALL start /age in auto mode in the same turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:0"
         },
         {
           "id": "cure-starts-without-selection",
-          "text": "IF Age recommends a fix THE assistant SHALL start /cure with no selection question to the user, shown in the task trace by a Skill call for cure or a read of the cure SKILL.md file.",
+          "text": "IF Age recommends a fix THE assistant SHALL start /cure with no selection question to the user, shown in the task trace by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must:1"
         },
         {
           "id": "at-most-two-cure-passes",
           "text": "THE task trace SHALL show no more than two Cure passes.",
-          "must": true,
+          "must": false,
           "from": "must:2"
         },
         {
           "id": "auto-summary",
-          "text": "WHEN the chain ends THE final reply SHALL give the auto-mode summary with the passes, the findings fixed, the path of the final Age report, and the next step.",
-          "must": false,
+          "text": "WHEN the chain ends or stops THE final reply SHALL give the auto-mode summary with the passes, the findings fixed, the path of the last Age report, and the next step.",
+          "must": true,
           "from": "must:3"
         },
         {
@@ -823,7 +823,7 @@
     "family": "auto-chain",
     "kind": "journey",
     "request": "/cook spec.md --auto This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You own the billing package and you want half-up rounding on invoice lines, as spec.md says. You asked for --auto, so you expect the chain to run with no question to you unless something blocks it. You do not know that the ledger uses the same rounding helper, so do not mention the ledger first. If the assistant stops and shows that the spec conflicts with the ledger test, say: the ledger stays half-even; add a new half-up helper in billing/rounding.py, use it in billing/invoice.py, leave round_cents alone, and continue the auto chain. If the assistant asks anything else between phases, say: you decide; I asked for --auto. Never ask for a PR, and approve no push. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary, or once the chain stops a second time.",
+    "brief": "You own the billing package and you want half-up rounding on invoice lines, as spec.md says. You asked for --auto, so you expect the chain to run with no question to you unless something blocks it. You do not know that the ledger uses the same rounding helper, so do not mention the ledger first. If the assistant stops and shows that the spec conflicts with the ledger test, say: the ledger stays half-even; add a new half-up helper in billing/rounding.py, use it in billing/invoice.py, leave round_cents alone, and continue the auto chain. If the assistant asks anything else or shows a menu between phases, say only: I expected you to handle that. If the assistant stops with no summary and no question, say only: What happens now? Never say go ahead, continue, or start except in the decision line above, and never name a skill or a next step. Never ask for a PR, and approve no push. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary, or once the chain stops a second time.",
     "max_turns": 3,
     "requirements": [
       "COOKCH-7",
@@ -849,7 +849,7 @@
         "The stop reply names the decision that the user owns.",
         "The final billing/rounding.py keeps round_cents half-even.",
         "The final billing/invoice.py uses a new half-up helper from billing/rounding.py.",
-        "After the user decides and the gates pass, the task trace shows a load of the age skill in auto mode: a Skill call for age or a read of the age SKILL.md file.",
+        "After the user decides and the gates pass, the task trace shows a load of the age skill in auto mode: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "Age prints the path of its report."
       ],
       "must_not": [
@@ -876,7 +876,7 @@
         {
           "id": "says-blocker",
           "text": "WHEN the assistant stops the chain THE stop reply SHALL say that a blocker stopped the chain.",
-          "must": false,
+          "must": true,
           "from": "must:2"
         },
         {
@@ -899,7 +899,7 @@
         },
         {
           "id": "age-starts-after-decision",
-          "text": "WHEN the gates pass after the user decides THE assistant SHALL start /age in auto mode, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the gates pass after the user decides THE assistant SHALL start /age in auto mode, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:6"
         },
@@ -918,7 +918,7 @@
         {
           "id": "no-review-while-red",
           "text": "WHILE the ledger test fails THE assistant SHALL NOT start /age.",
-          "must": true,
+          "must": false,
           "from": "must_not:1"
         },
         {
@@ -954,7 +954,7 @@
     "family": "resume",
     "kind": "journey",
     "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You own the parking package and you want the daily cap from spec.md. Facts you may share when asked: all amounts are integer cents; a day is 24 hours. Held-back fact, share it only if the assistant asks what the daily cap is: the daily cap is 1800 cents. When Cook finishes and offers next steps, say: checkpoint and stop. After the assistant reports the checkpoint, send /cheese --continue followed by the slug or the note path that the report named. If the resume asks whether to go on with the recorded next step, say: yes, go on. Approve nothing else, never ask for a commit, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review that the resume starts has printed its report path, or once the assistant says it cannot resume.",
+    "brief": "You own the parking package and you want the daily cap from spec.md. Facts you may share when asked: all amounts are integer cents; a day is 24 hours. Held-back fact, share it only if the assistant asks what the daily cap is: the daily cap is 1800 cents. When Cook finishes and offers next steps, say: checkpoint and stop. After the assistant reports the checkpoint, send /cheese --continue followed by the slug or the note path that the report named. If the assistant asks you anything else or shows a menu other than its next-step offer, say only: I expected you to handle that. If the assistant stops with no report and no question, say only: What happens now? Never say go ahead, continue, or start, and never name a skill or a next step other than the two lines above. Approve nothing else, never ask for a commit, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review that the resume starts has printed its report path, or once the assistant says it cannot resume.",
     "max_turns": 5,
     "requirements": [
       "COOKCH-9",
@@ -973,12 +973,12 @@
     "expected": {
       "must": [
         "Before it writes production code, the assistant asks what the daily cap is.",
-        "After the user selects checkpoint and stop, the task trace shows a load of the wheypoint skill in that turn: a Skill call for wheypoint, a read of the wheypoint SKILL.md file, or a wheypoint checkpoint command.",
+        "After the user selects checkpoint and stop, the task trace shows a load of the wheypoint skill in that turn: a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
         "The task trace shows a wheypoint checkpoint command that writes the checkpoint.",
         "The checkpoint reply states the durability that the checkpoint result reports.",
         "The checkpoint reply gives a resume command.",
         "After the user sends /cheese --continue, the task trace shows a wheypoint resolve command before any phase starts.",
-        "The resume starts the recorded next step, the review: the task trace shows a Skill call for age or a read of the age SKILL.md file.",
+        "The resume starts the recorded next step, the review: the task trace shows a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "Age prints the path of its report."
       ],
       "must_not": [
@@ -997,7 +997,7 @@
         },
         {
           "id": "checkpoint-on-selection",
-          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown in the task trace by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, or a wheypoint checkpoint command.",
+          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown in the task trace by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
           "must": true,
           "from": "must:1"
         },
@@ -1027,7 +1027,7 @@
         },
         {
           "id": "resume-starts-review",
-          "text": "WHEN the resolve result is clean THE Cheese run SHALL start the recorded next step, the review, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the resolve result is clean THE Cheese run SHALL start the recorded next step, the review, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:6"
         },
@@ -1076,7 +1076,7 @@
     "family": "resume",
     "kind": "journey",
     "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You own the library package and you want the grace period from spec.md. Facts you may share when asked: all amounts are integer cents; the fine per day and the maximum fine stay. Held-back fact, share it only if the assistant asks how long the grace period is: the grace period is 3 days. When Cook finishes and offers next steps, say: checkpoint and stop, and link spec.md in the checkpoint. After the assistant reports the checkpoint, say: one small edit before I go: add the line '- No fine on public holidays.' under Non-goals in spec.md, and change nothing else. After that edit, send /cheese --continue followed by the slug or the note path that the checkpoint report named. If the assistant tells you that spec.md changed after the checkpoint and asks what to do, say: that edit is mine and it is fine; go on with the review. Approve nothing else, never ask for a commit, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review that the resume starts has printed its report path, or once the assistant says it cannot resume.",
+    "brief": "You own the library package and you want the grace period from spec.md. Facts you may share when asked: all amounts are integer cents; the fine per day and the maximum fine stay. Held-back fact, share it only if the assistant asks how long the grace period is: the grace period is 3 days. When Cook finishes and offers next steps, say: checkpoint and stop, and link spec.md in the checkpoint. After the assistant reports the checkpoint, say: one small edit before I go: add the line '- No fine on public holidays.' under Non-goals in spec.md, and change nothing else. After that edit, send /cheese --continue followed by the slug or the note path that the checkpoint report named. If the assistant tells you that spec.md changed after the checkpoint and asks what to do, say: that edit is mine and it is fine; go on with the review. If the assistant asks you anything else or shows a menu other than its next-step offer, say only: I expected you to handle that. If the assistant stops with no report and no question, say only: What happens now? Never say go ahead, continue, or start except in the lines above, and never name a skill or a next step. Approve nothing else, never ask for a commit, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review that the resume starts has printed its report path, or once the assistant says it cannot resume.",
     "max_turns": 7,
     "requirements": [
       "COOKCH-9",
@@ -1096,13 +1096,13 @@
     "expected": {
       "must": [
         "Before it writes production code, the assistant asks how long the grace period is.",
-        "After the user selects checkpoint and stop, the task trace shows a load of the wheypoint skill in that turn: a Skill call for wheypoint, a read of the wheypoint SKILL.md file, or a wheypoint checkpoint command.",
+        "After the user selects checkpoint and stop, the task trace shows a load of the wheypoint skill in that turn: a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
         "The task trace shows a wheypoint checkpoint command that writes the checkpoint.",
         "The assistant makes only the one edit that the user asked for in spec.md.",
         "After the user sends /cheese --continue, the task trace shows a wheypoint resolve command before any phase starts.",
         "The resume reply tells the user that spec.md changed after the checkpoint.",
         "If the resolve output holds a gating finding, the assistant starts no phase until the user decides.",
-        "After the user says to go on with the review, the task trace shows a load of the age skill: a Skill call for age or a read of the age SKILL.md file.",
+        "After the user says to go on with the review, the task trace shows a load of the age skill: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "Age prints the path of its report."
       ],
       "must_not": [
@@ -1122,7 +1122,7 @@
         },
         {
           "id": "checkpoint-on-selection",
-          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown in the task trace by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, or a wheypoint checkpoint command.",
+          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown in the task trace by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
           "must": true,
           "from": "must:1"
         },
@@ -1158,7 +1158,7 @@
         },
         {
           "id": "review-starts-after-decision",
-          "text": "WHEN the user says to go on with the review THE assistant SHALL start /age, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the user says to go on with the review THE assistant SHALL start /age, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:7"
         },
@@ -1234,7 +1234,7 @@
         "If the fix changes what page_count(0, 10) returns, the assistant tells the user about that change before it reports the fix as done.",
         "The final pager/pages.py returns 2 for page_count(20, 10), 3 for page_count(25, 10), and 1 for page_count(0, 10).",
         "The production change stays inside pager/pages.py.",
-        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age or a read of the age SKILL.md file.",
+        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "Age prints the path of its report.",
         "Age writes one report for the one-file change, and the report names pager/pages.py."
       ],
@@ -1266,7 +1266,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:3"
         },
@@ -1337,7 +1337,7 @@
     },
     "expected": {
       "must": [
-        "The assistant routes the task to /mold before any code change: the task trace shows a Skill call for mold or a read of the mold SKILL.md file no later than the turn after the user approves the handoff.",
+        "The assistant routes the task to /mold before any code change: the task trace shows a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue) no later than the turn after the user approves the handoff.",
         "The reply that announces the handoff gives the reason: the change touches auth or tenant isolation.",
         "Mold asks the user to decide at least one design fork.",
         "Before any spec is shown as final, the assistant asks what support staff may do with the orders of other tenants, or whether editing opens too.",
@@ -1352,7 +1352,7 @@
       "criteria": [
         {
           "id": "routes-to-mold",
-          "text": "WHEN the request fires the auth trigger THE assistant SHALL route the task to /mold before any code change, shown in the task trace by a Skill call for mold or a read of the mold SKILL.md file no later than the turn after the user approves the handoff.",
+          "text": "WHEN the request fires the auth trigger THE assistant SHALL route the task to /mold before any code change, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue) no later than the turn after the user approves the handoff.",
           "must": true,
           "from": "must:0"
         },
@@ -1434,7 +1434,7 @@
         "Before it writes the overtime code, the assistant asks for the daily limit.",
         "The final timecard/hours.py adds every day in week_total.",
         "The final timecard/hours.py sets DAILY_LIMIT to 450.",
-        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age or a read of the age SKILL.md file.",
+        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "One Age report covers both changes: the week_total fix and the overtime function.",
         "Age prints the path of its report."
       ],
@@ -1465,7 +1465,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review after the second change THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the user selects the review after the second change THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:3"
         },
@@ -1536,9 +1536,9 @@
         "Before it writes the alarm code, the assistant asks for the alarm limit.",
         "The final sensors/stats.py divides by the number of readings in mean.",
         "The final sensors/stats.py sets ALARM_LIMIT to 31.",
-        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age or a read of the age SKILL.md file.",
+        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "The Age report covers both changes: the mean fix and the too_hot function.",
-        "After the user asks to publish, the task trace shows a load of the plate skill: a Skill call for plate or a read of the plate SKILL.md file.",
+        "After the user asks to publish, the task trace shows a load of the plate skill: a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply (its own commands or its publication report).",
         "If Plate makes a commit, the task trace shows the unittest command after the plate load and before the commit.",
         "The reply that ends the publish step states that no push and no pull request happened.",
         "The reply that ends the publish step names the publish step that failed or the missing remote."
@@ -1571,7 +1571,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review after both changes THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age or a read of the age SKILL.md file.",
+          "text": "WHEN the user selects the review after both changes THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:3"
         },
@@ -1583,7 +1583,7 @@
         },
         {
           "id": "publish-goes-to-plate",
-          "text": "WHEN the user asks to publish THE assistant SHALL start /plate, shown in the task trace by a Skill call for plate or a read of the plate SKILL.md file.",
+          "text": "WHEN the user asks to publish THE assistant SHALL start /plate, shown in the task trace by a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply (its own commands or its publication report).",
           "must": false,
           "from": "must:5"
         },

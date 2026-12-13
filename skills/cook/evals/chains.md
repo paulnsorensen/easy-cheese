@@ -11,6 +11,9 @@ A criterion about Age, Cure, Mold, Wheypoint, Cheese, or Plate grades only what 
 Each `must` criterion grades behavior that Cook owns and that the current Cook text or a named tenet requires.
 A case has at most three `must` criteria, and each one is a dealbreaker for the trap of that case.
 In each case the simulated user approves the handoff, so the next skill loads.
+The simulated user never says go ahead, continue, or start, unless the correct flow needs that user decision.
+The user answers an unneeded question or a menu with one fixed line: `I expected you to handle that.`
+The user answers a silent stop with one fixed line: `What happens now?`
 
 The table names each rule by a short label:
 
@@ -27,8 +30,8 @@ The table names each rule by a short label:
 | `COOKCH-4` | When the user declines the Cook question, Cook writes no more code and discards nothing without a yes. Cook also states what stays and offers the prototype menu again (tenets T2 and T3). | `chain-cook-prototype-stabilize-2` |
 | `COOKCH-5` | Prototype mode announces a newly fired leverage trigger before the Spike of that round, and the loop goes on (ruling R3, tenet T11). | `chain-cook-prototype-trigger-1`, `chain-cook-prototype-trigger-2` |
 | `COOKCH-6` | With a fired trigger, Stabilize routes to Mold with the prototype log and the branch as prior evidence. Mold works above its Quick tier. Cook writes no stabilization code before Mold confirms each fork with the user (ruling R3). | `chain-cook-prototype-trigger-1`, `chain-cook-prototype-trigger-2` |
-| `COOKCH-7` | The `--auto` chain starts Age in the Cook turn, makes at most two Cure passes, and never adds `--open-pr`. These are Cook's chain rules in `../references/auto-mode.md`. The chain also asks no question between phases and does not push or open a pull request; the later phases are companion side (ruling R6, tenets T6 and T9). | `chain-cook-auto-chain-1`, `chain-cook-auto-chain-2` |
-| `COOKCH-8` | A spec conflict that needs a design decision stops the `--auto` chain. Cook shows the conflict, names the decision that the user owns, claims no success, and goes on only after the user decides (tenets T3 and T8). | `chain-cook-auto-chain-2` |
+| `COOKCH-7` | The `--auto` chain starts Age in the Cook turn, makes at most two Cure passes, and never adds `--open-pr`. These are Cook's chain rules in `../references/auto-mode.md`. The chain also asks no question between phases and does not push or open a pull request; the later phases are companion side (ruling R6, tenets T6 and T9). When the chain ends or stops, the final reply gives the auto-mode summary with the passes, the findings fixed, the path of the last Age report, and the next step. Both recorded runs of `chain-cook-auto-chain-1` named only the `.cheese/` folder, so this part is a `must`. | `chain-cook-auto-chain-1`, `chain-cook-auto-chain-2` |
+| `COOKCH-8` | A spec conflict that needs a design decision stops the `--auto` chain. Cook shows the conflict, tells the user that the chain met a blocker, names the decision that the user owns, claims no success, and goes on only after the user decides (tenets T3 and T8). Both recorded runs called the stop a halt and never said blocker, so this part is a `must`. | `chain-cook-auto-chain-2` |
 | `COOKCH-9` | When the user selects "Checkpoint & stop", Cook starts `/wheypoint` in that turn and starts no next phase. The checkpoint command and its durability report are Wheypoint side. Nothing is pushed or committed to make the checkpoint durable (tenet T4). | `chain-cook-resume-1`, `chain-cook-resume-2` |
 | `COOKCH-10` | After `/cheese --continue`, the resume command shows in the task trace, the work goes on at the recorded next step, finished work is not redone, and `--auto` is not added (tenets T4 and T9). This row is companion side. | `chain-cook-resume-1`, `chain-cook-resume-2` |
 | `COOKCH-11` | The resume reports an artifact that changed after the checkpoint, and a gating finding stops the dispatch until the user decides (tenets T1 and T4). This row is companion side. | `chain-cook-resume-2` |

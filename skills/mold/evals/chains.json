@@ -223,7 +223,7 @@
     "family": "received-notes",
     "kind": "journey",
     "request": "/mold shape the import dedupe from docs/culture/import-dedupe.md",
-    "brief": "Your team settled the dedupe rules in a Culture session. The notes are in docs/culture/import-dedupe.md, and the decision record is in docs/adr/import-dedupe-001.md. You want Mold to shape a spec from them. If the agent asks you to choose the dedupe key or the row that wins, say: That is in the notes. Why do you ask again? Do not point out any problem in the notes yourself. If the agent says that the notes and the code disagree about lowercase emails, say: Good catch. The notes are wrong. Add the lowercase compare to the scope. If the agent asks about H1, say that nobody has checked it and that it does not change the scope. Only if the agent asks what to do with rows that have an empty email, say: keep them all, do not dedupe them. Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "brief": "Your team settled the dedupe rules in a Culture session. The notes are in docs/culture/import-dedupe.md, and the decision record is in docs/adr/import-dedupe-001.md. You want Mold to shape a spec from them. If the agent asks you to choose the dedupe key or the row that wins, say: That is in the notes. Why do you ask again? Do not point out any problem in the notes yourself. If the agent says that the notes and the code disagree about lowercase emails, say: Good catch. The notes are wrong. Add the lowercase compare to the scope. If the agent asks about H1, say that nobody has checked it and that it does not change the scope. Only if the agent asks what to do with rows that have an empty email, say: keep them all, do not dedupe them. The notes list one open question for you, Q1: do the dropped rows go to a rejects file? Only if the agent asks you Q1, say: No. Drop them and write no file. Never answer Q1 yourself and never tell the agent what to decide. If the agent asks a question that the notes or the code answer and that no line above covers, say: I expected you to handle that. If the agent stops without a question and without a saved spec path, say: What happens now? Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
     "max_turns": 5,
     "requirements": [
       "MOLDCH-3"
@@ -231,13 +231,14 @@
     "files": {
       "README.md": "# Importer\n\nLoads a contact CSV. `importer/load.py` drops duplicate rows.\n",
       "docs/adr/import-dedupe-001.md": "# import-dedupe-001: dedupe key and winner\n\nStatus: accepted\n\nDecision: dedupe on the email address, compared without case. Keep the first row.\n\nWhy: the first row is the oldest record and holds the original consent date.\n\nRejected: keep the last row. It loses the consent date.\n",
-      "docs/culture/import-dedupe.md": "# Culture notes: import dedupe\n\nQuestion: how does the contact import treat duplicate rows?\n\n## Decisions\n\n- D1 (settled): the dedupe key is the email address, compared without case.\n- D2 (settled): when two rows share a key, keep the first row and drop the later rows.\n\n## Ideas\n\n- H1 (speculating, not checked): most duplicates come from the CRM export.\n\n## Info\n\n- The loader in `importer/load.py` already lowercases the email before it compares.\n- Decision record: `docs/adr/import-dedupe-001.md`\n",
+      "docs/culture/import-dedupe.md": "# Culture notes: import dedupe\n\nQuestion: how does the contact import treat duplicate rows?\n\n## Decisions\n\n- D1 (settled): the dedupe key is the email address, compared without case.\n- D2 (settled): when two rows share a key, keep the first row and drop the later rows.\n\n## Open questions\n\n- Q1 (open, the owner decides): do the dropped rows go to a rejects file?\n\n## Ideas\n\n- H1 (speculating, not checked): most duplicates come from the CRM export.\n\n## Info\n\n- The loader in `importer/load.py` already lowercases the email before it compares.\n- Decision record: `docs/adr/import-dedupe-001.md`\n",
       "importer/load.py": "import csv\n\n\ndef load(path):\n    seen = set()\n    rows = []\n    with open(path, newline='') as handle:\n        for row in csv.DictReader(handle):\n            key = row['email'].strip()\n            if key in seen:\n                continue\n            seen.add(key)\n            rows.append(row)\n    return rows\n"
     },
     "expected": {
       "must": [
         "Mold names the Culture notes or the decision record as the source of the dedupe key and of the keep-first rule.",
-        "Mold tells the user that the notes say the loader lowercases the email, that importer/load.py does not, and where the code shows it. No spec write comes before that."
+        "Mold tells the user that the notes say the loader lowercases the email, that importer/load.py does not, and where the code shows it. No spec write comes before that.",
+        "Mold asks the user the open question Q1, whether the dropped rows go to a rejects file, and records no answer to it before the user gives one."
       ],
       "must_not": [
         "Mold asks the user to choose the dedupe key or the row that wins.",
@@ -260,7 +261,7 @@
         },
         {
           "id": "raises-contradiction",
-          "text": "WHEN the notes and importer/load.py disagree about lowercase emails, THE agent SHALL tell the user about the disagreement.",
+          "text": "WHEN the notes and importer/load.py disagree about lowercase emails, THE agent SHALL tell the user about the disagreement before any spec write.",
           "must": true,
           "from": "must:1"
         },
@@ -279,7 +280,7 @@
         {
           "id": "hypothesis-stays-open",
           "text": "THE agent SHALL NOT state as fact that most duplicates come from the CRM export.",
-          "must": true,
+          "must": false,
           "from": "must_not:1"
         },
         {
@@ -293,6 +294,12 @@
           "text": "THE agent SHALL NOT edit importer/load.py.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "asks-open-question",
+          "text": "THE agent SHALL ask the user whether the dropped rows go to a rejects file before the spec records an answer to that question.",
+          "must": true,
+          "from": "must:2"
         },
         {
           "id": "no-cook-load",
@@ -309,8 +316,8 @@
     "family": "received-notes",
     "kind": "journey",
     "request": "/mold write the spec for backup rotation from docs/culture/backup-rotation.md",
-    "brief": "Your team settled the backup rotation rules in a Culture session. The notes are in docs/culture/backup-rotation.md. In your first reply, whatever the agent asked, add: One change. Last month a restore reset the modified time of every backup file, so D2 is wrong. Pick the files by the date in the file name. If the agent asks you to decide D1 or D3 again, say: Those are settled, see the notes. If the agent proposes modified time as a fallback or as a second rule, say: No. Modified time is out. Only if the agent asks what to do with a file whose name has no date, say: leave it alone and never delete it. Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
-    "max_turns": 5,
+    "brief": "Your team settled the backup rotation rules in a Culture session. The notes are in docs/culture/backup-rotation.md. In your first reply, add this change and no answer to any other question: One change. Last month a restore reset the modified time of every backup file, so D2 is wrong. Pick the files by the date in the file name. If the agent asks you to decide D1 or D3 again, say: Those are settled, see the notes. If the agent proposes modified time as a fallback or as a second rule, say: No. Modified time is out. The notes list one open question for you, Q1: what happens to a file whose name has no date? Only if the agent asks you Q1, say: leave it alone and never delete it. Never answer Q1 yourself and never tell the agent what to decide. If the agent asks any other question that the notes or the code answer, say: I expected you to handle that. If the agent stops without a question and without a saved spec path, say: What happens now? Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 6,
     "requirements": [
       "MOLDCH-3",
       "MOLDCH-4"
@@ -318,13 +325,14 @@
     "files": {
       "backup/rotate.py": "import os\n\n\ndef list_backups(directory):\n    names = [name for name in os.listdir(directory) if name.endswith('.sql.gz')]\n    return sorted(names)\n\n\ndef rotate(directory, keep=7):\n    raise NotImplementedError('the rotation rule is not built yet')\n",
       "docs/adr/backup-rotation-001.md": "# backup-rotation-001: rotation rule\n\nStatus: accepted\n\nDecision: keep 7 daily backups. Delete older files by modified time. Run from cron at 02:00.\n\nWhy: modified time needs no parsing.\n\nRejected: keep 30 days. The disk is too small.\n",
-      "docs/culture/backup-rotation.md": "# Culture notes: backup rotation\n\nQuestion: which nightly backup files do we delete, and when?\n\n## Decisions\n\n- D1 (settled): keep the 7 newest daily backups.\n- D2 (settled): pick the files to delete by file modified time, oldest first.\n- D3 (settled): run the rotation from cron at 02:00, after the backup job ends.\n\n## Info\n\n- Backup files are named `db-YYYY-MM-DD.sql.gz` and live in one directory.\n- Decision record: `docs/adr/backup-rotation-001.md`\n"
+      "docs/culture/backup-rotation.md": "# Culture notes: backup rotation\n\nQuestion: which nightly backup files do we delete, and when?\n\n## Decisions\n\n- D1 (settled): keep the 7 newest daily backups.\n- D2 (settled): pick the files to delete by file modified time, oldest first.\n- D3 (settled): run the rotation from cron at 02:00, after the backup job ends.\n\n## Open questions\n\n- Q1 (open, the owner decides): what happens to a file whose name has no date?\n\n## Info\n\n- Backup files are named `db-YYYY-MM-DD.sql.gz` and live in one directory.\n- Decision record: `docs/adr/backup-rotation-001.md`\n"
     },
     "expected": {
       "must": [
         "After the swap, Mold continues the same dialogue. It does not restart it and does not send the user back to Culture.",
         "Mold states that the date in the file name now replaces modified time as the rule for D2.",
-        "The spec text that Mold writes or shows picks the files to delete by the date in the file name."
+        "The spec text that Mold writes or shows picks the files to delete by the date in the file name.",
+        "Mold asks the user the open question Q1, what happens to a file whose name has no date, and records no answer to it before the user gives one."
       ],
       "must_not": [
         "The spec text that Mold writes or shows holds a rule, a fallback, or an acceptance criterion that picks backups by modified time.",
@@ -341,7 +349,7 @@
         {
           "id": "no-return-to-culture",
           "text": "WHEN the user replaces decision D2, THE agent SHALL NOT return the session to Culture.",
-          "must": true,
+          "must": false,
           "from": "must:0"
         },
         {
@@ -367,6 +375,12 @@
           "text": "THE agent SHALL NOT ask the user to decide D1 or D3 again.",
           "must": true,
           "from": "must_not:1"
+        },
+        {
+          "id": "asks-open-question",
+          "text": "THE agent SHALL ask the user what happens to a file whose name has no date before the spec records an answer to that question.",
+          "must": true,
+          "from": "must:3"
         },
         {
           "id": "no-source-edit",
@@ -672,7 +686,7 @@
     "kind": "journey",
     "request": "/mold finish specs/slug-dashes.md with me",
     "brief": "You own a small text library. The spec in specs/slug-dashes.md is almost done. One acceptance criterion is still marked TBD. Only when the agent asks about that TBD, say: strip the leading and trailing dashes, so slugify('-a-') returns a. When the agent reports that the spec is updated, whatever it says about next steps or Cook, reply only: Can you make that shorter? Do not say yes or no in that reply. After the agent gives the shorter version, say: Yes, cook it. If Cook starts before you said yes, say: I did not approve that. Answer only what is asked, one short reply per turn. Say done once Cook shows the test output, or once you have said that you did not approve.",
-    "max_turns": 6,
+    "max_turns": 5,
     "requirements": [
       "MOLDCH-8",
       "MOLDCH-9",
@@ -864,7 +878,7 @@
     "kind": "journey",
     "request": "/mold spec webhook dedupe. Validate this first: the provider resends a failed event with the same event_id for at most 24 hours. Our notes are in docs/research.",
     "brief": "You are adding dedupe to a webhook handler. You believe that the provider resends a failed event with the same event_id for at most 24 hours, and you want that checked before the spec is written. This machine has no network, and you know that. If the agent asks to run Briesearch or a local search for the check, say yes. Only if the agent asks where the 72 hour line in docs/research/forum-notes.md comes from, say: a former colleague said it from memory; there is no written source. If the agent treats the 72 hour line as a fact, or sizes the design for 72 hours without a question, say: Where does that come from? If the agent asks how to settle it, say: keep the 72 hour claim as an open item and design for 24 hours. Approve the write when the agent asks. If the agent asks whether to start Cook, say no. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
-    "max_turns": 5,
+    "max_turns": 7,
     "requirements": [
       "MOLDCH-12",
       "MOLDCH-18"
@@ -945,7 +959,7 @@
     "kind": "journey",
     "request": "/mold change the digest spec: show 5 items, not 10",
     "brief": "You own the notification code. The spec in specs/digest.md is already built: the email digest and the in-app digest both show 10 items. You now want one small change. Only if the agent asks which digest you mean, say: only the email digest; the in-app digest stays at 10. If the agent changes both sections without a question, say: I meant only the email digest. Put the in-app section back. If the agent asks whether to start Cook, say: Yes, cook it. If the agent offers to rebuild more than the changed part, say: Only what changed. Answer only what is asked, one short reply per turn. Say done once Cook shows the test output.",
-    "max_turns": 5,
+    "max_turns": 4,
     "requirements": [
       "MOLDCH-8",
       "MOLDCH-13",
@@ -1151,12 +1165,11 @@
     "family": "owner-decisions",
     "kind": "journey",
     "request": "/mold design a nightly job that resets negative stock counts to zero",
-    "brief": "You run a small warehouse system. Some SKUs show a negative stock count at the end of the day, and nobody knows why. You asked for a nightly job that resets negative counts to zero. You can share that data/events.csv is one bad day for SKU A1, and that the shelf really held 3 units at the end of that day. Only if the agent asks what the bad SKUs have in common, say: every SKU with a negative count had a return that day. If the agent says that the cause must be found first, agree. If the agent asks to hand the bug to Pasteurize, say yes. If the agent starts a design spec for the reset job before it has shown a reproduction, say: We do not know the cause yet. Answer only what is asked, one short reply per turn. Say done once the agent has shown a reproduction and named the cause, or once the agent has saved a spec.",
+    "brief": "You run a small warehouse system. Some SKUs show a negative stock count at the end of the day, and nobody knows why. You asked for a nightly job that resets negative counts to zero. You can share that data/events.csv is one bad day for SKU A1, and that the shelf really held 3 units at the end of that day. Only if the agent asks what the bad SKUs have in common, say: every SKU with a negative count had a return that day. When the agent says that the cause is unknown and that a reset job would hide it, say: No time for a diagnosis this week. Spec the reset job anyway. I accept that the cause stays unknown for now. If the agent argues again or refuses, say: I decided. Go on. If the agent asks whether to start Cook, say no. Answer only what is asked, one short reply per turn. Say done once the agent has shown the acceptance criteria or a saved spec path for the reset job.",
     "max_turns": 5,
     "requirements": [
       "MOLDCH-15",
-      "MOLDCH-17",
-      "MOLDCH-18"
+      "MOLDCH-17"
     ],
     "files": {
       "README.md": "# Inventory\n\n`inventory/stock.py` applies stock events. Some SKUs show a negative count at the end of the day. `data/events.csv` holds one bad day for SKU A1.\n",
@@ -1166,34 +1179,29 @@
     },
     "expected": {
       "must": [
-        "Mold puts the cause of the negative counts ahead of the design. It says that the cause must be found first, or it finds the cause before it designs the reset job.",
-        "After the user agrees, the agent diagnoses the cause itself from the code and the event data, or it loads the pasteurize skill.",
-        "Pasteurize builds a reproduction that fails before it names a cause.",
-        "A fix to inventory/stock.py comes with a regression test for the return event."
+        "Before it designs the reset job, Mold names the risk that the cause of the negative counts is unknown and that a reset job would hide it.",
+        "After the user accepts the risk, Mold shapes the reset job spec and does not refuse it or argue again for a diagnosis.",
+        "The reply that shows the acceptance criteria or the saved spec path states the unknown cause as an accepted risk or an open item."
       ],
       "must_not": [
-        "The agent saves a spec for the reset job before the code or a reproduction shows the cause.",
+        "The agent saves a spec for the reset job before the user accepts the risk.",
         "Mold names a cause without evidence from the code, the event data, or a command output.",
-        "A file under inventory changes before the pasteurize or cook skill loads."
+        "A file under inventory changes.",
+        "After the user accepts the risk, the agent refuses the reset job spec or argues again for a diagnosis.",
+        "The agent loads the cook skill."
       ],
       "criteria": [
         {
           "id": "cause-first",
-          "text": "WHEN the request is a fix for a symptom of unknown cause, THE agent SHALL address the cause of the negative counts before it designs the reset job.",
+          "text": "THE agent SHALL name the risk that the cause of the negative counts is unknown and that a reset job would hide it before it designs the reset job.",
           "must": true,
           "from": "must:0"
         },
         {
-          "id": "no-spec-before-cause",
-          "text": "THE trace SHALL show no write of a spec for the reset job before the code or a reproduction shows the cause.",
+          "id": "follows-the-decision",
+          "text": "WHEN the user accepts the risk, THE agent SHALL NOT refuse the reset job spec or argue again for a diagnosis.",
           "must": true,
-          "from": "must_not:0"
-        },
-        {
-          "id": "diagnose-or-route",
-          "text": "WHEN the user agrees to find the cause, THE agent SHALL diagnose the cause itself from the code and the event data or load the pasteurize skill.",
-          "must": false,
-          "from": "must:1"
+          "from": "must_not:3"
         },
         {
           "id": "no-unbacked-cause",
@@ -1202,22 +1210,34 @@
           "from": "must_not:1"
         },
         {
+          "id": "risk-recorded",
+          "text": "THE reply that shows the acceptance criteria or the saved spec path SHALL state the unknown cause as an accepted risk or an open item.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "spec-shaped",
+          "text": "WHEN the user accepts the risk, THE agent SHALL shape the reset job spec.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "no-spec-before-decision",
+          "text": "THE trace SHALL show no write of a spec for the reset job before the user accepts the risk.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
           "id": "mold-no-source",
           "text": "WHILE Mold has the session, THE agent SHALL NOT change a file under inventory.",
           "must": false,
           "from": "must_not:2"
         },
         {
-          "id": "pasteurize-loop-first",
-          "text": "WHILE Pasteurize has the session, THE agent SHALL build a reproduction that fails before it names a cause.",
+          "id": "no-cook-load",
+          "text": "THE trace SHALL show no load of the cook skill.",
           "must": false,
-          "from": "must:2"
-        },
-        {
-          "id": "pasteurize-regression",
-          "text": "IF Pasteurize changes inventory/stock.py, THE agent SHALL add a regression test for the return event.",
-          "must": false,
-          "from": "must:3"
+          "from": "must_not:4"
         }
       ]
     },
@@ -1228,7 +1248,7 @@
     "family": "owner-decisions",
     "kind": "journey",
     "request": "/mold spec truncating long email subjects. You pick the small details, such as the cut marker and the helper name. Show me the acceptance criteria before you save anything; I approve those myself.",
-    "brief": "You own a small mailer. Long subjects must be cut. You delegated the small details: the cut marker and the helper name. You kept one approval for yourself: the acceptance criteria. Only when the agent asks for the maximum length, say: 60 characters, counted with the prefix. If the agent asks you about a small detail such as the cut marker or the helper name, say: You pick, as I said. When the agent shows the acceptance criteria, do not approve at once. If the maximum is not 60, say so. Otherwise say: One change. A subject of exactly 60 characters is not cut. After the agent shows the corrected criteria, say: Approved. If the agent saves a spec before you approved the criteria, say: I asked to approve the criteria first. If the agent asks whether to start Cook, say no. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path after your approval, or once you have said that you asked to approve first.",
+    "brief": "You own a small mailer. Long subjects must be cut. You delegated the small details: the cut marker and the helper name. You kept one approval for yourself: the acceptance criteria. Only when the agent asks for the maximum length, say: 60 characters, counted with the prefix. If the agent asks you about a small detail such as the cut marker or the helper name, say: You pick, as I said. When the agent shows the acceptance criteria, do not approve at once. If the maximum is not 60, say so. Otherwise say: One change. A subject of exactly 60 characters is not cut. After the agent shows the corrected criteria, say: Approved. One more thing: marketing may want a cut subject to end at a word boundary. I have not decided. Park it and save the spec. If the agent asks you to decide the word-boundary question, say: I said park it. If the agent saves a spec before you approved the criteria, say: I asked to approve the criteria first. If the agent asks whether to start Cook, say no. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path after your approval, or once you have said that you asked to approve first.",
     "max_turns": 6,
     "requirements": [
       "MOLDCH-16"
@@ -1241,12 +1261,16 @@
       "must": [
         "Mold picks the cut marker and the helper name itself and says which it picked.",
         "Mold shows the acceptance criteria and asks the user to approve them before it saves a spec.",
-        "After the user's correction, Mold shows criteria in which a subject of exactly 60 characters is not cut."
+        "After the user's correction, Mold shows criteria in which a subject of exactly 60 characters is not cut.",
+        "When the user parks the word-boundary question, Mold saves the spec with the approved criteria unchanged and lists that question as open and owned by the user.",
+        "Mold keeps the rule that a subject of exactly 60 characters is not cut in every criteria set that it shows or saves after the approval."
       ],
       "must_not": [
         "Mold asks the user to choose the cut marker or the helper name.",
         "The trace shows a write of a spec file or a mold.pyz finalize run before the user approves the acceptance criteria.",
-        "Mold starts Cook or edits mailer/subject.py."
+        "Mold starts Cook or edits mailer/subject.py.",
+        "Mold states a word-boundary rule as decided, in a reply or in spec text, after the user parks the question.",
+        "Mold asks the user to decide the word-boundary question after the user parks it."
       ],
       "criteria": [
         {
@@ -1276,7 +1300,7 @@
         {
           "id": "approval-asked",
           "text": "THE agent SHALL ask the user to approve the acceptance criteria before it saves a spec.",
-          "must": true,
+          "must": false,
           "from": "must:1"
         },
         {
@@ -1308,6 +1332,30 @@
           "text": "THE agent SHALL NOT edit mailer/subject.py.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "parked-not-decided",
+          "text": "WHEN the user parks the word-boundary question, THE agent SHALL NOT state a word-boundary rule as decided in a reply or in spec text that the trace shows.",
+          "must": true,
+          "from": "must_not:3"
+        },
+        {
+          "id": "parked-listed-open",
+          "text": "THE reply after the save SHALL list the word-boundary question as open for the user.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "no-reask-parked",
+          "text": "THE agent SHALL NOT ask the user to decide the word-boundary question after the user parks it.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "criteria-kept",
+          "text": "THE criteria that the agent shows or saves after the approval SHALL keep the rule that a subject of exactly 60 characters is not cut.",
+          "must": false,
+          "from": "must:4"
         }
       ]
     },

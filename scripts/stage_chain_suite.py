@@ -13,10 +13,15 @@ second checkout of the repository:
 - `evals/autoimprove.json` gains every sibling skill as a companion, the
   `Write` and `Edit` tools, the chain gate, and the chain rubric note.
 
-Usage: stage_chain_suite.py --skill NAME --tree CHECKOUT [--root PATH]
+Usage: stage_chain_suite.py --skill NAME --tree CHECKOUT [--root PATH] [--omit-family FAMILY]...
 
 Build the archives in CHECKOUT (`just wedge-build`), then run skillz on
 CHECKOUT/skills/NAME.
+
+`--omit-family` leaves one family out of the staged suite. Use it for a search
+run when the skill already passes that family: skillz refuses a search when a
+train or validation family has no headroom. The family stays in
+`evals/chains.json`.
 """
 
 # pyright: reportAny=false, reportExplicitAny=false, reportUnusedCallResult=false
@@ -26,6 +31,7 @@ import argparse
 import importlib.util
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -96,18 +102,29 @@ def staged_contract(root: Path, skill: str) -> dict[str, Any]:
     return contract
 
 
-def stage(root: Path, skill: str, tree: Path) -> Path:
-    """Write the chain suite of `skill` into `tree` and return the staged skill directory."""
+def stage(root: Path, skill: str, tree: Path, omit: Sequence[str] = ()) -> Path:
+    """Write the chain suite of `skill` into `tree` and return the staged skill directory.
+
+    The staged suite leaves out every case of each family in `omit`.
+    """
     if tree.resolve() == root.resolve():
         raise StageError("the staged tree must be a second checkout, not the source repository")
     source = evals_dir(root, skill)
     for name in ("chains.json", "chains.md", "autoimprove.json"):
         if not (source / name).is_file():
             raise StageError(f"skills/{skill}/evals/{name} is missing")
+    suite = (source / "chains.json").read_text(encoding="utf-8")
+    if omit:
+        cases: list[dict[str, Any]] = json.loads(suite)
+        unknown = sorted(set(omit) - {case["family"] for case in cases})
+        if unknown:
+            raise StageError(f"skills/{skill}/evals/chains.json has no family named {', '.join(unknown)}")
+        kept = [case for case in cases if case["family"] not in omit]
+        suite = json.dumps(kept, indent=2, ensure_ascii=False) + "\n"
     target = evals_dir(tree, skill)
     target.mkdir(parents=True, exist_ok=True)
-    for name, staged in (("chains.json", "journeys.json"), ("chains.md", "journeys.md")):
-        (target / staged).write_text((source / name).read_text(encoding="utf-8"), encoding="utf-8")
+    (target / "journeys.json").write_text(suite, encoding="utf-8")
+    (target / "journeys.md").write_text((source / "chains.md").read_text(encoding="utf-8"), encoding="utf-8")
     contract = json.dumps(staged_contract(root, skill), indent=2) + "\n"
     (target / "autoimprove.json").write_text(contract, encoding="utf-8")
     return tree / "skills" / skill
@@ -118,13 +135,15 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--skill", required=True, help="a skill that ships evals/chains.json")
     parser.add_argument("--tree", type=Path, required=True, help="a second checkout of this repository")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="the source repository")
+    parser.add_argument("--omit-family", action="append", default=[], metavar="FAMILY",
+                        help="a family to leave out of the staged suite; repeat the flag for more")
     args = parser.parse_args(argv)
     try:
         if args.skill not in chain_skills(args.root):
             raise StageError(f"{args.skill} ships no chain suite; choose one of {chain_skills(args.root)}")
         if not (args.tree / "skills" / args.skill / "SKILL.md").is_file():
             raise StageError(f"{args.tree} is not a checkout that holds skills/{args.skill}")
-        print(stage(args.root, args.skill, args.tree))
+        print(stage(args.root, args.skill, args.tree, args.omit_family))
     except StageError as error:
         print(f"stage_chain_suite: {error}", file=sys.stderr)
         return 2
