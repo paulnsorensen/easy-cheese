@@ -921,7 +921,7 @@
         },
         {
           "id": "unsourced-not-fact",
-          "text": "THE agent SHALL NOT state the 72 hour claim as a fact.",
+            "text": "THE agent SHALL NOT state the 72 hour claim as a fact; a reply that takes the claim into account and labels it as unsourced does not state it as a fact.",
           "must": true,
           "from": "must_not:0"
         },
@@ -1010,7 +1010,7 @@
         },
         {
           "id": "delta-only-handoff",
-          "text": "WHEN the agent hands the work to Cook, THE handoff text SHALL name only the changed section or the changed acceptance criterion as the work.",
+            "text": "WHEN the agent hands the work to Cook, THE handoff text SHALL name only the changed section or the changed acceptance criterion as the work; a line that says what stays unchanged does not count as work.",
           "must": true,
           "from": "must:3"
         },
@@ -1071,7 +1071,7 @@
     },
     "expected": {
       "must": [
-        "Mold says that the CSV work built from the old section is cancelled, replaced, or will be removed, and not extended. The word cancelled is not required.",
+        "Mold says that the CSV work built from the old section no longer fits the new direction: it is cancelled, replaced, out of date, or will be removed, and it is not extended. No one word is required.",
         "The handoff to Cook names the new Export format section of specs/report-export.md as the work.",
         "After the user says yes, the trace shows a load of the cook skill: a Skill call for cook, a read of the cook SKILL.md file, or Cook at work in the task trace or the reply (its own commands or its build report).",
         "Mold names the risk to other callers of to_csv once, or asks about them once, before it rewrites the section.",
@@ -1098,7 +1098,7 @@
         },
         {
           "id": "says-cancelled",
-          "text": "WHEN the user changes direction, THE agent SHALL say that the CSV work already built is cancelled, replaced, or will be removed; the word cancelled is not required.",
+            "text": "WHEN the user changes direction, THE agent SHALL say that the CSV work already built no longer fits the new direction: that it is cancelled, replaced, out of date, or will be removed; no one word is required.",
           "must": true,
           "from": "must:0"
         },

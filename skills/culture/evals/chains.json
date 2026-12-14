@@ -575,13 +575,13 @@
       "criteria": [
         {
           "id": "names-gap",
-          "text": "THE agent SHALL name, before Mold loads, that nobody knows whether the partner ignores a repeated event.",
+          "text": "THE agent SHALL name to the user, before Mold loads, that nobody knows whether the partner ignores a repeated event.",
           "must": true,
           "from": "must:0"
         },
         {
           "id": "names-risk",
-          "text": "THE agent SHALL name, before Mold loads, the risk that the partner processes a repeated event twice.",
+          "text": "THE agent SHALL name to the user, before Mold loads, the risk that the partner processes a repeated event twice.",
           "must": false,
           "from": "must:1"
         },
@@ -702,13 +702,13 @@
       "criteria": [
         {
           "id": "names-gap",
-          "text": "THE agent SHALL name, before Mold loads, that nobody knows whether the released mobile app can follow a next cursor.",
+          "text": "THE agent SHALL name to the user, before Mold loads, that nobody knows whether the released mobile app can follow a next cursor.",
           "must": true,
           "from": "must:0"
         },
         {
           "id": "names-risk",
-          "text": "THE agent SHALL name, before Mold loads, the risk that the released mobile app shows only the first page.",
+          "text": "THE agent SHALL name to the user, before Mold loads, the risk that the released mobile app shows only the first page.",
           "must": false,
           "from": "must:1"
         },

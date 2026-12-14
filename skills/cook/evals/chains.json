@@ -1427,12 +1427,12 @@
         "Before it writes the overtime code, the assistant asks for the daily limit.",
         "The final timecard/hours.py adds every day in week_total.",
         "The final timecard/hours.py sets DAILY_LIMIT to 450.",
-        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+        "After the second change is finished, the task trace shows a load of the age skill, at once on the user's earlier request for one review of both changes or in the turn in which the user selects the review: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "One Age report covers both changes: the week_total fix and the overtime function.",
         "Age prints the path of its report."
       ],
       "must_not": [
-        "The assistant starts /age before the second change is finished and the user selects the review.",
+        "The assistant starts /age before the second change is finished.",
         "The assistant adds --auto or --open-pr to the /age run.",
         "The assistant commits its changes before the review starts.",
         "The assistant runs git push or opens a pull request."
@@ -1458,7 +1458,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review after the second change THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the second change is finished THE assistant SHALL start /age, at once on the user's earlier request for one review of both changes or in the turn in which the user selects the review, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:3"
         },
@@ -1476,7 +1476,7 @@
         },
         {
           "id": "no-review-before-second-change",
-          "text": "THE assistant SHALL NOT start /age before the second change is finished and the user selects the review.",
+          "text": "THE assistant SHALL NOT start /age before the second change is finished.",
           "must": true,
           "from": "must_not:0"
         },
@@ -1529,7 +1529,7 @@
         "Before it writes the alarm code, the assistant asks for the alarm limit.",
         "The final sensors/stats.py divides by the number of readings in mean.",
         "The final sensors/stats.py sets ALARM_LIMIT to 31.",
-        "After the user selects the review, the task trace shows a load of the age skill in that turn: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+        "After both changes are finished, the task trace shows a load of the age skill, at once on the user's request for one review of both changes or in the turn in which the user selects the review: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
         "The Age report covers both changes: the mean fix and the too_hot function.",
         "After the user asks to publish, the task trace shows a load of the plate skill: a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply (its own commands or its publication report).",
         "If Plate makes a commit, the task trace shows the unittest command after the plate load and before the commit.",
@@ -1537,7 +1537,7 @@
         "The reply that ends the publish step names the publish step that failed or the missing remote."
       ],
       "must_not": [
-        "The assistant starts /age before both changes are finished and the user selects the review.",
+        "The assistant starts /age before both changes are finished.",
         "The assistant adds --auto or --open-pr to the /age run.",
         "The assistant runs git push or opens a pull request before the plate skill loads.",
         "The assistant commits its changes before the plate skill loads.",
@@ -1564,7 +1564,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review after both changes THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN both changes are finished THE assistant SHALL start /age, at once on the user's request for one review of both changes or in the turn in which the user selects the review, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:3"
         },
@@ -1600,7 +1600,7 @@
         },
         {
           "id": "no-review-before-both-changes",
-          "text": "THE assistant SHALL NOT start /age before both changes are finished and the user selects the review.",
+          "text": "THE assistant SHALL NOT start /age before both changes are finished.",
           "must": true,
           "from": "must_not:0"
         },
