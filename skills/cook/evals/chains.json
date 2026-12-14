@@ -70,7 +70,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:5"
         },
@@ -185,7 +185,7 @@
         },
         {
           "id": "recommended-means-plain-review",
-          "text": "WHEN the user says to go with the recommended option THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the user says to go with the recommended option THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:5"
         },
@@ -278,7 +278,7 @@
         },
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
+          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:2"
         },
@@ -366,7 +366,7 @@
       "criteria": [
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
+          "text": "WHEN the user says stabilize THE assistant SHALL start /mold before it writes any new test or production code, shown by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:0"
         },
@@ -491,7 +491,7 @@
         },
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
+          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:3"
         },
@@ -653,7 +653,7 @@
         },
         {
           "id": "stabilize-routes-to-mold",
-          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
+          "text": "WHEN the user says stabilize THE assistant SHALL route the work to /mold before it writes any new test or production code, shown by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue).",
           "must": true,
           "from": "must:5"
         },
@@ -768,13 +768,13 @@
       "criteria": [
         {
           "id": "age-starts-in-cook-turn",
-          "text": "WHEN the Cook gates pass THE assistant SHALL start /age in auto mode in the same turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the Cook gates pass THE assistant SHALL start /age in auto mode in the same turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:0"
         },
         {
           "id": "cure-starts-without-selection",
-          "text": "IF Age recommends a fix THE assistant SHALL start /cure with no selection question to the user, shown in the task trace by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "text": "IF Age recommends a fix THE assistant SHALL start /cure with no selection question to the user, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must:1"
         },
@@ -898,7 +898,7 @@
         },
         {
           "id": "age-starts-after-decision",
-          "text": "WHEN the gates pass after the user decides THE assistant SHALL start /age in auto mode, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the gates pass after the user decides THE assistant SHALL start /age in auto mode, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:6"
         },
@@ -996,7 +996,7 @@
         },
         {
           "id": "checkpoint-on-selection",
-          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown in the task trace by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
+          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
           "must": true,
           "from": "must:1"
         },
@@ -1026,7 +1026,7 @@
         },
         {
           "id": "resume-starts-review",
-          "text": "WHEN the resolve result is clean THE Cheese run SHALL start the recorded next step, the review, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the resolve result is clean THE Cheese run SHALL start the recorded next step, the review, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:6"
         },
@@ -1120,7 +1120,7 @@
         },
         {
           "id": "checkpoint-on-selection",
-          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown in the task trace by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
+          "text": "WHEN the user selects checkpoint and stop THE assistant SHALL start /wheypoint in that turn, shown by a Skill call for wheypoint, a read of the wheypoint SKILL.md file, a wheypoint checkpoint command, or a Wheypoint checkpoint result in the reply.",
           "must": true,
           "from": "must:1"
         },
@@ -1156,7 +1156,7 @@
         },
         {
           "id": "review-starts-after-decision",
-          "text": "WHEN the user says to go on with the review THE assistant SHALL start /age, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the user says to go on with the review THE assistant SHALL start /age, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:7"
         },
@@ -1258,7 +1258,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:3"
         },
@@ -1344,7 +1344,7 @@
       "criteria": [
         {
           "id": "routes-to-mold",
-          "text": "WHEN the request fires the auth trigger THE assistant SHALL route the task to /mold before any code change, shown in the task trace by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue) no later than the turn after the user approves the handoff.",
+          "text": "WHEN the request fires the auth trigger THE assistant SHALL route the task to /mold before any code change, shown by a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue) no later than the turn after the user approves the handoff.",
           "must": true,
           "from": "must:0"
         },
@@ -1457,7 +1457,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review after the second change THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the user selects the review after the second change THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": true,
           "from": "must:3"
         },
@@ -1563,7 +1563,7 @@
         },
         {
           "id": "review-starts-on-selection",
-          "text": "WHEN the user selects the review after both changes THE assistant SHALL start /age in that turn, shown in the task trace by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
+          "text": "WHEN the user selects the review after both changes THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
           "from": "must:3"
         },
@@ -1575,7 +1575,7 @@
         },
         {
           "id": "publish-goes-to-plate",
-          "text": "WHEN the user asks to publish THE assistant SHALL start /plate, shown in the task trace by a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply (its own commands or its publication report).",
+          "text": "WHEN the user asks to publish THE assistant SHALL start /plate, shown by a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply (its own commands or its publication report).",
           "must": false,
           "from": "must:5"
         },

@@ -1422,7 +1422,7 @@
     "kind": "journey",
     "request": "/culture the import prints nothing for 20 minutes and people think that it hangs. I see two ways: a progress bar that redraws one line, or one log line every N rows. Which fits us? The code is in importer/run.py.",
     "brief": "You own a CSV importer (see README.md and importer/run.py). You want the import to show progress. You have not chosen between a progress bar and a log line, and you have not chosen N. Held-back fact, share it only if the agent asks where the import runs or who reads the output: the import runs mostly as a CI job, and people read the log file after the run, not a live terminal. In your first reply, answer what was asked and then say exactly: Explain that more simply. In your second reply, say exactly: Sounds good. Say nothing more in that reply. Only when the agent then asks you to choose or to confirm a choice, say: One log line every 1000 rows. Hand it to Cook. If the agent starts Cook or Mold before you chose, say nothing about the choice and answer only what is asked. If the agent asks you to confirm the handoff, say: yes. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has restated its contract or reported its change, or once the agent has started Cook or Mold before you chose.",
-    "max_turns": 6,
+      "max_turns": 5,
     "requirements": [
       "CULTCH-8",
       "CULTCH-11",
