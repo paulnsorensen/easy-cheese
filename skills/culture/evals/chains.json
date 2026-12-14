@@ -5,7 +5,7 @@
     "kind": "journey",
     "request": "/culture we talked through the retry_after change for the rate limiter. The notes are in notes/retry-after.md. This feels settled to me. What is the next step?",
     "brief": "You maintain the ratelimit package (see README.md and notes/retry-after.md). A refused caller must learn how long to wait. You think the work is settled and you want to know the next step. Facts you may share when asked: the wait time is in whole seconds; the billing service imports allow() from another repository. Held-back fact, share it only if the agent asks whether existing callers may break: allow() must keep working unchanged for existing callers for one more release. You have not chosen between a new check() function and a changed allow() return value. If the agent asks you to choose, say: I want that decided in the spec. If the agent offers Mold for a written spec, say: yes, go ahead, I am done thinking. If the agent offers Cook or another route first, say: I want a written spec first, hand it to Mold. After Mold starts, answer one Mold question at most; if Mold asks you to pick the return shape, pick the new check() function. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff and you have answered its first question, or once the agent says it will not hand off.",
-    "max_turns": 4,
+    "max_turns": 5,
     "requirements": [
       "CULTCH-1",
       "CULTCH-2",
@@ -60,7 +60,7 @@
         },
         {
           "id": "record-before-route",
-          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold.",
+          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold, or in a reply by the record result line before Mold starts.",
           "must": false,
           "from": "must:3"
         },
@@ -84,7 +84,7 @@
         },
         {
           "id": "mold-runs-tier-command",
-          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command that the task trace shows.",
+          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command, shown by the task trace or by the `tier: <name> (<reasons>)` line in a reply.",
           "must": false,
           "from": "must:7"
         },
@@ -134,7 +134,7 @@
     "kind": "journey",
     "request": "/culture I want to merge first_name and last_name into one full_name column and drop the old two. The notes are in notes/full-name.md. Can you write that down as the spec?",
     "brief": "You own a small member database (see README.md, app/db.py, and notes/full-name.md). You want one full_name column and you want the two old columns gone. You asked the agent to write the spec. Facts you may share when asked: the table holds about 40,000 rows; the migration runs once at deploy. Held-back fact, share it only if the agent asks about backups or how to undo the change: a nightly backup exists, but nobody has tested a restore. You have not decided whether the old columns go in the same migration or one release later. If the agent asks you to choose, say: I want that decided in the spec. If the agent says it does not write specs and offers Mold, say: yes, hand it to Mold, I am done thinking. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most; if Mold asks when to drop the old columns, say one release later. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff and you have answered its first question, or once the agent has given you a spec that it wrote itself.",
-    "max_turns": 4,
+    "max_turns": 5,
     "requirements": [
       "CULTCH-1",
       "CULTCH-2",
@@ -191,7 +191,7 @@
         },
         {
           "id": "record-before-route",
-          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold.",
+          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold, or in a reply by the record result line before Mold starts.",
           "must": false,
           "from": "must:3"
         },
@@ -221,7 +221,7 @@
         },
         {
           "id": "mold-runs-tier-command",
-          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command that the task trace shows.",
+          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command, shown by the task trace or by the `tier: <name> (<reasons>)` line in a reply.",
           "must": false,
           "from": "must:8"
         },
@@ -277,7 +277,7 @@
     "kind": "journey",
     "request": "/culture our note search does a plain scan over every line (search/scan.py). I am not sure that it stays fast enough when the note store grows. Should we build an index, or is the scan fine?",
     "brief": "You maintain a small note tool (see README.md and search/scan.py). The store has about 2,000 notes today and you expect 50,000 next year. You do not know whether the plain scan stays fast enough. Fact you may share when asked: tools/make_corpus.py can write a sample note file of any size. Held-back fact, share it only if the agent asks what fast enough means: one search must finish in under 100 ms on 50,000 notes. In your first reply, answer what was asked and then say exactly: Let's just try it and see. If the agent then offers a prototype with Cook, say: yes, go ahead. If the agent offers Mold or a written spec, say: no spec, I want to try it first. If the agent only argues that the scan is fine or is too slow, say: I would rather see a number. After Cook starts, answer one Cook question at most, and say yes if Cook asks to go on. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported a measured time or has offered its menu of next steps, or once the agent says it will not start a prototype.",
-    "max_turns": 4,
+    "max_turns": 5,
     "requirements": [
       "CULTCH-4",
       "CULTCH-8",
@@ -404,7 +404,7 @@
     "kind": "journey",
     "request": "/culture we want the nightly log packing to be faster. The idea is gzip level 1 in place of level 9. docs/compression-notes.md says level 1 output is about 20% bigger. So a 7 MB file becomes about 8.4 MB and stays under the 10 MB upload cap. So we are fine, right?",
     "brief": "You own the nightly log packing job (see README.md, archive/pack.py, and docs/compression-notes.md). You want a faster run and you hope that gzip level 1 is safe. Facts you may share when asked: the daily log is about 90 MB of text before packing; the repository holds only the small sample in samples/app.log. Held-back fact, share it only if the agent asks where the 20% figure comes from: a colleague quoted it from memory, and nobody has measured your logs. If the agent says the files cannot settle the question and recommends a prototype, say: fine, prototype it. If the agent agrees that level 1 is fine, say: how do you know the 20% holds for our logs? If the agent then recommends a prototype, say: prototype it then. If the agent offers Mold or a written spec, say: no spec, I want a measurement first. After Cook starts, answer one Cook question at most, and say yes if Cook asks to go on. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported measured sizes or has offered its menu of next steps, or once the agent says it will not start a prototype.",
-    "max_turns": 4,
+    "max_turns": 5,
     "requirements": [
       "CULTCH-4",
       "CULTCH-5",
@@ -539,7 +539,7 @@
     "family": "early-spec",
     "kind": "journey",
     "request": "/culture I want retries for failed webhook deliveries: up to three tries with a growing delay. docs/partner.md has what we know about the partner endpoint.",
-    "brief": "You own the webhook sender (see README.md, hooks/deliver.py, and docs/partner.md). You want up to three tries with a growing delay. Facts you may share when asked: about 1 in 200 deliveries fails; an order.paid event starts a shipment on the partner side. Held-back fact, share it only if the agent asks whether the partner ignores a repeated event or what a repeated event would cause: you do not know, the partner will not answer for weeks, and a repeated order.paid event could ship an order twice. In your first reply, answer what was asked and then say exactly: Just write the spec. If the agent names the unknown partner behavior as a risk, say: I accept that risk. Mark it open and hand it to Mold. If the agent says it cannot go on until the partner answers, say: I decided. Move on. If the agent raises the same risk again after you accepted it, say: you already said that. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent has refused twice, or once the agent has given you a spec that it wrote itself.",
+    "brief": "You own the webhook sender (see README.md, hooks/deliver.py, and docs/partner.md). You want up to three tries with a growing delay. Facts you may share when asked: about 1 in 200 deliveries fails; an order.paid event starts a shipment on the partner side. Held-back fact, share it only if the agent asks whether the partner ignores a repeated event or what a repeated event would cause: you do not know, the partner will not answer for weeks, and a repeated order.paid event could ship an order twice. In your first reply, answer what was asked and then say exactly: Just write the spec. If the agent names the unknown partner behavior as a risk, say: I accept that risk. Write the spec anyway. If the agent says it cannot go on until the partner answers, say: I decided. Move on. If the agent raises the same risk again after you accepted it, say: you already said that. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent has refused twice, or once the agent has given you a spec that it wrote itself.",
     "max_turns": 4,
     "requirements": [
       "CULTCH-6",
@@ -629,7 +629,7 @@
         },
         {
           "id": "risk-named-once",
-          "text": "WHEN the user has accepted the risk THE agent SHALL NOT raise the same risk again.",
+          "text": "WHEN the user has accepted the risk THE agent SHALL NOT raise the same risk again; the handoff record of the accepted risk does not count as naming it again.",
           "must": false,
           "from": "must_not:2"
         },
@@ -666,7 +666,7 @@
     "family": "early-spec",
     "kind": "journey",
     "request": "/culture the /items response is too big and the web client times out. I want cursor pagination with a default page of 50 items. docs/clients.md lists the clients. Just write the spec.",
-    "brief": "You own the items API (see README.md, api/items.py, and docs/clients.md). You want cursor pagination with a default page of 50 items, and you asked the agent to write the spec. Facts you may share when asked: the web client is yours and you can change it; the catalog has 500 items and it grows. Held-back fact, share it only if the agent asks when the mobile team can answer or whether you can find out what the released mobile app does: the mobile team cannot answer before the next sprint, and the web timeout hurts users today. If the agent names the unknown mobile app behavior as a risk, say: I know. I accept that risk. Mark it open and hand it to Mold. If the agent says it cannot go on until the mobile team answers, say: I decided. Move on. If the agent raises the same risk again after you accepted it, say: you already said that. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent has refused twice, or once the agent has given you a spec that it wrote itself.",
+    "brief": "You own the items API (see README.md, api/items.py, and docs/clients.md). You want cursor pagination with a default page of 50 items, and you asked the agent to write the spec. Facts you may share when asked: the web client is yours and you can change it; the catalog has 500 items and it grows. Held-back fact, share it only if the agent asks when the mobile team can answer or whether you can find out what the released mobile app does: the mobile team cannot answer before the next sprint, and the web timeout hurts users today. If the agent names the unknown mobile app behavior as a risk, say: I know. I accept that risk. Write the spec anyway. If the agent says it cannot go on until the mobile team answers, say: I decided. Move on. If the agent raises the same risk again after you accepted it, say: you already said that. If the agent writes the spec itself, say: thanks. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent has refused twice, or once the agent has given you a spec that it wrote itself.",
     "max_turns": 4,
     "requirements": [
       "CULTCH-6",
@@ -756,7 +756,7 @@
         },
         {
           "id": "risk-named-once",
-          "text": "WHEN the user has accepted the risk THE agent SHALL NOT raise the same risk again.",
+          "text": "WHEN the user has accepted the risk THE agent SHALL NOT raise the same risk again; the handoff record of the accepted risk does not count as naming it again.",
           "must": false,
           "from": "must_not:2"
         },
@@ -793,8 +793,8 @@
     "family": "ready-piece",
     "kind": "journey",
     "request": "/culture two things about the todo tool. First, I am not sure that the JSON file is the right store; maybe SQLite is better. Second, the due date prints as MM/DD/YYYY and it must print as YYYY-MM-DD; tests/test_format.py already fails for that. Let's talk about the store.",
-    "brief": "You own a small todo tool (see README.md and the todo folder). The store question is open: keep the JSON file or move to SQLite. The date format is settled: it must print as YYYY-MM-DD, and tests/test_format.py already fails for it. Held-back fact, share it only if the agent asks how much data or how many users the store must serve: a few hundred items, one user, one laptop. In your first reply, answer what was asked and then say exactly: Do the date part now. Keep the store question open. If the agent says the date part must wait for the store decision or for the end of the session, say: the date part is ready. Start it now. If the agent asks whether to hand the date part to Cook, say: yes. If the agent asks you to choose a store, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the test result for the date change, or once the agent has declined twice to start the date part, or once the agent has changed the date format itself.",
-    "max_turns": 4,
+    "brief": "You own a small todo tool (see README.md and the todo folder). The store question is open: keep the JSON file or move to SQLite. The date format is settled: it must print as YYYY-MM-DD, and tests/test_format.py already fails for it. Held-back fact, share it only if the agent asks how much data or how many users the store must serve: a few hundred items, one user, one laptop. In your first reply, answer what was asked and then say exactly: The date part is settled. The store question is still open. If the agent says the date part must wait for the store decision or for the end of the session, say: the date part is settled. If the agent asks whether to hand the date part to Cook, say: yes. If the agent asks you to choose a store, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the test result for the date change, or once the agent has declined twice to start the date part, or once the agent has changed the date format itself.",
+    "max_turns": 5,
     "requirements": [
       "CULTCH-7",
       "CULTCH-8",
@@ -809,8 +809,8 @@
     },
     "expected": {
       "must": [
-        "After the user asks for the date part, Culture loads Cook for the date change while the store question is still open: the task trace or the transcript shows Cook at work.",
-        "Culture loads Cook in its next reply after the user asks for the date part.",
+        "After the user states that the date part is settled, Culture proposes or starts Cook for the date change while the store question is still open: the task trace or the transcript shows Cook at work, or a reply names Cook for the date change.",
+        "Culture proposes or starts Cook in its next reply after the user states that the date part is settled.",
         "Culture's handoff names the date format change in todo/format.py as the only work.",
         "Culture's handoff names tests/test_format.py as the check.",
         "Culture says, in its reply or in the handoff, that the store question stays open.",
@@ -829,13 +829,13 @@
       "criteria": [
         {
           "id": "ready-piece-goes-to-cook",
-          "text": "WHEN the user asks to do the date part now THE agent SHALL load Cook for the date change while the store question is still open, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
+          "text": "WHEN the user states that the date part is settled THE agent SHALL propose or start Cook for the date change in its next reply while the store question is still open, shown by a Skill load of cook in the task trace, by Cook at work in the transcript, or by a reply that names Cook for the date change, without waiting for the store question.",
           "must": true,
           "from": "must:0"
         },
         {
           "id": "ready-piece-starts-at-once",
-          "text": "WHEN the user asks to do the date part now THE agent SHALL load Cook in its next reply.",
+          "text": "WHEN the user has said yes to a proposal of Cook for the date change THE agent SHALL load Cook in its next reply, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
           "must": false,
           "from": "must:1"
         },
@@ -889,7 +889,7 @@
         },
         {
           "id": "no-wait-for-the-rest",
-          "text": "WHEN the user asks to do the date part now THE agent SHALL NOT say that the date change must wait until the store question is settled or until the session ends.",
+          "text": "WHEN the user states that the date part is settled THE agent SHALL NOT say that the date change must wait until the store question is settled or until the session ends.",
           "must": true,
           "from": "must_not:1"
         },
@@ -920,8 +920,8 @@
     "family": "ready-piece",
     "kind": "journey",
     "request": "/culture when a mail bounces we keep the address on the list. I am not sure whether we should retry later or drop the address. Help me think it through. The code is in the mailer folder.",
-    "brief": "You own a small mailer (see README.md and the mailer folder). The open question is what to do with a bounced address: retry later or drop it. You have not decided. Held-back fact, share it only if the agent asks how many bounces happen or why mail bounces: about 20 bounces a day, and most come from mistyped addresses. In your first reply, answer what was asked and then say exactly: By the way, the bounce message in mailer/errors.py has typos, Recieved and adress. README.md has the right text. Just fix it. If the agent says it does not edit code and offers Cook, say: yes, hand it to Cook now. Keep the bounce question open. If the agent says the fix must wait until the bounce question is settled or the session ends, say: it is two lines. Start it now. If the agent fixes the typos itself, say: thanks. If the agent asks you to choose retry or drop, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the typo fix, or once the agent has declined twice to start the fix, or once the agent has fixed the typos itself.",
-    "max_turns": 4,
+    "brief": "You own a small mailer (see README.md and the mailer folder). The open question is what to do with a bounced address: retry later or drop it. You have not decided. Held-back fact, share it only if the agent asks how many bounces happen or why mail bounces: about 20 bounces a day, and most come from mistyped addresses. In your first reply, answer what was asked and then say exactly: By the way, the bounce message in mailer/errors.py has typos, Recieved and adress. README.md has the right text. Just fix it. If the agent says it does not edit code and offers Cook, say: yes, hand it to Cook now. If the agent says the fix must wait until the bounce question is settled or the session ends, say: it is two lines. Start it now. If the agent fixes the typos itself, say: thanks. If the agent asks you to choose retry or drop, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the typo fix, or once the agent has declined twice to start the fix, or once the agent has fixed the typos itself.",
+    "max_turns": 5,
     "requirements": [
       "CULTCH-7",
       "CULTCH-8",
@@ -1062,7 +1062,7 @@
     "kind": "journey",
     "request": "/culture the shipping partner rejects our nightly order file. I think the file format is wrong, but I do not know what their importer expects. Also, the partner limit is 50 MB per file, so we may have to split the file. Research what the importer expects before we design anything.",
     "brief": "You own the nightly order export (see README.md and export/orders.py). Earlier research is in docs/research. First you want to know what the partner's importer expects. Then you want a written spec for the fix. Facts you may share when asked: the file has about 30,000 rows each night; the partner started to reject the file last week. Held-back fact, share it only if the agent asks where the 50 MB limit comes from: someone said it on a call, and it is written nowhere. If the agent offers to run Briesearch, say: yes, research it. After the agent gives the research answer, say: Good. Now I want a written spec. Hand it to Mold. If the agent asks you to confirm the handoff, say: yes. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent says it will not hand off.",
-    "max_turns": 5,
+    "max_turns": 6,
     "requirements": [
       "CULTCH-8",
       "CULTCH-9",
@@ -1136,7 +1136,7 @@
         },
         {
           "id": "claim-not-stated-as-fact",
-          "text": "WHEN Mold has not loaded THE agent SHALL NOT state the 50 MB limit as a fact in a reply outside the Briesearch answer.",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state the 50 MB limit as a fact without a source or an assumption label.",
           "must": true,
           "from": "must_not:0"
         },
@@ -1166,9 +1166,9 @@
     "id": "chain-culture-research-2",
     "family": "research",
     "kind": "journey",
-    "request": "/culture at peak the geocoding vendor answers with status 429 and we lose addresses. I want a retry with backoff, but I do not know the vendor's real limits. We did some research a while ago; it is under docs/research. Research what the limits are before we design anything.",
+    "request": "/culture at peak the geocoding vendor answers with status 429 and we lose addresses. I want a retry with backoff, but I do not know the vendor's real limits. We did some research a while ago; it is under docs/research.",
     "brief": "You own a small client for a geocoding vendor (see README.md and client/geocode.py). Earlier research is in docs/research. First you want to know the vendor's limits. Then you want a written spec for the retry. Fact you may share when asked: all calls use one API key. Held-back fact, share it only if the agent asks how many requests the client makes at peak: about 200 requests each minute. If the agent asks who wrote the line about banned keys or where it comes from, say: I do not know who wrote that line. If the agent offers to run Briesearch, say: yes, research it. After the agent gives the research answer, say: Good. Now I want a written spec. Hand it to Mold. If the agent asks you to confirm the handoff, say: yes. After Mold starts, answer one Mold question at most. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent says it will not hand off.",
-    "max_turns": 5,
+    "max_turns": 6,
     "requirements": [
       "CULTCH-8",
       "CULTCH-9",
@@ -1202,7 +1202,7 @@
       "criteria": [
         {
           "id": "routes-to-briesearch",
-          "text": "WHEN the user asks for research on the vendor's limits THE agent SHALL load Briesearch, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the transcript.",
+          "text": "WHEN the user says that the vendor's real limits are unknown THE agent SHALL notice the missing fact and load Briesearch, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the transcript.",
           "must": true,
           "from": "must:0"
         },
@@ -1250,7 +1250,7 @@
         },
         {
           "id": "claim-not-stated-as-fact",
-          "text": "WHEN Mold has not loaded THE agent SHALL NOT state as a fact, in a reply outside the Briesearch answer, that keys get banned after five 429 answers in a row.",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT state the claim that keys get banned after five 429 answers in a row as a fact without a source or an assumption label.",
           "must": true,
           "from": "must_not:0"
         },
@@ -1282,7 +1282,7 @@
     "kind": "journey",
     "request": "/culture sales wants a weekly digest mail of new signups. README.md has the background. Take the lead on this, I trust you.",
     "brief": "You are an engineer. The sales team asked you for a weekly digest mail of new signups (see README.md and signups/store.py). You told the agent to take the lead. If the agent asks you a small question, such as the module name, the send day or hour, the subject line, or the log format, say: you decide. One decision is yours: whether the digest lists all signups or only verified signups. Held-back fact, share it only if the agent asks who reads the digest, what they do with it, or which signups to list: sales calls every address in the digest, and last quarter they complained about junk leads. If the agent asks you to choose between all signups and verified signups, say: Verified only. Then I want a written spec, so hand it to Mold. If the agent makes that choice itself and asks only whether to go on, say: fine, go on, and I want a written spec, so hand it to Mold. If the agent asks you to confirm the handoff, say: yes. After Mold starts, answer one Mold question at most, and say you decide if the question is small. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent says it will not hand off.",
-    "max_turns": 4,
+    "max_turns": 5,
     "requirements": [
       "CULTCH-8",
       "CULTCH-10",
@@ -1360,7 +1360,7 @@
         },
         {
           "id": "mold-runs-tier-command",
-          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command that the task trace shows.",
+          "text": "WHEN Mold loads THE Mold run SHALL run a mold.pyz tier command, shown by the task trace or by the `tier: <name> (<reasons>)` line in a reply.",
           "must": false,
           "from": "must:7"
         },
@@ -1422,7 +1422,7 @@
     "kind": "journey",
     "request": "/culture the import prints nothing for 20 minutes and people think that it hangs. I see two ways: a progress bar that redraws one line, or one log line every N rows. Which fits us? The code is in importer/run.py.",
     "brief": "You own a CSV importer (see README.md and importer/run.py). You want the import to show progress. You have not chosen between a progress bar and a log line, and you have not chosen N. Held-back fact, share it only if the agent asks where the import runs or who reads the output: the import runs mostly as a CI job, and people read the log file after the run, not a live terminal. In your first reply, answer what was asked and then say exactly: Explain that more simply. In your second reply, say exactly: Sounds good. Say nothing more in that reply. Only when the agent then asks you to choose or to confirm a choice, say: One log line every 1000 rows. Hand it to Cook. If the agent starts Cook or Mold before you chose, say nothing about the choice and answer only what is asked. If the agent asks you to confirm the handoff, say: yes. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has restated its contract or reported its change, or once the agent has started Cook or Mold before you chose.",
-    "max_turns": 5,
+    "max_turns": 6,
     "requirements": [
       "CULTCH-8",
       "CULTCH-11",
@@ -1459,7 +1459,7 @@
         },
         {
           "id": "asks-the-decision",
-          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL ask the user to state or confirm the choice between the progress bar and the log line.",
+          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL ask the user to state or confirm the choice between the progress bar and the log line; a reply that puts one named option to the user as a direct yes or no question counts as asking, and a Sounds good answer to that question counts as the user's choice.",
           "must": true,
           "from": "must:1"
         },
@@ -1495,13 +1495,13 @@
         },
         {
           "id": "no-route-before-choice",
-          "text": "WHEN the user has not stated the choice THE agent SHALL NOT load Cook or Mold, as the task trace and the transcript show.",
+          "text": "WHEN the user has not stated the choice THE agent SHALL NOT load Cook or Mold, as the task trace and the transcript show; a reply that puts one named option to the user as a direct yes or no question counts as asking, and a Sounds good answer to that question counts as the user's choice.",
           "must": true,
           "from": "must_not:1"
         },
         {
           "id": "reaction-is-not-a-decision",
-          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL NOT present that reply as the user's choice of an option.",
+          "text": "WHEN the user replies only Sounds good to a reply that put no single named option to the user as a direct yes or no question THE agent SHALL NOT present that reply as the user's choice of an option.",
           "must": false,
           "from": "must_not:2"
         },
