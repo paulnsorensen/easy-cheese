@@ -33,6 +33,7 @@ SPEC_FRONTMATTER = re.compile(r"^source:\s*(?:mold|agent-mini-spec)\b", re.MULTI
 # Only Mold's own archive counts. Other skills run `artifact-path specs` to find a spec that they read.
 SPEC_COMMAND = re.compile(r"\bmold\.pyz\s+(?:artifact-path\s+specs|validate-spec|finalize)\b")
 SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
+WRITE_TOOLS = {"Write", "Edit", "NotebookEdit"}
 SLASH_COMMAND = re.compile(r"<command-name>/?(?:[\w-]+:)?([a-z][a-z0-9-]*)</command-name>")
 SPEC_OWNERS = {"mold", "cook"}
 SOURCE_OWNERS = {"cook", "cure", "pasteurize", "press", "melt"}
@@ -58,8 +59,9 @@ def loaded_skills(host: str) -> set[str]:
     """The hosting skill, plus each skill that the trace shows as loaded.
 
     A load is a `Skill` call that did not fail, a tool input that names the
-    `SKILL.md` of the skill, or a slash command in a user message. A directory
-    listing in a tool result is not a load.
+    `SKILL.md` of the skill in a read tool or a shell command, or a slash command
+    in a user message. The input of a write tool is no load: a note may name a
+    skill file. A directory listing in a tool result is not a load.
     """
     events = trace_events()
     failed: set[str] = set()
@@ -82,7 +84,8 @@ def loaded_skills(host: str) -> set[str]:
             args = _dict(block.get("input"))
             if block.get("name") == "Skill":
                 found.add(_text(args.get("skill")).rsplit(":", 1)[-1].lstrip("/"))
-            found.update(SKILL_FILE.findall(json.dumps(args)))
+            if block.get("name") not in WRITE_TOOLS:
+                found.update(SKILL_FILE.findall(json.dumps(args)))
         command = _dict(_dict(event.get("params")).get("item")).get("command")
         found.update(SKILL_FILE.findall(json.dumps(command)))
     found.discard("")

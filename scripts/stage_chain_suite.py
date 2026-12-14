@@ -21,7 +21,10 @@ CHECKOUT/skills/NAME.
 `--omit-family` leaves one family out of the staged suite. Use it for a search
 run when the skill already passes that family: skillz refuses a search when a
 train or validation family has no headroom. The family stays in
-`evals/chains.json`.
+`evals/chains.json`. With an omission, the staged `evals/journeys.md` also loses the ids of the
+omitted cases, and a row left with no case.
+
+The staged evals directory must lie outside the source repository.
 """
 
 # pyright: reportAny=false, reportExplicitAny=false, reportUnusedCallResult=false
@@ -30,16 +33,19 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, cast
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 WRITE_TOOLS = ("Write", "Edit")
 RUBRIC_NOTE = (
     "This journey starts in the skill above and crosses into other installed skills. "
+    "For these chain cases this note replaces any earlier sentence that limits the evidence: "
+    "grade from the replies, the task trace, and the final files. "
     "The task trace shows each skill load and each tool call. "
     "Count a handoff as done only when the trace or the transcript shows the next skill at work. "
     "Grade a criterion about hidden state from the trace and the replies."
@@ -102,29 +108,76 @@ def staged_contract(root: Path, skill: str) -> dict[str, Any]:
     return contract
 
 
+def case_ids(cases: list[dict[str, Any]], omit: Sequence[str]) -> set[str]:
+    """The ids of the cases whose family is in `omit`."""
+    return {str(case.get("id")) for case in cases if case["family"] in omit}
+
+
+def staged_table(table: str, omitted: set[str]) -> str:
+    """The behavior table without the omitted case ids; a row left with no case is dropped."""
+    lines: list[str] = []
+    for line in table.splitlines(keepends=True):
+        if not line.startswith("| `"):
+            lines.append(line)
+            continue
+        body = line.rstrip()
+        head, _, cell = body.removesuffix("|").rpartition("|")
+        ids = re.findall(r"`([^`]+)`", cell)
+        kept = [name for name in ids if name not in omitted]
+        if len(kept) == len(ids):
+            lines.append(line)
+        elif kept:
+            lines.append(f"{head}| {', '.join(f'`{name}`' for name in kept)} |\n")
+    return "".join(lines)
+
+
+def parsed_cases(text: str, skill: str) -> list[dict[str, Any]]:
+    """The cases of `chains.json`, each an object with a string `family`."""
+    name = f"skills/{skill}/evals/chains.json"
+    shape = f"{name} must be a list of objects that each hold a string family"
+    try:
+        loaded: object = json.loads(text)
+    except ValueError as error:
+        raise StageError(f"{name} is not valid JSON: {error}") from error
+    if not isinstance(loaded, list):
+        raise StageError(shape)
+    cases: list[dict[str, Any]] = []
+    for item in cast("list[object]", loaded):
+        case = cast("dict[str, Any]", item) if isinstance(item, dict) else {}
+        if not isinstance(case.get("family"), str):
+            raise StageError(shape)
+        cases.append(case)
+    return cases
+
+
 def stage(root: Path, skill: str, tree: Path, omit: Sequence[str] = ()) -> Path:
     """Write the chain suite of `skill` into `tree` and return the staged skill directory.
 
-    The staged suite leaves out every case of each family in `omit`.
+    The staged suite leaves out every case of each family in `omit`, and the staged
+    table leaves out their ids.
     """
     if tree.resolve() == root.resolve():
         raise StageError("the staged tree must be a second checkout, not the source repository")
+    target = evals_dir(tree, skill)
+    if target.resolve().is_relative_to(root.resolve()):
+        raise StageError(f"{target} is inside the source repository; the staged tree must be a second checkout")
     source = evals_dir(root, skill)
     for name in ("chains.json", "chains.md", "autoimprove.json"):
         if not (source / name).is_file():
             raise StageError(f"skills/{skill}/evals/{name} is missing")
     suite = (source / "chains.json").read_text(encoding="utf-8")
+    table = (source / "chains.md").read_text(encoding="utf-8")
     if omit:
-        cases: list[dict[str, Any]] = json.loads(suite)
+        cases = parsed_cases(suite, skill)
         unknown = sorted(set(omit) - {case["family"] for case in cases})
         if unknown:
             raise StageError(f"skills/{skill}/evals/chains.json has no family named {', '.join(unknown)}")
         kept = [case for case in cases if case["family"] not in omit]
         suite = json.dumps(kept, indent=2, ensure_ascii=False) + "\n"
-    target = evals_dir(tree, skill)
+        table = staged_table(table, case_ids(cases, omit))
     target.mkdir(parents=True, exist_ok=True)
     (target / "journeys.json").write_text(suite, encoding="utf-8")
-    (target / "journeys.md").write_text((source / "chains.md").read_text(encoding="utf-8"), encoding="utf-8")
+    (target / "journeys.md").write_text(table, encoding="utf-8")
     contract = json.dumps(staged_contract(root, skill), indent=2) + "\n"
     (target / "autoimprove.json").write_text(contract, encoding="utf-8")
     return tree / "skills" / skill

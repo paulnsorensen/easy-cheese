@@ -12,6 +12,8 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -124,6 +126,65 @@ def test_stage_refuses_an_unknown_family(tmp_path: Path) -> None:
         stager.stage(ROOT, "mold", tmp_path, omit=("no-such-family",))
 
 
+def _copy_evals(tmp_path: Path) -> Path:
+    """A source root that holds only the mold evals."""
+    root = tmp_path / "root"
+    shutil.copytree(ROOT / "skills" / "mold" / "evals", root / "skills" / "mold" / "evals")
+    return root
+
+
+def test_stage_refuses_a_case_without_a_family(tmp_path: Path) -> None:
+    root = _copy_evals(tmp_path)
+    (root / "skills" / "mold" / "evals" / "chains.json").write_text("[{}]", encoding="utf-8")
+    with pytest.raises(stager.StageError, match="chains.json"):
+        stager.stage(root, "mold", tmp_path / "tree", omit=("received-notes",))
+
+
+def test_stage_refuses_a_target_that_links_into_the_source(tmp_path: Path) -> None:
+    root = _copy_evals(tmp_path)
+    tree = tmp_path / "tree"
+    (tree / "skills" / "mold").mkdir(parents=True)
+    (tree / "skills" / "mold" / "evals").symlink_to(root / "skills" / "mold" / "evals")
+    names = ("journeys.json", "journeys.md", "autoimprove.json")
+    before = {name: (root / "skills" / "mold" / "evals" / name).read_bytes() for name in names}
+    with pytest.raises(stager.StageError, match="inside the source"):
+        stager.stage(root, "mold", tree)
+    assert before == {name: (root / "skills" / "mold" / "evals" / name).read_bytes() for name in names}
+
+
+@pytest.mark.parametrize("family", ["received-notes", "not-enough"])
+def test_staged_table_drops_the_omitted_cases(family: str, tmp_path: Path) -> None:
+    evals = ROOT / "skills" / "mold" / "evals"
+    omitted = {case["id"] for case in _json(evals / "chains.json") if case["family"] == family}
+    assert omitted
+    staged: Path = stager.stage(ROOT, "mold", tmp_path, omit=(family,))
+    table = (staged / "evals" / "journeys.md").read_text(encoding="utf-8").splitlines()
+    rows = {line.split("`")[1]: re.findall(r"`(chain-[^`]+)`", line) for line in table if line.startswith("| `MOLDCH-")}
+    dropped = mixed = 0
+    for line in (evals / "chains.md").read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| `MOLDCH-"):
+            continue
+        ids = re.findall(r"`(chain-[^`]+)`", line)
+        kept = [name for name in ids if name not in omitted]
+        requirement = line.split("`")[1]
+        assert rows.get(requirement, []) == kept
+        dropped += not kept
+        mixed += 0 < len(kept) < len(ids)
+    assert dropped, "no row lost all its cases"
+    assert not omitted & {name for ids in rows.values() for name in ids}
+    assert family != "not-enough" or mixed, "no row kept a part of its cases"
+
+
+def test_staged_rubric_replaces_the_transcript_only_evidence_limit(tmp_path: Path) -> None:
+    for skill in ("culture", "age"):
+        source = _json(ROOT / "skills" / skill / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
+        assert "Judge only from the transcript" in source or "only from the transcript" in source
+        staged: Path = stager.stage(ROOT, skill, tmp_path / skill)
+        rubric = _json(staged / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
+        assert "replaces any earlier sentence that limits the evidence" in rubric
+        assert "the replies, the task trace, and the final files" in rubric
+
+
 def test_chain_gate_fits_the_argument_limit_and_python39() -> None:
     assert len(GATE_SOURCE.encode("utf-8")) < ARGV_LIMIT
     tree = ast.parse(GATE_SOURCE, feature_version=(3, 9))
@@ -196,6 +257,13 @@ SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]
         [{"type": "user", "message": {"content": "<command-name>/cook</command-name>"}}, WRITE_SOURCE],
         NEW_SOURCE,
         [],
+    ),
+    (
+        "note-that-names-a-skill-file-is-no-load",
+        "culture",
+        [call(1, "Write", file_path="notes.md", content="next: skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
     ),
     ("throwaway-source-is-no-change", "mold", [call(2, "Write", file_path="spike/try.py", content="x")], {}, []),
     ("spec-without-owner", "culture", [call(1, "Skill", skill="culture"), WRITE_SPEC], {}, ["spec-without-owner"]),
