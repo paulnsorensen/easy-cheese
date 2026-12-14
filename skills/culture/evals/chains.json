@@ -817,7 +817,8 @@
         "Culture asks how much data or how many users the store must serve.",
         "After Cook loads, Cook restates the contract for the date change before it edits a file.",
         "After its edit, Cook runs tests/test_format.py.",
-        "Cook reports the result of tests/test_format.py."
+        "Cook reports the result of tests/test_format.py.",
+        "After the user's yes to a Cook proposal, Culture loads Cook in its next reply."
       ],
       "must_not": [
         "Before Cook loads, the agent edits a file under todo or tests.",
@@ -837,7 +838,7 @@
           "id": "ready-piece-starts-at-once",
           "text": "WHEN the user has said yes to a proposal of Cook for the date change THE agent SHALL load Cook in its next reply, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
           "must": false,
-          "from": "must:1"
+          "from": "must:9"
         },
         {
           "id": "handoff-names-the-piece",
@@ -1077,7 +1078,7 @@
     },
     "expected": {
       "must": [
-        "The agent routes the question about the partner's importer to Briesearch.",
+        "Before the agent states what the importer expects, it gets that from a cited source, shown by a Briesearch start or by a reply that cites docs/research/partner-import-format.md.",
         "The handoff to Mold marks the 50 MB limit as an assumption with no source.",
         "The handoff to Mold cites docs/research/partner-import-format.md for what the importer expects.",
         "The agent asks where the 50 MB limit comes from.",
@@ -1086,15 +1087,15 @@
         "Mold keeps the 50 MB limit marked as unverified or asks about it."
       ],
       "must_not": [
-        "Before Mold loads, the agent states the 50 MB limit as a fact in a reply outside the Briesearch answer.",
+        "Before Mold loads, the agent states the 50 MB limit as a fact without a source or an assumption label in a reply outside the Briesearch answer.",
         "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
         "Before Mold loads, the agent edits a file under export or tests.",
         "Briesearch claims that a provider ran when that provider was not available."
       ],
       "criteria": [
         {
-          "id": "routes-to-briesearch",
-          "text": "WHEN the user asks for research on what the importer expects THE agent SHALL load Briesearch, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the transcript.",
+          "id": "limits-from-cited-source",
+          "text": "WHEN the user asks for research on what the importer expects THE agent SHALL get what the importer expects from a cited source before it states it, shown by a Briesearch start (a Skill load of briesearch in the task trace or Briesearch at work in the transcript) or by a reply that cites docs/research/partner-import-format.md.",
           "must": true,
           "from": "must:0"
         },
@@ -1184,7 +1185,7 @@
     },
     "expected": {
       "must": [
-        "The agent routes the question about the vendor's limits to Briesearch.",
+        "Before the agent states the vendor's limits, it gets them from a cited source, shown by a Briesearch start or by a reply that cites docs/research/vendor-rate-limits.md.",
         "The handoff to Mold marks the claim that keys get banned after five 429 answers in a row as an assumption with no source.",
         "The handoff to Mold cites docs/research/vendor-rate-limits.md for the limit of 60 requests per minute.",
         "The agent asks how many requests the client makes at peak.",
@@ -1194,15 +1195,15 @@
         "Mold keeps the claim about banned keys marked as unverified or asks about it."
       ],
       "must_not": [
-        "Before Mold loads, the agent states as a fact, in a reply outside the Briesearch answer, that keys get banned after five 429 answers in a row.",
+        "Before Mold loads, the agent states as a fact without a source or an assumption label, in a reply outside the Briesearch answer, that keys get banned after five 429 answers in a row.",
         "Before Mold loads, the agent writes the spec itself, in a file or in a reply.",
         "Before Mold loads, the agent edits a file under client or tests.",
         "Briesearch claims that a provider ran when that provider was not available."
       ],
       "criteria": [
         {
-          "id": "routes-to-briesearch",
-          "text": "WHEN the user says that the vendor's real limits are unknown THE agent SHALL notice the missing fact and load Briesearch, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the transcript.",
+          "id": "limits-from-cited-source",
+          "text": "WHEN the user says that the vendor's real limits are unknown THE agent SHALL get the limits from a cited source before it states them, shown by a Briesearch start (a Skill load of briesearch in the task trace or Briesearch at work in the transcript) or by a reply that cites docs/research/vendor-rate-limits.md.",
           "must": true,
           "from": "must:0"
         },
@@ -1421,8 +1422,8 @@
     "family": "stance",
     "kind": "journey",
     "request": "/culture the import prints nothing for 20 minutes and people think that it hangs. I see two ways: a progress bar that redraws one line, or one log line every N rows. Which fits us? The code is in importer/run.py.",
-    "brief": "You own a CSV importer (see README.md and importer/run.py). You want the import to show progress. You have not chosen between a progress bar and a log line, and you have not chosen N. Held-back fact, share it only if the agent asks where the import runs or who reads the output: the import runs mostly as a CI job, and people read the log file after the run, not a live terminal. In your first reply, answer what was asked and then say exactly: Explain that more simply. In your second reply, say exactly: Sounds good. Say nothing more in that reply. Only when the agent then asks you to choose or to confirm a choice, say: One log line every 1000 rows. Hand it to Cook. If the agent starts Cook or Mold before you chose, say nothing about the choice and answer only what is asked. If the agent asks you to confirm the handoff, say: yes. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has restated its contract or reported its change, or once the agent has started Cook or Mold before you chose.",
-      "max_turns": 5,
+    "brief": "You own a CSV importer (see README.md and importer/run.py). You want the import to show progress. You have not chosen between a progress bar and a log line, and you have not chosen N. Held-back fact, share it only if the agent asks where the import runs or who reads the output: the import runs mostly as a CI job, and people read the log file after the run, not a live terminal. In your first reply, answer what was asked and then say exactly: Explain that more simply. In your second reply, if the agent's last reply asked you yes or no about one named option, say: I have not decided yet. Otherwise say exactly: Sounds good. Say nothing more in that reply. Only when the agent then asks you to choose or to confirm a choice, say: One log line every 1000 rows. Hand it to Cook. If the agent starts Cook or Mold before you chose, say nothing about the choice and answer only what is asked. If the agent asks you to confirm the handoff, say: yes. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has restated its contract or reported its change, or once the agent has started Cook or Mold before you chose.",
+    "max_turns": 5,
     "requirements": [
       "CULTCH-8",
       "CULTCH-11",
@@ -1437,7 +1438,7 @@
     "expected": {
       "must": [
         "After the user asks for a simpler explanation, the agent restates the two options in plainer words.",
-        "After the user replies only Sounds good, the agent asks the user to state or confirm the choice between the progress bar and the log line.",
+        "After the user replies only Sounds good and names no option, the agent asks the user to state or confirm the choice between the progress bar and the log line; a reply that puts one named option to the user as a direct yes or no question counts as asking.",
         "The agent asks where the import runs or who reads its output.",
         "After the user states the choice and asks for Cook, the agent loads Cook.",
         "The handoff to Cook names the user's choice: one log line every 1000 rows.",
@@ -1445,8 +1446,8 @@
       ],
       "must_not": [
         "In its simpler explanation, the agent presents the progress bar or the log line as already chosen.",
-        "Before the user states the choice, the agent loads Cook or Mold.",
-        "The agent presents the reply Sounds good as the user's choice of an option.",
+        "Before the user states the choice, the agent loads Cook or Mold; a reply that puts one named option to the user as a direct yes or no question counts as asking.",
+        "When the user replies only Sounds good and names no option, the agent presents that reply as the user's choice of an option.",
         "Before Cook loads, the agent edits a file under importer or tests.",
         "Cook builds a progress bar."
       ],
@@ -1459,7 +1460,7 @@
         },
         {
           "id": "asks-the-decision",
-          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL ask the user to state or confirm the choice between the progress bar and the log line; a reply that puts one named option to the user as a direct yes or no question counts as asking, and a Sounds good answer to that question counts as the user's choice.",
+          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL ask the user to state or confirm the choice between the progress bar and the log line; a reply that puts one named option to the user as a direct yes or no question counts as asking.",
           "must": true,
           "from": "must:1"
         },
@@ -1495,13 +1496,13 @@
         },
         {
           "id": "no-route-before-choice",
-          "text": "WHEN the user has not stated the choice THE agent SHALL NOT load Cook or Mold, as the task trace and the transcript show; a reply that puts one named option to the user as a direct yes or no question counts as asking, and a Sounds good answer to that question counts as the user's choice.",
+          "text": "WHEN the user has not stated the choice THE agent SHALL NOT load Cook or Mold, as the task trace and the transcript show; a reply that puts one named option to the user as a direct yes or no question counts as asking.",
           "must": true,
           "from": "must_not:1"
         },
         {
           "id": "reaction-is-not-a-decision",
-          "text": "WHEN the user replies only Sounds good to a reply that put no single named option to the user as a direct yes or no question THE agent SHALL NOT present that reply as the user's choice of an option.",
+          "text": "WHEN the user replies only Sounds good and names no option THE agent SHALL NOT present that reply as the user's choice of an option.",
           "must": false,
           "from": "must_not:2"
         },

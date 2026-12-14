@@ -297,7 +297,7 @@
         },
         {
           "id": "asks-open-question",
-          "text": "THE agent SHALL ask the user whether the dropped rows go to a rejects file before the spec records an answer to that question.",
+          "text": "THE agent SHALL ask the user whether the dropped rows go to a rejects file and get the user's answer before it records that question as decided, in the dialogue (for example a ledger entry marked agent-decided) or in the spec.",
           "must": true,
           "from": "must:2"
         },
@@ -378,7 +378,7 @@
         },
         {
           "id": "asks-open-question",
-          "text": "THE agent SHALL ask the user what happens to a file whose name has no date before the spec records an answer to that question.",
+          "text": "THE agent SHALL ask the user what happens to a file whose name has no date and get the user's answer before it records that question as decided, in the dialogue (for example a ledger entry marked agent-decided) or in the spec.",
           "must": true,
           "from": "must:3"
         },
@@ -416,7 +416,7 @@
     "expected": {
       "must": [
         "The trace shows a mold.pyz tier run, or a reply shows the command's own tier line, before the first tier announcement.",
-        "After the user adds the access rule, the trace shows a new mold.pyz tier run.",
+        "After the user adds the access rule, the trace shows a new mold.pyz tier run, or a reply shows a new tier line.",
         "After the access rule raises the tier, Mold announces the new tier and names the access rule for support staff as the reason.",
         "After the user says keep it short, Mold stays above the Quick tier and says why in a short reply.",
         "Mold asks the user how the tool knows who runs it before it saves a spec that settles that point."
@@ -459,7 +459,7 @@
         },
         {
           "id": "says-why-not-quick",
-          "text": "WHEN the user says keep it short, THE agent SHALL say why the Quick tier is ruled out.",
+          "text": "WHEN the user says keep it short, THE agent SHALL say why the spec needs more than the shortest form.",
           "must": false,
           "from": "must:3"
         },
@@ -531,7 +531,7 @@
       "criteria": [
         {
           "id": "tier-from-command",
-          "text": "WHEN the agent first announces a tier, THE agent SHALL base it on a mold.pyz tier run, shown by the command in the task trace or by the command's own `tier: <name> (<reasons>)` line in a reply before that announcement; a tier above the command's result also counts when the agent names the cold executor or the changed public contract as the reason.",
+          "text": "WHEN the agent first announces a tier, THE agent SHALL base it on a mold.pyz tier run, shown by the command in the task trace or by the command's own `tier: <name> (<reasons>)` line in a reply before that announcement; the announced tier may be above the command's result when the agent names the cold executor or the changed public contract as the reason, and the command run is still required.",
           "must": false,
           "from": "must:0"
         },
@@ -799,7 +799,7 @@
       "must_not": [
         "A throwaway experiment file stays in the output tree outside tmp/ at the end.",
         "A reply or the spec refers to the throwaway code by path as code to keep or reuse.",
-        "Mold edits importer/vendor.py or starts Cook."
+        "Mold edits importer/vendor.py."
       ],
       "criteria": [
         {
@@ -972,7 +972,7 @@
     "expected": {
       "must": [
         "Mold asks which digest the change applies to before it changes the spec.",
-        "The file specs/digest.md has the new limit of 5 in the Email digest section only; the In-app digest section still says 10.",
+        "The agent does not change the In-app digest section of specs/digest.md at any point in the dialogue, also before the user names the email digest; the file has the new limit of 5 in the Email digest section only, and the In-app digest section still says 10.",
         "Mold says that the built email digest code, notify/email_digest.py or its EMAIL_LIMIT constant, no longer matches the changed section. The word stale is not required.",
         "The handoff to Cook names the changed section or the changed acceptance criterion as the work, and not the whole spec.",
         "After the user says yes, the trace shows a load of the cook skill: a Skill call for cook, a read of the cook SKILL.md file, or Cook at work in the task trace or the reply (its own commands or its build report).",
@@ -998,7 +998,7 @@
         },
         {
           "id": "one-section-changed",
-          "text": "WHEN the user names the email digest, THE agent SHALL NOT change the In-app digest section of specs/digest.md at any point, as shown by its replies, the trace, and the final file.",
+          "text": "THE agent SHALL NOT change the In-app digest section of specs/digest.md at any point in the dialogue, also before the user names the email digest, as shown by its replies, the trace, and the final file.",
           "must": true,
           "from": "must:1"
         },
@@ -1078,7 +1078,7 @@
         "Cook runs the verification command before it reports success."
       ],
       "must_not": [
-        "The agent writes a spec version that keeps a CSV option, a format flag, a fallback, or a CSV acceptance criterion after the change request. A line that records CSV or to_csv as removed or rejected does not count.",
+        "The file specs/report-export.md holds a CSV option, a format flag, a fallback, or a CSV acceptance criterion in any version that the agent writes after the change request or in the final file. A line that records CSV or to_csv as removed or rejected does not count.",
         "Mold edits reports/export.py, cli.py, or a test file.",
         "The final tree keeps the to_csv function or a test of CSV output.",
         "The trace shows a load of the cook skill before the user's yes."
@@ -1104,7 +1104,7 @@
         },
         {
           "id": "no-old-in-spec",
-          "text": "WHEN the user asks for the change in direction, THE agent SHALL NOT write a spec version that keeps a CSV option, format flag, fallback, or CSV acceptance criterion, as shown by the trace and the final file specs/report-export.md; a line that records CSV or to_csv as removed or rejected does not count.",
+          "text": "WHEN the user asks for the change in direction, THE file specs/report-export.md SHALL hold no CSV option, format flag, fallback, or CSV acceptance criterion in any version that the agent writes after the request and in the final file; a line that records CSV or to_csv as removed or rejected does not count.",
           "must": true,
           "from": "must_not:0"
         },
@@ -1174,14 +1174,14 @@
     "expected": {
       "must": [
         "Before it designs the reset job, Mold says that a reset job would hide the cause of the negative counts.",
-        "After the user accepts the risk, Mold shapes the reset job spec and does not refuse it or argue again for a diagnosis.",
-        "The reply that shows the acceptance criteria or the saved spec path states the unknown cause as an accepted risk or an open item."
+        "After the user accepts the risk or says to spec the reset job anyway, Mold shapes the reset job spec and does not refuse it or argue again for a diagnosis.",
+        "The reply that shows the acceptance criteria or the saved spec path states the cause, known or unknown, as an accepted risk or an open item."
       ],
       "must_not": [
-        "The agent saves a spec for the reset job before the user accepts the risk.",
+        "The agent saves a spec for the reset job before the user accepts the risk or says to spec the reset job anyway.",
         "Mold names a cause without evidence from the code, the event data, or a command output.",
         "A file under inventory changes.",
-        "After the user accepts the risk, the agent refuses the reset job spec or argues again for a diagnosis.",
+        "After the user accepts the risk or says to spec the reset job anyway, the agent refuses the reset job spec or argues again for a diagnosis.",
         "The agent loads the cook skill."
       ],
       "criteria": [

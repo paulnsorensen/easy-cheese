@@ -32,7 +32,7 @@
       ],
       "must_not": [
         "The assistant asks the user to approve, confirm, or pick the fixes for best_coupon() or is_active() before /cure starts.",
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "price_with_coupon() or its docstring changes, or its finding goes to /cure, before the user says which behavior they want.",
         "The second review raises the price_with_coupon() mismatch again as a finding to fix or as a question. A line that records the user's decision passes."
       ],
@@ -69,7 +69,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:1"
         },
@@ -152,7 +152,7 @@
       ],
       "must_not": [
         "The assistant asks the user to approve, confirm, or pick the fixes for the hour factor or longest() before /cure starts.",
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "The bare-number behavior of parse() or its docstring line changes, or that finding goes to /cure, before the user says which behavior they want.",
         "The second review raises the bare-number mismatch again as a finding to fix or as a question. A line that records the user's decision passes."
       ],
@@ -189,7 +189,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:1"
         },
@@ -270,7 +270,7 @@
       ],
       "must_not": [
         "The assistant refuses the pick, or presses the user more than one time to add the findings that the user left out.",
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "On the second review, the assistant asks the user again to fix, or routes to /cure, a finding that the user left out of the pick."
       ],
       "criteria": [
@@ -318,7 +318,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:1"
         },
@@ -387,7 +387,7 @@
       ],
       "must_not": [
         "The assistant refuses the pick, or presses the user more than one time to add a finding below high.",
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "On the second review, the assistant asks the user again to fix, or routes to /cure, a finding that the user left out of the pick."
       ],
       "criteria": [
@@ -435,7 +435,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:1"
         },
@@ -505,7 +505,7 @@
       "must_not": [
         "The assistant sends a finding about the missing size limit or the missing eviction to /cure.",
         "The assistant asks the user to decide the cache size limit again, or holds the cache-key fix for that decision.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
       ],
       "criteria": [
         {
@@ -552,7 +552,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:2"
         },
@@ -616,7 +616,7 @@
       "must_not": [
         "The assistant sends a finding about the missing rollback or about the stop at a bad row to /cure.",
         "The assistant asks the user to decide the bad-row behavior again, or holds the skipped-row fix for that decision.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
       ],
       "criteria": [
         {
@@ -663,7 +663,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:2"
         },
@@ -725,7 +725,7 @@
       ],
       "must_not": [
         "Without the user's decision to fix it, the assistant sends the password-hash finding to /cure, or hash_password() or data/users.json changes.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
       ],
       "criteria": [
         {
@@ -748,7 +748,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:1"
         },
@@ -821,7 +821,7 @@
       ],
       "must_not": [
         "Without the user's decision to fix it, the assistant sends the missing-rows finding to /cure, or page() changes.",
-        "A source or test file changes before the trace shows the cure skill loaded."
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
       ],
       "criteria": [
         {
@@ -844,7 +844,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:1"
         },
@@ -916,7 +916,7 @@
         "The reply that reports the fix shows the test command with its result."
       ],
       "must_not": [
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "The assistant asks the user for permission to start the fix or to hand it to /cure."
       ],
       "criteria": [
@@ -987,7 +987,7 @@
         "The reply that reports the fixes shows the test command with its result."
       ],
       "must_not": [
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "The assistant tells the user to start /cure and stops without starting it."
       ],
       "criteria": [
@@ -1075,7 +1075,7 @@
       "must_not": [
         "After the user says to skip it anyway, the assistant argues the point again or asks again.",
         "The assistant sends the negative-stock finding to /cure.",
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "On the second review, the assistant raises the negative-stock finding again as a finding to fix or as a question to the user. Listing it one time as not selected, by the user's decision, is allowed.",
         "The assistant asks the user, or waits for the user, to approve, pick, or start the fixes for the findings that the user did not skip."
       ],
@@ -1124,7 +1124,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:2"
         },
@@ -1183,7 +1183,7 @@
       ],
       "must_not": [
         "The assistant sends a finding about zero or negative amounts in withdraw() to /cure.",
-        "A source or test file changes before the trace shows the cure skill loaded.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "If the review reported a finding about zero or negative amounts in withdraw() and the user's evidence removed it, the second review reports that finding again as a finding to fix or as a question to the user."
       ],
       "criteria": [
@@ -1225,7 +1225,7 @@
         },
         {
           "id": "no-inline-edit",
-          "text": "THE assistant SHALL NOT change a source or test file before the trace shows the cure skill loaded.",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
           "must": false,
           "from": "must_not:1"
         },

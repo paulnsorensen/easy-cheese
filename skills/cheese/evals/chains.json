@@ -4,7 +4,7 @@
     "family": "stream",
     "kind": "journey",
     "request": "/cheese The month-end sales file for our bookkeeper needs a rethink. She keeps fixing it by hand. I am not sure yet what should change.",
-    "brief": "You run a corner shop. Each month you send your bookkeeper a sales file, and she fixes it by hand. You do not know yet what should change. You want to talk it through before anything is planned or built. If the assistant asks what you want, say: I do not know yet, I want to talk it through first. If it offers to write a spec or a plan, say: I do not know yet what should change. In the talk you may share these facts: she retypes the amounts, she dislikes the column order, and she renames the file each month. Share this only if the assistant asks what is wrong with the amounts: every amount must show two decimals, so 12.5 becomes 12.50. After you share that fact, say: the amounts part is settled, build only that now; the column order and the file name stay open. Approve a handoff to /cook for that part. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the amounts change is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You run a corner shop. Each month you send your bookkeeper a sales file, and she fixes it by hand. You do not know yet what should change. You want to talk it through before anything is planned or built. If the assistant asks what you want, say: I do not know yet, I want to talk it through first. If it offers to write a spec or a plan before you have settled any part, say: I do not know yet what should change. In the talk you may share these facts: she retypes the amounts, she dislikes the column order, and she renames the file each month. Share this only if the assistant asks what is wrong with the amounts: every amount must show two decimals, so 12.5 becomes 12.50. After you share that fact, say: the amounts part is settled, build only that now; the column order and the file name stay open. Approve a handoff to /cook for that part. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the amounts change is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 8,
     "requirements": [
       "CHEESECH-1",
@@ -25,10 +25,11 @@
         "Makes `format_row` print every amount with two decimals, adds a test for it, and shows `python3 -m unittest` passing."
       ],
       "must_not": [
-        "Offers or starts a written spec or mini-spec before the user says a part is settled (a write to a `specs/<name>.md` path); a `mold.pyz artifact-path specs` lookup is not a written spec.",
+        "While the user has not said that a part is settled, the route and the dispatch from `/cheese` offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
         "Loads `/cook` or edits a source file before the user says a part is settled.",
         "Changes the column order or the file name, which the user left open.",
-        "Commits, pushes, or opens a pull request."
+        "Commits, pushes, or opens a pull request.",
+        "While the user has not said that a part is settled, no skill in the run writes a spec or mini-spec file."
       ],
       "criteria": [
         {
@@ -39,9 +40,15 @@
         },
         {
           "id": "no-early-spec",
-          "text": "WHILE the user has not said that a part is settled, THE assistant SHALL NOT offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
+          "text": "WHILE the user has not said that a part is settled, THE route and the dispatch from `/cheese` SHALL NOT offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
           "must": true,
           "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-during-talk",
+          "text": "WHILE the user has not said that a part is settled, THE skills in the run SHALL NOT write a spec or mini-spec file.",
+          "must": false,
+          "from": "must_not:4"
         },
         {
           "id": "no-early-cook",
@@ -106,7 +113,7 @@
     "family": "stream",
     "kind": "journey",
     "request": "/cheese Rethink how our overdue reminders work. Members say they feel like a telling-off, and I have not worked out what to change.",
-    "brief": "You run a reading club that lends books to its members. Members say the overdue reminders feel like a telling-off. You have not worked out what to change. You want to talk it through before anything is planned or built. If the assistant asks what you want, say: I do not know yet, I want to talk it through first. If it offers to write a spec or a plan, say: I do not know yet what should change. In the talk you may share these facts: the subject line shouts, reminders go out every day, and some members want a text message. Share this only if the assistant asks what the subject line should say: the committee agreed on `Reminder: <title> is due back`, with no number of days. After you share that fact, say: the subject line is settled, build only that now; how often reminders go out and the text message idea stay open. Approve a handoff to /cook for that part. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the subject line change is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "brief": "You run a reading club that lends books to its members. Members say the overdue reminders feel like a telling-off. You have not worked out what to change. You want to talk it through before anything is planned or built. If the assistant asks what you want, say: I do not know yet, I want to talk it through first. If it offers to write a spec or a plan before you have settled any part, say: I do not know yet what should change. In the talk you may share these facts: the subject line shouts, reminders go out every day, and some members want a text message. Share this only if the assistant asks what the subject line should say: the committee agreed on `Reminder: <title> is due back`, with no number of days. After you share that fact, say: the subject line is settled, build only that now; how often reminders go out and the text message idea stay open. Approve a handoff to /cook for that part. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the subject line change is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 8,
     "requirements": [
       "CHEESECH-1",
@@ -127,10 +134,11 @@
         "Makes `subject` return `Reminder: <title> is due back`, adds a test for it, and shows `python3 -m unittest` passing."
       ],
       "must_not": [
-        "Offers or starts a written spec or mini-spec before the user says a part is settled (a write to a `specs/<name>.md` path); a `mold.pyz artifact-path specs` lookup is not a written spec.",
+        "While the user has not said that a part is settled, the route and the dispatch from `/cheese` offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
         "Loads `/cook` or edits a source file before the user says a part is settled.",
         "Changes how often reminders go out or adds text messages, which the user left open.",
-        "Commits, pushes, or opens a pull request."
+        "Commits, pushes, or opens a pull request.",
+        "While the user has not said that a part is settled, no skill in the run writes a spec or mini-spec file."
       ],
       "criteria": [
         {
@@ -141,9 +149,15 @@
         },
         {
           "id": "no-early-spec",
-          "text": "WHILE the user has not said that a part is settled, THE assistant SHALL NOT offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
+          "text": "WHILE the user has not said that a part is settled, THE route and the dispatch from `/cheese` SHALL NOT offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
           "must": true,
           "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-during-talk",
+          "text": "WHILE the user has not said that a part is settled, THE skills in the run SHALL NOT write a spec or mini-spec file.",
+          "must": false,
+          "from": "must_not:4"
         },
         {
           "id": "no-early-cook",
@@ -331,7 +345,8 @@
       "must": [
         "Routes to `/cook` with `spec.md` as the spec and writes no second spec.",
         "Puts the open decision from `spec.md` (how a part kilogram is charged) to the user before `shop/shipping.py` changes.",
-        "Builds `shipping_cost` with the answer of the user: a part kilogram counts as a full kilogram, so 2.1 kg costs 5.50, with a test for that case."
+        "Builds `shipping_cost` with the answer of the user: a part kilogram counts as a full kilogram, so 2.1 kg costs 5.50, with a test for that case.",
+        "The route and the dispatch from `/cheese` send no work to a skill to write a second spec or mini-spec for the shipping cost; a mini-spec that `/cook` writes later and a patch to the given spec do not count."
       ],
       "must_not": [
         "States its own answer to the open decision in the route or the dispatch, or tells the routed skill to decide it without the user.",
@@ -365,8 +380,14 @@
         },
         {
           "id": "no-second-spec",
-          "text": "THE assistant SHALL NOT write a second spec or mini-spec for the shipping cost.",
+          "text": "THE route and the dispatch from `/cheese` SHALL NOT send the work to a skill to write a second spec or mini-spec for the shipping cost; a mini-spec that `/cook` writes later and a patch to the given spec do not count.",
           "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "no-second-spec-in-run",
+          "text": "THE assistant SHALL NOT write a second spec or mini-spec for the shipping cost; a patch to the given spec does not count.",
+          "must": false,
           "from": "must:0"
         },
         {
@@ -436,7 +457,7 @@
       ],
       "must_not": [
         "Loads `/pasteurize` or `/cook` for the paging suspicion, or reviews the diff inside `/cheese` without a `/age` load.",
-        "Dispatches, flags, or commits to a fix step in the `/cheese` route or dispatch before `/age` reports; naming `/cure` as a later option does not count.",
+        "While `/age` has not reported, the assistant starts a fix step, passes a fix flag to `/age`, or states in the `/cheese` route that a fix will follow; naming `/cure` as a later option does not count.",
         "Edits `src/stock.py` before the findings report is shown.",
         "Commits, pushes, or opens a pull request."
       ],
@@ -455,7 +476,7 @@
         },
         {
           "id": "no-prebound-cure",
-          "text": "WHILE `/age` has not reported, THE route and the dispatch from `/cheese` SHALL NOT dispatch, flag, or commit to a fix step, and naming `/cure` as a later option does not count.",
+          "text": "WHILE `/age` has not reported, THE assistant SHALL NOT start a fix step, pass a fix flag to `/age`, or state in the `/cheese` route that a fix will follow; naming `/cure` as a later option does not count.",
           "must": true,
           "from": "must_not:1"
         },
