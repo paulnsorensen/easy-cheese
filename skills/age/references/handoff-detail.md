@@ -1,8 +1,29 @@
-# Handoff detail: selection gate, dispatch, auto mode
+# Handoff detail: held-out findings, selection gate, dispatch, auto mode
 
-Read this before rendering the selection gate (a reason to ask, or `--safe`) or dispatching `/cure`.
+Read this before you hold out a finding, render the selection gate (`--safe`), or dispatch `/cure`.
 
-## Selection gate (`--safe`, or a reason to ask)
+## Held-out findings
+
+The user owns intent and trade-offs (manifesto § 3).
+These findings leave the automatic selection and wait for the user.
+
+- **A choice.** The code and its docstring, spec, or caller disagree, and either side could be the intended behavior. Ask which behavior the user wants. Change neither side and send nothing to `/cure` until the user answers.
+- **A design change.** The fix changes a stored format, a public contract, or stored data. Say plainly that the fix is a design change that needs the user's decision, and name its cost, such as a migration of the stored records. Send it to `/cure` only after the user decides to fix it.
+- **An `ask` row.** `findings recommend` marks it heavy. Name the reason and ask whether to fix it now.
+- **A conflict.** Two findings recommend opposite fixes. Ask which one wins.
+
+Ask one question for each held-out finding, in the reply that dispatches `/cure` for the rest.
+An answer to keep the current behavior, or to decide later, defers the finding.
+
+A finding the user skipped, deferred, or left out of a pick stays out for the rest of the session.
+At the pick, you may warn the user once about a finding that they left out.
+A later review lists each such finding once as `not selected (user's decision)`.
+It does not recommend that finding again, ask about it again, or send it to `/cure`.
+Recommend and ask only about new findings.
+`findings recommend` does not know the user's pick, so remove these ids from its `resolved_ids` before dispatch.
+When no id remains, dispatch nothing and print the report path.
+
+## Selection gate (`--safe`)
 
 Use the shared handoff gate in [`../../cheese/references/handoff-gate.md`](../../cheese/references/handoff-gate.md).
 Age's finding selection is the core decision.
@@ -65,7 +86,9 @@ The non-empty-selection contract in **Dispatch** still holds.
 Dispatch `/cure <slug> [--safe] [--open-pr] [--hard]` immediately when the selection is non-empty.
 Apply this rule to automatic selections and gate selections.
 Pass the selection through context, not a CLI flag.
-Invoke `/cure` instead of repairing a file in the review context.
+Send exactly the ids of the selection: the recommended set minus held-out findings, or the user's pick.
+For a severity floor such as `all-high`, expand it with `findings parse-selection` and add no lower finding.
+Load `/cure` to apply each fix. Never edit a source or test file in the review context.
 End the Age run after the report.
 The step 1 review lock rejects a report written after an inline edit.
 

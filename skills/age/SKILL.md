@@ -72,7 +72,7 @@ The output is offline and uses no CDN or JS.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
 Prefer the bundled or repo-local helper.
-Treat `${CLAUDE_SKILL_DIR}` as an optional host-provided fallback.
+Treat `${CLAUDE_SKILL_DIR}` as an optional fallback.
 Slash commands are host renderings, not the control model.
 The handoff blocks below define the portable contract.
 
@@ -164,7 +164,7 @@ Write the body below into `.cheese/age/<slug>-body.md`, with no preamble.
 `references/report-example.md` § Body order defines the section order, the exact
 finding format, and the full skeleton. Read it before you write the body.
 
-Use the voice-kernel scale for per-finding `confidence:` (see `references/voice.md` § Reasoning posture).
+Use the voice-kernel scale for per-finding `confidence:` (`references/voice.md` § Reasoning posture).
 Use `certain` for direct evidence from a diff/code read or command output.
 Use `speculating` for an inference from an indirect signal.
 Do not ship a `don't know` grading as a finding row.
@@ -195,19 +195,16 @@ The render command appears under `--html` in `## Inputs`.
 
 **Take the recommended set from `findings recommend`.** Its `resolved_ids` resolve `all-medium, cheap`: every medium-or-higher finding plus every contained `Low`.
 
-**Decide whether to act or ask.**
+**Hold out what the user owns.** Remove from that set each finding the user skipped, deferred, or left out of a pick in this session, also on a later review. Also hold out each finding whose fix needs the user's choice or is a design change, each `ask` row, and two findings that conflict. Ask about each held-out finding that is new; never send it to `/cure` without the user's decision. Read `references/handoff-detail.md` § Held-out findings.
 
 This selection is the only one, and it sets `next`.
 Keep every low finding in the report.
 
 - **Empty set** — Set `next: done`. Print the report path. Stop.
-- **Reason to ask** — Ask when the `ask` list from `findings recommend` is not empty.
-  Also ask when two findings conflict.
-  Also ask when the user passes `--safe`.
-  Read `references/handoff-detail.md` first.
+- **`--safe`** — Read `references/handoff-detail.md` first.
   Render the gate per [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md).
-  Pre-select the composite. Mark each `ask` row as heavy.
-- **Otherwise** — Act. Announce the selection. Dispatch `/cure` per `references/handoff-detail.md` § Dispatch. Do not render a gate.
+  Pre-select the composite. Send `/cure` exactly the user's pick.
+- **Otherwise** — Act. Announce the selection. Dispatch `/cure` now per `references/handoff-detail.md` § Dispatch, in the same reply that asks about held-out findings. Do not ask for approval, and do not tell the user to run `/cure`.
 
 `--auto` substitutes a severity-floor selection and its own chain.
 Read `references/handoff-detail.md` § Auto mode before an `--auto` run.
@@ -221,11 +218,7 @@ Do not edit production files.
 The step 1 review lock enforces this rule.
 `/cure` applies each fix.
 Do not raise a finding for a gate failure that matches the recorded `baseline:` block.
-Default to acting.
-Auto-select the recommended set.
-Dispatch `/cure` without a gate.
-Ask first only for a genuine reason or when `--safe` is active.
-Treat an empty recommended set as a clean stop, not a question.
+Default to acting, as `## Handoff` says.
 Do not invent evidence.
 Cite files, diffs, commands, or unavailable-source notes.
 Agree when the diff is fine.

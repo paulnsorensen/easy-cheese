@@ -21,13 +21,14 @@ This file defines only how the report shows that policy.
 - Behaviour: <one line>
 - Non-goals: <list or "none">
 - Quality gates: <commands>
+- Accepted trade-offs: <each trade-off that the spec or the user accepted, stated as accepted, with its source> | none
 
 ### Files changed
 - <path>: <one-line reason>
 - <path>: collateral repair: <one-line reason> — for a repair outside the cooked contract, per the three-way policy in [`quality-gates.md`](quality-gates.md)
 
 ### Tests
-- <command>: <pass | fail | skipped with reason>
+- <exact command>: <pass | fail | skipped with reason>
 
 ### Risks
 - <bullet — known unknown, deferred decision, or anything you'd want a reviewer to look at>
@@ -64,6 +65,8 @@ This file defines only how the report shows that policy.
 ## Honesty rules
 
 - **Never claim green on partial work.** If you skip a test, list the command and the reason.
+- **Show each check as its exact command and its result** in the reply, not only in the report file.
+- **Call an accepted trade-off accepted.** Describing the behavior alone is not enough; the reviewer and the user must see that it was a decision.
 - **Never hide a failed gate.**
   If lint fails, report the failure when you do not fix it.
   Recommend follow-up work.

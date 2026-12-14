@@ -71,7 +71,7 @@ Read `references/auto-mode.md`, `references/fan-pathway.md`, and `../cheese/refe
 The task must name a bug or call site in one or two files and have a failing test or an expected-output check.
 No leverage trigger may fire; see `../cheese/references/routing-policy.md` § Leverage triggers.
 Derive a slug, then restate the **Contract**.
-Route the task to `/mold` if an ambiguity check fails.
+When a trigger fires or an ambiguity check fails, change no file: name the trigger or gap, hand the task to `/mold`, and offer no way around it.
 
 ## Flow
 
@@ -135,7 +135,7 @@ The `normalize` and `validate` CLIs apply these schemas before agent-authored JS
 ## Output
 
 Use the house style in [`../cheese/references/formatting.md`](../cheese/references/formatting.md).
-Use [`references/package-report.md`](references/package-report.md) to report files, reasons, checks, risks, and the next skill.
+Use [`references/package-report.md`](references/package-report.md) to report files, reasons, check commands with results, accepted trade-offs, risks, and the next skill.
 
 ## Handoff slug
 
@@ -267,8 +267,6 @@ Harvest and plate stay parent-owned.
 | Press loop | coder | write (tests only), fresh-context preferred | default | medium | general, then inline in the Cook session (`degraded: true`) |
 
 The handoff carries the `agent_resolution` block.
-Publish a terminal Age only when it contains `next: done`.
-Stop when it contains `next: cure` or does not contain `next`.
 
 Generated bundle command inventory: [`references/commands.md`](references/commands.md).
 
