@@ -37,7 +37,10 @@ SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 WRITE_TOOLS = {"Write", "Edit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash"}
 SHELL_SEPARATOR = re.compile(r"[;&|\n]")
-READ_COMMANDS = {"cat", "head", "tail", "less", "more", "bat", "nl", "sed", "awk", "grep", "rg", "wc"}
+READ_COMMANDS = {"cat", "head", "tail", "less", "more", "bat", "nl", "wc"}
+# The first operand of a search command is its pattern or script, not a file.
+SEARCH_COMMANDS = {"sed", "awk", "grep", "rg"}
+PATTERN_OPTIONS = {"-e", "-f", "--regexp", "--file", "--expression"}
 SLASH_COMMAND = re.compile(r"<command-name>/?(?:[\w-]+:)?([a-z][a-z0-9-]*)</command-name>")
 SPEC_OWNERS = {"mold", "cook"}
 SOURCE_OWNERS = {"cook", "cure", "pasteurize", "press", "melt"}
@@ -59,8 +62,28 @@ def trace_events() -> list[dict[str, Any]]:
     return events
 
 
+def file_operands(words: list[str]) -> list[str]:
+    """The operands of a search command after its pattern or script."""
+    operands: list[str] = []
+    pattern_seen = False
+    option_value = False
+    for word in words:
+        if option_value:
+            option_value = False
+            pattern_seen = True
+        elif word in PATTERN_OPTIONS:
+            option_value = True
+        elif word.startswith("-") or word.isdigit():
+            continue
+        elif not pattern_seen:
+            pattern_seen = True
+        else:
+            operands.append(word)
+    return operands
+
+
 def read_skills(command: Any) -> set[str]:
-    """Skills whose `SKILL.md` is an argument of a read command in a shell command."""
+    """Skills whose `SKILL.md` is a file argument of a read or search command in a shell command."""
     if isinstance(command, str):
         segments = SHELL_SEPARATOR.split(command)
     else:
@@ -71,9 +94,15 @@ def read_skills(command: Any) -> set[str]:
             words = shlex.split(segment) if isinstance(segment, str) else [_text(word) for word in _list(segment)]
         except ValueError:
             continue
-        if words and Path(words[0]).name in READ_COMMANDS:
-            for word in words[1:]:
-                found.update(SKILL_FILE.findall(word))
+        name = Path(words[0]).name if words else ""
+        if name in READ_COMMANDS:
+            files = words[1:]
+        elif name in SEARCH_COMMANDS:
+            files = file_operands(words[1:])
+        else:
+            continue
+        for word in files:
+            found.update(SKILL_FILE.findall(word))
     return found
 
 

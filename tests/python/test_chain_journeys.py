@@ -306,6 +306,27 @@ SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]
         [],
     ),
     (
+        "shell-search-pattern-that-names-a-skill-file-is-no-load",
+        "culture",
+        [call(1, "Bash", command="grep -F 'skills/cook/SKILL.md' notes.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
+    ),
+    (
+        "shell-search-inside-a-skill-file-is-a-load",
+        "culture",
+        [call(1, "Bash", command="grep -n -e prototype skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
+        "shell-range-print-of-a-skill-file-is-a-load",
+        "culture",
+        [call(1, "Bash", command="sed -n '1,40p' skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
         "item-command-read-of-a-skill-file-is-a-load",
         "culture",
         [{"params": {"item": {"command": "cat skills/cook/SKILL.md"}}}, WRITE_SOURCE],
