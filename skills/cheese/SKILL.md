@@ -202,7 +202,7 @@ Default targets per intent:
 
 - **clarify** — single targeted question; no skills run until the answer arrives.
 - **research** — `/briesearch` (recommended). No auto variant.
-- **rubber-duck** — `/culture` (recommended). Only reached when the user opted out of writes or asked to think through a problem. No auto variant.
+- **rubber-duck** — `/culture` (recommended). Reached when the user opted out of writes, asked to think through a problem, or brought a vague idea with no settled part. No auto variant.
 - **mold** — `/mold` (recommended). Safe-mode alternative: `/briesearch first` when external evidence is missing.
 - **cook** — default: `/cook --auto <slug-or-path>`.
   Safe-mode alternatives are `/cook <slug-or-path>` and `/mold first`.

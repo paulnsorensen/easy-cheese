@@ -1,6 +1,6 @@
 # The Validate Cycle
 
-Any mode can invoke a Validate Cycle. Always **announce the cycle** before dispatching — the announcement is part of the discipline.
+Any mode can invoke a Validate Cycle. Always **announce the cycle** in a reply before you dispatch `/briesearch` or state any outcome: print the frame below with the hypothesis as one sentence. Without `/briesearch`, print the frame anyway and say which source you check instead. The announcement is part of the discipline.
 
 ## The frame
 

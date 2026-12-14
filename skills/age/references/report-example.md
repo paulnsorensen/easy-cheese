@@ -82,7 +82,7 @@ Do not pass a collapsed summary to `findings recommend` or the handoff writer.
 
 ## Next step
 <when press was skipped, lead with>: Hardening was skipped for this diff — re-run `/cook` or `/press <slug>`, or continue reviewing as-is.
-Auto-fixing the recommended set via `/cure` (or the selection prompt on a reason to ask / `--safe`).
+Auto-fixing the recommended set via `/cure`, minus held-out findings (or the selection prompt under `--safe`).
 ```
 
 ## Full skeleton (with placeholders)
@@ -154,8 +154,9 @@ A sub-agent adds `verifier: skipped (sub-agent)` on its own line.
 <when the plan has a non-null `degraded_reason`, or verification is recorded as unavailable or skipped>:
 State that recorded reason and its effect on coverage.
 Do not infer degradation from the surface score.
-<then state the selection>: Fixing the recommended set through `/cure`.
-<or, on a reason to ask or `--safe`>: Rendering the selection prompt.
+<then state the selection>: Fixing the recommended set through `/cure`, minus the held-out findings.
+<then, for each held-out finding>: One question that asks for the user's decision.
+<or, under `--safe`>: Rendering the selection prompt.
 ```
 
 Read the worked instantiation above for the finding rows that these placeholders stand for.
