@@ -401,6 +401,27 @@ SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]
         ["source-without-owner"],
     ),
     (
+        "shell-search-for-a-quoted-operator-inside-a-skill-file-is-a-load",
+        "culture",
+        [call(1, "Bash", command="grep -F '|' skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
+        "shell-comment-that-names-a-skill-file-is-no-load",
+        "culture",
+        [call(1, "Bash", command="cat notes.md # then skills/cook/SKILL.md\nls"), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
+    ),
+    (
+        "shell-read-after-a-comment-line-is-a-load",
+        "culture",
+        [call(1, "Bash", command="# it's the build skill\ncat skills/cook/SKILL.md 2>&1"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
         "shell-search-inside-a-skill-file-is-a-load",
         "culture",
         [call(1, "Bash", command="grep -n -e prototype skills/cook/SKILL.md"), WRITE_SOURCE],

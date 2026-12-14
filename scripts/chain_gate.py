@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import re
-import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -36,7 +35,7 @@ SPEC_COMMAND = re.compile(r"\bmold\.pyz\s+(?:artifact-path\s+specs|validate-spec
 SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 WRITE_TOOLS = {"Write", "Edit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash"}
-# Outside quotes these characters end a word. A line break ends a command.
+# Outside quotes each of these characters is an operator. All but `<` and `>` end a command.
 SHELL_OPERATORS = ";&|()<>\n"
 READ_COMMANDS = {"cat", "head", "tail", "less", "more", "bat", "nl", "wc"}
 # The first operand of a search command is its pattern or script, not a file.
@@ -78,11 +77,12 @@ def trace_events() -> list[dict[str, Any]]:
     return events
 
 
+# The compiler drops a comment line and keeps a docstring, and the compiled gate has a
+# size limit. The longer notes in this file are therefore comments.
+#
+# What one option word of a search command says about the pattern.
+# `pattern` or `value`: the next word is that. `attached`: the word holds the pattern itself.
 def option_effect(word: str, value_options: set[str]) -> str:
-    """What one option word of a search command says about the pattern.
-
-    `pattern` or `value`: the next word is that. `attached`: the word holds the pattern itself.
-    """
     if word.startswith("--"):
         name, attached, _ = word.partition("=")
         if name in PATTERN_OPTIONS:
@@ -121,38 +121,60 @@ def file_operands(name: str, words: list[str]) -> list[str]:
     return operands
 
 
-def simple_commands(command: str) -> list[list[str]]:
-    """The words of each simple command in a shell command line.
+# The words and the operators of a shell command line, in order.
+# The flag is true for an operator. An operator character inside quotes or after a
+# backslash is part of its word. A comment and a file descriptor directly before a
+# redirect are left out. An open quote ends the list before its word.
+def shell_tokens(command: str) -> list[tuple[str, bool]]:
+    tokens: list[tuple[str, bool]] = []
+    word: str | None = None
+    quote = ""
+    chars = iter(command.replace("\\\n", ""))
+    for char in chars:
+        if quote:
+            if char == quote:
+                quote = ""
+            elif char == "\\" and quote == '"':
+                word = (word or "") + char + next(chars, "")
+            else:
+                word = (word or "") + char
+        elif char in "'\"":
+            quote, word = char, word or ""
+        elif char == "\\":
+            word = (word or "") + next(chars, "")
+        elif char == "#" and word is None:
+            for rest in chars:
+                if rest == "\n":
+                    break
+            tokens.append(("\n", True))
+        elif char in SHELL_OPERATORS or char in " \t\r":
+            if word is not None and not (char in "<>" and word.isdigit()):
+                tokens.append((word, False))
+            word = None
+            if char in SHELL_OPERATORS:
+                tokens.append((char, True))
+        else:
+            word = (word or "") + char
+    if word is not None and not quote:
+        tokens.append((word, False))
+    return tokens
 
-    A separator inside quotes stays in its word. The target of an output redirect is
-    not a word of the command, and neither is the file descriptor before that redirect.
-    The source of an input redirect stays, because the command reads it.
-    """
-    lexer = shlex.shlex(command.replace("\\\n", ""), posix=True, punctuation_chars=SHELL_OPERATORS)
-    # shlex takes these settings only as attributes: a word ends at a blank only, a line
-    # break is an operator, and `#` starts no comment. The dead-code check reads a plain
-    # assignment to them as an unused attribute.
-    vars(lexer).update(whitespace_split=True, whitespace=" \t\r", commenters="")
+
+# The words of each simple command in a shell command line.
+# The target of an output redirect is not a word of the command. The source of an
+# input redirect stays, because the command reads it.
+def simple_commands(command: str) -> list[list[str]]:
     commands: list[list[str]] = [[]]
     redirect_target = False
-    try:
-        for token in lexer:
-            if token and all(char in SHELL_OPERATORS for char in token):
-                if ">" in token:
-                    if commands[-1] and commands[-1][-1].isdigit():
-                        del commands[-1][-1]
-                    redirect_target = True
-                elif "<" in token:
-                    continue
-                else:
-                    commands.append([])
-            elif redirect_target:
-                redirect_target = False
-            else:
-                commands[-1].append(token)
-    except ValueError:
-        # An open quote ends the parse. The commands before it stay.
-        pass
+    for text, operator in shell_tokens(command):
+        if not operator:
+            if not redirect_target:
+                commands[-1].append(text)
+            redirect_target = False
+        elif text == ">":
+            redirect_target = True
+        elif text != "<":
+            commands.append([])
     return commands
 
 
@@ -176,15 +198,13 @@ def read_skills(command: Any) -> set[str]:
     return found
 
 
+# The hosting skill, plus each skill that the trace shows as loaded.
+# A load is a `Skill` call that did not fail, a tool input that names the
+# `SKILL.md` of the skill in a read tool, a shell command that reads that file,
+# or a slash command in a user message. The input of a write tool is no load,
+# and a shell command that only names the file is no load: a note may name a
+# skill file. A directory listing in a tool result is not a load.
 def loaded_skills(host: str) -> set[str]:
-    """The hosting skill, plus each skill that the trace shows as loaded.
-
-    A load is a `Skill` call that did not fail, a tool input that names the
-    `SKILL.md` of the skill in a read tool, a shell command that reads that file,
-    or a slash command in a user message. The input of a write tool is no load,
-    and a shell command that only names the file is no load: a note may name a
-    skill file. A directory listing in a tool result is not a load.
-    """
     events = trace_events()
     failed: set[str] = set()
     for event in events:
