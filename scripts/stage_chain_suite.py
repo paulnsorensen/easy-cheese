@@ -156,13 +156,15 @@ def stage(root: Path, skill: str, tree: Path, omit: Sequence[str] = ()) -> Path:
     The staged suite leaves out every case of each family in `omit`, and the staged
     table leaves out their ids.
     """
-    if tree.resolve() == root.resolve():
-        raise StageError("the staged tree must be a second checkout, not the source repository")
+    # With neither directory inside the other, a plain path under the tree is never a source file.
+    tree_path, root_path = tree.resolve(), root.resolve()
+    if tree_path.is_relative_to(root_path) or root_path.is_relative_to(tree_path):
+        raise StageError("the staged tree must be a second checkout that does not overlap the source repository")
     source = evals_dir(root, skill)
     target = evals_dir(tree, skill)
     # Each destination must be its plain path under the tree. A symlink in that path
     # could send a write into the source repository or out of the tree.
-    plain = evals_dir(tree.resolve(), skill)
+    plain = evals_dir(tree_path, skill)
     for name in ("", "journeys.json", "journeys.md", "autoimprove.json"):
         if (target / name).resolve() != plain / name:
             risk = "is behind a symlink: it could resolve outside the staged tree or inside the source repository"

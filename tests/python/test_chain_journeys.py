@@ -178,18 +178,15 @@ def test_stage_refuses_a_target_that_links_outside_the_tree(tmp_path: Path) -> N
     assert list(elsewhere.iterdir()) == []
 
 
-def test_stage_refuses_a_target_file_that_links_into_a_source_inside_the_tree(tmp_path: Path) -> None:
-    tree = tmp_path / "tree"
-    root = _copy_evals(tree)
-    readme = root / "README.md"
-    readme.write_text("source file\n", encoding="utf-8")
-    evals = tree / "skills" / "mold" / "evals"
-    evals.mkdir(parents=True)
-    (evals / "autoimprove.json").symlink_to(readme)
-    with pytest.raises(stager.StageError, match="symlink"):
+@pytest.mark.parametrize("layout", ["source-inside-tree", "source-at-the-staged-skill", "tree-inside-source"])
+def test_stage_refuses_a_tree_that_overlaps_the_source(layout: str, tmp_path: Path) -> None:
+    outer = tmp_path / "outer"
+    inner = outer / "skills" / "mold" if layout == "source-at-the-staged-skill" else outer / "inner"
+    root, tree = (outer, inner) if layout == "tree-inside-source" else (inner, outer)
+    shutil.copytree(ROOT / "skills" / "mold" / "evals", root / "skills" / "mold" / "evals")
+    with pytest.raises(stager.StageError, match="overlap"):
         stager.stage(root, "mold", tree)
-    assert readme.read_text(encoding="utf-8") == "source file\n"
-    assert not (evals / "journeys.json").exists()
+    assert not (tree / "skills" / "mold" / "evals" / "journeys.json").exists()
 
 
 @pytest.mark.parametrize("family", ["received-notes", "not-enough"])
