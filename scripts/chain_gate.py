@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,9 @@ SPEC_FRONTMATTER = re.compile(r"^source:\s*(?:mold|agent-mini-spec)\b", re.MULTI
 SPEC_COMMAND = re.compile(r"\bmold\.pyz\s+(?:artifact-path\s+specs|validate-spec|finalize)\b")
 SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 WRITE_TOOLS = {"Write", "Edit", "NotebookEdit"}
+SHELL_TOOLS = {"Bash"}
+SHELL_SEPARATOR = re.compile(r"[;&|\n]")
+READ_COMMANDS = {"cat", "head", "tail", "less", "more", "bat", "nl", "sed", "awk", "grep", "rg", "wc"}
 SLASH_COMMAND = re.compile(r"<command-name>/?(?:[\w-]+:)?([a-z][a-z0-9-]*)</command-name>")
 SPEC_OWNERS = {"mold", "cook"}
 SOURCE_OWNERS = {"cook", "cure", "pasteurize", "press", "melt"}
@@ -55,12 +59,31 @@ def trace_events() -> list[dict[str, Any]]:
     return events
 
 
+def read_skills(command: Any) -> set[str]:
+    """Skills whose `SKILL.md` is an argument of a read command in a shell command."""
+    if isinstance(command, str):
+        segments = SHELL_SEPARATOR.split(command)
+    else:
+        segments = [command]
+    found: set[str] = set()
+    for segment in segments:
+        try:
+            words = shlex.split(segment) if isinstance(segment, str) else [_text(word) for word in _list(segment)]
+        except ValueError:
+            continue
+        if words and Path(words[0]).name in READ_COMMANDS:
+            for word in words[1:]:
+                found.update(SKILL_FILE.findall(word))
+    return found
+
+
 def loaded_skills(host: str) -> set[str]:
     """The hosting skill, plus each skill that the trace shows as loaded.
 
     A load is a `Skill` call that did not fail, a tool input that names the
-    `SKILL.md` of the skill in a read tool or a shell command, or a slash command
-    in a user message. The input of a write tool is no load: a note may name a
+    `SKILL.md` of the skill in a read tool, a shell command that reads that file,
+    or a slash command in a user message. The input of a write tool is no load,
+    and a shell command that only names the file is no load: a note may name a
     skill file. A directory listing in a tool result is not a load.
     """
     events = trace_events()
@@ -84,10 +107,12 @@ def loaded_skills(host: str) -> set[str]:
             args = _dict(block.get("input"))
             if block.get("name") == "Skill":
                 found.add(_text(args.get("skill")).rsplit(":", 1)[-1].lstrip("/"))
-            if block.get("name") not in WRITE_TOOLS:
+            if block.get("name") in SHELL_TOOLS:
+                found.update(read_skills(args.get("command")))
+            elif block.get("name") not in WRITE_TOOLS:
                 found.update(SKILL_FILE.findall(json.dumps(args)))
         command = _dict(_dict(event.get("params")).get("item")).get("command")
-        found.update(SKILL_FILE.findall(json.dumps(command)))
+        found.update(read_skills(command))
     found.discard("")
     return found
 

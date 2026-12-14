@@ -152,6 +152,32 @@ def test_stage_refuses_a_target_that_links_into_the_source(tmp_path: Path) -> No
     assert before == {name: (root / "skills" / "mold" / "evals" / name).read_bytes() for name in names}
 
 
+def test_stage_refuses_a_target_file_that_links_into_the_source(tmp_path: Path) -> None:
+    root = _copy_evals(tmp_path)
+    tree = tmp_path / "tree"
+    evals = tree / "skills" / "mold" / "evals"
+    evals.mkdir(parents=True)
+    source = root / "skills" / "mold" / "evals" / "autoimprove.json"
+    (evals / "autoimprove.json").symlink_to(source)
+    before = source.read_bytes()
+    with pytest.raises(stager.StageError, match="outside the staged tree"):
+        stager.stage(root, "mold", tree)
+    assert source.read_bytes() == before
+    assert not (evals / "journeys.json").exists()
+
+
+def test_stage_refuses_a_target_that_links_outside_the_tree(tmp_path: Path) -> None:
+    root = _copy_evals(tmp_path)
+    tree = tmp_path / "tree"
+    (tree / "skills" / "mold").mkdir(parents=True)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (tree / "skills" / "mold" / "evals").symlink_to(elsewhere)
+    with pytest.raises(stager.StageError, match="outside the staged tree"):
+        stager.stage(root, "mold", tree)
+    assert list(elsewhere.iterdir()) == []
+
+
 @pytest.mark.parametrize("family", ["received-notes", "not-enough"])
 def test_staged_table_drops_the_omitted_cases(family: str, tmp_path: Path) -> None:
     evals = ROOT / "skills" / "mold" / "evals"
@@ -262,6 +288,41 @@ SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]
         "note-that-names-a-skill-file-is-no-load",
         "culture",
         [call(1, "Write", file_path="notes.md", content="next: skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
+    ),
+    (
+        "shell-note-that-names-a-skill-file-is-no-load",
+        "culture",
+        [call(1, "Bash", command="printf 'next: skills/cook/SKILL.md' > notes.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
+    ),
+    (
+        "shell-read-of-a-skill-file-is-a-load",
+        "culture",
+        [call(1, "Bash", command="cd . && cat skills/cook/SKILL.md | head -50"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
+        "item-command-read-of-a-skill-file-is-a-load",
+        "culture",
+        [{"params": {"item": {"command": "cat skills/cook/SKILL.md"}}}, WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
+        "item-command-word-list-read-of-a-skill-file-is-a-load",
+        "culture",
+        [{"params": {"item": {"command": ["sed", "-n", "1,5p", "skills/cook/SKILL.md"]}}}, WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
+        "item-command-note-that-names-a-skill-file-is-no-load",
+        "culture",
+        [{"params": {"item": {"command": "echo skills/cook/SKILL.md > notes.md"}}}, WRITE_SOURCE],
         NEW_SOURCE,
         ["source-without-owner"],
     ),

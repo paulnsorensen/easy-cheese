@@ -158,10 +158,13 @@ def stage(root: Path, skill: str, tree: Path, omit: Sequence[str] = ()) -> Path:
     """
     if tree.resolve() == root.resolve():
         raise StageError("the staged tree must be a second checkout, not the source repository")
-    target = evals_dir(tree, skill)
-    if target.resolve().is_relative_to(root.resolve()):
-        raise StageError(f"{target} is inside the source repository; the staged tree must be a second checkout")
     source = evals_dir(root, skill)
+    target = evals_dir(tree, skill)
+    # A symlinked directory or file must not send a write into the source or out of the tree.
+    for destination in (target, *(target / name for name in ("journeys.json", "journeys.md", "autoimprove.json"))):
+        resolved = destination.resolve()
+        if not resolved.is_relative_to(tree.resolve()) or resolved.is_relative_to(source.resolve()):
+            raise StageError(f"{destination} resolves outside the staged tree or inside the source repository")
     for name in ("chains.json", "chains.md", "autoimprove.json"):
         if not (source / name).is_file():
             raise StageError(f"skills/{skill}/evals/{name} is missing")
