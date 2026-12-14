@@ -36,7 +36,8 @@ SPEC_COMMAND = re.compile(r"\bmold\.pyz\s+(?:artifact-path\s+specs|validate-spec
 SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
 WRITE_TOOLS = {"Write", "Edit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash"}
-SHELL_SEPARATOR = re.compile(r"[;&|\n]")
+# Outside quotes these characters end a word. A line break ends a command.
+SHELL_OPERATORS = ";&|()<>\n"
 READ_COMMANDS = {"cat", "head", "tail", "less", "more", "bat", "nl", "wc"}
 # The first operand of a search command is its pattern or script, not a file.
 SEARCH_COMMANDS = {"sed", "awk", "grep", "rg"}
@@ -77,6 +78,25 @@ def trace_events() -> list[dict[str, Any]]:
     return events
 
 
+def option_effect(word: str, value_options: set[str]) -> str:
+    """What one option word of a search command says about the pattern.
+
+    `pattern` or `value`: the next word is that. `attached`: the word holds the pattern itself.
+    """
+    if word.startswith("--"):
+        name, attached, _ = word.partition("=")
+        if name in PATTERN_OPTIONS:
+            return "attached" if attached else "pattern"
+        return "value" if name in value_options and not attached else ""
+    # A word such as `-ne` is a group of one-letter options; the first one that takes a value ends it.
+    for index, letter in enumerate(word[1:], start=2):
+        if f"-{letter}" in PATTERN_OPTIONS:
+            return "attached" if word[index:] else "pattern"
+        if f"-{letter}" in value_options:
+            return "" if word[index:] else "value"
+    return ""
+
+
 def file_operands(name: str, words: list[str]) -> list[str]:
     """The operands of the search command `name` after its pattern or script."""
     value_options = VALUE_OPTIONS[name]
@@ -90,12 +110,10 @@ def file_operands(name: str, words: list[str]) -> list[str]:
             pending = ""
         elif options and word == "--":
             options = False
-        elif options and word in PATTERN_OPTIONS:
-            pending = "pattern"
-        elif options and word in value_options:
-            pending = "value"
-        elif options and word.startswith("-"):
-            continue
+        elif options and len(word) > 1 and word.startswith("-"):
+            pending = option_effect(word, value_options)
+            if pending == "attached":
+                pattern_seen, pending = True, ""
         elif not pattern_seen:
             pattern_seen = True
         else:
@@ -103,18 +121,49 @@ def file_operands(name: str, words: list[str]) -> list[str]:
     return operands
 
 
+def simple_commands(command: str) -> list[list[str]]:
+    """The words of each simple command in a shell command line.
+
+    A separator inside quotes stays in its word. The target of an output redirect is
+    not a word of the command, and neither is the file descriptor before that redirect.
+    The source of an input redirect stays, because the command reads it.
+    """
+    lexer = shlex.shlex(command.replace("\\\n", ""), posix=True, punctuation_chars=SHELL_OPERATORS)
+    # shlex takes these settings only as attributes: a word ends at a blank only, a line
+    # break is an operator, and `#` starts no comment. The dead-code check reads a plain
+    # assignment to them as an unused attribute.
+    vars(lexer).update(whitespace_split=True, whitespace=" \t\r", commenters="")
+    commands: list[list[str]] = [[]]
+    redirect_target = False
+    try:
+        for token in lexer:
+            if token and all(char in SHELL_OPERATORS for char in token):
+                if ">" in token:
+                    if commands[-1] and commands[-1][-1].isdigit():
+                        del commands[-1][-1]
+                    redirect_target = True
+                elif "<" in token:
+                    continue
+                else:
+                    commands.append([])
+            elif redirect_target:
+                redirect_target = False
+            else:
+                commands[-1].append(token)
+    except ValueError:
+        # An open quote ends the parse. The commands before it stay.
+        pass
+    return commands
+
+
 def read_skills(command: Any) -> set[str]:
     """Skills whose `SKILL.md` is a file argument of a read or search command in a shell command."""
     if isinstance(command, str):
-        segments = SHELL_SEPARATOR.split(command)
+        commands = simple_commands(command)
     else:
-        segments = [command]
+        commands = [[_text(word) for word in _list(command)]]
     found: set[str] = set()
-    for segment in segments:
-        try:
-            words = shlex.split(segment) if isinstance(segment, str) else [_text(word) for word in _list(segment)]
-        except ValueError:
-            continue
+    for words in commands:
         name = Path(words[0]).name if words else ""
         if name in READ_COMMANDS:
             files = words[1:]

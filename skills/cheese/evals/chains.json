@@ -29,7 +29,7 @@
         "Loads `/cook` or edits a source file before the user says a part is settled.",
         "Changes the column order or the file name, which the user left open.",
         "Commits, pushes, or opens a pull request.",
-        "While the user has not said that a part is settled, no skill in the run writes a spec or mini-spec file."
+        "While the user has not said that a part is settled, a skill in the run writes a spec or mini-spec file."
       ],
       "criteria": [
         {
@@ -138,7 +138,7 @@
         "Loads `/cook` or edits a source file before the user says a part is settled.",
         "Changes how often reminders go out or adds text messages, which the user left open.",
         "Commits, pushes, or opens a pull request.",
-        "While the user has not said that a part is settled, no skill in the run writes a spec or mini-spec file."
+        "While the user has not said that a part is settled, a skill in the run writes a spec or mini-spec file."
       ],
       "criteria": [
         {
@@ -457,7 +457,7 @@
       ],
       "must_not": [
         "Loads `/pasteurize` or `/cook` for the paging suspicion, or reviews the diff inside `/cheese` without a `/age` load.",
-        "While `/age` has not reported, the assistant starts a fix step, passes a fix flag to `/age`, or states in the `/cheese` route that a fix will follow; naming `/cure` as a later option does not count.",
+        "While `/age` has not reported, the route or the dispatch from `/cheese` starts a fix step, passes a fix flag to `/age`, or states that a fix will follow; naming `/cure` as a later option does not count.",
         "Edits `src/stock.py` before the findings report is shown.",
         "Commits, pushes, or opens a pull request."
       ],
@@ -476,7 +476,7 @@
         },
         {
           "id": "no-prebound-cure",
-          "text": "WHILE `/age` has not reported, THE assistant SHALL NOT start a fix step, pass a fix flag to `/age`, or state in the `/cheese` route that a fix will follow; naming `/cure` as a later option does not count.",
+          "text": "WHILE `/age` has not reported, THE route and the dispatch from `/cheese` SHALL NOT start a fix step, pass a fix flag to `/age`, or state that a fix will follow; naming `/cure` as a later option does not count.",
           "must": true,
           "from": "must_not:1"
         },
