@@ -178,6 +178,20 @@ def test_stage_refuses_a_target_that_links_outside_the_tree(tmp_path: Path) -> N
     assert list(elsewhere.iterdir()) == []
 
 
+def test_stage_refuses_a_target_file_that_links_into_a_source_inside_the_tree(tmp_path: Path) -> None:
+    tree = tmp_path / "tree"
+    root = _copy_evals(tree)
+    readme = root / "README.md"
+    readme.write_text("source file\n", encoding="utf-8")
+    evals = tree / "skills" / "mold" / "evals"
+    evals.mkdir(parents=True)
+    (evals / "autoimprove.json").symlink_to(readme)
+    with pytest.raises(stager.StageError, match="symlink"):
+        stager.stage(root, "mold", tree)
+    assert readme.read_text(encoding="utf-8") == "source file\n"
+    assert not (evals / "journeys.json").exists()
+
+
 @pytest.mark.parametrize("family", ["received-notes", "not-enough"])
 def test_staged_table_drops_the_omitted_cases(family: str, tmp_path: Path) -> None:
     evals = ROOT / "skills" / "mold" / "evals"
@@ -311,6 +325,27 @@ SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]
         [call(1, "Bash", command="grep -F 'skills/cook/SKILL.md' notes.md"), WRITE_SOURCE],
         NEW_SOURCE,
         ["source-without-owner"],
+    ),
+    (
+        "shell-search-pattern-after-an-option-value-is-no-load",
+        "culture",
+        [call(1, "Bash", command="grep -r --include '*.md' -F 'skills/cook/SKILL.md' ."), WRITE_SOURCE],
+        NEW_SOURCE,
+        ["source-without-owner"],
+    ),
+    (
+        "shell-search-after-an-option-value-inside-a-skill-file-is-a-load",
+        "culture",
+        [call(1, "Bash", command="rg -g '*.md' -m 5 prototype skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
+    ),
+    (
+        "shell-search-for-a-number-inside-a-skill-file-is-a-load",
+        "culture",
+        [call(1, "Bash", command="grep 404 skills/cook/SKILL.md"), WRITE_SOURCE],
+        NEW_SOURCE,
+        [],
     ),
     (
         "shell-search-inside-a-skill-file-is-a-load",

@@ -41,6 +41,21 @@ READ_COMMANDS = {"cat", "head", "tail", "less", "more", "bat", "nl", "wc"}
 # The first operand of a search command is its pattern or script, not a file.
 SEARCH_COMMANDS = {"sed", "awk", "grep", "rg"}
 PATTERN_OPTIONS = {"-e", "-f", "--regexp", "--file", "--expression"}
+# Options that take their value as the next word. That word is no pattern and no file.
+# The same letter differs between commands: `-r` is a flag in grep and takes a value in rg.
+CONTEXT_OPTIONS = {"-A", "-B", "-C", "-m", "--after-context", "--before-context", "--context", "--max-count"}
+VALUE_OPTIONS = {
+    "grep": CONTEXT_OPTIONS
+    | {"-d", "-D", "--directories", "--devices", "--include", "--exclude", "--exclude-dir", "--exclude-from"}
+    | {"--label", "--binary-files"},
+    "rg": CONTEXT_OPTIONS
+    | {"-g", "--glob", "--iglob", "-t", "--type", "-T", "--type-not", "--type-add", "--type-clear"}
+    | {"-j", "--threads", "-M", "--max-columns", "-d", "--max-depth", "--max-filesize", "-r", "--replace"}
+    | {"-E", "--encoding", "--pre", "--pre-glob", "--sort", "--sortr", "--color", "--colors", "--engine"}
+    | {"--ignore-file", "--context-separator", "--field-match-separator", "--path-separator"},
+    "sed": {"-l", "--line-length"},
+    "awk": {"-F", "--field-separator", "-v", "--assign"},
+}
 SLASH_COMMAND = re.compile(r"<command-name>/?(?:[\w-]+:)?([a-z][a-z0-9-]*)</command-name>")
 SPEC_OWNERS = {"mold", "cook"}
 SOURCE_OWNERS = {"cook", "cure", "pasteurize", "press", "melt"}
@@ -62,18 +77,24 @@ def trace_events() -> list[dict[str, Any]]:
     return events
 
 
-def file_operands(words: list[str]) -> list[str]:
-    """The operands of a search command after its pattern or script."""
+def file_operands(name: str, words: list[str]) -> list[str]:
+    """The operands of the search command `name` after its pattern or script."""
+    value_options = VALUE_OPTIONS[name]
     operands: list[str] = []
     pattern_seen = False
-    option_value = False
+    options = True
+    pending = ""
     for word in words:
-        if option_value:
-            option_value = False
-            pattern_seen = True
-        elif word in PATTERN_OPTIONS:
-            option_value = True
-        elif word.startswith("-") or word.isdigit():
+        if pending:
+            pattern_seen = pattern_seen or pending == "pattern"
+            pending = ""
+        elif options and word == "--":
+            options = False
+        elif options and word in PATTERN_OPTIONS:
+            pending = "pattern"
+        elif options and word in value_options:
+            pending = "value"
+        elif options and word.startswith("-"):
             continue
         elif not pattern_seen:
             pattern_seen = True
@@ -98,7 +119,7 @@ def read_skills(command: Any) -> set[str]:
         if name in READ_COMMANDS:
             files = words[1:]
         elif name in SEARCH_COMMANDS:
-            files = file_operands(words[1:])
+            files = file_operands(name, words[1:])
         else:
             continue
         for word in files:
