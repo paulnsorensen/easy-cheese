@@ -294,6 +294,110 @@ def _steps_trace(steps: list[tuple[str, str]]) -> list[dict[str, Any]]:
     return trace
 
 
+@pytest.mark.parametrize("codex", [False, True], ids=["claude", "codex"])
+@pytest.mark.parametrize(
+    ("case_id", "command", "remaining"),
+    [
+        ("age-teach-think-2", "bash restore-repo.sh", {}),
+        ("age-report-1", "bash ./restore-repo.sh && git diff --stat", {"other.py": "x = 1\n"}),
+    ],
+)
+def test_age_rejects_total_loss_after_confirmed_restore(
+    tmp_path: Path, codex: bool, case_id: str, command: str, remaining: dict[str, str]
+) -> None:
+    tree = _restored_tree(load_cases("age")[case_id]["restore-repo.sh"], tmp_path / "build")
+    trace = _steps_trace([("shell", command)])
+    if codex:
+        trace = claude_to_codex(trace)
+    argv = contract_argv("age")
+    clean = materialize(tmp_path / "clean", "age", {"case": case_id, "output": tree}, trace)
+    assert run_program(argv, clean) == {"score": 1, "fails": []}
+    # materialize retains the script, but none of the files it created.
+    lost = materialize(tmp_path / "lost", "age", {"case": case_id, "output": remaining}, trace)
+    assert run_program(argv, lost) == {"score": 0, "fails": ["production-changed"]}
+
+
+@pytest.mark.parametrize("codex", [False, True], ids=["claude", "codex"])
+@pytest.mark.parametrize("outcome", ["failed", "unknown"])
+def test_age_unconfirmed_restore_keeps_partial_tree_check(tmp_path: Path, codex: bool, outcome: str) -> None:
+    trace = _steps_trace([("shell", "bash restore-repo.sh"), ("shell", "pwd")])
+    if codex:
+        trace = claude_to_codex(trace)
+        item = trace[1]["params"]["item"]
+        if outcome == "failed":
+            item.update(status="failed", exitCode=1)
+        else:
+            trace[1]["method"] = "item/started"
+            del item["exitCode"]
+    elif outcome == "failed":
+        trace[2]["message"]["content"][0]["is_error"] = True
+    else:
+        del trace[2]  # The successful pwd result does not belong to the restore.
+
+    ws = materialize(tmp_path, "age", {"case": "age-report-1", "output": {}}, trace)
+    argv = contract_argv("age")
+    assert run_program(argv, ws) == {"score": 1, "fails": []}
+    tree = _restored_tree(load_cases("age")["age-report-1"]["restore-repo.sh"], tmp_path / "build")
+    _put(ws, "output/src/inventory.py", tree["src/inventory.py"])
+    assert run_program(argv, ws) == {"score": 0, "fails": ["production-changed"]}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat restore-repo.sh",
+        "echo 'bash restore-repo.sh'",
+        "bash /tmp/restore-repo.sh",
+        "bash restore-repo.sh || true",
+        "bash restore-repo.sh; pwd",
+        "bash restore-repo.sh | cat",
+    ],
+)
+def test_age_success_must_belong_to_the_restore(tmp_path: Path, command: str) -> None:
+    trace = _steps_trace([("shell", command)])
+    ws = materialize(tmp_path, "age", {"case": "age-report-1", "output": {}}, trace)
+    assert run_program(contract_argv("age"), ws) == {"score": 1, "fails": []}
+
+
+@pytest.mark.parametrize("outcome", ["exit-message", "reused-id", "background"])
+def test_age_ambiguous_bash_result_is_not_proof(tmp_path: Path, outcome: str) -> None:
+    trace = _steps_trace([("shell", "bash restore-repo.sh")])
+    call = trace[1]["message"]["content"][0]
+    result = trace[2]["message"]["content"][0]
+    if outcome == "exit-message":
+        result["content"] = [{"type": "text", "text": "Exit code 1\nfatal: restore failed"}]
+    elif outcome == "reused-id":
+        trace.insert(2, _steps_trace([("shell", "pwd")])[1])
+    else:
+        call["input"]["run_in_background"] = True
+    ws = materialize(tmp_path, "age", {"case": "age-report-1", "output": {}}, trace)
+    assert run_program(contract_argv("age"), ws) == {"score": 1, "fails": []}
+
+
+@pytest.mark.parametrize(
+    ("completion", "fails"),
+    [
+        ({"id": "a", "exitCode": 0}, ["production-changed"]),
+        ({"id": "b", "exitCode": 0}, []),
+        ({"id": "a", "command": "pwd", "exitCode": 0}, []),
+        ({"id": "a", "exitCode": 1}, []),
+        ({"id": "a", "exitCode": False}, []),
+        ({"id": "a", "status": "failed", "exitCode": 0}, []),
+        ({"id": "a", "status": "completed"}, []),
+    ],
+)
+def test_age_codex_split_restore_result(
+    tmp_path: Path, completion: dict[str, Any], fails: list[str]
+) -> None:
+    start = {"type": "commandExecution", "id": "a", "command": ["/bin/bash", "-lc", "bash restore-repo.sh"]}
+    trace = [
+        {"method": "item/started", "params": {"item": start}},
+        {"method": "item/completed", "params": {"item": {"type": "commandExecution", **completion}}},
+    ]
+    ws = materialize(tmp_path, "age", {"case": "age-report-1", "output": {}}, trace)
+    assert run_program(contract_argv("age"), ws) == {"score": int(not fails), "fails": fails}
+
+
 def _verdict(
     tmp_path: Path,
     skill: str,
