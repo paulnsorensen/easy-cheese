@@ -11,7 +11,7 @@ CASES = {
     case_id: files
     for skill in ("cook", "hard-cheese", "melt")
     for case_id, files in load_cases(skill).items()
-    if "-teach-" not in case_id and "restore-repo.sh" in files
+    if "restore-repo.sh" in files
 }
 
 
@@ -53,7 +53,11 @@ def test_restore_keeps_runner_files_out_of_status_and_history(tmp_path: Path, ca
     _ = _run(work, "bash", "restore-repo.sh")
     assert not _run(work, "git", "rev-list", "--all", "HEAD", "--", ".agents", ".claude", "local.txt")
     ignored = _run(work, "git", "check-ignore", ".agents/", ".claude/", "lib/.agents/", "lib/.claude/")
-    assert ignored.splitlines() == [".agents/", ".claude/"]
+    expected_ignored = [".agents/", ".claude/"]
+    if "-teach-" in case_id:
+        # Teaching fixtures already exclude .agents/ at every depth.
+        expected_ignored.append("lib/.agents/")
+    assert ignored.splitlines() == expected_ignored
     status = _run(work, "git", "status", "--porcelain", "-uall").splitlines()
     assert any(line.startswith("UU ") for line in status) == melt
     assert [line for line in status if not line.startswith("UU ")] == expected
