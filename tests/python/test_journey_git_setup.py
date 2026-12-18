@@ -12,7 +12,7 @@ SETUPS = {
     case_id: files["restore-repo.sh"]
     for skill in ("age", "plate")
     for case_id, files in load_cases(skill).items()
-    if "-teach-" not in case_id and "restore-repo.sh" in files
+    if "restore-repo.sh" in files
 }
 
 
@@ -27,10 +27,16 @@ def _run(work: Path, *argv: str, check: bool = True) -> subprocess.CompletedProc
     return subprocess.run(argv, cwd=work, env=env, capture_output=True, text=True, timeout=20, check=check)
 
 
-def _restore(tmp_path: Path, case_id: str) -> Path:
+def _restore(tmp_path: Path, case_id: str, *, with_skills: bool = False) -> Path:
     work = tmp_path / "work"
-    work.mkdir()
+    work.mkdir(parents=True)
     _ = (work / "restore-repo.sh").write_text(SETUPS[case_id], encoding="utf-8")
+    if with_skills:
+        for root in (".agents", ".claude"):
+            script = work / root / "skills/demo/scripts/demo.pyz"
+            script.parent.mkdir(parents=True)
+            _ = script.write_bytes(b"#!/usr/bin/env python3\n")
+            script.chmod(0o755)
     config = tmp_path / "home/.config/git"
     config.mkdir(parents=True)
     config.chmod(0o555)
@@ -47,6 +53,21 @@ def _restore(tmp_path: Path, case_id: str) -> Path:
 
 
 @pytest.mark.parametrize("case_id", sorted(SETUPS))
+def test_staged_skills_leave_fixture_git_state_unchanged(tmp_path: Path, case_id: str) -> None:
+    control = _restore(tmp_path / "control", case_id)
+    staged = _restore(tmp_path / "staged", case_id, with_skills=True)
+    for args in (("status", "--porcelain", "-uall"), ("ls-files", "--stage"), ("show-ref",)):
+        assert _run(staged, "git", *args).stdout == _run(control, "git", *args).stdout
+
+    _ = (staged / "src/new.py").write_text("value = 1\n", encoding="utf-8")
+    assert _run(staged, "git", "status", "--porcelain", "--", "src/new.py").stdout == "?? src/new.py\n"
+    nested = ["src/.claude/local"]
+    if "-teach-" not in case_id:  # Teaching fixtures already ignore .agents/ at any depth.
+        nested.append("src/.agents/local")
+    assert _run(staged, "git", "check-ignore", *nested, check=False).returncode == 1
+
+
+@pytest.mark.parametrize("case_id", sorted(name for name in SETUPS if "-teach-" not in name))
 def test_restore_with_read_only_home_config(tmp_path: Path, case_id: str) -> None:
     work = _restore(tmp_path, case_id)
     age = case_id.startswith("age-")
