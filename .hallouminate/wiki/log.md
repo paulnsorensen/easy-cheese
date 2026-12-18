@@ -145,3 +145,5 @@
 - 2026-11-29 · wiki-harvest · curated · architecture/review-evidence-untrusted-tree.md, architecture/index.md · recorded why the `easy-cheese-review` scan uses packaged ast-grep config, pinned Git diff options, raw-blob base extraction, and per-fact degradation without ast-grep (PR #889).
 
 - 2026-12-12 · dde9e4221e4af2b3 · merged · easy-cheese-manifesto.md · Added tenet 13, Teach through decisions. Explain meaningful choices without turning a request for less detail into permission to decide.
+
+- 2026-12-18 · 396e65a9aea3581a · merged · architecture/journey-eval-gates.md · Documented how to check the chain suite text budget in a fresh release tree without counting Wedge build files.
