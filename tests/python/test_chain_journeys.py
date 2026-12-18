@@ -91,6 +91,44 @@ def test_each_chain_criterion_holds_one_requirement(skill: str) -> None:
             assert criterion["text"].count("SHALL") == 1, f"{case['id']}/{criterion['id']}: split this criterion"
 
 
+@pytest.mark.parametrize("files", [
+    pytest.param(case["files"], id=case["id"]) for case in _json(ROOT / "skills/age/evals/chains.json")
+])
+def test_age_chain_restores_git_with_read_only_home(tmp_path: Path, files: dict[str, str]) -> None:
+    work = tmp_path / "work"
+    for name, contents in files.items():
+        path = work / name
+        assert path.resolve().is_relative_to(work)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents, encoding="utf-8")
+
+    home = tmp_path / "home"
+    config = home / ".config/git"
+    config.mkdir(parents=True)
+    env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ALLOW_PROTOCOL": ""}
+
+    def run(*args: str) -> str:
+        done = subprocess.run(args, cwd=work, env=env, text=True, capture_output=True, timeout=20, check=False)
+        assert done.returncode == 0, done.stderr
+        return done.stdout
+
+    config.chmod(0o555)
+    config.parent.chmod(0o555)
+    try:
+        run("bash", "restore-repo.sh")
+        assert not list(config.iterdir())
+        assert not (home / ".gitconfig").exists()
+        # A later shell must inherit the same identity, not just the first commit.
+        identity = "Journey <journey@example.invalid>"
+        assert run("git", "log", "-1", "--format=%an <%ae>%n%cn <%ce>").splitlines() == [identity, identity]
+        assert run("git", "var", "GIT_COMMITTER_IDENT").startswith(identity + " ")
+        source, test = run("git", "status", "--porcelain").splitlines()
+        assert source.startswith(" A src/") and test.startswith(" A tests/")
+    finally:
+        config.parent.chmod(0o755)
+        config.chmod(0o755)
+
+
 @pytest.mark.parametrize("skill", SKILLS)
 def test_staged_contract_adds_the_chain_surface_and_gate(skill: str, tmp_path: Path) -> None:
     staged: Path = stager.stage(ROOT, skill, tmp_path)
