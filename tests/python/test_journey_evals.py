@@ -126,7 +126,8 @@ def test_journey_cases_follow_the_runner_rules(skill: Path) -> None:
         # skillz reads a missing journey `files` as `{}` (`_cases.py`); only task
         # cases need fixture files (`_validate.py`).
         files = _text_map(case.get("files", {}), f"{name} files")
-        for file_name in files:
+        for file_name, content in files.items():
+            assert content.strip(), f"{name}: {file_name} must be nonempty text"
             path = PurePosixPath(file_name)
             parts = path.parts
             assert parts and not path.is_absolute() and ".." not in parts, f"{name}: bad path {file_name}"
@@ -186,7 +187,10 @@ def test_journey_criteria_are_ears_and_trace_to_the_reference(skill: Path) -> No
             label = f"{name}/{_text(item, 'id')}"
             assert not set(item) - CRITERION_FIELDS, f"{label}: unknown fields"
             assert CRITERION_ID.match(_text(item, "id")), f"{label}: bad id"
-            assert EARS.match(_text(item, "text")), f"{label}: not one EARS statement"
+            text = _text(item, "text")
+            assert EARS.match(text), f"{label}: not one EARS statement"
+            unquoted = re.sub(r"`[^`]*`", "", text)
+            assert len(re.findall(r"\bSHALL\b", unquoted)) == 1, f"{label}: expected one unquoted SHALL"
             assert item.get("must", False) in (True, False), f"{label}: must is a boolean"
             source = SOURCE_ITEM.match(_text(item, "from"))
             if source:
