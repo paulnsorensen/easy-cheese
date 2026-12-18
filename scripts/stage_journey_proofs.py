@@ -21,7 +21,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -162,6 +164,12 @@ def stage(target: Path, runner: Path, seed: int, case_id: str, positive: str, ne
     target = target.absolute()
     if not re.fullmatch("[a-z][a-z0-9-]*", target.name):
         raise ValueError("invalid skill name")
+    if ".." in target.parts:
+        # Check the original traversal before normpath can hide a link, file or missing directory.
+        for parent in reversed(target.parents):
+            if not stat.S_ISDIR(parent.lstat().st_mode):
+                raise ValueError(f"expected a directory without symlinks: {parent}")
+        target = Path(os.path.normpath(target))
     if Path(tempfile.gettempdir()).resolve().is_relative_to(target):
         raise ValueError("use a temporary directory outside the skill")
     evals = target / "evals"

@@ -25,6 +25,7 @@ def stage(
     tmp_path: Path, *, target: Path = DEFAULT_ROOT / "skills/cheese",
     assignment: Row | None = None, override: Row | None = None, status: int = 0,
     case_id: str = CASE, positive: str = PASS, negative: str = FAIL,
+    target_arg: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     row = dict(id=case_id, family="route", kind="journey", source="seed", scored=True, split="validation")
     plan = {
@@ -44,7 +45,7 @@ sys.exit({status})
         encoding="utf-8",
     )
     return subprocess.run(
-        [sys.executable, "-I", str(SCRIPT), "--skillz", str(runner), "--target", str(target),
+        [sys.executable, "-I", str(SCRIPT), "--skillz", str(runner), "--target", target_arg or str(target),
          "--seed", "20261006", "--case", case_id, "--pass-sample", positive, "--fail-sample", negative],
         cwd=tmp_path, env={**os.environ, "TMPDIR": str(tmp_path)}, text=True, capture_output=True,
     )
@@ -74,6 +75,43 @@ def test_named_controls_match_the_gate_replay(tmp_path: Path) -> None:
         assert tree(target / refs[side]) == {
             p: data for p, data in tree(ws).items() if p.parts[0] in ("output", "trace")
         }
+
+
+def test_parent_relative_target_matches_absolute(tmp_path: Path) -> None:
+    canonical = stage(tmp_path)
+    relative = os.path.relpath(DEFAULT_ROOT / "skills/cheese", tmp_path)
+    parent = stage(tmp_path, target_arg=relative)
+    assert canonical.returncode == 0, canonical.stderr
+    assert parent.returncode == 0, parent.stderr
+    assert tree(Path(parent.stdout.strip())) == tree(Path(canonical.stdout.strip()))
+
+
+@pytest.mark.parametrize("component", ["link", "file", "missing"])
+def test_parent_steps_cannot_hide_invalid_components(tmp_path: Path, component: str) -> None:
+    (tmp_path / "real").mkdir()
+    (tmp_path / "link").symlink_to("real", target_is_directory=True)
+    (tmp_path / "file").touch()
+    relative = os.path.relpath(DEFAULT_ROOT / "skills/cheese", tmp_path)
+    done = stage(tmp_path, target_arg=f"{component}/../{relative}")
+    assert done.returncode == 1 and not done.stdout
+    assert not (tmp_path / "calls").exists() and not list(tmp_path.glob("journey-proofs-*"))
+
+
+def test_parent_relative_target_still_rejects_symlinks(tmp_path: Path) -> None:
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (tmp_path / "cheese").symlink_to(DEFAULT_ROOT / "skills/cheese", target_is_directory=True)
+    done = stage(scripts, target_arg="../cheese")
+    assert done.returncode == 1 and "symlinks" in done.stderr
+    assert not (scripts / "calls").exists()
+
+
+def test_parent_relative_target_cannot_contain_tempdir(tmp_path: Path) -> None:
+    inside = tmp_path / "cheese/tmp"
+    inside.mkdir(parents=True)
+    done = stage(inside, target_arg="../../cheese")
+    assert done.returncode == 1 and "outside the skill" in done.stderr
+    assert not (inside / "calls").exists()
 
 
 def test_reversed_samples_do_not_stage(tmp_path: Path) -> None:
