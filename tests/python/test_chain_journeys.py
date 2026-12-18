@@ -212,14 +212,24 @@ def test_staged_table_drops_the_omitted_cases(family: str, tmp_path: Path) -> No
     assert family != "not-enough" or mixed, "no row kept a part of its cases"
 
 
-def test_staged_rubric_replaces_the_transcript_only_evidence_limit(tmp_path: Path) -> None:
-    for skill in ("culture", "age"):
-        source = _json(ROOT / "skills" / skill / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
-        assert "Judge only from the transcript" in source or "only from the transcript" in source
-        staged: Path = stager.stage(ROOT, skill, tmp_path / skill)
-        rubric = _json(staged / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
-        assert "replaces any earlier sentence that limits the evidence" in rubric
-        assert "the replies, the task trace, and the final files" in rubric
+@pytest.mark.parametrize("skill", SKILLS)
+def test_staged_rubric_replaces_the_single_skill_instructions(skill: str, tmp_path: Path) -> None:
+    source = _json(ROOT / "skills" / skill / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
+    staged: Path = stager.stage(ROOT, skill, tmp_path)
+    rubric = _json(staged / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
+    assert source not in rubric
+    assert "each skill load and each tool call" not in rubric
+
+
+def test_chain_suites_share_one_rubric_for_the_provided_evidence() -> None:
+    rubrics = {stager.staged_contract(ROOT, skill)["kinds"]["journey"]["rubric"] for skill in SKILLS}
+    assert len(rubrics) == 1
+    rubric = rubrics.pop()
+    assert "For each criterion in `reference.criteria`, return one level from 1 to 4 and a brief reason" in rubric
+    assert "Use only the provided evidence" in rubric
+    assert "task trace may be shortened" in rubric
+    assert "A mention alone is not a handoff" in rubric
+    assert "final outcome" in rubric and "output files" in rubric
 
 
 def test_chain_gate_fits_the_argument_limit_and_python39() -> None:
