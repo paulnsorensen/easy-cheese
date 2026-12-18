@@ -7,6 +7,7 @@ never touched.
 
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 import subprocess
@@ -163,6 +164,28 @@ def test_walk_and_rg_backends_agree(
 
     assert rg_scan.backend == "rg"
     assert set(rg_scan.dirs) == expected
+
+
+def test_walk_distinguishes_read_error_from_empty_directory(
+    isolated_roots: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", "")
+    root = isolated_roots / "empty"
+    root.mkdir()
+    empty = discovery_notes.find_cheese_dirs([root])
+    assert empty.dirs == ()
+    assert empty.errors == ()
+
+    def fail_scandir(path: Path) -> None:
+        raise OSError(errno.EIO, "read failed", str(path))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "scandir", fail_scandir)
+        failed = discovery_notes.find_cheese_dirs([root])
+
+    assert failed.backend == "walk"
+    assert failed.dirs == ()
+    assert any("read failed" in error and str(root) in error for error in failed.errors)
 
 
 def test_rg_uses_one_bounded_call_for_all_roots(

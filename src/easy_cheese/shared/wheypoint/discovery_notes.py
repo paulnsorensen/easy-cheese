@@ -82,10 +82,14 @@ def _walk_notes(root: Path, *, deadline: float) -> list[Path] | None:
 
 def _walk_cheese_artifacts(root: Path, *, deadline: float) -> list[Path] | None:
     """Every ``*.md`` beneath a ``.cheese`` directory under `root`."""
+
+    def raise_walk_error(error: OSError) -> None:
+        raise error
+
     found: list[Path] = []
     if not root.is_dir():
         return found
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root, onerror=raise_walk_error):
         if time.monotonic() >= deadline:
             return None
         dirnames[:] = [name for name in dirnames if name not in _PRUNE_DIRS]
@@ -141,7 +145,11 @@ def _find_paths(
     walked: list[Path] = []
     deadline = time.monotonic() + _WALK_TIMEOUT_SECONDS
     for root in roots:
-        found = walker(root, deadline=deadline)
+        try:
+            found = walker(root, deadline=deadline)
+        except OSError as error:
+            errors.append(f"directory walk failed: {error}; partial results discarded")
+            return [], "walk", errors
         if found is None:
             errors.append("directory walk timed out; partial results discarded")
             return [], "walk", errors

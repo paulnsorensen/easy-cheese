@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+import os
 from pathlib import Path
 import shutil
 
@@ -322,6 +323,40 @@ class TestRunLeg:
 
         assert change.action == "error"
         assert "incomplete scan" in change.detail
+        assert config_path.read_bytes() == before
+
+    @pytest.mark.parametrize("partial", [False, True], ids=["no-hits", "partial"])
+    def test_unreadable_directory_refuses_artifact_update(
+        self,
+        tmp_path: Path,
+        config_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        partial: bool,
+    ) -> None:
+        monkeypatch.setenv("PATH", "")
+        monkeypatch.setenv("HALLOUMINATE_CONFIG", str(config_path))
+        root = tmp_path / "root"
+        repo = root / "repo"
+        _ = _write_cheese_md(repo)
+        _ = artifacts_mod.run_leg(apply=True, roots=[str(root)])
+        before = config_path.read_bytes()
+
+        # A complete scan would remove the old path or replace it with the new ones.
+        blocked = repo.rename(root / "moved")
+        if partial:
+            _ = _write_cheese_md(root / "readable")
+        blocked.chmod(0o000)
+        try:
+            if os.access(blocked, os.R_OK):
+                pytest.skip("process can read mode-000 directories")
+            lines = artifacts_mod.run_leg(apply=True, roots=[str(root)])
+        finally:
+            blocked.chmod(0o700)
+
+        assert "[artifacts] error:" in lines[0]
+        assert "incomplete scan; refusing mutation" in lines[0]
+        assert "backend=walk" in lines[0]
+        assert str(blocked) in lines[0]
         assert config_path.read_bytes() == before
 
     def test_successful_fallback_keeps_mutation_and_reports_warning(
