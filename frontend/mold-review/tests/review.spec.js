@@ -21,13 +21,27 @@ async function publishRevision2AndWait(state,pages){
   execFileSync('python3',[archive,'review','publish','--state-dir',state,'--input',input,'--base-revision','1'],{cwd:root});
   await observed;
 }
+async function drawRectangle(page,x,y,endX,endY){
+  const canvas=page.locator('.excalidraw canvas.interactive');
+  const rectangle=page.getByTestId('toolbar-rectangle');
+  await rectangle.locator('..').click();
+  await expect(rectangle).toBeChecked();
+  await canvas.scrollIntoViewIfNeeded({timeout:5000});
+  await expect(canvas).toBeVisible();
+  const box=await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box.x+x,box.y+y);
+  await page.mouse.down();
+  await page.mouse.move(box.x+endX,box.y+endY,{steps:5});
+  await page.mouse.up();
+}
 test('renders offline review and switches shape views',async({page})=>{const s=await server();try{await page.goto(`${s.url}`);await expect(question(page).getByText('Pick a layout')).toBeVisible();await expect(question(page).getByText('q-layout',{exact:true})).toBeVisible();await expect(question(page).getByText('frontend',{exact:true})).toBeVisible();await expect(question(page).getByText('backend',{exact:true})).toBeVisible();await expect(question(page).getByText('recommended',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'ledger',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'placement',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'gates',exact:true})).toBeDisabled();await page.getByRole('button',{name:'diagram',exact:true}).click();await expect(page.getByRole('button',{name:'diagram',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByLabel('Mermaid source')).toBeVisible();await question(page).getByRole('radio').first().check();}finally{s.child.kill();}});
 test('autosaves without submission then sends explicitly',async({page})=>{const s=await server();try{await page.goto(`${s.url}`);const saved=autosaved(page);await question(page).getByRole('radio').first().check();await saved;await expect(page.getByText('Saved')).toBeVisible();expect(execFileSync('python3',[archive,'review','poll','--state-dir',s.state,'--after','0','--timeout','0'],{cwd:root}).toString().trim()).toBe('null');const sent=submitResponse(page);await page.getByRole('button',{name:'Send to agent'}).click();expect((await sent).ok()).toBeTruthy();await expect(page.getByText(/Submitted/)).toBeVisible();}finally{s.child.kill();}});
 test('Send keeps the Sending status while it drains an in-flight autosave',async({page})=>{const s=await server();let releaseAutosave,releaseSubmit,autosaveArrived,submitArrived;const autosaveGate=new Promise(r=>{releaseAutosave=r;}),submitGate=new Promise(r=>{releaseSubmit=r;});const autosaveHeld=new Promise(r=>{autosaveArrived=r;}),submitHeld=new Promise(r=>{submitArrived=r;});try{await page.route('**/api/autosave',async route=>{autosaveArrived();await autosaveGate;await route.continue();});await page.route('**/api/submit',async route=>{submitArrived();await submitGate;await route.continue();});await page.goto(`${s.url}`);const status=page.getByRole('status');await expect(status).toContainText('Saved');await question(page).getByRole('radio').first().check();await autosaveHeld;await page.getByRole('button',{name:'Send to agent'}).click();await expect(status).toContainText('Sending');releaseAutosave();await submitHeld;await expect(status).toContainText('Sending');const sent=submitResponse(page);releaseSubmit();expect((await sent).ok()).toBeTruthy();await expect(status).toContainText(/Submitted/);}finally{releaseAutosave();releaseSubmit();s.child.kill();}});
 test('rejects hostile origin',async({request})=>{const s=await server();try{const r=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{Origin:'https://evil.example',Host:new URL(s.url).host,'X-Mold-Token':s.token}});expect(r.status()).toBe(403);}finally{s.child.kill();}});
 test('AC-1 archive starts without Node or outbound assets',async({page})=>{const isolated=await mkdtemp(join(tmpdir(),'mold-review-cwd-'));const s=await serverAt(isolated);const origins=[];page.on('request',request=>origins.push(new URL(request.url()).origin));try{await page.goto(`${s.url}`);await expect(page.locator('main')).toBeVisible();expect(new Set(origins)).toEqual(new Set([new URL(s.url).origin]));}finally{s.child.kill();}});
 test('AC-2 view switch preserves selected option and pinned notes after reload',async({page,request})=>{const s=await server();try{await page.goto(`${s.url}`);await question(page).getByRole('radio').first().check();await page.getByRole('button',{name:'Add note on diagram › mermaid'}).click();await page.getByLabel('Note text').fill('keep this');await page.getByRole('button',{name:'queue note'}).click();const saved=autosaved(page,feedback=>feedback.view==='diagram');await page.getByRole('button',{name:'diagram',exact:true}).click();await saved;await expect.poll(async()=>{const review=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}}).then(response=>response.json());const working=review.working?.[review.revision.number]||{};return {annotations:working.annotations,view:working.view,pins:(working.pins||[]).map(pin=>[pin.anchor,pin.text]),selected:working.answers?.['q-layout']?.selected};}).toEqual({annotations:'1. keep this (diagram › mermaid)',view:'diagram',pins:[['diagram › mermaid','keep this']],selected:['frontend']});await page.reload();await expect(page.locator('.mc-queue')).toContainText('keep this');await expect(page.getByRole('button',{name:'diagram',exact:true})).toHaveAttribute('aria-pressed','true');}finally{s.child.kill();}});
-test('AC-3 Excalidraw mouse edit and Mermaid source render errors retain source',async({page,request})=>{const s=await server();try{await page.goto(`${s.url}`);const canvas=page.locator('.excalidraw canvas.interactive');await expect(canvas).toBeVisible();const rectangle=page.getByTestId('toolbar-rectangle');await rectangle.locator('..').click();await expect(rectangle).toBeChecked();await canvas.scrollIntoViewIfNeeded();await expect(canvas).toBeVisible();const box=await canvas.boundingBox();expect(box).not.toBeNull();const drawn=autosaved(page,feedback=>(feedback.scene?.elements?.length||0)>0);await page.mouse.move(box.x+120,box.y+220);await page.mouse.down();await page.mouse.move(box.x+260,box.y+330,{steps:5});await page.mouse.up();await drawn;await expect.poll(async()=>{const response=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());return response.working?.[response.revision.number]?.scene?.elements?.length||0;},{timeout:10000}).toBeGreaterThan(0);const mermaid=page.getByLabel('Mermaid source');const mermaidSource='sequenceDiagram\nparticipant User\nparticipant Agent\nUser->>Agent: Review';const mermaidSaved=autosaved(page,feedback=>feedback.mermaid_source===mermaidSource);await mermaid.fill(mermaidSource);await expect(page.locator('.diagram svg')).toBeVisible();await mermaidSaved;await expect.poll(async()=>{const response=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());return response.working?.[response.revision.number]?.mermaid_source;}).toContain('User->>Agent: Review');await mermaid.fill('this is not valid Mermaid syntax @@@');await expect(page.getByRole('alert')).toBeVisible();await expect(mermaid).toHaveValue('this is not valid Mermaid syntax @@@');}finally{s.child.kill();}});
+test('AC-3 Excalidraw mouse edit and Mermaid source render errors retain source',async({page,request})=>{const s=await server();try{await page.goto(`${s.url}`);const canvas=page.locator('.excalidraw canvas.interactive');await expect(canvas).toBeVisible();const drawn=autosaved(page,feedback=>(feedback.scene?.elements?.length||0)>0);await drawRectangle(page,120,220,260,330);await drawn;await expect.poll(async()=>{const response=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());return response.working?.[response.revision.number]?.scene?.elements?.length||0;},{timeout:10000}).toBeGreaterThan(0);const mermaid=page.getByLabel('Mermaid source');const mermaidSource='sequenceDiagram\nparticipant User\nparticipant Agent\nUser->>Agent: Review';const mermaidSaved=autosaved(page,feedback=>feedback.mermaid_source===mermaidSource);await mermaid.fill(mermaidSource);await expect(page.locator('.diagram svg')).toBeVisible();await mermaidSaved;await expect.poll(async()=>{const response=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());return response.working?.[response.revision.number]?.mermaid_source;}).toContain('User->>Agent: Review');await mermaid.fill('this is not valid Mermaid syntax @@@');await expect(page.getByRole('alert')).toBeVisible();await expect(mermaid).toHaveValue('this is not valid Mermaid syntax @@@');}finally{s.child.kill();}});
 test('AC-4 submission carries exact question and option identifiers plus Other text',async({page})=>{const s=await server();try{await page.goto(`${s.url}`);await question(page).getByRole('radio').first().check();await question(page).getByRole('button',{name:'other…'}).click();await page.getByPlaceholder('Add your own response').fill('custom');const sent=submitResponse(page);await page.getByRole('button',{name:'Send to agent'}).click();expect((await sent).ok()).toBeTruthy();await expect(page.getByText(/Submitted/)).toBeVisible();const submitted=JSON.parse(execFileSync('python3',[archive,'review','poll','--state-dir',s.state,'--after','0','--timeout','0'],{cwd:root}).toString());expect(submitted.revision).toBe(1);expect(submitted.feedback.answers).toEqual({'q-layout':{selected:['frontend'],other:'custom',selection_mode:'single'}});expect(submitted.feedback.view).toBe('all');expect(submitted.feedback).not.toHaveProperty('end_session');expect(submitted.feedback).not.toHaveProperty('layout');expect(submitted.operation_id).toMatch(/^browser-1$/);}finally{s.child.kill();}});
 test('AC-5 autosave does not submit before explicit Send to agent',async({page,request})=>{const s=await server();try{await page.goto(`${s.url}`);const saved=page.waitForResponse(res=>res.url().endsWith('/api/autosave')&&res.request().method()==='POST'&&res.status()===200);await question(page).getByRole('radio').first().check();await saved;const review=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());expect(review.generation['1']).toBe(1);await page.waitForTimeout(300);expect(execFileSync('python3',[archive,'review','poll','--state-dir',s.state,'--after','0','--timeout','0'],{cwd:root}).toString().trim()).toBe('null');}finally{s.child.kill();}});
 test('AC-6 stale tab keeps dirty work when a new revision arrives',async({browser,request})=>{
@@ -165,7 +179,6 @@ test('declared artifacts render and reload as editable scenes',async({page,reque
       return review.working?.[review.revision.number]?.artifacts?.scene?.scene||{};
     };
     const sceneCount=async()=>(await sceneSnapshot()).elements?.length||0;
-    const rectangle=page.getByTestId('toolbar-rectangle');
     // Excalidraw drops pointer input while it (re)initializes under load. Retry only the gesture, and stop at the
     // first autosave request that carries the new element. The save itself is awaited once, outside the retry, so a
     // slow save cannot cause a second draw and a lost save still fails the test.
@@ -178,14 +191,7 @@ test('declared artifacts render and reload as editable scenes',async({page,reque
       try{
         await expect(async()=>{
           if(sent.length)return;
-          await rectangle.locator('..').click();
-          await canvas.scrollIntoViewIfNeeded({timeout:5000});
-          const box=await canvas.boundingBox();
-          expect(box).not.toBeNull();
-          await page.mouse.move(box.x+x,box.y+y);
-          await page.mouse.down();
-          await page.mouse.move(box.x+x+140,box.y+y+110,{steps:5});
-          await page.mouse.up();
+          await drawRectangle(page,x,y,x+140,y+110);
           // A good gesture can queue behind an earlier fsync-bound save, so wait well past the 400ms debounce before redrawing.
           await expect.poll(()=>sent.length,{timeout:8000}).toBeGreaterThan(0);
         }).toPass({timeout:30000});
@@ -213,42 +219,35 @@ test('declared artifacts render and reload as editable scenes',async({page,reque
     expect(errors).toEqual([]);
   }finally{s.child.kill();}
 });
+const rectangleIds=feedback=>(feedback?.scene?.elements||[])
+  .filter(element=>element.type==='rectangle'&&!element.isDeleted)
+  .map(element=>element.id);
+async function storedRectangles(request,s,revision){
+  const response=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}});
+  expect(response.ok()).toBeTruthy();
+  return rectangleIds((await response.json()).working?.[revision]);
+}
+async function drawAndSave(page,revision,x,endX,endY,previous=[]){
+  // Catch the first edit even if it loses the original or the server rejects it.
+  const [post]=await Promise.all([
+    page.waitForRequest(req=>req.url().endsWith('/api/autosave')&&req.method()==='POST'&&
+      rectangleIds(req.postDataJSON().feedback).some(id=>!previous.includes(id))),
+    drawRectangle(page,x,220,endX,endY),
+  ]);
+  expect(post.postDataJSON().revision).toBe(revision);
+  expect((await post.response())?.status()).toBe(200);
+  return rectangleIds(post.postDataJSON().feedback);
+}
 test('reload restores editable Excalidraw scene after autosave',async({page,request})=>{
   const s=await server();
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   const canvas=page.locator('.excalidraw canvas.interactive');
-  const rectangle=page.getByTestId('toolbar-rectangle');
-  const rectangleIds=feedback=>(feedback?.scene?.elements||[])
-    .filter(element=>element.type==='rectangle'&&!element.isDeleted)
-    .map(element=>element.id);
-  const savedIds=async()=>{
-    const response=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}});
-    expect(response.ok()).toBeTruthy();
-    const review=await response.json();
-    return rectangleIds(review.working?.[review.revision.number]);
-  };
-  const drawRectangle=async(x,endX,endY,previous=[])=>{
-    await rectangle.locator('..').click();
-    await expect(rectangle).toBeChecked();
-    await canvas.scrollIntoViewIfNeeded();
-    const box=await canvas.boundingBox();
-    expect(box).not.toBeNull();
-    // Catch the first save of the new rectangle, even if it lost the original or the server rejects it.
-    const sent=page.waitForRequest(req=>req.url().endsWith('/api/autosave')&&req.method()==='POST'&&
-      rectangleIds(req.postDataJSON().feedback).some(id=>!previous.includes(id)));
-    await page.mouse.move(box.x+x,box.y+220);
-    await page.mouse.down();
-    await page.mouse.move(box.x+endX,box.y+endY,{steps:5});
-    await page.mouse.up();
-    const post=await sent;
-    expect((await post.response())?.status()).toBe(200);
-    return rectangleIds(post.postDataJSON().feedback);
-  };
+  const savedIds=()=>storedRectangles(request,s,1);
   try{
     await page.goto(s.url);
     await expect(canvas).toBeVisible();
-    const first=await drawRectangle(120,260,330);
+    const first=await drawAndSave(page,1,120,260,330);
     expect(first).toEqual([expect.any(String)]);
     await expect.poll(savedIds,{timeout:10000}).toEqual(first);
 
@@ -271,7 +270,7 @@ test('reload restores editable Excalidraw scene after autosave',async({page,requ
 
     await expect(canvas).toBeVisible();
     expect(await savedIds()).toEqual(first);
-    const edited=await drawRectangle(300,400,320,first);
+    const edited=await drawAndSave(page,1,300,400,320,first);
     expect(edited).toHaveLength(2);
     expect(edited).toContain(first[0]);
     expect(edited.find(id=>id!==first[0])).toBeTruthy();
@@ -283,13 +282,59 @@ test('reload restores editable Excalidraw scene after autosave',async({page,requ
   }finally{s.child.kill();}
 });
 
+test('switching revisions after reload edits the destination sketch',async({page,context,request})=>{
+  const s=await server();
+  try{
+    await page.goto(s.url);
+    const first=await drawAndSave(page,1,120,260,330);
+    expect(first).toEqual([expect.any(String)]);
+    await page.reload();
+    await expect(page.locator('.excalidraw canvas.interactive')).toBeVisible();
+
+    await publishRevision2AndWait(s.state,[page]);
+    const other=await context.newPage();
+    await other.goto(s.url);
+    const second=await drawAndSave(other,2,180,300,330);
+    expect(second).toEqual([expect.any(String)]);
+    expect(second).not.toContain(first[0]);
+    expect(await storedRectangles(request,s,2)).toEqual(second);
+
+    // A duplicate switch response could reset the sketch after the next save.
+    const switchButton=page.getByRole('button',{name:/new revision available/i});
+    const release=Promise.withResolvers();
+    await page.route('**/api/review',async route=>{
+      await release.promise;
+      await route.continue({headers:{...route.request().headers(),'x-mold-token':'invalid'}});
+    });
+    try{
+      await switchButton.dblclick();
+      await expect(switchButton).toBeDisabled();
+    }finally{release.resolve();}
+    await expect(page.getByRole('status')).toContainText('Switch failed: forbidden');
+    await page.unroute('**/api/review');
+    await expect(switchButton).toBeEnabled();
+    await switchButton.click();
+    await expect(page.getByRole('status')).toContainText('r2 ·');
+    const edited=await drawAndSave(page,2,320,420,320,second);
+    expect(edited).toHaveLength(2);
+    expect(edited).toContain(second[0]);
+    expect(edited).not.toContain(first[0]);
+    expect(edited.find(id=>id!==second[0])).toBeTruthy();
+    expect(await storedRectangles(request,s,2)).toEqual(edited);
+    expect(await storedRectangles(request,s,1)).toEqual(first);
+  }finally{s.child.kill();}
+});
 test('a failed review load does not open or autosave a blank sketch',async({page})=>{
   const s=await server();
   let saves=0;
   page.on('request',req=>{if(req.url().endsWith('/api/autosave'))saves++;});
   try{
+    await page.clock.install();
     await page.route('**/api/review',route=>route.continue({headers:{...route.request().headers(),'x-mold-token':'invalid'}}));
     await page.goto(s.url);
+    await expect(page.getByRole('status')).toContainText('forbidden');
+    // Let the 400 ms autosave delay expire before checking for requests.
+    await page.clock.runFor(500);
     await expect(page.getByRole('status')).toContainText('forbidden');
     await expect(page.locator('.ec-embed')).toHaveCount(0);
     expect(saves).toBe(0);

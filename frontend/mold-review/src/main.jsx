@@ -294,6 +294,7 @@ function App() {
   } = useReviewData();
   const [submitted, setSubmitted] = useState(false);
   const [newRevision, setNewRevision] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [annotate, setAnnotate] = useState(true);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(true);
@@ -376,6 +377,7 @@ function App() {
       setStatus('Switch failed: unsaved changes remain.');
       return;
     }
+    setSwitching(true);
     try {
       await flushAutosave();
       const review = await api('/api/review');
@@ -386,6 +388,8 @@ function App() {
       setStatus('Saved');
     } catch (error) {
       setStatus(`Switch failed: ${error.message}`);
+    } finally {
+      setSwitching(false);
     }
   }
 
@@ -410,7 +414,7 @@ function App() {
             <ThemeToggle choice={theme.choice} choices={theme.choices} onChange={theme.setChoice} />
             <p className={`ec-status${blocked ? '' : ' ec-status--live'}`} role="status">r{revision} · {status}</p>
             {hasFailed && <button type="button" className="ec-btn ec-btn--sm" onClick={discardAutosave}>discard unsaved changes</button>}
-            {newRevision && !blocked && <button type="button" className="ec-btn ec-btn--sm mc-btn-accent" onClick={switchRevision}>new revision available — switch</button>}
+            {newRevision && !blocked && <button type="button" className="ec-btn ec-btn--sm mc-btn-accent" disabled={switching} onClick={switchRevision}>new revision available — switch</button>}
           </div>
           {revisionsOpen && revisions.length > 0 && <RevisionsPopover revisions={revisions} />}
         </header>
@@ -449,9 +453,9 @@ function App() {
                       ) : (
                         <>
                           <Pinnable anchor="diagram › mermaid" handle><MermaidPanel source={mermaidSource} theme={theme.resolved} onChange={setMermaidSource} /></Pinnable>
-                          {/* Excalidraw reads initialData only on mount. Wait for the saved sketch. */}
+                          {/* Excalidraw reads initialData only on mount. Mount once per loaded revision. */}
                           {hydrationVersion > 0 && (
-                            <Pinnable anchor="diagram › sketch" handle><ExcalidrawPanel scene={scene} theme={theme.resolved} onChange={setScene} /></Pinnable>
+                            <Pinnable anchor="diagram › sketch" handle><ExcalidrawPanel key={hydrationVersion} scene={scene} theme={theme.resolved} onChange={setScene} /></Pinnable>
                           )}
                         </>
                       )}
