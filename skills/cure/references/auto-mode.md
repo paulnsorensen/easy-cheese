@@ -6,9 +6,8 @@ It defines worker exceptions, the puncture clause, and the empty selection case.
 ## Per-finding flow
 
 - Skip the selection list and the handoff gate.
-- Select every finding that meets the severity floor.
-  Read `selection.md` § Auto-mode selection for floor definitions.
-- Render the brief per `selection.md` § Coder brief after the floor resolves and before the first dispatch.
+- Keep locked ids. Otherwise select every finding that meets the severity floor (`selection.md` § Auto-mode selection).
+- Render the brief per `selection.md` § Coder brief before the first dispatch.
 - Apply one finding at a time.
   Implement its `recommendation:` as the locked decision and keep its `invariants:` true.
   A rebuttal goes under `### Deferred`; auto mode never substitutes a fix silently.
@@ -42,10 +41,9 @@ Do not invoke `/hard-cheese` directly.
 A failed hard gate stops publication.
 In a non-TTY environment, report that `--hard` requires an interactive TTY.
 
-When no finding meets the floor, write an empty Cure report.
-Use `### Applied: (none — no findings meet <floor>)`.
-Then continue to the automatic handoff.
-Report `auto chain clean`.
+Write an empty Cure report only when the resolved selection is empty.
+For an unlocked floor with no matches, use `### Applied: (none — no findings meet <floor>)`.
+Then continue to the automatic handoff and report `auto chain clean`.
 
 ## Cook fan pathway
 

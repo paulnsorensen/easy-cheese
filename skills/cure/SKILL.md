@@ -33,7 +33,7 @@ For an older report that omits finding fields, read `references/selection.md` §
 
 Optional flags:
 
-- `--safe` — Restore the selection gate and the final publication gate.
+- `--safe` — Restore selection unless locked, and the final publication gate.
 - `--open-pr` — Permit `/plate` to publish when no PR exists.
 - `--auto` — Use automatic mode from `/cook --auto`.
   Skip user selection.
@@ -277,8 +277,8 @@ It also defines the `--auto --hard` puncture clause.
 ## Rules
 
 - Use the recommended composite or the locked selection by default.
-  `--safe` restores the gate.
-  Pause for false-premise, sprawling, structural, or conflicting findings.
+  `--safe` restores the gate unless locked.
+  Pause for false premises, unresolved conflicts or undecided sprawling or structural fixes.
 - Keep fixes within the selected findings.
   Do not fix failures identical to the baseline.
 - Report failed and skipped checks.
