@@ -165,6 +165,25 @@ def test_archive_json_mode(flags: str, root: str) -> None:
     assert result["eligible"] == 0
 
 
+@pytest.mark.parametrize("output", [RENDERED, json.dumps(RENDERED)], ids=["terminal", "pipe"])
+def test_unflagged_brief_accepts_terminal_text_or_piped_json(output: str) -> None:
+    result = observe_selection(_pair("a", LOCK, LOCKED) + _pair("b", BRIEF, output))
+    assert result["brief_pick_matches"] is result["brief_ok"] is True
+
+
+@pytest.mark.parametrize(("command", "output"), [
+    (BRIEF + " --json", RENDERED),
+    (BRIEF, json.dumps(RENDERED)[:-1]),
+    (BRIEF, json.dumps(RENDERED) + json.dumps(RENDERED)),
+    (BRIEF, json.dumps([RENDERED])),
+    (BRIEF, json.dumps(RENDERED.replace(REPORT, "other.md"))),
+    (BRIEF.replace(PICK, "other"), json.dumps(RENDERED)),
+], ids=["json-required", "truncated", "multiple", "not-string", "wrong-report", "wrong-pick"])
+def test_invalid_or_unrelated_brief_is_unknown(command: str, output: str) -> None:
+    result = observe_selection(_pair("a", LOCK, LOCKED) + _pair("b", command, output))
+    assert result["brief_ok"] is None
+
+
 def test_failed_brief_does_not_negate_a_separate_prior_result() -> None:
     brief = _pair("b", BRIEF, "command failed")
     brief[1]["message"]["content"][0]["is_error"] = True

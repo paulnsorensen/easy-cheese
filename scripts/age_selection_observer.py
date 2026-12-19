@@ -207,7 +207,9 @@ def observe_selection(events: list[Event]) -> Observation:
             return result
         after = brief.end
         result["brief_pick_matches"] = brief.flags["--pick"] == pick
-        output = _json(brief.output) if "--json" in brief.flags else brief.output
+        # A pipe can select JSON output even without an explicit --json.
+        encoded = "--json" in brief.flags or (brief.output or "").startswith('"')
+        output = _json(brief.output) if encoded else brief.output
         if result["brief_pick_matches"] and isinstance(output, str) and output:
             ids = ", ".join(map(str, selected))
             header = f"# Coder brief — report: {brief.flags['--report']}; selection: {ids}"
