@@ -25,7 +25,7 @@ def stage(
     tmp_path: Path, *, target: Path = DEFAULT_ROOT / "skills/cheese",
     assignment: Row | None = None, override: Row | None = None, status: int = 0,
     case_id: str = CASE, positive: str = PASS, negative: str = FAIL,
-    target_arg: str | None = None,
+    target_arg: str | None = None, changed_input: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     row = dict(id=case_id, family="route", kind="journey", source="seed", scored=True, split="validation")
     plan = {
@@ -34,12 +34,16 @@ def stage(
     } | (override or {})
     runner = tmp_path / "planner.py"
     expected = ["plan", "--target", str(target), "--kind", "journey", "--seed", "20261006"]
+    mutation = ""
+    if changed_input is not None:
+        assert target == tmp_path / "cheese" and changed_input in ("SKILL.md", "evals/autoimprove.json", "evals/journeys.json")
+        mutation = f"with open({str(target / changed_input)!r}, 'ab') as f:\n    f.write(b' ')\n"
     _ = runner.write_text(
         f"""import sys
 with open('calls', 'a') as f:
     print(sys.argv[1], file=f)
 assert sys.argv[1:] == {expected!r}
-print({json.dumps(plan)!r})
+{mutation}print({json.dumps(plan)!r})
 sys.exit({status})
 """,
         encoding="utf-8",
@@ -149,6 +153,7 @@ def test_refuses_nonmembers(tmp_path: Path, change: Row, message: str) -> None:
     ({}, 1, "plan failed"),
     ({"split": {"seed": 42}}, 0, "seed"),
     ({"contract": {"status": "draft"}}, 0, "approved"),
+    ({"contract": {"status": "approved", "source": "draft"}}, 0, "approved"),
 ])
 def test_requires_a_successful_approved_plan(tmp_path: Path, override: Row, status: int, message: str) -> None:
     done = stage(tmp_path, override=override, status=status)
@@ -212,3 +217,146 @@ def test_malformed_or_wrong_side(change: Row) -> None:
     sample = next(f for f in gates.load_fixtures("cheese") if f["name"] == FAIL)
     with pytest.raises(ValueError):
         _ = proofs.control({"id": CASE, "files": {}}, sample | change, 0)
+
+
+@pytest.fixture
+def local_target(tmp_path: Path) -> Path:
+    target = tmp_path / "cheese"
+    evals = target / "evals"
+    evals.mkdir(parents=True)
+    _ = (target / "SKILL.md").write_text("local test", encoding="utf-8")
+    _ = (evals / "autoimprove.json").write_text('{"skill":"cheese","status":"approved"}', encoding="utf-8")
+    case: Row = {"id": CASE, "family": "route", "kind": "journey", "files": {}}
+    _ = (evals / "journeys.json").write_text(json.dumps([case]), encoding="utf-8")
+    return target
+
+
+CLAUDE: Row = {"type": "assistant", "message": {"content": "done"}}
+CODEX: Row = {"method": "item/completed", "params": {"item": {"type": "agentMessage", "text": "done"}}}
+
+
+def write_samples(target: Path, event: Row, *, side: int = 1, **change: object) -> None:
+    rows: list[Row] = [
+        {"case": CASE, "name": PASS, "score": 1, "fails": [], "trace": [event], "output": {"new": "good"}},
+        {"case": CASE, "name": FAIL, "score": 0, "fails": ["wrong"], "trace": [event], "output": {"new": "bad"}},
+    ]
+    rows[side].update(change)
+    _ = (target / "evals/journey-gates.json").write_text(json.dumps(rows), encoding="utf-8")
+
+
+@pytest.mark.parametrize("source", ["SKILL.md", "evals/autoimprove.json", "evals/journeys.json"])
+def test_rejects_changed_plan_inputs(tmp_path: Path, local_target: Path, source: str) -> None:
+    write_samples(local_target, CLAUDE)
+    done = stage(tmp_path, target=local_target, changed_input=source)
+    assert done.returncode == 1 and "changed during planning" in done.stderr
+    assert not done.stdout and not list(tmp_path.glob("journey-proofs-*"))
+
+
+def completed(kind: str, **fields: object) -> Row:
+    return {"method": "item/completed", "params": {"item": {"id": "j1", "type": kind, **fields}}}
+
+
+INVALID_TRACES: list[tuple[Row, list[Row], str]] = [
+    (CLAUDE, [{"type": "system", "subtype": "init"}], "agent turn"),
+    (CLAUDE, [{"type": "user", "message": {"content": "request"}}], "agent turn"),
+    (CODEX, [{"method": "thread/started", "params": {}}], "agent turn"),
+    (CODEX, [{"method": "item/started", "params": {"item": {"type": "userMessage"}}}], "agent turn"),
+    (CLAUDE, [{"type": "assistant", "message": {"content": True}}], "invalid trace"),
+    (CLAUDE, [{"type": "assistant", "message": {"role": "user", "content": "request"}}], "invalid trace"),
+    (CLAUDE, [{"type": "assistant", "message": {"content": " "}}], "invalid trace"),
+    (CLAUDE, [{"type": "assistant", "message": {"content": [False]}}], "invalid trace"),
+    (CLAUDE, [{"type": "assistant", "message": {"content": [{}]}}], "invalid trace"),
+    (CLAUDE, [{"type": "assistant", "message": {"content": [{"type": "text", "text": False}]}}], "invalid trace"),
+    (CLAUDE, [CLAUDE, {"type": "system", "subtype": 1}], "invalid trace"),
+    (CLAUDE, [{"type": "assistant", "message": {"content": [{"type": "tool_use", "input": "x"}]}}], "invalid trace"),
+    (CODEX, [completed("agentMessage", text=False)], "invalid trace"),
+    (CODEX, [completed("agentMessage")], "agent turn"),
+    (CODEX, [completed("agentMessage", text="")], "agent turn"),
+    (CODEX, [completed("agentMessage", text=" ")], "agent turn"),
+    (CODEX, [completed("fileChange", changes="x")], "invalid trace"),
+    (CODEX, [completed("fileChange", changes=[False])], "invalid trace"),
+    (CODEX, [completed("commandExecution", command=5)], "invalid trace"),
+    (CODEX, [completed("commandExecution", command=["git", None])], "invalid trace"),
+    (CODEX, [CODEX, {"method": "item/started", "params": {}}], "invalid trace"),
+    (CODEX, [{"method": "item/completed", "params": {"item": {}}}], "invalid trace"),
+]
+
+
+@pytest.mark.parametrize(("event", "invalid", "reason"), INVALID_TRACES)
+@pytest.mark.parametrize("side", [0, 1])
+def test_each_trace_needs_a_valid_agent_turn(
+    local_target: Path, tmp_path: Path, event: Row, invalid: list[Row], reason: str, side: int,
+) -> None:
+    write_samples(local_target, event, side=side, trace=invalid)
+    done = stage(tmp_path, target=local_target)
+    assert done.returncode == 1 and reason in done.stderr
+    assert not done.stdout and not list(tmp_path.glob("journey-proofs-*"))
+
+
+def test_stream_frames_and_partial_events_survive(tmp_path: Path, local_target: Path) -> None:
+    trace: list[Row] = [
+        {"method": "item/started", "params": {"item": {"id": "j1", "type": "agentMessage", "text": ""}}},
+        {"method": "item/agentMessage/delta", "params": {"itemId": "j1", "delta": "x"}},
+        completed("agentMessage", text=""),
+        completed("commandExecution", id="j2", command=["git", "status"]),
+        completed("fileChange", id="j3", changes=[{"path": "new"}]),
+        completed("agentMessage", id="j4"),
+    ]
+    write_samples(local_target, CODEX, trace=trace)
+    done = stage(tmp_path, target=local_target)
+    assert done.returncode == 0, done.stderr
+    events = Path(done.stdout.strip()) / "cheese/evals/proofs/fail/trace/events.jsonl"
+    assert [json.loads(line) for line in events.read_bytes().splitlines()] == trace
+
+
+@pytest.mark.parametrize("event", [CLAUDE, CODEX])
+def test_missing_files_allows_output_only_but_null_is_invalid(tmp_path: Path, local_target: Path, event: Row) -> None:
+    journeys = local_target / "evals/journeys.json"
+    case: Row = {"id": CASE, "family": "route", "kind": "journey"}
+    _ = journeys.write_text(json.dumps([case]), encoding="utf-8")
+    if event == CLAUDE:
+        intro: Row = {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "ok"}]}}
+    else:
+        intro = {"method": "item/started", "params": {"item": {"type": "agentMessage", "text": ""}}}
+    write_samples(local_target, event, trace=[intro, event])
+    done = stage(tmp_path, target=local_target)
+    assert done.returncode == 0, done.stderr
+    assert (Path(done.stdout.strip()) / "cheese/evals/proofs/pass/output/new").read_bytes() == b"good"
+    _ = journeys.write_text(json.dumps([case | {"files": None}]), encoding="utf-8")
+    rejected = stage(tmp_path, target=local_target)
+    assert rejected.returncode == 1 and "file map" in rejected.stderr and not rejected.stdout
+
+
+@pytest.mark.parametrize("bad", [{"é": "first", "\udcc3\udca9": "second"}, {"new": "\ud800"}, {"x" * 400: "late"}])
+def test_failed_attempt_preserves_prior_output_and_siblings(tmp_path: Path, local_target: Path, bad: dict[str, str]) -> None:
+    write_samples(local_target, CLAUDE)
+    first = stage(tmp_path, target=local_target)
+    assert first.returncode == 0, first.stderr
+    root = Path(first.stdout.strip())
+    sibling = tmp_path / "journey-proofs-sibling"
+    sibling.mkdir()
+    _ = (sibling / "marker").write_bytes(b"keep")
+    original = tree(root)
+    write_samples(local_target, CLAUDE, output=bad)
+    before = tree(local_target)
+    done = stage(tmp_path, target=local_target)
+    assert done.returncode == 1 and "cannot stage journey proofs" in done.stderr and "Traceback" not in done.stderr
+    assert not done.stdout and set(tmp_path.glob("journey-proofs-*")) == {root, sibling}
+    assert tree(root) == original and tree(local_target) == before
+    assert tree(sibling) == {Path("marker"): b"keep"}
+
+
+def test_snapshot_never_overwrites_an_existing_file(tmp_path: Path) -> None:
+    (tmp_path / "output").mkdir()
+    existing = tmp_path / "output/kept"
+    _ = existing.write_bytes(b"keep")
+    with pytest.raises(FileExistsError):
+        proofs.write_proof(tmp_path, {"kept": "overwrite"}, [])
+    assert existing.read_bytes() == b"keep"
+
+
+def test_refuses_a_no_trace_failure_even_with_a_real_agent_turn(tmp_path: Path, local_target: Path) -> None:
+    write_samples(local_target, CODEX, fails=["no-trace"])
+    done = stage(tmp_path, target=local_target)
+    assert done.returncode == 1 and "no-trace control" in done.stderr
+    assert not done.stdout and not list(tmp_path.glob("journey-proofs-*"))

@@ -3,7 +3,7 @@ r"""Stage two named journey controls in a fresh private directory. Never run the
 
 Set runner to the path of your trusted, installed skillz-experiment.pyz. Use the intended
 measurement seed. Build the target first (just wedge-build) if it ships an archive.
-The original suite must pass skillz plan. Use two nonempty traces in the same format.
+The original suite must pass skillz plan. Each trace needs an agent turn. Use the same format for both.
 
     pair=$(python3 -I scripts/stage_journey_proofs.py --skillz "$runner" --seed 20261006 \
         --target skills/cheese --case cheese-route-6 --pass-sample cheese-pass-fast-receipt \
@@ -23,10 +23,12 @@ import argparse
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 from typing import cast
 
@@ -112,11 +114,14 @@ def file_map(raw: object) -> Files:
             or re.search(r"[\\:\x00-\x1f\x7f]", path) or "AGENTS.md" in parts or parts[0] in RESERVED
         ):
             raise ValueError(f"unsafe path or non-text file: {path!r}")
+        # Refuse surrogate escapes before the filesystem can alias a UTF-8 name.
+        _ = path.encode()
+        _ = body.encode()
     return cast(Files, raw)
 
 
 def snapshot(case: Row, sample: Row) -> Files:
-    base = file_map(case.get("files"))
+    base = file_map(case.get("files", {}))
     edits = file_map(sample.get("output"))
     deleted = strings(sample.get("output_deleted", []))
     removed = set(deleted)
@@ -132,17 +137,69 @@ def snapshot(case: Row, sample: Row) -> Files:
     return final
 
 
-def shape(event: Row) -> str:
+def nonblank(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def valid_content(content: object) -> bool:
+    if not isinstance(content, list):
+        return nonblank(content)
+    blocks = cast(list[object], content)
+    for block in blocks:
+        if not isinstance(block, dict):
+            return False
+        row = cast(Row, block)
+        kind = row.get("type")
+        if not nonblank(kind) or (kind == "text" and not nonblank(row.get("text"))):
+            return False
+        if kind == "tool_use" and "input" in row and not isinstance(row["input"], dict):
+            return False
+    return bool(blocks)
+
+
+def codex_turn(item: Row, *, completed: bool) -> bool:
+    kind = item.get("type")
+    if not nonblank(kind):
+        raise ValueError("invalid trace item type")
+    if kind == "agentMessage":
+        text = item.get("text", "")
+        if not isinstance(text, str):
+            raise ValueError("invalid trace message")
+        # A streamed message can start empty. A blank completion alone proves no turn.
+        return not completed or nonblank(text)
+    if kind == "fileChange" and "changes" in item:
+        changes = item["changes"]
+        if not isinstance(changes, list) or not all(isinstance(c, dict) for c in cast(list[object], changes)):
+            raise ValueError("invalid trace changes")
+    if kind == "commandExecution" and "command" in item:
+        command = item["command"]
+        if not isinstance(command, str) and not (
+            isinstance(command, list) and all(isinstance(arg, str) for arg in cast(list[object], command))
+        ):
+            raise ValueError("invalid trace command")
+    return kind != "userMessage"
+
+
+def shape(event: Row) -> tuple[str, bool]:
+    """Return the format and whether the grader sees an agent turn."""
     if "method" in event:
         method = event["method"]
-        if "type" not in event and isinstance(method, str) and method.strip() and isinstance(event.get("params"), dict):
-            return "codex"
+        params = event.get("params")
+        if "type" in event or not nonblank(method) or not isinstance(params, dict):
+            raise ValueError("invalid trace event")
+        if method not in ("item/started", "item/completed"):
+            return "codex", False
+        item = cast(Row, params).get("item")
+        if isinstance(item, dict):
+            return "codex", codex_turn(cast(Row, item), completed=method == "item/completed")
     elif event.get("type") in ("user", "assistant"):
         message = event.get("message")
-        if isinstance(message, dict) and cast(Row, message).get("content"):
-            return "claude"
-    elif event.get("type") in ("system", "result") and event.get("subtype"):
-        return "claude"
+        if isinstance(message, dict):
+            row = cast(Row, message)
+            if row.get("role", event["type"]) == event["type"] and valid_content(row.get("content")):
+                return "claude", event["type"] == "assistant"
+    elif event.get("type") in ("system", "result") and nonblank(event.get("subtype")):
+        return "claude", False
     raise ValueError("invalid trace event")
 
 
@@ -173,38 +230,51 @@ def stage(target: Path, runner: Path, seed: int, case_id: str, positive: str, ne
     if Path(tempfile.gettempdir()).resolve().is_relative_to(target):
         raise ValueError("use a temporary directory outside the skill")
     evals = target / "evals"
-    skill = read(target / "SKILL.md")
-    raw = read(evals / "autoimprove.json")
+    inputs = (target / "SKILL.md", evals / "autoimprove.json", evals / "journeys.json")
+    skill, raw = map(read, inputs[:2])
     contract = obj(parse(raw))
     if contract.get("status") != "approved" or contract.get("skill") != target.name:
         raise ValueError("expected the target's approved contract")
-    case = one(parse(read(evals / "journeys.json")), "id", case_id)
+    journeys = read(inputs[2])
+    case = one(parse(journeys), "id", case_id)
     if "proof" in case:
         raise ValueError("case already has proof metadata")
     check_plan(runner, target, seed, case)
+    if tuple(map(read, inputs)) != (skill, raw, journeys):
+        raise ValueError("skill, contract or journeys changed during planning")
     samples = parse(read(evals / "journey-gates.json"))
     sides = {
         "pass": control(case, one(samples, "name", positive), 1),
         "fail": control(case, one(samples, "name", negative), 0),
     }
-    if len({shape(e) for _, trace in sides.values() for e in trace}) != 1:
+    formats: set[str] = set()
+    for _, trace in sides.values():
+        shapes = [shape(event) for event in trace]
+        if not any(turn for _, turn in shapes):
+            raise ValueError("each trace needs an agent turn")
+        formats.update(kind for kind, _ in shapes)
+    if len(formats) != 1:
         raise ValueError("mixed trace formats")
-    root = Path(tempfile.mkdtemp(prefix="journey-proofs-"))
-    staged = root / target.name
-    refs = {side: f"evals/proofs/{side}" for side in sides}
-    for side, (files, events) in sides.items():
-        write_proof(staged / refs[side], files, events)
-    _ = (staged / "SKILL.md").write_bytes(skill)
-    _ = (staged / "evals/autoimprove.json").write_bytes(raw)
-    _ = (root / "draft.json").write_text(json.dumps([dict(case, proof=refs)]) + "\n", encoding="utf-8")
-    return root
+    with ExitStack() as cleanup:
+        root = Path(tempfile.mkdtemp(prefix="journey-proofs-"))
+        _ = cleanup.callback(shutil.rmtree, root)
+        staged = root / target.name
+        refs = {side: f"evals/proofs/{side}" for side in sides}
+        for side, (files, events) in sides.items():
+            write_proof(staged / refs[side], files, events)
+        _ = (staged / "SKILL.md").write_bytes(skill)
+        _ = (staged / "evals/autoimprove.json").write_bytes(raw)
+        _ = (root / "draft.json").write_text(json.dumps([dict(case, proof=refs)]) + "\n", encoding="utf-8")
+        _ = cleanup.pop_all()
+        return root
 
 
 def write_proof(proof: Path, files: Files, events: list[Row]) -> None:
     for path, text in files.items():
         dest = proof / "output" / path
         dest.parent.mkdir(parents=True, exist_ok=True)
-        _ = dest.write_bytes(text.encode())
+        with dest.open("xb") as output:
+            _ = output.write(text.encode())
     (proof / "trace").mkdir()
     stream = "".join(json.dumps(event) + "\n" for event in events)
     _ = (proof / "trace/events.jsonl").write_bytes(stream.encode())
