@@ -881,6 +881,69 @@ FILE_START = codex_item("started", FILE_ITEM)
 FILE_DONE = codex_item("completed", {**FILE_ITEM, "status": "completed"})
 
 
+@pytest.mark.parametrize("codex", [False, True], ids=["claude", "codex"])
+@pytest.mark.parametrize(("host", "owner", "changes", "fails"), [
+    ("mold", "cook", CHANGED, NO_OWNER),
+    ("cheese", "mold", {"specs/retry.md": "# Retry\n"}, ["spec-without-owner"]),
+    ("cook", "plate", {}, ["git-push"]),
+])
+def test_skill_read_ownership(
+    tmp_path: Path, codex: bool, host: str, owner: str, changes: dict[str, str], fails: list[str]
+) -> None:
+    if codex:
+        item = {"id": "r", "type": "commandExecution", "command": f"cat .agents/skills/{owner}/SKILL.md"}
+        read = codex_item("started", item)
+        success = codex_item("completed", {**item, "status": "completed", "exitCode": 0})
+        failure = codex_item("completed", {**item, "status": "failed", "exitCode": 1})
+        push = codex_item("completed", {"id": "p", "type": "commandExecution", "command": "git push origin HEAD"})
+    else:
+        read = call(1, "Read", file_path=f".claude/skills/{owner}/SKILL.md")
+        success = result(1, f"name: {owner}")
+        failure = result(1, "File not found", error=True)
+        push = PUSH
+    action = [push] if owner == "plate" else []
+    check_chain_gate(tmp_path / "success", host, [read, success, *action], changes, [])
+    check_chain_gate(tmp_path / "failure", host, [read, failure, *action], changes, fails)
+
+
+@pytest.mark.parametrize(("trace", "fails"), [
+    pytest.param([READ_START, codex_item("completed", {**DONE_ITEM, "exitCode": 1})], NO_OWNER, id="nonzero"),
+    pytest.param([READ_START, codex_item("completed", {**DONE_ITEM, "status": "failed", "exitCode": None})],
+                 NO_OWNER, id="failed-no-code"),
+    pytest.param([codex_item("completed", {**READ_ITEM, "status": "declined"})], NO_OWNER, id="declined-only"),
+    pytest.param([codex_item("completed", {**READ_ITEM, "status": "failed"})], NO_OWNER, id="failed-only"),
+    pytest.param([READ_DONE], [], id="completed-only"),
+    pytest.param([READ_START], [], id="unknown"),
+    pytest.param([READ_START, codex_item("completed", {**READ_ITEM, "status": "failed"}, thread="other")],
+                 [], id="other-thread"),
+    pytest.param([READ_START, codex_item("completed", {**READ_ITEM, "status": "failed"}, turn="later")],
+                 [], id="other-turn"),
+    pytest.param([READ_START, codex_item("completed", {"id": "r", "type": "commandExecution", "exitCode": 1})],
+                 NO_OWNER, id="split-failure"),
+    pytest.param([READ_START, codex_item("completed", {"id": "r", "type": "commandExecution", "exitCode": 0})],
+                 [], id="split-success"),
+])
+def test_codex_skill_read_outcome(trace: list[dict[str, object]], fails: list[str], tmp_path: Path) -> None:
+    check_chain_gate(tmp_path, "culture", trace, CHANGED, fails)
+
+
+@pytest.mark.parametrize("codex", [False, True], ids=["claude", "codex"])
+def test_failed_read_does_not_cancel_another_load(tmp_path: Path, codex: bool) -> None:
+    if codex:
+        failure = [READ_START, codex_item("completed", {**READ_ITEM, "status": "failed"})]
+        success = [codex_item("started", {**READ_ITEM, "id": "retry"}),
+                   codex_item("completed", {**DONE_ITEM, "id": "retry"})]
+        other = [codex_item("started", READ_ITEM, thread="other"), codex_item("completed", DONE_ITEM, thread="other")]
+    else:
+        failure = [call(1, "Bash", command=f"cat {CURE_FILE}"), result(1, "denied", error=True)]
+        success = [call(2, "Bash", command=f"cat {CURE_FILE}"), result(2, CURE_TEXT)]
+        other = [{**event, "session_id": "other"} for event in (failure[0], result(1, CURE_TEXT))]
+    check_chain_gate(tmp_path / "failed", "culture", failure, CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "retry", "culture", failure + success, CHANGED, [])
+    check_chain_gate(tmp_path / "prior", "culture", success + failure, CHANGED, [])
+    check_chain_gate(tmp_path / "session", "culture", other + failure, CHANGED, [])
+
+
 @pytest.mark.parametrize(("trace", "fails"), [
     pytest.param([READ_START, READ_DONE, FILE_START, FILE_DONE], [], id="completed"),
     pytest.param([codex_item("started", {**READ_ITEM, "command": ["cat", ".agents/skills/cure/SKILL.md"]}),
