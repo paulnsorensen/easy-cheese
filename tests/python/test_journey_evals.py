@@ -170,6 +170,18 @@ def test_journey_holdout_can_fill(skill: Path) -> None:
     )
 
 
+def _unquoted_shalls(text: str) -> int:
+    # Match Skillz: deleting the span could join two words across it.
+    unquoted = re.sub(r"`[^`]*`", '""', text)
+    return len(re.findall(r"\bSHALL\b", unquoted))
+
+
+def test_quoted_spans_preserve_word_boundaries() -> None:
+    assert _unquoted_shalls("THE assistant SHALL render `x`SHALL`y`z.") == 2
+    assert _unquoted_shalls("THE assistant SHALL render `SHALL`.") == 1
+    assert _unquoted_shalls("THE assistant SHALL render ``SHALL``.") == 2
+
+
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)
 def test_journey_criteria_are_ears_and_trace_to_the_reference(skill: Path) -> None:
     """skillz intake stops a judged case without valid `expected.criteria`."""
@@ -189,8 +201,7 @@ def test_journey_criteria_are_ears_and_trace_to_the_reference(skill: Path) -> No
             assert CRITERION_ID.match(_text(item, "id")), f"{label}: bad id"
             text = _text(item, "text")
             assert EARS.match(text), f"{label}: not one EARS statement"
-            unquoted = re.sub(r"`[^`]*`", "", text)
-            assert len(re.findall(r"\bSHALL\b", unquoted)) == 1, f"{label}: expected one unquoted SHALL"
+            assert _unquoted_shalls(text) == 1, f"{label}: expected one unquoted SHALL"
             assert item.get("must", False) in (True, False), f"{label}: must is a boolean"
             source = SOURCE_ITEM.match(_text(item, "from"))
             if source:
