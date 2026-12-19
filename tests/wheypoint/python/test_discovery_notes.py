@@ -176,12 +176,19 @@ def test_walk_distinguishes_read_error_from_empty_directory(
     assert empty.dirs == ()
     assert empty.errors == ()
 
-    def fail_scandir(path: Path) -> None:
-        raise OSError(errno.EIO, "read failed", str(path))
+    good = isolated_roots / "readable"
+    _ = _write(good / ".cheese" / "note.md")
+    assert discovery_notes.find_cheese_dirs([good]).dirs == ((good / ".cheese").resolve(),)
+    scandir = os.scandir
+
+    def fail_scandir(path: Path | str) -> object:
+        if Path(path) == root:
+            raise OSError(errno.EIO, "read failed", str(path))
+        return scandir(path)
 
     with monkeypatch.context() as patch:
         patch.setattr(os, "scandir", fail_scandir)
-        failed = discovery_notes.find_cheese_dirs([root])
+        failed = discovery_notes.find_cheese_dirs([good, root])
 
     assert failed.backend == "walk"
     assert failed.dirs == ()

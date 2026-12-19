@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import time
 from collections.abc import Sequence
@@ -80,6 +81,14 @@ def _walk_notes(root: Path, *, deadline: float) -> list[Path] | None:
     return found
 
 
+def is_artifact_directory(path: Path) -> bool:
+    """Ignore absent directories, but propagate failures to inspect them."""
+    try:
+        return stat.S_ISDIR(path.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def _walk_cheese_artifacts(root: Path, *, deadline: float) -> list[Path] | None:
     """Every ``*.md`` beneath a ``.cheese`` directory under `root`."""
 
@@ -87,8 +96,6 @@ def _walk_cheese_artifacts(root: Path, *, deadline: float) -> list[Path] | None:
         raise error
 
     found: list[Path] = []
-    if not root.is_dir():
-        return found
     for dirpath, dirnames, filenames in os.walk(root, onerror=raise_walk_error):
         if time.monotonic() >= deadline:
             return None
@@ -100,8 +107,9 @@ def _walk_cheese_artifacts(root: Path, *, deadline: float) -> list[Path] | None:
 
 
 def _rg_files(roots: list[Path], glob: str) -> list[Path] | None:
-    existing = [str(root) for root in roots if root.exists()]
-    if not existing:
+    if glob == _NOTE_GLOB:
+        roots = [root for root in roots if root.exists()]
+    if not roots:
         return []
     prune_globs = [arg for name in sorted(_PRUNE_DIRS) for arg in ("-g", f"!{name}")]
     try:
@@ -115,7 +123,7 @@ def _rg_files(roots: list[Path], glob: str) -> list[Path] | None:
                 "-g",
                 glob,
                 *prune_globs,
-                *existing,
+                *map(str, roots),
             ],
             capture_output=True,
             timeout=_RG_TIMEOUT_SECONDS,
@@ -181,7 +189,12 @@ def find_cheese_dirs(roots: Sequence[Path | str] = ()) -> CheeseDirScan:
     `roots`. A `.cheese` dir nested inside another `.cheese` dir is skipped;
     its markdown still counts toward the outer dir.
     """
-    search_roots = _machine_scope_roots(roots)
+    try:
+        search_roots = [
+            root for root in _machine_scope_roots(roots) if is_artifact_directory(root)
+        ]
+    except OSError as error:
+        return CheeseDirScan((), "stat", (f"cannot inspect search root: {error}",))
     found, backend, errors = _find_paths(
         search_roots, _CHEESE_ARTIFACT_GLOB, _walk_cheese_artifacts
     )

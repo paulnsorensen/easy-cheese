@@ -359,6 +359,50 @@ class TestRunLeg:
         assert str(blocked) in lines[0]
         assert config_path.read_bytes() == before
 
+    @pytest.mark.parametrize("blocked", ["root", "parent", "retained", "unregistered"])
+    @pytest.mark.parametrize("use_rg", [False, True], ids=["walk", "rg"])
+    def test_inaccessible_registration_refuses_update(
+        self,
+        tmp_path: Path,
+        config_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        blocked: str,
+        use_rg: bool,
+    ) -> None:
+        if not use_rg:
+            monkeypatch.setenv("PATH", "")
+        elif not shutil.which("rg"):
+            pytest.skip("rg not installed")
+        monkeypatch.setenv("HALLOUMINATE_CONFIG", str(config_path))
+        root = tmp_path / "parent" / "repo"
+        _ = _write_cheese_md(root)
+        if blocked == "unregistered":
+            good = tmp_path / "readable"
+            _ = _write_cheese_md(good)
+            roots = [str(good), str(root)]
+            before = None
+        else:
+            _ = artifacts_mod.run_leg(apply=True, roots=[str(root)])
+            before = config_path.read_bytes()
+            roots = [] if blocked == "retained" else [str(root)]
+        denied = root if blocked == "root" else root.parent
+        denied.chmod(0o000)
+        try:
+            if os.access(denied, os.X_OK):
+                pytest.skip("process can traverse mode-000 directories")
+            lines = artifacts_mod.run_leg(apply=True, roots=roots)
+        finally:
+            denied.chmod(0o700)
+
+        assert len(lines) == 1
+        assert "[artifacts] error:" in lines[0]
+        assert "incomplete scan; refusing mutation" in lines[0]
+        assert str(root) in lines[0]
+        if before is None:
+            assert not config_path.exists()
+        else:
+            assert config_path.read_bytes() == before
+
     def test_successful_fallback_keeps_mutation_and_reports_warning(
         self,
         tmp_path: Path,
