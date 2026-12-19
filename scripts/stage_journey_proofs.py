@@ -15,7 +15,16 @@ Only for a trusted grader, in an offline sandbox, run this separate command:
     python3 -I "$runner" test --target "$pair/cheese" --draft "$pair/draft.json" \
         --kind journey --case cheese-route-6 --check-proofs
 
-This checks the grader, not agent behavior. Keep the directory private and discard it after use.
+Optional: to look up past scores, set baseline to the saved run directory for this
+development case. Use the full target from the staging command, with the companions
+from that run. The staged "$pair/cheese" is only for checking the grader.
+
+    python3 -I "$runner" test --target skills/cheese --draft "$pair/draft.json" \
+        --kind journey --case cheese-route-6 --baseline "$baseline"
+
+Skillz shows past scores only if the skill, companions, contract and case still match.
+The lookup does not check the controls. Neither command tests current agent behavior.
+Keep the staging directory private and discard it after use.
 """
 from __future__ import annotations
 

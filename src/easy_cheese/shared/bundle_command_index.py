@@ -107,6 +107,7 @@ LEAF_OWNERS: dict[str, tuple[tuple[str, str], ...]] = {
     'list': (('age', 'paths'), ('cook', 'paths'), ('cure', 'paths')),
     'parse': (('age', 'handoff'), ('cook', 'handoff'), ('cure', 'handoff'), ('wheypoint', 'handoff')),
     'parse-selection': (('affinage', 'findings'), ('age', 'findings'), ('cook', 'findings'), ('cure', 'findings')),
+    'recheck': (('age', 'findings'),),
     'recommend': (('affinage', 'findings'), ('age', 'findings'), ('cook', 'findings'), ('cure', 'findings')),
     'render': (('age', 'handoff'), ('cook', 'handoff'), ('cure', 'handoff'), ('wheypoint', 'handoff')),
     'render-brief': (('affinage', 'findings'), ('age', 'findings'), ('cook', 'findings'), ('cure', 'findings')),
