@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-# pyright: reportAny=false, reportExplicitAny=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
 import json
 import re
 import shlex
 from collections import defaultdict
 from collections.abc import Iterator
-from typing import Any, NamedTuple
+from pathlib import PurePosixPath
+from typing import NamedTuple, TypeGuard, cast
 
-Event = dict[str, Any]
+Event = dict[str, object]
 Observation = dict[str, int | bool | str | None]
 
 
@@ -23,14 +23,26 @@ class _Call(NamedTuple):
     failed: bool
 
 
+def _record(value: object) -> Event:
+    return cast(Event, value) if isinstance(value, dict) else {}
+
+
+def _items(value: object) -> list[object]:
+    return cast(list[object], value) if isinstance(value, list) else []
+
+
 def _invocation(command: object) -> tuple[str, dict[str, str]] | None:
     """Accept one literal archive invocation, not shell expansions or pipelines."""
     try:
-        if isinstance(command, str) and "\n" in command:
-            return None
-        words = shlex.split(command) if isinstance(command, str) else command
-        if not isinstance(words, list) or not all(isinstance(word, str) for word in words):
-            return None
+        if isinstance(command, str):
+            if "\n" in command:
+                return None
+            words = shlex.split(command)
+        else:
+            args = _items(command)
+            if not all(isinstance(word, str) for word in args):
+                return None
+            words = cast(list[str], args)
         shell = r"(?:(?:/usr)?/bin/)?(?:ba|z)?sh"
         if len(words) == 3 and re.fullmatch(shell, words[0]) and words[1] in ("-c", "-lc"):
             if "\n" in words[2]:
@@ -80,25 +92,21 @@ def _invocation(command: object) -> tuple[str, dict[str, str]] | None:
     return None
 
 
-def _blocks(event: object) -> Iterator[tuple[bool, tuple[Any, ...], Event]]:
-    if not isinstance(event, dict):
-        return
-    role, message = event.get("type"), event.get("message")
-    if role in ("assistant", "user") and isinstance(message, dict) and message.get("role", role) == role:
-        blocks = message.get("content")
-        if not isinstance(blocks, list):
-            return
+def _blocks(raw: object) -> Iterator[tuple[bool, tuple[object, ...], Event]]:
+    event = _record(raw)
+    role, message = event.get("type"), _record(event.get("message"))
+    if role in ("assistant", "user") and message.get("role", role) == role:
         start = role == "assistant"
-        for block in blocks:
-            if not isinstance(block, dict) or block.get("type") != ("tool_use" if start else "tool_result"):
+        for block in map(_record, _items(message.get("content"))):
+            if block.get("type") != ("tool_use" if start else "tool_result"):
                 continue
             parent = event.get("parent_tool_use_id")
             token = block.get("id" if start else "tool_use_id")
             yield start, ("claude", event.get("session_id", ""), "" if parent is None else parent, token), block
     elif role is None and event.get("method") in ("item/started", "item/completed"):
-        params = event.get("params")
-        item = params.get("item") if isinstance(params, dict) else None
-        if isinstance(item, dict) and item.get("type") == "commandExecution" and isinstance(params, dict):
+        params = _record(event.get("params"))
+        item = _record(params.get("item"))
+        if item.get("type") == "commandExecution":
             key = ("codex", params.get("threadId", ""), params.get("turnId", ""), item.get("id"))
             yield event["method"] == "item/started", key, item
 
@@ -115,8 +123,13 @@ def _result(request: Event, result: Event) -> tuple[str | None, bool]:
         if result.get("is_error", False) is not False:
             return None, result["is_error"] is True
         text = result.get("content")
-        if isinstance(text, list) and all(isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str) for b in text):
-            text = "\n".join(b["text"] for b in text)
+        if isinstance(text, list):
+            parts: list[str] = []
+            for block in map(_record, cast(list[object], text)):
+                if block.get("type") != "text" or not isinstance(part := block.get("text"), str):
+                    return None, False
+                parts.append(part)
+            text = "\n".join(parts)
     return (text.strip() if isinstance(text, str) else None), False
 
 
@@ -125,23 +138,28 @@ def _calls(events: list[Event]) -> dict[str, list[_Call]]:
     starts: dict[tuple[str, ...], list[tuple[int, Event]]] = defaultdict(list)
     ends: dict[tuple[str, ...], list[tuple[int, Event]]] = defaultdict(list)
     for index, event in enumerate(events):
-        for start, key, block in _blocks(event):
-            if all(isinstance(k, str) for k in key) and key[-1].strip():
+        for start, raw_key, block in _blocks(event):
+            if not all(isinstance(k, str) for k in raw_key):
+                continue
+            key = cast(tuple[str, ...], raw_key)
+            if key[-1].strip():
                 (starts if start else ends)[key].append((index, block))
     calls: dict[str, list[_Call]] = defaultdict(list)
     for key, requests in starts.items():
         for start, request in requests:
-            args = request.get("input") if key[0] == "claude" else request
+            args = _record(request.get("input")) if key[0] == "claude" else request
             if key[0] == "claude" and request.get("name") != "Bash":
                 continue
-            if not isinstance(args, dict) or not (invocation := _invocation(args.get("command"))):
+            if not (invocation := _invocation(args.get("command"))):
                 continue
             step, flags = invocation
             end, output, failed = -1, None, False
             if len(requests) == len(ends[key]) == 1 and start < ends[key][0][0]:
                 end, block = ends[key][0]
                 output, failed = _result(request, block)
-            calls[step].append(_Call(key[:-1], start, end, flags, output, failed))
+            # A Codex turn scopes one request/result pair, not the whole handoff.
+            scope = key[:2] if key[0] == "codex" else key[:-1]
+            calls[step].append(_Call(scope, start, end, flags, output, failed))
     return calls
 
 
@@ -154,26 +172,31 @@ def _unique_fields(pairs: list[tuple[str, object]]) -> Event:
 
 def _json(output: str | None) -> object:
     try:
-        return json.loads(output or "", object_pairs_hook=_unique_fields)
+        return cast(object, json.loads(output or "", object_pairs_hook=_unique_fields))
     except (ValueError, RecursionError):
         return None
 
 
-def _distinct_ids(ids: list[int]) -> bool:
+def _distinct_ids(value: object) -> TypeGuard[list[int]]:
+    if not isinstance(value, list):
+        return False
+    ids = cast(list[object], value)
     return all(type(i) is int and i > 0 for i in ids) and len(ids) == len(set(ids))
 
 
-def _rows(output: str | None) -> Event | None:
+class _Rows(NamedTuple):
+    fields: Event
+    resolved: list[int]
+    excluded: list[int]
+
+
+def _rows(output: str | None) -> _Rows | None:
     """Only count disjoint, positive, distinct IDs in a complete JSON object."""
-    data = _json(output)
-    if not isinstance(data, dict) or "error" in data:
-        return None
+    data = _record(_json(output))
     resolved, excluded = data.get("resolved_ids"), data.get("excluded_ids")
-    if not isinstance(resolved, list) or not isinstance(excluded, list):
+    if "error" in data or not _distinct_ids(resolved) or not _distinct_ids(excluded):
         return None
-    if not _distinct_ids(resolved + excluded):
-        return None
-    return data
+    return _Rows(data, resolved, excluded) if set(resolved).isdisjoint(excluded) else None
 
 
 def _valid_same(value: str, new_ids: list[int]) -> bool:
@@ -191,69 +214,136 @@ def _valid_same(value: str, new_ids: list[int]) -> bool:
     return True
 
 
-def _recheck_counts(data: Event, flags: dict[str, str]) -> tuple[int, int] | None:
+def _recheck_counts(rows: _Rows, flags: dict[str, str]) -> tuple[list[int], int] | None:
     """A new row can be recommended, but cannot be a matched exclusion."""
+    data = rows.fields
     new, unmatched, ask = data.get("new_ids"), data.get("unmatched_exclusions"), data.get("ask")
-    if not isinstance(new, list) or not _distinct_ids(new + data["excluded_ids"]):
+    if not _distinct_ids(new) or not set(new).isdisjoint(rows.excluded):
         return None
     if "--same" in flags and not _valid_same(flags["--same"], new):
         return None
     if type(unmatched) is not int or unmatched < 0 or not isinstance(ask, list):
         return None
     for key in ("selection", "carry"):
-        if not isinstance(data.get(key), str) or not data[key].strip():
+        if not isinstance(value := data.get(key), str) or not value.strip():
             return None
-    remaining = set(data["resolved_ids"])
-    for row in ask:
-        if not isinstance(row, dict) or type(row.get("id")) is not int or row["id"] not in remaining:
+    remaining = set(rows.resolved)
+    for row in map(_record, cast(list[object], ask)):
+        number = row.get("id")
+        if type(number) is not int or number not in remaining:
             return None
-        remaining.remove(row["id"])
-        reasons = row.get("reasons")
-        if not isinstance(reasons, list) or not reasons or not all(isinstance(r, str) and r.strip() for r in reasons):
+        remaining.remove(number)
+        reasons = _items(row.get("reasons"))
+        if not reasons or not all(isinstance(r, str) and r.strip() for r in reasons):
             return None
-    return len(new), unmatched
+    return new, unmatched
 
 
 def _explicit_ids(value: str) -> set[int] | None:
     if value == "none":
         return set()
-    if not re.fullmatch(r"[0-9]+(?:\s*,\s*[0-9]+)*", value):
+    if not re.fullmatch(r"\d+(?:\s*,\s*\d+)*", value):
         return None
     try:
-        ids = [int(token) for token in value.split(",")]
+        ids = {int(token) for token in value.split(",")}
     except ValueError:
         return None
-    return set(ids) if _distinct_ids(ids) else None
+    return ids if 0 not in ids else None
 
 
-def _lock_rows(lock: _Call) -> Event | None:
-    data = _rows(lock.output)
-    if not data or not isinstance(pick := data.get("pick"), str) or not pick.strip():
+def _matches_selection(value: str, rows: _Rows, *, prior: bool = False) -> bool:
+    """Check literal constraints without inferring the report's floors or membership."""
+    value = value.strip().lower()
+    if (ids := _explicit_ids(value)) is not None:
+        return sorted(ids) == rows.resolved
+    if value == "all":
+        return prior or not rows.excluded
+    symbolic = False
+    requested: set[int] = set()
+    skipped: set[int] = set()
+    ranges: list[tuple[int, int]] = []
+    for atom in value.split(","):
+        atom = atom.strip()
+        if not atom:
+            continue
+        if atom in ("all-blocker", "all-high", "all-medium", "cheap"):
+            symbolic = True
+            continue
+        try:
+            if skip := re.fullmatch(r"skip\s+(\d+)", atom):
+                skipped.add(int(skip[1]))
+            elif span := re.fullmatch(r"(\d+)\s*-\s*(\d+)", atom):
+                ranges.append((int(span[1]), int(span[2])))
+            elif atom.isdecimal():
+                requested.add(int(atom))
+            else:
+                return False
+        except ValueError:
+            return False
+    actual = set(rows.resolved)
+    if 0 in skipped or 0 in requested or not actual.isdisjoint(skipped):
+        return False
+    # A brief resolves against the whole report. Only a prior lock can
+    # account for other omissions from an implicit all or an inclusive range.
+    if not symbolic and not requested and not ranges:
+        if not skipped:
+            return not actual
+        return prior or set(rows.excluded) <= skipped
+    excluded: set[int] = set(rows.excluded) if prior else set()
+    through = 0
+    for lo, hi in sorted(ranges):
+        if not 0 < lo <= hi:
+            return False
+        # Visit each ID once and stop at the first unexplained gap. Even
+        # disjoint ranges cannot expand beyond the observed rows and skips.
+        for number in range(max(lo, through + 1), hi + 1):
+            if number in actual:
+                requested.add(number)
+            elif number not in skipped and number not in excluded:
+                return False
+        through = max(through, hi)
+    requested -= skipped
+    return requested <= actual if symbolic else sorted(requested) == rows.resolved
+
+
+def _lock_rows(lock: _Call) -> _Rows | None:
+    rows = _rows(lock.output)
+    if not rows or not isinstance(pick := rows.fields.get("pick"), str) or not pick.strip():
         return None
-    return data
+    selection = lock.flags["--selection"]
+    prior = "--prior" in lock.flags
+    if rows.fields.get("selection", selection) != selection:
+        return None
+    if "--defer" in lock.flags:
+        # Unlike ordinary composed selectors, both automatic lists are literal.
+        deferred = _explicit_ids(lock.flags["--defer"])
+        if deferred is None or _explicit_ids(selection) is None or not deferred.issubset(rows.excluded):
+            return None
+        if not prior and deferred != set(rows.excluded):
+            return None
+    if not _matches_selection(selection, rows, prior=prior):
+        return None
+    return rows
 
 
-def _final_lock(prior: _Call, current: Event, final: _Call) -> bool:
+def _final_lock(prior: _Call, current: _Rows, new: list[int], final: _Call) -> bool:
     """Only an ordered lock of the rewritten report can continue this handoff."""
     if final.scope != prior.scope or final.start <= prior.end:
         return False
     flags = final.flags
-    if flags["--report"] != prior.flags["--previous"] or flags.get("--prior") != current["carry"]:
+    if flags["--report"] != prior.flags["--previous"] or flags.get("--prior") != current.fields["carry"]:
         return False
-    data = _lock_rows(final)
-    if not data or data.get("selection") != flags["--selection"]:
+    rows = _lock_rows(final)
+    if not rows or "selection" not in rows.fields or _explicit_ids(flags["--selection"].strip().lower()) is None:
         return False
-    selected = _explicit_ids(flags["--selection"])
-    if selected is None or sorted(selected) != data["resolved_ids"]:
-        return False
-    excluded, carried = set(data["excluded_ids"]), set(current["excluded_ids"])
-    recommended = set(current["resolved_ids"])
+    selected, excluded = set(rows.resolved), set(rows.excluded)
+    carried, recommended = set(current.excluded), set(current.resolved)
     if "--defer" in flags:
         deferred = _explicit_ids(flags["--defer"])
         return deferred is not None and selected | deferred <= recommended and excluded == carried | deferred
-    # A user pick omits every other row. Only check rows visible in the recheck.
-    known = recommended | set(current["new_ids"])
-    return carried <= excluded and selected <= known <= selected | excluded
+    # A returning, nonrecommended Low is in neither list. The user can
+    # still select it. Every observable row must be selected or excluded.
+    return carried <= excluded and recommended | set(new) <= selected | excluded
 
 
 def observe_selection(events: list[Event]) -> Observation:
@@ -292,11 +382,11 @@ def observe_selection(events: list[Event]) -> Observation:
 
 def _handoff(calls: dict[str, list[_Call]], result: Observation, *, final: _Call | None = None) -> Observation:
     lock = calls["lock"][0]
-    data = _lock_rows(lock)
-    if not data or data.get("selection", lock.flags["--selection"]) != lock.flags["--selection"]:
+    rows = _lock_rows(lock)
+    if not rows:
         return result
-    pick = data["pick"]
-    selected, excluded = data["resolved_ids"], len(data["excluded_ids"])
+    pick = rows.fields["pick"]
+    selected, excluded = rows.resolved, len(rows.excluded)
     result.update(lock_ok=True, selected=len(selected), excluded=excluded)
     after = lock.end
     if calls["brief"]:
@@ -308,7 +398,9 @@ def _handoff(calls: dict[str, list[_Call]], result: Observation, *, final: _Call
         # A pipe can select JSON output even without an explicit --json.
         encoded = "--json" in brief.flags or (brief.output or "").startswith('"')
         output = _json(brief.output) if encoded else brief.output
-        if result["brief_pick_matches"] and isinstance(output, str) and output:
+        same_report = PurePosixPath(brief.flags["--report"]) == PurePosixPath(lock.flags["--report"])
+        if (result["brief_pick_matches"] and same_report and _matches_selection(brief.flags["--selection"], rows)
+                and isinstance(output, str) and output):
             ids = ", ".join(map(str, selected))
             header = f"# Coder brief — report: {brief.flags['--report']}; selection: {ids}"
             if output.splitlines()[0] == (header if ids else "(no findings selected)"):
@@ -323,9 +415,9 @@ def _handoff(calls: dict[str, list[_Call]], result: Observation, *, final: _Call
     current = _rows(prior.output)
     if not result["prior_pick_matches"] or not current:
         return result
-    eligible, matched = len(current["resolved_ids"]), len(current["excluded_ids"])
-    route, writer = current.get("next"), current.get("report_next")
-    if route != ("cure" if eligible else "done") or writer not in ("done", "cure"):
+    eligible, matched = len(current.resolved), len(current.excluded)
+    route, writer = current.fields.get("next"), current.fields.get("report_next")
+    if not isinstance(route, str) or route != ("cure" if eligible else "done") or writer not in ("done", "cure"):
         return result
     if (eligible or not matched) and writer != route:
         return result
@@ -339,9 +431,9 @@ def _handoff(calls: dict[str, list[_Call]], result: Observation, *, final: _Call
         new, unmatched = counts
         if matched + unmatched < excluded or ("--prior" not in lock.flags and matched + unmatched != excluded):
             return result
-        if final is not None and not _final_lock(prior, current, final):
+        if final is not None and not _final_lock(prior, current, new, final):
             return result
-        result.update(new_findings=new, unmatched_exclusions=unmatched)
+        result.update(new_findings=len(new), unmatched_exclusions=unmatched)
     elif "--prior" not in lock.flags:
         if matched > excluded:
             return result

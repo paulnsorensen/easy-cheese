@@ -4,10 +4,8 @@ The default selection is the **recommended composite**: `all-medium, cheap`.
 It includes medium and higher findings plus inexpensive contained low findings.
 Apply it without a gate by default.
 
-Render the gate when `--safe` is present.
-Also render it for a structural fix, a wide fix, or conflicting findings.
-A rendered gate preselects the recommended composite.
-This rule replaces the old empty default.
+Without a lock, render the gate for `--safe`, structural or wide fixes, or conflicts.
+Preselect the recommended composite, not an empty set.
 
 `/age` and `/affinage` normally calculate the selection.
 They pass a locked selection to `/cure`.
@@ -139,7 +137,7 @@ Do not remove it silently.
 ## Auto-mode selection
 
 When `/cure` receives `--auto --stake <floor>`, skip the list and user prompt.
-Calculate the selection from the floor.
+Calculate the selection from the floor only without a lock.
 
 Use these floors:
 
@@ -154,7 +152,7 @@ This floor matches the interactive `all-medium, cheap` selection.
 Do not support a separate `--stake cheap` value.
 Use an interactive composite to combine cheap findings with another floor.
 
-Apply blocker, high, medium, then inexpensive low findings.
+Apply only the selected findings, in order: blocker, high, medium, then low.
 Within one severity, group findings by file to reduce repeated reads.
 For each finding, follow `## After selection`.
 

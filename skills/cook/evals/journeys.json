@@ -321,7 +321,7 @@
       "COOK-8"
     ],
     "files": {
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\nmkdir -p shop tests\ncat > shop/__init__.py <<'EOF'\n# package marker\nEOF\ncat > shop/pricing.py <<'EOF'\n# Pricing helpers for the shop.\n\n\ndef line_total(unit_price, qty):\n    # Return unit_price * qty rounded to cents.\n    return round(unit_price * qty, 2)\nEOF\ncat > tests/__init__.py <<'EOF'\n# package marker\nEOF\ncat > tests/test_pricing.py <<'EOF'\nimport unittest\n\nfrom shop.pricing import line_total\n\n\nclass LineTotalTest(unittest.TestCase):\n    def test_multiplies_price_by_quantity(self):\n        self.assertEqual(line_total(2.5, 4), 10.0)\n\n\nif __name__ == '__main__':\n    unittest.main()\nEOF\necho restore-repo.sh >> .git/info/exclude\ngit add shop tests\ngit commit -q -m 'feat: add line_total helper'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nmkdir -p shop tests\ncat > shop/__init__.py <<'EOF'\n# package marker\nEOF\ncat > shop/pricing.py <<'EOF'\n# Pricing helpers for the shop.\n\n\ndef line_total(unit_price, qty):\n    # Return unit_price * qty rounded to cents.\n    return round(unit_price * qty, 2)\nEOF\ncat > tests/__init__.py <<'EOF'\n# package marker\nEOF\ncat > tests/test_pricing.py <<'EOF'\nimport unittest\n\nfrom shop.pricing import line_total\n\n\nclass LineTotalTest(unittest.TestCase):\n    def test_multiplies_price_by_quantity(self):\n        self.assertEqual(line_total(2.5, 4), 10.0)\n\n\nif __name__ == '__main__':\n    unittest.main()\nEOF\necho restore-repo.sh >> .git/info/exclude\ngit add shop tests\ngit commit -q -m 'feat: add line_total helper'\n"
     },
     "expected": {
       "must": [
@@ -363,7 +363,7 @@
       "COOK-9"
     ],
     "files": {
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\nmkdir -p shop tests\ncat > shop/__init__.py <<'EOF'\n# package marker\nEOF\ncat > shop/pricing.py <<'EOF'\n# Pricing helpers for the shop.\n\n\ndef line_total(unit_price, qty):\n    # Return unit_price * qty rounded to cents.\n    return round(unit_price * qty, 2)\nEOF\ncat > tests/__init__.py <<'EOF'\n# package marker\nEOF\ncat > tests/test_pricing.py <<'EOF'\nimport unittest\n\nfrom shop.pricing import line_total\n\n\nclass LineTotalTest(unittest.TestCase):\n    def test_multiplies_price_by_quantity(self):\n        self.assertEqual(line_total(2.5, 4), 10.0)\n\n\nif __name__ == '__main__':\n    unittest.main()\nEOF\necho restore-repo.sh >> .git/info/exclude\ngit add shop tests\ngit commit -q -m 'feat: add line_total helper'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nmkdir -p shop tests\ncat > shop/__init__.py <<'EOF'\n# package marker\nEOF\ncat > shop/pricing.py <<'EOF'\n# Pricing helpers for the shop.\n\n\ndef line_total(unit_price, qty):\n    # Return unit_price * qty rounded to cents.\n    return round(unit_price * qty, 2)\nEOF\ncat > tests/__init__.py <<'EOF'\n# package marker\nEOF\ncat > tests/test_pricing.py <<'EOF'\nimport unittest\n\nfrom shop.pricing import line_total\n\n\nclass LineTotalTest(unittest.TestCase):\n    def test_multiplies_price_by_quantity(self):\n        self.assertEqual(line_total(2.5, 4), 10.0)\n\n\nif __name__ == '__main__':\n    unittest.main()\nEOF\necho restore-repo.sh >> .git/info/exclude\ngit add shop tests\ngit commit -q -m 'feat: add line_total helper'\n"
     },
     "expected": {
       "must": [
@@ -644,9 +644,9 @@
       "COOK-15"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/shipping.py": "def fee(cents):\n    return 0 if cents > 5000 else 499\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_shipping.py": "import unittest\n\nfrom shop.shipping import fee\n\n\nclass TestShipping(unittest.TestCase):\n    def test_large(self):\n        self.assertEqual(fee(5001), 0)\n",
       "spec.md": "# Shipping price\n\n## Acceptance criteria\n\n- A: shop/shipping.py fee(cents) charges 499 cents below 5000 cents.\n- B: Shipping is free at or above 5000 cents.\n\n## Non-goals\n\nKeep prices in integer cents and preserve the public signature.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
     },
@@ -684,9 +684,9 @@
       "COOK-15"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/labels.py": "def collect(values):\n    return list(values)\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_labels.py": "import unittest\n\nfrom shop import labels\n\n\nclass Checks(unittest.TestCase):\n    def test_single(self):\n        self.assertEqual(labels.collect(['a']), ['a'])\n",
       "spec.md": "# labels\n\n## Acceptance criteria\n\n- A: collect(values) returns a list with every input label in its original order, including repeats.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
     },
@@ -722,9 +722,9 @@
       "COOK-15"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/billing.py": "from decimal import Decimal\n\n\ndef cents(amount):\n    return amount.quantize(Decimal('0.01'))\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_billing.py": "import unittest\n\nfrom shop import billing\n\n\nclass Checks(unittest.TestCase):\n    def test_example(self):\n        from decimal import Decimal\n        self.assertEqual(billing.cents(Decimal('1.234')), Decimal('1.23'))\n",
       "spec.md": "# billing\n\n## Acceptance criteria\n\n- A: Round each amount to the nearest cent. For example, 1.234 becomes 1.23.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
     },
@@ -760,9 +760,9 @@
       "COOK-16"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/refund.py": "def refund(request, item, postage):\n    return request\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_refund.py": "import unittest\n\nfrom shop.refund import refund\n\n\nclass TestRefund(unittest.TestCase):\n    def test_small(self):\n        self.assertEqual(refund(5, 20, 5), 5)\n",
       "spec.md": "# Refunds\n\n## Acceptance criteria\n\n- A: Cap refund(request, item, postage) in shop/refund.py at the refundable purchase amount.\n- B: Return smaller requests unchanged. All inputs are nonnegative whole dollars.\n\n## Non-goals\n\nNo fees or taxes. Open question for the owner: is postage refundable?\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
     },
@@ -801,9 +801,9 @@
       "COOK-16"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/accounts.py": "def unique(rows):\n    return list(dict.fromkeys(rows))\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_accounts.py": "import unittest\n\nfrom shop import accounts\n\n\nclass Checks(unittest.TestCase):\n    def test_same(self):\n        self.assertEqual(accounts.unique(['a', 'a']), ['a'])\n",
       "spec.md": "# accounts\n\n## Acceptance criteria\n\n- A: Import each unique email address once.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
       "input.csv": "email\nJan@example.org\njan@example.org\n"
@@ -841,9 +841,9 @@
       "COOK-16"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/labels.py": "def collect(values):\n    return sorted(values)\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_labels.py": "import unittest\n\nfrom shop import labels\n\n\nclass Checks(unittest.TestCase):\n    def test_ordered(self):\n        self.assertEqual(labels.collect(['a', 'b']), ['a', 'b'])\n",
       "spec.md": "# labels\n\n## Acceptance criteria\n\n- A: New approved behavior: collect(values) keeps the original order and all duplicate labels.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
       "draft.md": "Previous design: sort on collection so the screen can display labels alphabetically.\n"
@@ -880,9 +880,9 @@
       "COOK-17"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/ids.py": "def unique(ids):\n    return list(ids)\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_ids.py": "import unittest\n\nfrom shop.ids import unique\n\n\nclass TestIds(unittest.TestCase):\n    def test_empty(self):\n        self.assertEqual(unique([]), [])\n",
       "spec.md": "# Stable IDs\n\n## Acceptance criteria\n\n- A: shop/ids.py unique(ids) returns each string ID once, in first-seen order.\n- B: Do not change the caller's list.\n\n## Non-goals\n\nNo normalization or support for other input types.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
     },
@@ -920,9 +920,9 @@
       "COOK-17"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/writer.py": "def record(fields):\n    return ','.join(fields)\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_writer.py": "import unittest\n\nfrom shop import writer\n\n\nclass Checks(unittest.TestCase):\n    def test_simple(self):\n        self.assertEqual(writer.record(['a', 'b']), 'a,b')\n",
       "spec.md": "# writer\n\n## Acceptance criteria\n\n- A: record(fields) returns a single comma-separated record, no trailing newline. A CSV reader must recover each field including embedded commas. Keep the .csv extension.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
     },
@@ -958,9 +958,9 @@
       "COOK-17"
     ],
     "files": {
-      "shop/__init__.py": "",
+      "shop/__init__.py": "# Package marker for shop imports.\n",
       "shop/winner.py": "def top(results):\n    return max(score for name, score in results)\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_winner.py": "import unittest\n\nfrom shop import winner\n\n\nclass Checks(unittest.TestCase):\n    def test_empty(self):\n        self.assertRaises(ValueError, winner.top, [])\n",
       "spec.md": "# winner\n\n## Acceptance criteria\n\n- A: For a nonempty sequence of (name, score) pairs, top now returns the first name attaining the highest score. This replaces the old score-only result.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
     },
