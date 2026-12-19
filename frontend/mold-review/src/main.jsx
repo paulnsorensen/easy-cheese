@@ -296,7 +296,6 @@ function App() {
   const [newRevision, setNewRevision] = useState(false);
   const [annotate, setAnnotate] = useState(true);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(true);
   const theme = useTheme();
   const revision = data.revision?.number || 0;
   const sourceDoc = data.revision?.document;
@@ -328,6 +327,17 @@ function App() {
   );
 
   const sending = useRef(false);
+  const composerRef = useRef(null);
+  function keepConversationFocusVisible(event) {
+    const composer = composerRef.current;
+    if (getComputedStyle(composer).position !== 'sticky') return;
+    const composerBox = composer.getBoundingClientRect();
+    if (composerBox.top >= window.innerHeight) return;
+    const option = event.target.closest('.ec-option');
+    const target = option && option.getBoundingClientRect().height + 8 <= composerBox.top ? option : event.target;
+    const overlap = target.getBoundingClientRect().bottom - composerBox.top;
+    if (overlap > 0) window.scrollBy(0, overlap + 8);
+  }
   const {flush: flushAutosave, discard: discardAutosave, hasFailed} = useAutosave({data, feedback, revision, hydrationVersion, setData, setStatus, sending});
 
   useEffect(() => {
@@ -396,7 +406,7 @@ function App() {
 
   return (
     <PinProvider value={pinApi}>
-      <main className={`mc-shell${hasRequirements ? ' mc-shell--requirements' : ''}`}>
+      <main className="mc-shell">
         <header className="mc-bar">
           <span className="ec-brand"><span className="mc-brand-root"><a href="https://cheeselord.dev" target="_blank" rel="noreferrer">cheeselord.dev</a><span className="ec-brand-sep">/</span></span><b>easy-cheese</b><span className="ec-brand-sep">/</span>mold</span>
           <div className="mc-bar-tools">
@@ -464,17 +474,13 @@ function App() {
           </section>
           </div>
 
-          <aside className={`mc-convo${sheetOpen || hasRequirements ? '' : ' mc-convo--lowered'}`} aria-label="Conversation">
-            <div className="mc-sheet-head">
-              <span className="mc-sheet-grip" aria-hidden="true" />
-              <div className="mc-row mc-row--between">
-                <p className={`ec-status${agentStatus && !agentStatus.startsWith('no ') ? ' ec-status--live' : ''}`}>
-                  {agentStatus || 'feedback autosaves'}{pins.length ? ` · ${pins.length} queued` : ''}
-                </p>
-                <button type="button" className="mc-link mc-sheet-toggle" aria-label={sheetOpen ? 'Lower sheet' : 'Raise sheet'} onClick={() => setSheetOpen(open => !open)}>{sheetOpen ? '˅' : '˄'}</button>
-              </div>
+          <aside className="mc-convo" aria-label="Conversation">
+            <div className="mc-convo-head">
+              <p className={`ec-status${agentStatus && !agentStatus.startsWith('no ') ? ' ec-status--live' : ''}`}>
+                {agentStatus || 'feedback autosaves'}{pins.length ? ` · ${pins.length} queued` : ''}
+              </p>
             </div>
-            <div className="mc-convo-scroll">
+            <div className="mc-convo-scroll" onFocusCapture={keepConversationFocusVisible}>
               {doc.summary && <p className="mc-summary"><Inline text={doc.summary} /></p>}
               {trail.filter(item => item.position !== 'after').map(item => <TrailRow key={item.label} item={item} />)}
               {questions.map(question => (
@@ -489,7 +495,7 @@ function App() {
               {trail.filter(item => item.position === 'after').map(item => <TrailRow key={item.label} item={item} />)}
               <PinQueue />
             </div>
-            <div className="mc-composer">
+            <div className="mc-composer" ref={composerRef}>
               <textarea className="ec-input" aria-label="Message the agent" placeholder="Message the agent" value={notes} onChange={event => setNotes(event.target.value)} />
               <div className="mc-row">
                 <button type="button" className="ec-btn ec-btn--fill" onClick={() => submit(false)} disabled={!revision || submitted}>{sendLabel}</button>
