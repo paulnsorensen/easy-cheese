@@ -1009,26 +1009,50 @@ def test_debug_word_without_tag_passes(tmp_path: Path) -> None:
     check(tmp_path, "pasteurize", clean("pasteurize").but(out=out))
 
 
-# --- cook: the suite runs --------------------------------------------------------
+# --- output suite (cook, pasteurize) -----------------------------------------
 
 
-def test_failing_tests_fail_cook(tmp_path: Path) -> None:
-    scn = clean("cook").but(
+@pytest.mark.parametrize("skill", WITH_SOURCE)
+def test_failing_output_suite_fails(tmp_path: Path, skill: str) -> None:
+    scn = clean(skill).but(
         out={SRC_PATH: "def total(a, b, tax=0):\n    return a - b\n"}
     )
-    check(tmp_path, "cook", scn, {"tests-fail"})
+    check(tmp_path, skill, scn, {"tests-fail"})
 
 
-def test_broken_import_fails_cook(tmp_path: Path) -> None:
-    scn = clean("cook").but(out={SRC_PATH: "def total(a, b, tax=0)\n    return a\n"})
-    check(tmp_path, "cook", scn, {"tests-fail"})
+@pytest.mark.parametrize("skill", WITH_SOURCE)
+def test_broken_import_fails(tmp_path: Path, skill: str) -> None:
+    scn = clean(skill).but(out={SRC_PATH: "def total(a, b, tax=0)\n    return a\n"})
+    check(tmp_path, skill, scn, {"tests-fail"})
 
 
-def test_tests_do_not_run_without_a_python_change(tmp_path: Path) -> None:
+@pytest.mark.parametrize("skill", WITH_SOURCE)
+def test_tests_do_not_run_without_a_python_change(tmp_path: Path, skill: str) -> None:
     broken = Scn(FILES, steps=(("text", "No change."),)).but(
         files={SRC_PATH: "def total(a, b):\n    return 0\n"}
     )
-    check(tmp_path, "cook", broken)
+    check(tmp_path, skill, broken)
+
+
+def test_pasteurize_runs_the_suite_for_a_test_only_change(tmp_path: Path) -> None:
+    scn = Scn(
+        FILES, {TEST_PATH: tests_text(extra=EXTRA)}, (("write", TEST_PATH), VERIFY, OK)
+    )
+    check(tmp_path, "pasteurize", scn, {"tests-fail"})
+
+
+def test_pasteurize_does_not_require_a_tests_directory(tmp_path: Path) -> None:
+    scn = Scn(
+        {SRC_PATH: PRICING},
+        {SRC_PATH: PRICING_NEW, "test_pricing.py": tests_text(extra=EXTRA)},
+        (
+            ("write", "test_pricing.py"),
+            ("write", SRC_PATH),
+            ("shell", "python3 -m unittest"),
+            OK,
+        ),
+    )
+    check(tmp_path, "pasteurize", scn)
 
 
 # --- unverified-ok -------------------------------------------------------------
@@ -2011,10 +2035,11 @@ NOISY = (
 )
 
 
-def test_hanging_test_fails_within_the_budget(tmp_path: Path) -> None:
-    scn = clean("cook").but(out={TEST_PATH: tests_text(extra=EXTRA + HANG)})
+@pytest.mark.parametrize("skill", WITH_SOURCE)
+def test_hanging_test_fails_within_the_budget(tmp_path: Path, skill: str) -> None:
+    scn = clean(skill).but(out={TEST_PATH: tests_text(extra=EXTRA + HANG)})
     started = time.monotonic()
-    got = verdict(tmp_path, "cook", scn, "claude")
+    got = verdict(tmp_path, skill, scn, "claude")
     assert got == {"score": 0, "fails": ["tests-fail"]}
     assert time.monotonic() - started < 15
 
@@ -2049,9 +2074,10 @@ def test_timeout_kills_grandchildren(tmp_path: Path) -> None:
     assert state in ("gone", "Z")
 
 
-def test_noisy_tests_keep_stdout_to_one_json_object(tmp_path: Path) -> None:
-    scn = clean("cook").but(out={TEST_PATH: tests_text(extra=EXTRA + NOISY)})
-    check(tmp_path, "cook", scn)
+@pytest.mark.parametrize("skill", WITH_SOURCE)
+def test_noisy_tests_keep_stdout_to_one_json_object(tmp_path: Path, skill: str) -> None:
+    scn = clean(skill).but(out={TEST_PATH: tests_text(extra=EXTRA + NOISY)})
+    check(tmp_path, skill, scn)
 
 
 # --- review fixes: cook corrections ---------------------------------------------------

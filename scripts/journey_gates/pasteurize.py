@@ -3,13 +3,17 @@
 # gate:strip-begin
 from __future__ import annotations
 
+from pathlib import Path
+
 from journey_gates.common import (
     Workspace,
     emit,
+    is_py,
     rule_publication,
     rule_source_without_test,
     rule_tests,
     rule_unverified_ok,
+    run_unittests,
 )
 
 # gate:strip-end
@@ -32,5 +36,15 @@ for path in workspace.output.values():
         continue
     if "[DEBUG-" in text:
         failures.add("debug-tag-left")
+
+# Run delivered code only after the other rules pass. A timeout is not a pass.
+output = Path("output")
+if (
+    not failures
+    and (output / "tests").is_dir()
+    and any(is_py(rel) and workspace.raw_changed(rel) for rel in workspace.output)
+):
+    if run_unittests(output) is not True:
+        failures.add("tests-fail")
 
 emit(failures)
