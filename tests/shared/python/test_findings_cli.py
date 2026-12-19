@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -128,6 +129,116 @@ _SPRAWLING_LOW_ONLY = """\
   - location: module · fix-cost-now: sprawling · fix-cost-later: contained · confidence: speculating
   - recommendation: split the module by concern.
 """
+
+
+def _bundled(report: Path, action: str, *args: str, error: str | None = None) -> object:
+    skill = "cure" if action == "render-brief" else "age"
+    archive = REPO_ROOT / "skills" / skill / "scripts" / f"{skill}.pyz"
+    result = subprocess.run(
+        [sys.executable, "-IB", str(archive), "findings", action, "--report", str(report), *args, "--json"],
+        cwd=report.parent,
+        env={**os.environ, "SHIV_ROOT": str(report.parent / "shiv")},
+        capture_output=True,
+        text=True,
+        timeout=25,
+    )
+    if error is not None:
+        assert result.returncode == 2, result
+        assert not result.stdout
+        assert error in _error(result)
+        return None
+    assert result.returncode == 0, result.stderr
+    return cast(object, json.loads(result.stdout))
+
+
+def _lock(report: Path, selection: str, *args: str) -> dict[str, object]:
+    return cast(dict[str, object], _bundled(report, "parse-selection", "--selection", selection, "--lock", *args))
+
+
+@pytest.fixture
+def high_pick(report_path: Path) -> str:
+    locked = _lock(report_path, "all-high")
+    assert locked["selection"] == "all-high"
+    assert locked["resolved_ids"] == [1, 2]
+    assert locked["excluded_ids"] == [3, 4, 5, 6]
+    return cast(str, locked["pick"])
+
+
+class TestAgeCurePick:
+    def test_cure_checks_the_whole_pick_before_rendering(self, report_path: Path, high_pick: str) -> None:
+        brief = _bundled(report_path, "render-brief", "--selection", "1,2", "--pick", high_pick)
+        assert brief == _bundled(report_path, "render-brief", "--selection", "all-high")
+        assert isinstance(brief, str) and brief.count("recommendation (locked):") == 2
+        for changed in ("1", "1,3", "1,2,3", "none"):
+            _ = _bundled(report_path, "render-brief", "--selection", changed, "--pick", high_pick, error="selection")
+
+    def test_wrong_report_or_changed_locked_fix_has_no_brief(self, report_path: Path, high_pick: str) -> None:
+        other = report_path.with_name("other.md")
+        _ = other.write_text(SAMPLE_REPORT)
+        _ = report_path.write_text(SAMPLE_REPORT.replace("add allowlist", "remove allowlist"))
+        for report in (other, report_path):
+            _ = _bundled(report, "render-brief", "--selection", "1,2", "--pick", high_pick, error="report")
+
+    def test_renumbered_omissions_leave_no_gate_or_dispatch(self, report_path: Path, high_pick: str) -> None:
+        _ = report_path.write_text(SAMPLE_REPORT[SAMPLE_REPORT.index("## Medium"):])
+        prior = ("--prior", high_pick)
+        assert _bundled(report_path, "recommend", *prior) == {
+            "selection": "all-medium, cheap", "resolved_ids": [], "ask": [], "next": "done",
+            "excluded_ids": [1, 2, 3, 4], "report_next": "cure",
+        }
+        table = _bundled(report_path, "render-table", *prior)
+        assert isinstance(table, str) and len(table.splitlines()) == 2
+        assert _lock(report_path, "all", *prior)["resolved_ids"] == []
+        _ = _bundled(report_path, "parse-selection", "--selection", "1,2", "--lock", *prior, error="unknown")
+
+    def test_old_claim_moves_and_changes_grade_but_new_claim_remains(self, report_path: Path, high_pick: str) -> None:
+        moved = _CHEAP_LOW_ONLY.replace("55-60", "80").replace("Unused export", "UNUSED  export")
+        moved = moved.replace("deslop:low", "deslop:high").replace("contained", "sprawling")
+        fresh = _CHEAP_LOW_ONLY.replace("_helper", "_different")
+        _ = report_path.write_text(moved + fresh)
+        prior = ("--prior", high_pick)
+        rec = cast(dict[str, object], _bundled(report_path, "recommend", *prior))
+        assert rec["resolved_ids"] == [2] and rec["ask"] == [] and rec["next"] == "cure"
+        table = _bundled(report_path, "render-table", *prior)
+        assert isinstance(table, str) and "| 2 |" in table and "_helper" not in table
+        locked = _lock(report_path, "all", *prior)
+        assert locked["resolved_ids"] == [2]
+        brief = _bundled(report_path, "render-brief", "--selection", "2", "--pick", str(locked["pick"]))
+        assert isinstance(brief, str) and "_different" in brief and "_helper" not in brief
+        _ = report_path.write_text(SAMPLE_REPORT)
+        assert _lock(report_path, "all", "--prior", str(locked["pick"]))["excluded_ids"] == [3, 4, 5, 6]
+
+    def test_ambiguous_identity_and_damaged_context_fail_closed(self, report_path: Path, high_pick: str) -> None:
+        _ = report_path.write_text(_CHEAP_LOW_ONLY + _CHEAP_LOW_ONLY.replace("55-60", "83"))
+        _ = _bundled(report_path, "parse-selection", "--selection", "1", "--lock", error="ambiguous")
+        _ = _bundled(report_path, "recommend", "--prior", high_pick, error="ambiguous")
+        _ = _bundled(report_path, "recommend", "--prior", high_pick[:-1], error="pick")
+        _ = _bundled(report_path, "render-brief", "--selection", "1", "--pick", "", error="pick")
+
+    def test_skip_defer_and_unanswered_holds_are_distinct(self, report_path: Path) -> None:
+        skipped = _lock(report_path, "skip 1")
+        assert skipped["resolved_ids"] == [2, 3, 4, 5, 6]
+        assert skipped["excluded_ids"] == [1]
+        automatic = _lock(report_path, "2,3", "--defer", "4")
+        assert automatic["excluded_ids"] == [4]
+        deferred = _lock(report_path, "none", "--defer", "1", "--prior", str(automatic["pick"]))
+        assert deferred["resolved_ids"] == [] and deferred["excluded_ids"] == [1, 4]
+        rec = cast(dict[str, object], _bundled(report_path, "recommend", "--prior", str(deferred["pick"])))
+        assert rec["resolved_ids"] == [2, 3, 5, 6] and rec["ask"] == []
+
+    def test_automatic_holds_cannot_override_a_user_pick(self, report_path: Path) -> None:
+        for verb in ("skip 1", "all-high"):
+            _ = _bundled(
+                report_path, "parse-selection", "--selection", verb, "--lock", "--defer", "none", error="--defer",
+            )
+        _ = _bundled(
+            report_path, "parse-selection", "--selection", "1", "--lock", "--defer", "1", error="deferred",
+        )
+        _ = _bundled(report_path, "parse-selection", "--selection", "1", "--defer", "2", error="--lock")
+        held = _lock(report_path, "none", "--defer", "none")
+        assert held["resolved_ids"] == [] and held["excluded_ids"] == []
+        stopped = _lock(report_path, "none")
+        assert stopped["resolved_ids"] == [] and stopped["excluded_ids"] == [1, 2, 3, 4, 5, 6]
 
 
 class TestRecommend:

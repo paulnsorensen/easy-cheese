@@ -128,12 +128,10 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
    Order findings by file within each severity group.
    Follow `references/fan-out.md` for verification and the deep-only gap sweep before writing.
 5. Write the report body to `.cheese/age/<slug>-body.md`.
-   Write the body only. Do not write the handoff preamble into that file.
-   Do not write `.cheese/age/<slug>.md` yourself. The gated writer creates it.
-   Include every finding row, regardless of `--full`.
+   Include every row regardless of `--full`. Omit the preamble. Only the gated writer creates `.cheese/age/<slug>.md`.
    Run `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
-   Set `<next>` to its `next` value.
-   The writer derives `next` from the body again and refuses a mismatch.
+   If this session has a pick, append `--prior "<pick>"`. Never reuse row numbers.
+   For the writer alone set `<next>` to `report_next` if present, else `next`. It checks all rows and rejects a mismatch.
    Set `<artifact>` to the upstream report path from step 2. Use `""` only when no upstream report exists.
    Set `<baseline>` to the baseline block from that upstream handoff. Omit `--baseline` only when the upstream handoff has none.
    Run `python3 skills/age/scripts/age.pyz write-handoff-artifact --phase age [--base <base>] --slug <slug> --status ok --next <next> --artifact "<artifact>" --orientation "<one-line orientation>" --durable-flags "<none | one line per flag>" --baseline "<baseline>" --grounded <path[#start-end]> --body-file ".cheese/age/<slug>-body.md"`.
@@ -175,8 +173,7 @@ Reserve `don't know` for the report-level `## Confidence` line.
 Set `status: ok` when the review completes.
 Set `status: halt: <reason>` when the review cannot reach evidence.
 Follow the [handback contract](../cheese/references/handback-contract.md).
-Take `next` from `findings recommend` (step 5).
-Keep every finding in the report, whatever `next` says.
+Keep every finding regardless of the step 5 recommendation.
 Set `durable_flags:` to `none` by default, as in cook's gate.
 When the plan or host restricts coverage, record the actual restriction in `durable_flags` and `## Confidence`, not a size-only warning.
 Record the resolved worker types under `## Agent resolution` in the body.
@@ -193,18 +190,19 @@ The render command appears under `--html` in `## Inputs`.
 
 **Pipeline:** culture → mold → cook (⇄ press) → **[age]** → cure → plate
 
-**Take the recommended set from `findings recommend`.** Its `resolved_ids` resolve `all-medium, cheap`: every medium-or-higher finding plus every contained `Low`.
+**Take the recommended set** from `findings recommend`: `resolved_ids` for `all-medium, cheap` (medium and above plus contained lows).
+Read `references/handoff-detail.md`. Never recommend, ask about or dispatch `excluded_ids`, even after renumbering.
 
-**Hold out what the user owns.** Remove from that set each finding the user skipped, deferred, or left out of a pick in this session, also on a later review. Also hold out each finding whose fix needs the user's choice or is a design change, each `ask` row, and two findings that conflict. Ask about each held-out finding that is new; never send it to `/cure` without the user's decision. Read `references/handoff-detail.md` § Held-out findings.
+**Hold out what the user owns.** Ask about new unresolved choices, design changes, conflicts and `ask` rows. Never dispatch them without the user's decision.
 
-This selection is the only one, and it sets `next`.
-Keep every low finding in the report.
+- **Clear pick** — Honor it without asking again, even with `--safe`. “High only” selects high findings and blockers (`all-high`).
+- **Empty set** — End dispatch with `next: done` and the report path.
+- **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the composite preselected.
+- **Otherwise** — Announce the selection. Do not ask for approval or tell the user to run `/cure`.
 
-- **Empty set** — Set `next: done`. Print the report path. Stop.
-- **`--safe`** — Read `references/handoff-detail.md` first.
-  Render the gate per [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md).
-  Pre-select the composite. Send `/cure` exactly the user's pick.
-- **Otherwise** — Act. Announce the selection. Dispatch `/cure` now per `references/handoff-detail.md` § Dispatch, in the same reply that asks about held-out findings. Do not ask for approval, and do not tell the user to run `/cure`.
+Lock the selection per `references/handoff-detail.md` § Dispatch.
+For nonempty picks, dispatch now. Before any source or test edit, load `/cure` with the Skill tool. If unavailable, read `../cure/SKILL.md` relative to Age's installed directory.
+Dispatch in the reply that asks about held-out findings.
 
 `--auto` substitutes a severity-floor selection and its own chain.
 Read `references/handoff-detail.md` § Auto mode before an `--auto` run.

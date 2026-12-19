@@ -12,22 +12,20 @@ These findings leave the automatic selection and wait for the user.
 - **An `ask` row.** `findings recommend` marks it heavy. Name the reason and ask whether to fix it now.
 - **A conflict.** Two findings recommend opposite fixes. Ask which one wins.
 
-Ask one question for each held-out finding, in the reply that dispatches `/cure` for the rest.
-An answer to keep the current behavior, or to decide later, defers the finding.
+Ask one question per undecided finding in the reply that dispatches the rest.
+A clear pick answers whether to fix a heavy row. Ask only for decisions still missing.
+An answer to keep current behavior or decide later defers the finding.
 
-A finding the user skipped, deferred, or left out of a pick stays out for the rest of the session.
-At the pick, you may warn the user once about a finding that they left out.
-A later review lists each such finding once as `not selected (user's decision)`.
-It does not recommend that finding again, ask about it again, or send it to `/cure`.
-Recommend and ask only about new findings.
-`findings recommend` does not know the user's pick, so remove these ids from its `resolved_ids` before dispatch.
-When no id remains, dispatch nothing and print the report path.
+A skip, deferral or omission from a pick lasts this session. Warn at most once, at the pick.
+On later reviews pass the latest `--prior "<pick>"` to `findings recommend`, `render-table` and `parse-selection`.
+Use `excluded_ids` from this review, matched by dimension, file and claim, not old ids.
+List each once as `not selected (user's decision)`. Never recommend, ask about or dispatch it.
+Recommend and ask only about new findings. Use filtered `next` for dispatch, not the report's `next`.
+If nothing remains, print the path and stop.
 
 ## Selection gate (`--safe`)
 
-Use the shared handoff gate in [`../../cheese/references/handoff-gate.md`](../../cheese/references/handoff-gate.md).
-Age's finding selection is the core decision.
-The tail (**Plate it**, **Checkpoint & stop**, **Stop**) follows.
+A clear pick answers the gate. Otherwise use the [shared gate](../../cheese/references/handoff-gate.md): finding selection first, then **Plate it**, **Checkpoint & stop**, **Stop**.
 
 1. Render the numbered selection table:
 
@@ -60,60 +58,48 @@ This order keeps the gate predictable across every run:
 
 Offer the non-floor and standard-tail options last.
 - **Pick findings to fix** — accept a free-text reply using the verbs from `../../cure/references/selection.md`.
-  Expand the verb to finding ids.
-
-  ```
-  python3 skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/<slug>.md --selection "<verb>"
-  ```
-
 - **Plate it** — apply the recommended composite via `/cure <slug> --auto --open-pr --stake medium+`.
   Terminal `/plate` resolves topology and publishes.
   Carry `--hard`.
 - **Checkpoint & stop** — run `/wheypoint` to write a resumable handoff and pause instead of curing now.
 - **Stop — leave the report for later** — use `none`.
 
-Present all four severity options on every run.
-Present them even when a severity band is empty, such as no blockers.
-Treat a floor that resolves to an empty set as a valid, predictable no-op.
-Do not drop or reorder options based on the populated bands.
-If the selected floor or recommended composite resolves to an empty set, treat it as `none`.
-Report that no findings match.
-Do not dispatch `/cure` with empty `resolved_ids`.
-The non-empty-selection contract in **Dispatch** still holds.
+Keep all four floors in order even for empty bands. An empty floor or composite means `none`: report no matches.
 
 ## Dispatch
 
-Dispatch `/cure <slug> [--safe] [--open-pr] [--hard]` immediately when the selection is non-empty.
-Apply this rule to automatic selections and gate selections.
-Pass the selection through context, not a CLI flag.
-Send exactly the ids of the selection: the recommended set minus held-out findings, or the user's pick.
-For a severity floor such as `all-high`, expand it with `findings parse-selection` and add no lower finding.
-Load `/cure` to apply each fix. Never edit a source or test file in the review context.
-End the Age run after the report.
-The step 1 review lock rejects a report written after an inline edit.
+At the pick, run on the final report (add `--prior` as above):
+
+```
+python3 skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/<slug>.md --selection "<verb>" --lock --json
+```
+
+For a user pick, use the verb directly (`all-high` for high and blockers only). Do not add `--defer`: every omission stays out.
+For automatic dispatch, pass the recommended ids minus holds as `--selection` and only user skips or deferrals as `--defer "<ids>"`.
+Use comma-separated ids or `none` for each. Pass `--defer none` if no user deferrals exist. Unanswered holds are not deferrals.
+Record later deferrals against the same report with `--prior "<pick>" --selection none --defer "<ids>"`.
+Keep the returned `pick` verbatim in session context even for no action. Never show it to the user or save it to a file.
+Stop on missing context, ambiguity or error. Never guess or rebuild a pick.
+
+For nonempty `resolved_ids`, load `/cure` with the Skill tool before any source or test edit.
+If unavailable, read the installed sibling `../cure/SKILL.md` relative to Age's skill directory.
+Dispatch `/cure <slug> [--safe] [--open-pr] [--hard]` immediately with the returned fields in context, not flags:
 
 ```yaml
 handoff_context:
   source_skill: /age
   source_report: .cheese/age/<slug>.md
-  selection: "<recognized verb or explicit ids>"
-  resolved_ids: [<expanded ids>]
+  selection: "<selection>"
+  resolved_ids: [<numeric ids>]
+  pick: "<pick>"
 ```
 
-`/cure` skips its own selection prompt when this context is present.
-`/cure` re-confirms that the cited ids still exist.
-`/cure` owns the apply / validate / push loop.
-Always emit `resolved_ids` alongside `selection`.
-For the recommended set, copy `resolved_ids` from `findings recommend`.
-For another verb, expand it with `findings parse-selection`.
-`/cure` re-confirms the ids against the report regardless.
-The report carries each finding's `recommendation:` and optional `invariants:` line.
-`/cure` renders them into the coder brief with `findings render-brief` and implements the recommendation as the locked decision.
-Do not restate them in `handoff_context`.
-Propagate `--safe`, `--open-pr`, and `--hard` to `/cure` when they are in scope.
-
-On `none` or Stop (only reachable via the gate), exit cleanly with the report path.
-`--auto` substitutes a severity-floor selection and its own chain. See `## Auto mode` below.
+Never edit source or tests in Age. End Age after the report. Its step 1 lock rejects inline edits.
+Cure checks the report and numeric ids, not the verb, with `findings render-brief --pick` without another prompt.
+Cure owns the apply / validate / push loop.
+Leave locked recommendations and optional invariants in the report, not context.
+On Stop or empty ids, print the path and exit without dispatch.
+Forward `--safe`, `--open-pr` and `--hard` when in scope. For `--auto`, use the floor and chain below.
 
 ## Within cook's own fan pathway
 
@@ -151,7 +137,7 @@ When the caller passes `--auto`, follow these rules.
   Age counts no cure passes and holds no pass state.
   `/cook`'s phase table owns the two-pass cap through its fixed chain length.
   See `../../cook/references/auto-mode.md`.
-- If the recommended set is not empty, invoke `/cure <slug> --auto --stake medium+`.
+- For a nonempty recommendation follow § Dispatch with `/cure <slug> --auto --stake medium+`.
   Forward `--open-pr` and `--hard` when they are in scope.
 - If the recommended set is empty, stop the chain.
   Print a one-line "auto chain clean" note and the report path.

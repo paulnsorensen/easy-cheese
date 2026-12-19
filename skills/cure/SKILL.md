@@ -24,16 +24,14 @@ Accept an `/age` slug, a pasted findings list, a CI failure summary, or a scoped
 
 After phase entry, `/cure <slug>` reads `.cheese/age/<slug>.md`.
 
-Adopt a locked selection from `/age` or `/affinage`.
-The canonical format is in `references/selection.md#handoff-from-age`.
-Otherwise, apply the recommended composite from `references/selection.md`.
-That file also defines the selection gate conditions.
+Adopt a locked selection from `/age` or `/affinage` (see `references/selection.md#handoff-from-age`).
+Otherwise use the recommended composite and gate rules there.
 
 For an older report that omits finding fields, read `references/selection.md` § Older report shape.
 
 Optional flags:
 
-- `--safe` — Restore the selection gate and the final publication gate.
+- `--safe` — Restore selection unless locked, and the final publication gate.
 - `--open-pr` — Permit `/plate` to publish when no PR exists.
 - `--auto` — Use automatic mode from `/cook --auto`.
   Skip user selection.
@@ -59,16 +57,16 @@ Slash commands are host renderings, not the control model.
    Stop before dispatch when the plan or its digest is invalid.
    Do not rebuild a plan from a legacy manifest.
    Take the report path in every other case.
-2. **Select.** Adopt a locked selection from `/age` or `/affinage`.
-   Otherwise, apply the recommended composite.
-   Read `references/selection.md` for verbs and gate conditions.
-   Expand a user verb with this command:
+2. **Select.** Honor locked ids even under `--safe` or `--auto`. Never ask again or recompute them.
+   Otherwise use the recommended composite. See `references/selection.md` for gates and verbs.
+   Expand an unlocked user verb with:
 
    ```text
    python3 skills/cure/scripts/cure.pyz findings parse-selection --report <path> --selection "<verb>"
    ```
 
    Render the coder brief per `references/selection.md` § Coder brief.
+   For an Age handoff require `--pick "<pick>"` and the numeric `resolved_ids`. Halt on missing or mismatched input before dispatch or edits.
 3. **Apply.** Fix one logical group at a time.
    Implement each `recommendation:` as the locked decision; rebut only under `### Deferred`.
    Confirm each anchor with a fresh bounded read.
@@ -106,7 +104,7 @@ Slash commands are host renderings, not the control model.
    Do not reverse a canonical term that Mold locked.
 7. **Hand off for review.** Recommend `/age <slug> --scope <touched-path>`.
    Repeat `--scope` once for each touched path.
-   Send the current slug with every Age dispatch.
+   Send the current slug and any session `pick` with every Age dispatch.
    Forward `--hard` when the run has that flag.
    Do not duplicate the Age review inside Cure.
    A new Age report can start a new `/cure` run.
@@ -277,7 +275,7 @@ It also defines the `--auto --hard` puncture clause.
 ## Rules
 
 - Use the recommended composite or the locked selection by default.
-  `--safe` restores the gate.
+  `--safe` restores the gate unless locked.
   Pause for false-premise, sprawling, structural, or conflicting findings.
 - Keep fixes within the selected findings.
   Do not fix failures identical to the baseline.

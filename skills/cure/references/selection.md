@@ -4,19 +4,9 @@ The default selection is the **recommended composite**: `all-medium, cheap`.
 It includes medium and higher findings plus inexpensive contained low findings.
 Apply it without a gate by default.
 
-Render the gate when `--safe` is present.
-Also render it for a structural fix, a wide fix, or conflicting findings.
-A rendered gate preselects the recommended composite.
-This rule replaces the old empty default.
-
-`/age` and `/affinage` normally calculate the selection.
-They pass a locked selection to `/cure`.
-This handoff lets the user see the fix work without another prompt.
-If no locked selection exists, Cure calculates the recommended composite.
-
-`--auto --stake <floor>` replaces the composite with a severity floor.
-`/cook --auto` passes this pair.
-Read `## Auto-mode selection` for its rules.
+Without a lock, render the gate for `--safe`, structural or wide fixes, or conflicts.
+Preselect the recommended composite, not an empty set.
+`/cook --auto` passes `--auto --stake <floor>` instead (see § Auto-mode selection).
 
 ## Handoff from /age
 
@@ -27,18 +17,14 @@ It passes this block with the invocation:
 handoff_context:
   source_skill: /age
   source_report: .cheese/age/<slug>.md
-  selection: "1,3,5 | all-blocker | all-high | all-medium | cheap | all | skip N"
-  resolved_ids: [1, 3, 5]
+  selection: "all-high"
+  resolved_ids: [1, 2]
+  pick: "<pick>"  # /age only
 ```
 
-Both `selection` and `resolved_ids` are required.
-`selection` stores the verb.
-`resolved_ids` stores the expanded identifiers.
-The source skill expands the verb before dispatch.
-Cure checks the identifiers against the report and applies them.
-
-Do not use a `--select` CLI flag.
-The selection moves through the handoff context.
+Require `selection` and `resolved_ids` in context, not a `--select` flag.
+Age must also supply its original `pick`. Keep it verbatim in session context only.
+Never reprompt or reselect. Verify the ids against the report per § Coder brief.
 
 ## Render the selection list
 
@@ -107,7 +93,12 @@ Do not infer cost from missing data.
 
 ## Coder brief
 
-Render the brief from the locked ids before any dispatch:
+Before dispatch or edits use comma-separated `resolved_ids`, never the verb.
+For Age handoffs run:
+`python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>" --pick "<pick>"`.
+Halt on missing fields or error. Never retry without the pick.
+
+Only without an Age handoff:
 
 ```text
 python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>"
@@ -139,7 +130,7 @@ Do not remove it silently.
 ## Auto-mode selection
 
 When `/cure` receives `--auto --stake <floor>`, skip the list and user prompt.
-Calculate the selection from the floor.
+Calculate the selection from the floor only without a lock.
 
 Use these floors:
 

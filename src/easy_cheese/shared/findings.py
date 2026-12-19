@@ -20,10 +20,11 @@ in lockstep.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import fromargs
 
@@ -460,36 +461,117 @@ def _split_composed_verb(verb: str) -> list[str]:
     return [piece.strip() for piece in verb.split(",") if piece.strip()]
 
 
-# ---- CLI: render-table, parse-selection, render-brief ----
-def _load_findings(report_path: str) -> list[Finding]:
-    path = Path(report_path)
+# ---- Session selection: bind the exact report for Cure, not for re-review ----
+def _digest(data: bytes) -> str:
+    return hashlib.blake2s(data, digest_size=16).hexdigest()
+
+
+def _finding_key(finding: Finding) -> str:
+    # Same identity as fanout.remediation: a claim can move or change grade.
+    source = re.sub(r":\d+(?:-\d+)?$", "", finding.location)
+    path = PurePosixPath(source.replace("\\", "/"))
+    claim = " ".join(finding.summary.casefold().split())
+    return _digest(f"{finding.dimension}\n{path}\n{claim}".encode())
+
+
+@dataclass(frozen=True)
+class _Pick:
+    report: str
+    selected: tuple[str, ...]
+    excluded: frozenset[str]
+
+    def encode(self) -> str:
+        # Only digests cross the conversation. The checksum detects copy errors.
+        data = f"{self.report}:{','.join(self.selected)}:{','.join(sorted(self.excluded))}"
+        return f"{data}:{_digest(data.encode())}"
+
+    @classmethod
+    def decode(cls, token: str) -> _Pick:
+        data, _, checksum = token.rpartition(":")
+        fields = data.split(":")
+        if len(fields) != 3 or _digest(data.encode()) != checksum:
+            raise fromargs.CliError("invalid or incomplete pick; use the original Age result")
+        report, selected, excluded = fields
+        return cls(
+            report,
+            tuple(selected.split(",")) if selected else (),
+            frozenset(excluded.split(",")) if excluded else frozenset(),
+        )
+
+
+@dataclass(frozen=True)
+class _Report:
+    findings: list[Finding]
+    digest: str
+    keys: dict[int, str]
+    excluded: frozenset[str]
+
+    @property
+    def eligible(self) -> list[Finding]:
+        return [f for f in self.findings if self.keys[f.id] not in self.excluded]
+
+    def excluded_ids(self, keys: frozenset[str]) -> list[int]:
+        return [i for i, key in self.keys.items() if key in keys]
+
+    def lock(self, selection: str, ids: list[int], defer: str | None) -> dict[str, object]:
+        selected = tuple(self.keys[i] for i in ids)
+        if defer is None:
+            # A user pick excludes its complement. An automatic pass may still
+            # be waiting for answers; remember only actual user deferrals there.
+            excluded = self.excluded.union(self.keys.values()).difference(selected)
+        else:
+            for value in (selection, defer):
+                if value != "none" and not _NUM_LIST_RE.fullmatch(value):
+                    raise fromargs.CliError("with --defer, both lists must be explicit ids or none")
+            deferred = _resolve_ids(defer, self.findings)
+            excluded = self.excluded.union(self.keys[i] for i in deferred)
+            if excluded.intersection(selected):
+                raise fromargs.CliError("selection includes a deferred finding")
+        return {
+            "selection": selection,
+            "resolved_ids": ids,
+            "excluded_ids": self.excluded_ids(excluded),
+            "pick": _Pick(self.digest, selected, excluded).encode(),
+        }
+
+
+def _load_report(report_path: str, prior: str | None = None, *, lock: bool = False) -> _Report:
+    path = Path(report_path).resolve()
     if not path.is_file():
         raise fromargs.CliError(f"report not found: {report_path}")
-    return parse_findings_report(path.read_text(encoding="utf-8"))
+    excluded = _Pick.decode(prior).excluded if prior is not None else frozenset[str]()
+    raw = path.read_bytes()
+    items = parse_findings_report(raw.decode("utf-8"))
+    keys = {f.id: _finding_key(f) for f in items}
+    if (lock or prior is not None) and len(set(keys.values())) != len(items):
+        raise fromargs.CliError("ambiguous finding identity: distinguish duplicate claims before selecting")
+    return _Report(items, _digest(bytes(path) + b"\0" + raw), keys, excluded)
 
 
-def render_table(*, report: str) -> str:
+def _resolve_ids(selection: str, items: list[Finding]) -> list[int]:
+    try:
+        return parse_selection(selection, items)
+    except SelectionError as exc:
+        raise fromargs.CliError(str(exc)) from exc
+
+
+# ---- CLI ----
+def render_table(*, report: str, prior: str | None = None) -> str:
     """Render selection table from an /age report.
 
     Parameters
     ----------
     report
         Path to /age findings report.
+    prior
+        Previous session pick; omit excluded rows without renumbering.
     """
-    items = _load_findings(report)
-    return render_selection_table(items)
+    return render_selection_table(_load_report(report, prior).eligible)
 
 
-def _resolve_ids(*, report: str, selection: str) -> tuple[list[Finding], list[int]]:
-    items = _load_findings(report)
-    try:
-        ids = parse_selection(selection, items)
-    except SelectionError as exc:
-        raise fromargs.CliError(str(exc)) from exc
-    return items, ids
-
-
-def parse_selection_cmd(*, report: str, selection: str) -> list[int]:
+def parse_selection_cmd(
+    *, report: str, selection: str, lock: bool = False, prior: str | None = None, defer: str | None = None,
+) -> list[int] | dict[str, object]:
     """Resolve a selection verb to finding ids.
 
     Parameters
@@ -498,12 +580,21 @@ def parse_selection_cmd(*, report: str, selection: str) -> list[int]:
         Path to /age findings report.
     selection
         Selection verb (e.g. 'all-high', '1,3', 'skip 2').
+    lock
+        Bind the pick and its omissions to this report for the Age handoff.
+    prior
+        Carry forward the session's previous exclusions.
+    defer
+        Automatic pass only: selected and deferred lists must be ids or none.
     """
-    _, ids = _resolve_ids(report=report, selection=selection)
-    return ids
+    if defer is not None and not lock:
+        raise fromargs.CliError("--defer requires --lock")
+    current = _load_report(report, prior, lock=lock)
+    ids = _resolve_ids(selection, current.eligible)
+    return current.lock(selection, ids, defer) if lock else ids
 
 
-def render_brief_cmd(*, report: str, selection: str) -> str:
+def render_brief_cmd(*, report: str, selection: str, pick: str | None = None) -> str:
     """Render the coder brief (claim, locked recommendation, invariants) for selected findings.
 
     Parameters
@@ -512,22 +603,37 @@ def render_brief_cmd(*, report: str, selection: str) -> str:
         Path to /age findings report.
     selection
         Selection verb or ids (e.g. '1,3', 'all-high').
+    pick
+        Age handoff: verify the report and exact selection before rendering.
     """
-    items, ids = _resolve_ids(report=report, selection=selection)
+    locked = _Pick.decode(pick) if pick is not None else None
+    current = _load_report(report, lock=locked is not None)
+    if locked and current.digest != locked.report:
+        raise fromargs.CliError("report does not match the Age pick")
+    ids = _resolve_ids(selection, current.findings)
+    if locked and tuple(current.keys[i] for i in ids) != locked.selected:
+        raise fromargs.CliError("selection does not match the Age pick")
     if not ids:
         return "(no findings selected)"
-    return render_brief(items, ids, report_path=report)
+    return render_brief(current.findings, ids, report_path=report)
 
 
-def recommend_cmd(*, report: str) -> dict[str, object]:
+def recommend_cmd(*, report: str, prior: str | None = None) -> dict[str, object]:
     """Resolve the recommended selection, the handoff next, and the rows to ask about.
 
     Parameters
     ----------
     report
         Path to an /age report, an /age report body, or an /affinage report.
+    prior
+        Exclude previous omissions from dispatch. The report writer uses report_next.
     """
-    return recommend(_load_findings(report)).as_json()
+    current = _load_report(report, prior)
+    result = recommend(current.eligible).as_json()
+    if prior is not None:
+        result["excluded_ids"] = current.excluded_ids(current.excluded)
+        result["report_next"] = recommend(current.findings).next_skill
+    return result
 
 
 LEAVES = ("render-table", "parse-selection", "render-brief", "recommend")
