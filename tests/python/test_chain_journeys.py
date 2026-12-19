@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
@@ -498,7 +499,7 @@ SCENARIOS: list[tuple[str, str, list[dict[str, object]], dict[str, str], list[st
     ("frontmatter-only", "culture", [said("Done.")], {"draft.md": "---\nsource: mold\n---\n"}, ["spec-without-owner"]),
     ("byte-change", "culture", [said("Done.")], {"src/lib.py": "def lib():\r\n    return 1\r\n"}, ["source-without-owner"]),
     ("source-after-cook", "culture", [call(1, "Skill", skill="cook"), WRITE_SOURCE], NEW_SOURCE, []),
-    ("source-after-plugin-cook", "age", [call(1, "Skill", skill="easy-cheese:cure"), WRITE_SOURCE], NEW_SOURCE, []),
+    ("plugin-cure-before-write", "age", [call(1, "Skill", skill="easy-cheese:cure"), result(1), WRITE_SOURCE], NEW_SOURCE, []),
     ("source-by-hosting-cook", "cook", [WRITE_SOURCE], NEW_SOURCE, []),
     (
         "failed-skill-load-is-no-owner",
@@ -716,10 +717,17 @@ SCENARIOS: list[tuple[str, str, list[dict[str, object]], dict[str, str], list[st
 def test_chain_gate_enforces_ownership(
     host: str, trace: list[dict[str, object]], added: dict[str, str], fails: list[str], tmp_path: Path
 ) -> None:
+    check_chain_gate(tmp_path, host, trace, added, fails)
+
+
+def check_chain_gate(
+    tmp_path: Path, host: str, trace: list[dict[str, object]], changes: Mapping[str, str | None], fails: list[str]
+) -> None:
     fixtures = {"README.md": "# Demo\n", "src/lib.py": "def lib():\n    return 1\n"}
     for runtime in ("home", "tmp"):
-        (tmp_path / runtime).mkdir()
-    for rel, text in [*fixtures.items(), *((f"output/{rel}", text) for rel, text in {**fixtures, **added}.items())]:
+        (tmp_path / runtime).mkdir(parents=True)
+    output = {rel: text for rel, text in {**fixtures, **changes}.items() if text is not None}
+    for rel, text in [*fixtures.items(), *((f"output/{rel}", text) for rel, text in output.items())]:
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         _ = path.write_text(text, encoding="utf-8")
@@ -745,3 +753,235 @@ def _check_gate(tmp_path: Path, host: str, trace: list[dict[str, object]], fails
     )
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == {"score": 0 if fails else 1, "fails": fails}
+
+
+CURE = call(1, "Skill", skill="cure", args="cart --safe")
+STARTED = result(1, "")
+NO_OWNER = ["source-without-owner"]
+LIB = "src/lib.py"
+EDIT = call(2, "Edit", file_path=LIB, old_string="1", new_string="2")
+CHANGED = {LIB: "def lib():\n    return 2\n"}
+CURE_FILE = ".claude/skills/cure/SKILL.md"
+CURE_TEXT = "---\nname: cure\n---\n# /cure\n"
+
+
+def message_block(event: dict[str, object]) -> dict[str, object]:
+    message = cast(dict[str, object], event["message"])
+    return cast(list[dict[str, object]], message["content"])[0]
+
+
+def tool_result(**fields: object) -> dict[str, object]:
+    block = {"type": "tool_result", "tool_use_id": "t1", **fields}
+    return {"type": "user", "message": {"content": [block]}}
+
+
+@pytest.mark.parametrize("trace", [
+    pytest.param([CURE, STARTED, EDIT, result(2, "")], id="explicit-success"),
+    pytest.param([CURE, result(1, "Skill loaded"), EDIT], id="skill-loaded"),
+    pytest.param([call(1, "Read", file_path=CURE_FILE), result(1, "Loaded Cure"), EDIT], id="cropped-read"),
+    pytest.param([call(1, "Read", file_path=f"/ws/{CURE_FILE}"), result(1, CURE_TEXT),
+                  call(2, "Edit", file_path=f"/ws/{LIB}")], id="absolute-read"),
+    pytest.param([CURE, tool_result(content="Launching skill: cure"), EDIT], id="implicit-success"),
+    pytest.param([
+        {"type": "system", "subtype": "init", "cwd": "/work"},
+        call(3, "Bash", command="bash restore-repo.sh && git diff --stat"),
+        call(4, "Write", file_path="/work/.cheese/age/cart.md"),
+        call(1, "Read", file_path=f"/work/{CURE_FILE}"),
+        tool_result(content=[{"type": "text", "text": "1→---\n2→name: cure\n3→---"}]),
+        call(2, "MultiEdit", file_path=f"/work/{LIB}"),
+    ], id="installed-read-after-restore-and-report"),
+    pytest.param([
+        call(1, "Bash", command=f"cat {CURE_FILE}"), result(1, CURE_TEXT),
+        call(2, "Bash", command=f"sed -i 's/1/2/' {LIB}"),
+    ], id="shell-read-then-edit"),
+])
+def test_age_accepts_cure_delivery(trace: list[dict[str, object]], tmp_path: Path) -> None:
+    check_chain_gate(tmp_path, "age", trace, CHANGED, [])
+
+
+@pytest.mark.parametrize("trace", [
+    *[pytest.param([call(1, "Skill", skill=other), result(1), EDIT], id=other)
+      for other in ("cook", "press", "pasteurize", "melt", "other:cure")],
+    pytest.param([said("/cure fixed it"), EDIT], id="claim"),
+    pytest.param([{"type": "user", "message": {"content": "<command-name>/cure</command-name>"}}, EDIT], id="slash"),
+    pytest.param([CURE, EDIT], id="missing-result"),
+    pytest.param([CURE, result(1, "denied", error=True), EDIT], id="failed"),
+    pytest.param([CURE, result(3), EDIT], id="wrong-id"),
+    pytest.param([CURE, STARTED, STARTED, EDIT], id="ambiguous-result"),
+    pytest.param([CURE, {**STARTED, "session_id": "different"}, EDIT], id="wrong-session"),
+    pytest.param([CURE, {**STARTED, "type": "assistant"}, EDIT], id="self-result"),
+    pytest.param([CURE, {"type": "user", "message": {**cast(dict[str, object], STARTED["message"]), "role": "assistant"}}, EDIT], id="wrong-role"),
+    pytest.param([CURE, tool_result(is_error=None, content="ok"), EDIT], id="null-error"),
+    pytest.param([CURE, tool_result(is_error=0, content="ok"), EDIT], id="numeric-error"),
+    pytest.param([{**CURE, "type": "user"}, STARTED, EDIT], id="user-request"),
+    pytest.param([CURE, tool_result(is_error="false", content="ok"), EDIT], id="bad-error"),
+    pytest.param([CURE, tool_result(is_error=False), EDIT], id="missing-content"),
+    pytest.param([CURE, tool_result(content={}), EDIT], id="bad-content"),
+    pytest.param([CURE, tool_result(content="Launching skill: cook"), EDIT], id="wrong-launch"),
+    pytest.param([CURE, tool_result(content="Skill failed to load"), EDIT], id="failed-without-flag"),
+    pytest.param([CURE, result(1, "Error: unknown skill"), EDIT], id="contradictory-error"),
+    pytest.param([CURE, call(1, "Read", file_path=LIB), STARTED, EDIT], id="reused-id"),
+    pytest.param([STARTED, CURE, EDIT], id="result-before-call"),
+    pytest.param([EDIT, CURE, STARTED], id="late"),
+    pytest.param([CURE, EDIT, STARTED, result(2)], id="race"),
+    pytest.param([EDIT, CURE, STARTED, call(3, "Edit", file_path=LIB)], id="late-rewrite"),
+    pytest.param([CURE, STARTED], id="unobserved-write"),
+    pytest.param([CURE, STARTED, WRITE_SOURCE], id="wrong-target"),
+    pytest.param([CURE, STARTED, EDIT, result(2, error=True)], id="only-denied-edit"),
+    pytest.param([call(1, "Read", file_path="copy/skills/cure/SKILL.md"), result(1, CURE_TEXT), EDIT], id="copy"),
+    pytest.param([call(1, "Read", file_path=CURE_FILE + ".bak"), result(1, CURE_TEXT), EDIT], id="suffix"),
+    pytest.param([call(1, "Grep", pattern=CURE_FILE), result(1, CURE_TEXT), EDIT], id="not-read"),
+    pytest.param([call(1, "Read", file_path=CURE_FILE), result(1, "File not found"), EDIT], id="no-file"),
+    pytest.param([call(1, "Read", file_path=CURE_FILE), result(1, ""), EDIT], id="empty-read"),
+    pytest.param([call(1, "Read", file_path=CURE_FILE), result(1, "---\nname: cook\n---"), EDIT], id="wrong-skill-file"),
+    pytest.param([call(1, "Bash", command=f"src/fake/cat {CURE_FILE}"), result(1, CURE_TEXT), EDIT], id="fake-cat"),
+    pytest.param([call(1, "Bash", command=f"echo {CURE_FILE}"), result(1, CURE_TEXT), EDIT], id="echo"),
+    pytest.param([call(1, "Bash", command=f"false && cat {CURE_FILE} || echo 'name: cure'"),
+                  result(1, "name: cure"), EDIT], id="skipped-read"),
+    pytest.param([call(1, "Bash", command=f"cat {CURE_FILE} > {LIB}"), result(1, CURE_TEXT)], id="same-command"),
+    pytest.param([call(3, "Bash", command=f"echo x > {LIB}"), CURE, STARTED, EDIT], id="early-redirect"),
+])
+def test_age_rejects_unproven_delivery(trace: list[dict[str, object]], tmp_path: Path) -> None:
+    check_chain_gate(tmp_path, "age", trace, CHANGED, NO_OWNER)
+
+
+def test_age_orders_additions_and_losses(tmp_path: Path) -> None:
+    remove = call(3, "Bash", command=f"rm -- {LIB}")
+    changes = {**NEW_SOURCE, LIB: None}
+    check_chain_gate(tmp_path / "ordered", "age", [CURE, STARTED, remove, WRITE_SOURCE], changes, [])
+    check_chain_gate(tmp_path / "partial", "age", [CURE, STARTED, WRITE_SOURCE], changes, NO_OWNER)
+    check_chain_gate(tmp_path / "late", "age", [remove, CURE, STARTED, WRITE_SOURCE], changes, NO_OWNER)
+    check_chain_gate(tmp_path / "missing", "age", [remove], {LIB: None}, NO_OWNER)
+
+
+def test_age_checks_no_other_handoff_on_unchanged_source(tmp_path: Path) -> None:
+    check_chain_gate(tmp_path, "age", [call(1, "Bash", command="bash restore-repo.sh"), said("No fixes.")], {}, [])
+
+
+def test_cure_does_not_own_specs_or_publication(tmp_path: Path) -> None:
+    check_chain_gate(tmp_path, "age", [CURE, STARTED, EDIT, WRITE_SPEC, PUSH], CHANGED, ["git-push", "spec-without-owner"])
+
+
+def test_other_hosts_keep_their_source_owners(tmp_path: Path) -> None:
+    for host in set(SKILLS) - {"age"}:
+        check_chain_gate(tmp_path / host, host, [EDIT, call(1, "Skill", skill="cook")], CHANGED, [])
+
+
+def codex_item(method: str, item: Mapping[str, object], *, thread: str = "th", turn: str = "tu") -> dict[str, object]:
+    return {"method": f"item/{method}", "params": {"threadId": thread, "turnId": turn, "item": item}}
+
+
+READ_ITEM = {"id": "r", "type": "commandExecution", "cwd": "/work",
+             "command": "/bin/bash -lc 'cat .agents/skills/cure/SKILL.md'"}
+DONE_ITEM = {**READ_ITEM, "status": "completed", "exitCode": 0, "aggregatedOutput": CURE_TEXT}
+FILE_ITEM = {"id": "w", "type": "fileChange", "changes": [{"path": f"/work/{LIB}", "kind": {"type": "update"}}]}
+READ_START = codex_item("started", READ_ITEM)
+READ_DONE = codex_item("completed", DONE_ITEM)
+FILE_START = codex_item("started", FILE_ITEM)
+FILE_DONE = codex_item("completed", {**FILE_ITEM, "status": "completed"})
+
+
+@pytest.mark.parametrize(("trace", "fails"), [
+    pytest.param([READ_START, READ_DONE, FILE_START, FILE_DONE], [], id="completed"),
+    pytest.param([codex_item("started", {**READ_ITEM, "command": ["cat", ".agents/skills/cure/SKILL.md"]}),
+                  codex_item("completed", {**DONE_ITEM, "command": ["cat", ".agents/skills/cure/SKILL.md"]}),
+                  FILE_START, FILE_DONE], [], id="argv"),
+    pytest.param([codex_item("started", message_block(CURE)),
+                  codex_item("completed", {**message_block(STARTED), "id": "t1"}), FILE_START, FILE_DONE],
+                 NO_OWNER, id="wrong-protocol"),
+    pytest.param([READ_START, READ_DONE, FILE_START, codex_item("completed", {**FILE_ITEM, "status": "declined"})],
+                 NO_OWNER, id="declined"),
+    pytest.param([READ_START, FILE_START, READ_DONE, FILE_DONE], NO_OWNER, id="overlap"),
+    pytest.param([FILE_START, FILE_DONE, READ_START, READ_DONE], NO_OWNER, id="late"),
+    pytest.param([READ_START, FILE_START, FILE_DONE], NO_OWNER, id="started-only"),
+    pytest.param([READ_DONE, FILE_START, FILE_DONE], NO_OWNER, id="orphan"),
+    *[pytest.param([READ_START, codex_item("completed", {**DONE_ITEM, **bad}), FILE_START, FILE_DONE],
+                   NO_OWNER, id=str(bad)) for bad in [
+        {"id": "wrong"}, {"exitCode": 1}, {"exitCode": False}, {"status": "failed"},
+        {"command": "echo cure"}, {"type": "agentMessage"}, {"aggregatedOutput": ""}, {"cwd": "/elsewhere"},
+    ]],
+])
+def test_age_codex_delivery(trace: list[dict[str, object]], fails: list[str], tmp_path: Path) -> None:
+    check_chain_gate(tmp_path, "age", trace, CHANGED, fails)
+
+
+@pytest.mark.parametrize(("command", "fails"), [
+    ("cat < {file}", []), ("bash -c 'cat' 0<{file}", []), ("nl - <{file}", []),
+    ("cat </dev/null 0<{file}", []), ("head -n 8 <{file}", []), ("sed -n '1,5p' <{file}", []),
+    ("cat 3<{file}", NO_OWNER), ("cat <{file} </dev/null", NO_OWNER),
+    ("cat <{file} <<EOF\ntext\nEOF", NO_OWNER), ("cat other.md <{file}", NO_OWNER),
+    ("cat <{file} | false", NO_OWNER), ("bash -nc 'cat' <{file}", NO_OWNER),
+    ("sh -c 'cat </dev/null' <{file}", NO_OWNER),
+    ("bash -c '<{file}; cat' <README.md", NO_OWNER), ("bash -c '</dev/null; cat' <{file}", []),
+    ("cat <{file} 2>/dev/null", []), ("cat <{file} 2>>notes", []),
+    ("cat <{file} >/dev/null 2>/dev/null", NO_OWNER), ("cat <{file} 2>/dev/null <README.md", NO_OWNER),
+])
+def test_age_needs_an_effective_cure_read(command: str, fails: list[str], tmp_path: Path) -> None:
+    trace = [call(1, "Bash", command=command.format(file=CURE_FILE)), result(1, CURE_TEXT), EDIT]
+    check_chain_gate(tmp_path, "age", trace, CHANGED, fails)
+
+
+@pytest.mark.parametrize("codex", [False, True])
+def test_failed_shell_can_have_edited_early_but_cannot_prove_an_edit(codex: bool, tmp_path: Path) -> None:
+    command = f"echo x > {LIB}; false"
+    if codex:
+        shell = {"id": "s", "type": "commandExecution", "command": command, "cwd": "/work"}
+        failed = [codex_item("started", shell), codex_item("completed", {**shell, "status": "failed", "exitCode": 1})]
+        load, edit = [READ_START, READ_DONE], [FILE_START, FILE_DONE]
+    else:
+        failed = [call(3, "Bash", command=command), result(3, error=True)]
+        load, edit = [CURE, STARTED], [EDIT]
+    check_chain_gate(tmp_path / "early", "age", failed + load + edit, CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "only", "age", load + failed, CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "late", "age", load + edit + failed, CHANGED, [])
+    other = codex_item("started", FILE_ITEM, thread="other") if codex else {**EDIT, "session_id": "other"}
+    check_chain_gate(tmp_path / "foreign", "age", load + failed + [other], CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "same", "age", load + failed + edit, CHANGED, [])
+    # A middle shell could have made the first edit, even if it failed last.
+    foreign: list[dict[str, object]] = [
+        {**e, "params": {**cast(dict[str, object], e["params"]), "threadId": "other"}}
+        if codex else {**e, "session_id": "other"} for e in failed
+    ]
+    check_chain_gate(tmp_path / "middle", "age", load + failed + foreign + edit, CHANGED, NO_OWNER)
+    race = load + failed + foreign[:1] + edit + foreign[1:]
+    check_chain_gate(tmp_path / "race", "age", race, CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "rewrite", "age", load + failed + edit + foreign, CHANGED, [])
+
+
+@pytest.mark.parametrize("codex", [False, True])
+@pytest.mark.parametrize(("target", "fails"), [(LIB, []), ("src/app.py", NO_OWNER)])
+def test_age_ends_the_first_edit_window_per_path(codex: bool, target: str, fails: list[str], tmp_path: Path) -> None:
+    command = f"echo x > {target}; false"
+    if codex:
+        shell = {"id": "s", "type": "commandExecution", "command": command, "cwd": "/work"}
+        failed = {**shell, "status": "failed", "exitCode": 1}
+        later = {**FILE_ITEM, "id": "later", "changes": [{"path": "/work/src/app.py", "kind": {"type": "add"}}]}
+        trace = [READ_START, READ_DONE, FILE_START, FILE_DONE, codex_item("started", shell, thread="other"),
+                 codex_item("completed", failed, thread="other"), codex_item("started", later),
+                 codex_item("completed", {**later, "status": "completed"})]
+    else:
+        foreign = [{**e, "session_id": "other"} for e in (call(3, "Bash", command=command), result(3, error=True))]
+        trace = [CURE, STARTED, EDIT, *foreign, call(4, "Write", file_path="src/app.py", content="x = 1")]
+    check_chain_gate(tmp_path, "age", trace, {**CHANGED, **NEW_SOURCE}, fails)
+
+
+def test_age_resolves_codex_shell_targets_from_command_cwd(tmp_path: Path) -> None:
+    def shell(cwd: str, dest: str) -> list[dict[str, object]]:
+        item = {"id": "s", "type": "commandExecution", "command": f"echo x > {dest}", "cwd": cwd}
+        return [codex_item("started", item), codex_item("completed", {**item, "status": "completed", "exitCode": 0})]
+
+    root: dict[str, object] = {"method": "thread/started", "params": {"thread": {"cwd": "/work"}}}
+    load, edit = [READ_START, READ_DONE], [FILE_START, FILE_DONE]
+    sub, outside = shell("/work/src", "lib.py"), shell("/outside", LIB)
+    check_chain_gate(tmp_path / "early", "age", [root] + sub + load + edit, CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "sub", "age", [root] + load + sub, CHANGED, [])
+    check_chain_gate(tmp_path / "outside", "age", [root] + load + outside, CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "other", "age", [root] + outside + load + edit, CHANGED, [])
+
+
+def test_age_requires_cure_in_the_editing_conversation(tmp_path: Path) -> None:
+    trace = [{**CURE, "session_id": "a"}, {**STARTED, "session_id": "a"}, {**EDIT, "session_id": "b"}]
+    check_chain_gate(tmp_path / "session", "age", trace, CHANGED, NO_OWNER)
+    for thread, expected in (("th", []), ("other", NO_OWNER)):
+        later = codex_item("started", FILE_ITEM, thread=thread, turn="later")
+        check_chain_gate(tmp_path / thread, "age", [READ_START, READ_DONE, later], CHANGED, expected)
