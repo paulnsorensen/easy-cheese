@@ -38,20 +38,19 @@ Cook cannot weaken or bypass existing tests.
    Press reports `blocked` for invalid evidence or a production change.
 
 3. `/age <slug> --auto` writes the report.
-   It then invokes `/cure <slug> --auto --stake medium+`.
+   Only a nonempty eligible selection invokes `/cure <slug> --auto --stake medium+` (see `../../age/references/handoff-detail.md` § Dispatch).
+   With no eligible ids, stop and surface any holds.
    Every Age dispatch carries the pipeline slug, `--auto`, and any user-supplied `--hard`.
 
 4. `/cure --auto --stake medium+` bypasses the selection gate.
-   It applies every finding with `blocker`, `high`, or `medium` severity.
-   It also applies every cheap `Low` finding that has a contained fix.
+   It applies only the locked ids (see `../../cure/references/selection.md` § Auto-mode selection).
    It then invokes `/age <slug> --scope <touched-paths> --auto` for verification.
    The scoped call keeps the pipeline slug, because Age needs it for its lock and its report path.
    Never dispatch `/age --scope <touched-paths> --auto` without the slug.
    The call also forwards `--hard` when the user supplied it.
 
 5. In the linear chain, the age → cure cycle has a maximum of **two cure passes total**.
-   Pass 1 fixes the initial findings.
-   Pass 2 fixes all findings that the second age pass identifies.
+   Each pass applies only that review's eligible selection. Never restore skipped or deferred findings.
    After pass 2, the chain stops and writes a final summary.
    The chain stops even if new findings remain.
    This fixed two-Cure behavior does not change.
@@ -69,17 +68,11 @@ The chain length enforces the two-cure-pass cap. Age does not enforce the cap.
 
 Age starts in a fresh context for each pass. Therefore, age cannot count prior passes.
 
-Each age pass writes `next:` from the conditions that it observes during that run.
+Each Age pass takes the report's `next:` from `findings recommend`.
+That value is informational for cap enforcement. It does not select fixes.
 
-Age writes `next: cure` when a medium+ finding remains.
-
-Age writes `next: done` when no medium+ finding remains.
-
-Before the terminal position, `next: done` causes an early stop.
-
-For cap enforcement, the `next:` value is informational.
-
-The fixed two-pass loop structure terminates the chain. Age's own `next:` value does not enforce the cap.
+Before the cap, dispatch Cure for the eligible ids, even if a clear pick falls outside the recommendation.
+With no eligible ids, stop and surface any holds, even if the report says `next: cure`.
 
 `/cook` does not pass a pass-ordinal hint to age.
 
@@ -92,7 +85,7 @@ The orchestrator owns the pass position.
 - A quality gate fails **new** or **changed** against baseline, as defined in [`quality-gates.md`](quality-gates.md).
   Auto mode stops when the two fix rounds end.
   Auto mode also stops when the no-progress check trips.
-  Auto mode also stops when the fix requires a design decision.
+  Auto mode also stops when the quality-gate fix requires a design decision.
   Record Identical-to-baseline failures outside the cooked contract.
   These failures never stop auto mode.
 

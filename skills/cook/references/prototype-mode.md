@@ -75,13 +75,14 @@ Stabilize converts the prototype into normal Cook work.
 
 1. Draft the acceptance criteria from the behavior the user accepted in the prototype log.
    Each criterion traces to a log entry.
-2. Route by the leverage triggers:
+2. Route by the leverage triggers.
+   Every route names the prototype log path (`.cheese/cook/<slug>.md`) and the prototype branch in the handoff text that the user sees.
    - **No fired trigger** — invoke `/mold` in agent-invoked mini-spec mode ([`../../mold/references/mini-spec-mode.md`](../../mold/references/mini-spec-mode.md)) as a visible handoff.
      Record the prototype log path in `## Provenance`.
      If the user declines Cook consent, keep the prototype branch and the saved draft.
      Then stop Stabilize and return to the prototype menu.
    - **A fired trigger** — stop and route to `/mold` at Light tier.
-     Pass the prototype log and the branch as prior evidence.
+     Pass the prototype log path and the branch as prior evidence.
      Mold confirms each consequential fork before Cook continues.
 3. Run the normal Cook Flow from **Contract** against the spec, with the prototype tree as the start state.
 4. Write a test for each criterion.
