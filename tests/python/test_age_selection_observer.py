@@ -1,0 +1,179 @@
+"""Synthetic journey events only. Never load a recorded conversation."""
+
+# pyright: reportAny=false, reportExplicitAny=false
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from scripts.age_selection_observer import observe_selection
+
+AGE = "python3 .claude/skills/age/scripts/age.pyz findings"
+CURE = "python3 skills/cure/scripts/cure.pyz findings"
+REPORT = "private/report.md"
+PICK = "opaque:private,token"
+LOCK = f"{AGE} parse-selection --report {REPORT} --selection 31 --lock"
+BRIEF = f"{CURE} render-brief --report {REPORT} --selection 31 --pick '{PICK}'"
+PRIOR = f'{AGE} recommend --report private/rereview.md --prior "{PICK}"'
+LOCKED = {"selection": "31", "resolved_ids": [31], "excluded_ids": [32, 33], "pick": PICK}
+RENDERED = f"# Coder brief — report: {REPORT}; selection: 31\n\n## Finding 31 — private claim"
+RECOMMENDED = {"resolved_ids": [], "excluded_ids": [1, 2], "next": "done", "report_next": "cure"}
+Event = dict[str, Any]
+
+
+def _pair(key: str, command: str, output: object, *, codex: bool = False) -> list[Event]:
+    text = output if isinstance(output, str) else json.dumps(output)
+    if codex:
+        item = {"type": "commandExecution", "id": key, "command": ["/bin/bash", "-lc", command]}
+        params = {"threadId": "thread", "turnId": "turn"}
+        return [
+            {"method": "item/started", "params": {**params, "item": item}},
+            {"method": "item/completed", "params": {**params, "item": {
+                **item, "status": "completed", "exitCode": 0, "aggregatedOutput": text,
+            }}},
+        ]
+    call = {"type": "tool_use", "id": key, "name": "Bash", "input": {"command": command}}
+    result = {"type": "tool_result", "tool_use_id": key, "content": [{"type": "text", "text": text}]}
+    return [
+        {"type": "assistant", "message": {"content": [call]}},
+        {"type": "user", "message": {"content": [result]}},
+    ]
+
+
+@pytest.mark.parametrize("codex", [False, True])
+def test_observe_only_counts_and_routes_for_renumbered_exclusions(codex: bool, capsys: pytest.CaptureFixture[str]) -> None:
+    events = _pair("lock", LOCK, LOCKED, codex=codex)
+    events += _pair("brief", BRIEF, RENDERED, codex=codex)
+    events += _pair("prior", PRIOR, RECOMMENDED, codex=codex)
+    assert observe_selection(events) == {
+        "lock_seen": True, "lock_ok": True, "selected": 1, "excluded": 2,
+        "brief_seen": True, "brief_pick_matches": True, "brief_ok": True,
+        "prior_seen": True, "prior_pick_matches": True, "prior_ok": True,
+        "matched_exclusions": 2, "unmatched_exclusions": 0, "eligible": 0,
+        "next": "done", "report_next": "cure",
+    }
+    assert capsys.readouterr() == ("", "")
+
+
+def test_new_eligible_finding_and_one_unmatched_exclusion() -> None:
+    recommendation = {**RECOMMENDED, "resolved_ids": [2], "excluded_ids": [1], "next": "cure"}
+    events = _pair("a", LOCK, LOCKED) + _pair("b", BRIEF, RENDERED) + _pair("c", PRIOR, recommendation)
+    result = observe_selection(events)
+    assert result["eligible"] == result["matched_exclusions"] == result["unmatched_exclusions"] == 1
+    assert result["next"] == result["report_next"] == "cure"
+
+
+def test_absent_and_unsupported_are_not_successes() -> None:
+    expected = observe_selection([])
+    assert expected["lock_seen"] is expected["brief_seen"] is expected["prior_seen"] is False
+    assert expected["lock_ok"] is expected["eligible"] is expected["next"] is None
+    events: list[Event] = [{"type": "assistant", "message": {"content": [{"type": "text", "text": LOCK}]}}]
+    for i, command in enumerate(["echo " + LOCK, LOCK + " && true", LOCK.replace("--lock", ""), BRIEF.replace(PICK, "$pick")]):
+        events.extend(_pair(str(i), command, LOCKED))
+    assert observe_selection(events) == expected
+
+
+@pytest.mark.parametrize(("step", "cmd", "output"), [("brief", BRIEF, RENDERED), ("prior", PRIOR, RECOMMENDED)])
+def test_wrong_or_failed_pick(step: str, cmd: str, output: object) -> None:
+    lock = _pair("a", LOCK, LOCKED)
+    wrong = observe_selection(lock + _pair("b", cmd.replace(PICK, "unrelated"), output))
+    assert wrong[f"{step}_seen"] is True
+    assert wrong[f"{step}_pick_matches"] is False
+    assert wrong[f"{step}_ok"] is wrong["eligible"] is None
+    failed = _pair("b", cmd, output)
+    failed[1]["message"]["content"][0]["is_error"] = True
+    result = observe_selection(lock + failed)
+    assert result[f"{step}_pick_matches"] is True
+    assert result[f"{step}_ok"] is False
+    assert result["eligible"] is None
+
+
+def test_missing_malformed_or_ambiguous_pair_cannot_prove_success() -> None:
+    start, end = _pair("a", LOCK, LOCKED)
+    variants: list[list[Event]] = [
+        [start], [end, start], [start, start, end], [start, end, end],
+        [start, {**end, "session_id": "other"}], [start, {**end, "type": "assistant"}],
+        [start, {**end, "message": {**end["message"], "role": "assistant"}}],
+        [start, {"type": "user", "message": {"content": [None, {"tool_use_id": []}]}}],
+    ]
+    for events in variants:
+        result = observe_selection(events)
+        assert result["lock_seen"] is True
+        assert result["lock_ok"] is result["selected"] is None
+    end["message"]["content"][0]["is_error"] = 0
+    assert observe_selection([start, end])["lock_ok"] is None
+
+
+def test_racing_requests_do_not_use_future_results() -> None:
+    start, end = _pair("a", LOCK, LOCKED)
+    brief, rendered = _pair("b", BRIEF, RENDERED)
+    prior, recommended = _pair("c", PRIOR, RECOMMENDED)
+    result = observe_selection([start, brief, end, rendered])
+    assert result["brief_seen"] is True
+    assert result["brief_ok"] is result["brief_pick_matches"] is None
+    result = observe_selection([start, end, brief, prior, rendered, recommended])
+    assert result["prior_ok"] is result["eligible"] is None
+
+
+def test_carrying_a_prior_lock_does_not_reveal_all_previous_exclusions() -> None:
+    result = observe_selection(_pair("a", LOCK + " --prior earlier", LOCKED) + _pair("b", PRIOR, RECOMMENDED))
+    assert result["matched_exclusions"] == 2
+    assert result["unmatched_exclusions"] is None
+    assert result["brief_seen"] is False
+
+
+@pytest.mark.parametrize("bad", ["", "not JSON", [], {"pick": PICK}, {**LOCKED, "resolved_ids": [True]},
+                                 {**LOCKED, "excluded_ids": [31]}, {**LOCKED, "excluded_ids": [32, 32]}])
+def test_malformed_lock_output_is_not_evidence(bad: object) -> None:
+    result = observe_selection(_pair("a", LOCK, bad) + _pair("b", BRIEF, RENDERED))
+    assert result["lock_ok"] is result["brief_ok"] is result["selected"] is None
+
+
+def test_untrusted_output_is_not_forwarded() -> None:
+    lock = _pair("a", LOCK, LOCKED)
+    for output in ("", {**RECOMMENDED, "report_next": REPORT}, {**RECOMMENDED, "next": PICK},
+                   {**RECOMMENDED, "excluded_ids": [1, 2, 3]}, {**RECOMMENDED, "resolved_ids": [2]}):
+        result = observe_selection(lock + _pair("c", PRIOR, output))
+        assert result["prior_ok"] is result["eligible"] is result["next"] is result["report_next"] is None
+        assert "private" not in json.dumps(result)
+    assert observe_selection(lock + _pair("b", BRIEF, "unrelated output"))["brief_ok"] is None
+
+
+def test_codex_requires_a_matching_successful_completion() -> None:
+    for changes in ({"command": "true"}, {"exitCode": False}, {"status": "failed"}, {"exitCode": 1}):
+        events = _pair("lock", LOCK, LOCKED, codex=True)
+        events[1]["params"]["item"].update(changes)
+        result = observe_selection(events)
+        assert result["lock_ok"] is not True
+        assert result["selected"] is None
+
+
+@pytest.mark.parametrize(("flags", "root"), [
+    ("-IB", ".agents/"), ("-B -I", "/tmp/work/.claude/"), ("-I -B", "/repo/.agents/"), ("", ".claude/"),
+])
+def test_archive_json_mode(flags: str, root: str) -> None:
+    def command(raw: str) -> str:
+        return raw.replace(".claude/", "").replace("python3 skills/", f"python3 {flags} {root}skills/") + " --json"
+
+    events = _pair("a", command(LOCK), LOCKED)
+    events += _pair("b", command(BRIEF), json.dumps(RENDERED))
+    events += _pair("c", command(PRIOR), RECOMMENDED)
+    result = observe_selection(events)
+    assert result["lock_ok"] is result["brief_ok"] is result["prior_ok"] is True
+    assert result["eligible"] == 0
+
+
+def test_failed_brief_does_not_negate_a_separate_prior_result() -> None:
+    brief = _pair("b", BRIEF, "command failed")
+    brief[1]["message"]["content"][0]["is_error"] = True
+    result = observe_selection(_pair("a", LOCK, LOCKED) + brief + _pair("c", PRIOR, RECOMMENDED))
+    assert result["brief_ok"] is False
+    assert result["prior_ok"] is True
+
+
+def test_ambiguous_output_cannot_prove_a_lock() -> None:
+    duplicate = json.dumps(LOCKED).replace('"pick":', '"pick": "wrong", "pick":')
+    for output in (duplicate, {**LOCKED, "error": "failed"}):
+        assert observe_selection(_pair("a", LOCK, output))["lock_ok"] is None
