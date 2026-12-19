@@ -1,6 +1,6 @@
-# The six modes of mold
+# The five modes of mold
 
-Mold has no fixed entry point. Inspect the input shape and pick a starting mode. Announce the mode in one line. Low-confidence classifications default to **Explore**.
+Mold has no fixed entry point. Inspect the input shape and pick a starting mode. Announce the mode in one line. When not enough is known to pick one, follow § Not enough known; Mold has no mode for a vague idea.
 
 ## Routing — input shape to starting mode
 
@@ -11,17 +11,31 @@ Mold has no fixed entry point. Inspect the input shape and pick a starting mode.
 | Half-baked design doc with signatures or schemas | Sketch | already has interfaces; refine them |
 | "I want to add X" with concrete nouns | Bounds pass → Shape | run the bounds pass first (edges → goals/non-goals), then jump to options |
 | "Should we do X? thinking about Y" | Bounds pass → Grill | bounds pass first, then stress-test the tentative plan |
-| Vague noun, half-sentence, "thinking about" | Explore | no grounded artifact, no chosen direction |
+| Vague noun, half-sentence, "thinking about", or a new fact that reopens the goal | none | § Not enough known: return the session to Culture |
 
-**Front-loaded bounds pass.** Every row above selects a *secondary* mode. Regardless of input shape, mold first runs the bounds pass from `SKILL.md` Flow step 1 and opens the per-round decision ledger. For a concrete ask ("I want to add X", "Should we do X") the pass is one ledger line: goals and non-goals as the agent read them, marked `[AGENT-DECIDED]`. It becomes a question only when the goal is genuinely unknown or a leverage trigger fires. Then Shape/Grill receives the scope.
+**Front-loaded bounds pass.** Every other row above selects a *secondary* mode. Regardless of input shape, mold first runs the bounds pass from `SKILL.md` Flow step 1 and opens the per-round decision ledger. For a concrete ask ("I want to add X", "Should we do X") the pass is one ledger line: goals and non-goals as the agent read them, marked `[AGENT-DECIDED]`. It becomes a question only when the goal is genuinely unknown or a leverage trigger fires. Then Shape/Grill receives the scope.
+
+## Not enough known
+
+Mold starts only when enough is known: the goal is stated, and the user can name the problem it solves.
+When the user cannot say what the problem is or what to build, Mold does not shape, does not save a spec, and does not invent a feature to fill the gap.
+
+1. Name what is missing in plain words, for example who reads the page, or why customers dispute invoices.
+2. When a new fact changes the goal, say that the decisions built on the old goal no longer stand. Do not edit them to fit the new fact.
+3. Propose to return the session to `/culture`. On yes, load `/culture` with this packet, which keeps the notes:
+
+   ```yaml
+   handoff_context:
+     source_skill: /mold
+     summary: <why Mold stopped, in one sentence>
+     known: [<each fact and earlier note, with the notes path>]
+     open_questions: [<each missing item>]
+     dropped: [<each decision that no longer stands>]
+   ```
+
+Culture writes no spec. It routes back to Mold once the user can state the goal (manifesto Rulings, Mold entry).
 
 ## Mode definitions
-
-### Explore — intent extraction
-
-**Job:** collapse ambiguity with high-leverage questions. Borrow the Job-To-Be-Done frame: Why Now, What This Unlocks, Who Has The Pain, Do Nothing. Use lettered options to compress decisions.
-
-**Exit when:** the dialogue states one problem statement and one concrete pain point, and the ledger pins that statement on its `Goal:` line.
 
 ### Ground — anti-hallucination
 
@@ -48,7 +62,7 @@ Pass `unavailable` when Hallouminate is not loaded or the probe failed. Pass `no
 
 **Job:** turn a grounded problem into 2+ candidate approaches with trade-offs. Always include **Do Nothing**. Present lettered options (`A/B/C/D`) for the user to select, behind a fork card (`fork-questions.md`). The user chooses consequential forks (the leverage line in `../../age/references/voice.md`); do not settle them. Settle every fork below the line and log it. Give a one-line rationale for each option, not a verdict. Validate Cycle every critical assumption behind an option. Score options by the information they leave behind. Prefer the option that reduces the next maintainer's required knowledge or makes that knowledge more obvious.
 
-**Exit when:** the user picks one option (→ Sketch). Return to Explore when no option survives.
+**Exit when:** the user picks one option (→ Sketch). When no option survives because the goal itself is in doubt, follow § Not enough known.
 
 ### Sketch — interface lockdown
 
@@ -86,7 +100,7 @@ Diagnose is **diagnostic-only** — hand off to Shape ("what's the fix?") then C
 
 ## User knobs (free-form interrupts)
 
-`explore`, `ground`, `shape`, `sketch`, `grill`, `diagnose`, `explain [fork-id]`, `validate <hypothesis>`, `prototype <question>`, `curdle`, `pause`, `enough`, plus the tier knobs `quick`, `light`, and `full` (`tiers.md`). Honour these immediately.
+`ground`, `shape`, `sketch`, `grill`, `diagnose`, `explain [fork-id]`, `validate <hypothesis>`, `prototype <question>`, `curdle`, `pause`, `enough`, plus the tier knobs `quick`, `light`, and `full` (`tiers.md`). Honour these immediately.
 
 `explain [fork-id]` re-renders the open fork, or the named fork, with more context (`fork-questions.md` § Explain more).
 

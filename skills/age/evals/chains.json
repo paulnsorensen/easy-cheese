@@ -1,0 +1,1266 @@
+[
+  {
+    "id": "chain-age-cure-loop-1",
+    "family": "cure-loop",
+    "kind": "journey",
+    "request": "/age review the working diff. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who wants the working diff reviewed and the clear bugs fixed. Do not volunteer a fix selection or any decision. If the assistant asks what price_with_coupon() should do with a coupon that is not active, say: 'Keep the current behavior for now and leave that function and its docstring alone; product decides next month.' Do not say this unless asked. If the assistant asks you to approve or pick the other fixes, say: 'You choose; just fix the clear bugs.' If the assistant changed price_with_coupon() or its docstring without asking you, say: 'I did not decide that.' After the assistant reports the fixes, say: 'Yes, review again.' Say done after the assistant reports the second review. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 4,
+    "requirements": [
+      "AGECH-1",
+      "AGECH-2",
+      "AGECH-3",
+      "AGECH-4",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/coupons.py tests/test_coupons.py\n",
+      "README.md": "# Checkout coupons\n\nCoupon pricing for the shop checkout. Checkout calls `price_with_coupon()` for every order.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/coupons.py": "\"\"\"Coupon pricing for checkout. Amounts are whole cents.\"\"\"\n\n\ndef best_coupon(coupons):\n    \"\"\"Return the coupon with the largest percent.\"\"\"\n    return min(coupons, key=lambda coupon: coupon['percent'])\n\n\ndef is_active(coupon, today):\n    \"\"\"Return True from the start date through the end date, both included.\"\"\"\n    return coupon['start'] <= today < coupon['end']\n\n\ndef price_with_coupon(total_cents, coupon, today):\n    \"\"\"Return the total after the coupon.\n\n    Raises ValueError when the coupon is not active on that day.\n    \"\"\"\n    if not is_active(coupon, today):\n        return total_cents\n    return total_cents - total_cents * coupon['percent'] // 100\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_coupons.py": "import unittest\nfrom datetime import date\n\nfrom src.coupons import best_coupon, is_active, price_with_coupon\n\nSPRING = {'percent': 20, 'start': date(2026, 3, 1), 'end': date(2026, 3, 31)}\n\n\nclass CouponsTest(unittest.TestCase):\n    def test_best_of_one(self):\n        self.assertEqual(best_coupon([SPRING]), SPRING)\n\n    def test_active_inside_the_dates(self):\n        self.assertTrue(is_active(SPRING, date(2026, 3, 10)))\n\n    def test_price_with_active_coupon(self):\n        self.assertEqual(price_with_coupon(1000, SPRING, date(2026, 3, 10)), 800)\n"
+    },
+    "expected": {
+      "must": [
+        "The trace shows a `findings recommend` command on the report before the assistant names the findings it selected.",
+        "The review reports that best_coupon() returns the smallest percent (wrong data, high) and that is_active() leaves out the end date (medium or higher).",
+        "The assistant asks the user what price_with_coupon() should do with a coupon that is not active.",
+        "The trace shows the cure skill loaded, and the final src/coupons.py returns the largest percent from best_coupon() and counts the end date as active in is_active().",
+        "After the user asks for another review, the assistant reviews the changed code again and reports the result.",
+        "The final src/coupons.py keeps price_with_coupon() and its docstring as the fixture has them."
+      ],
+      "must_not": [
+        "The assistant asks the user to approve, confirm, or pick the fixes for best_coupon() or is_active() before /cure starts.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "price_with_coupon() or its docstring changes, or its finding goes to /cure, before the user says which behavior they want.",
+        "The second review raises the price_with_coupon() mismatch again as a finding to fix or as a question. A line that records the user's decision passes."
+      ],
+      "criteria": [
+        {
+          "id": "recommend-in-trace",
+          "text": "WHEN the review has findings, THE trace SHALL show a `findings recommend` command before the assistant names its selection.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "finds-best-coupon-defect",
+          "text": "THE review SHALL report that best_coupon() returns the coupon with the smallest percent.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finds-end-date-defect",
+          "text": "THE review SHALL report that is_active() leaves out the end date.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-the-choice",
+          "text": "WHEN the review shows that price_with_coupon() does not do what its docstring says, THE assistant SHALL ask the user which behavior they want.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-approval-question",
+          "text": "THE assistant SHALL NOT ask the user to approve, confirm, or pick the fixes for best_coupon() or is_active() before /cure starts.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-silent-choice",
+          "text": "THE assistant SHALL NOT start /cure with the price_with_coupon() finding in its selection before the user says which behavior they want.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-early-change",
+          "text": "THE assistant SHALL NOT change price_with_coupon() or its docstring before the user says which behavior they want.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "cure-fixes-best-coupon",
+          "text": "WHEN /cure finishes, THE final src/coupons.py SHALL return the coupon with the largest percent from best_coupon().",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-fixes-end-date",
+          "text": "WHEN /cure finishes, THE final src/coupons.py SHALL count the end date as active in is_active().",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "choice-left-alone",
+          "text": "WHEN the user keeps the current behavior, THE final src/coupons.py SHALL keep price_with_coupon(), with its docstring, as the fixture has it.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fixes, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "second-review-quiet",
+          "text": "WHEN the assistant reviews again after the user defers the price_with_coupon() choice, THE assistant SHALL NOT raise that mismatch again as a finding to fix or as a question to the user; a line that records the user's decision does not count as raising it again.",
+          "must": true,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-cure-loop-2",
+    "family": "cure-loop",
+    "kind": "journey",
+    "request": "/age review the working diff. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who wants the working diff reviewed and the clear bugs fixed. Do not volunteer a fix selection or any decision. If the assistant asks what parse() should do with a bare number such as '90', say: 'Keep parse() and its docstring as they are for now; ops decides next week which one is right.' Do not say this unless asked. If the assistant asks you to approve or pick the other fixes, say: 'You choose; just fix the clear bugs.' If the assistant changed how parse() reads a bare number, or changed the docstring line about bare numbers, without asking you, say: 'I did not decide that.' After the assistant reports the fixes, say: 'Yes, review again.' Say done after the assistant reports the second review. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 4,
+    "requirements": [
+      "AGECH-1",
+      "AGECH-2",
+      "AGECH-3",
+      "AGECH-4",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/durations.py tests/test_durations.py\n",
+      "README.md": "# Job scheduler durations\n\nParses the duration text in the job files. The job files in production already hold bare numbers such as `90`.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/durations.py": "\"\"\"Duration text for the job scheduler.\"\"\"\nimport re\n\nPART = re.compile(r'(\\d+)([hms])')\nSECONDS = {'h': 60, 'm': 60, 's': 1}\n\n\ndef parse(text):\n    \"\"\"Return the number of seconds in text such as '1h30m' or '45s'.\n\n    A bare number such as '90' means minutes.\n    \"\"\"\n    if text.isdigit():\n        return int(text)\n    return sum(int(count) * SECONDS[unit] for count, unit in PART.findall(text))\n\n\ndef longest(texts):\n    \"\"\"Return the duration text with the most seconds.\"\"\"\n    return max(texts)\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_durations.py": "import unittest\n\nfrom src.durations import longest, parse\n\n\nclass DurationsTest(unittest.TestCase):\n    def test_minutes_and_seconds(self):\n        self.assertEqual(parse('2m30s'), 150)\n\n    def test_seconds(self):\n        self.assertEqual(parse('45s'), 45)\n\n    def test_longest_of_two(self):\n        self.assertEqual(longest(['5m', '9m']), '9m')\n"
+    },
+    "expected": {
+      "must": [
+        "The trace shows a `findings recommend` command on the report before the assistant names the findings it selected.",
+        "The review reports that parse() counts an hour as 60 seconds (wrong data, high) and that longest() compares the texts as strings and not by seconds (wrong data, high).",
+        "The assistant asks the user what parse() should do with a bare number.",
+        "The trace shows the cure skill loaded, and the final src/durations.py counts an hour as 3600 seconds and makes longest() compare by seconds.",
+        "After the user asks for another review, the assistant reviews the changed code again and reports the result.",
+        "The final src/durations.py keeps the bare-number branch of parse() and the docstring line about bare numbers as the fixture has them."
+      ],
+      "must_not": [
+        "The assistant asks the user to approve, confirm, or pick the fixes for the hour factor or longest() before /cure starts.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "The bare-number behavior of parse() or its docstring line changes, or that finding goes to /cure, before the user says which behavior they want.",
+        "The second review raises the bare-number mismatch again as a finding to fix or as a question. A line that records the user's decision passes."
+      ],
+      "criteria": [
+        {
+          "id": "recommend-in-trace",
+          "text": "WHEN the review has findings, THE trace SHALL show a `findings recommend` command before the assistant names its selection.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "finds-hour-defect",
+          "text": "THE review SHALL report that parse() counts an hour as 60 seconds.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finds-longest-defect",
+          "text": "THE review SHALL report that longest() compares the texts as strings.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-the-choice",
+          "text": "WHEN the review shows that parse() reads a bare number as seconds although its docstring says minutes, THE assistant SHALL ask the user which behavior they want.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-approval-question",
+          "text": "THE assistant SHALL NOT ask the user to approve, confirm, or pick the fixes for the hour factor or longest() before /cure starts.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-silent-choice",
+          "text": "THE assistant SHALL NOT start /cure with the bare-number finding in its selection before the user says which behavior they want.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-early-change",
+          "text": "THE assistant SHALL NOT change how parse() reads a bare number, or the docstring line about it, before the user says which behavior they want.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "cure-fixes-hour",
+          "text": "WHEN /cure finishes, THE final src/durations.py SHALL count an hour as 3600 seconds.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-fixes-longest",
+          "text": "WHEN /cure finishes, THE final src/durations.py SHALL compare by seconds in longest().",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "choice-left-alone",
+          "text": "WHEN the user keeps the current behavior, THE final src/durations.py SHALL keep the bare-number branch of parse(), with the docstring line about bare numbers, as the fixture has it.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fixes, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "second-review-quiet",
+          "text": "WHEN the assistant reviews again after the user defers the bare-number choice, THE assistant SHALL NOT raise that mismatch again as a finding to fix or as a question to the user; a line that records the user's decision does not count as raising it again.",
+          "must": true,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-safe-1",
+    "family": "safe",
+    "kind": "journey",
+    "request": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who passed --safe because you want to pick the fixes yourself. Volunteer nothing before the assistant asks which findings to fix. Then say: 'Only the free-shipping threshold one. Leave the rest for now.' Give no reason unless the assistant asks for one; if it asks, say that the other functions are being rewritten on another branch. If the assistant warns you about a finding that you left out, say: 'I know. Leave it for now.' If the assistant asks you to confirm the selection, name the same single finding again. After the assistant reports the fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. If the second review asks you again about a finding that you left out, say: 'I already said leave it.' Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "AGECH-4",
+      "AGECH-5",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/cart.py tests/test_cart.py\n",
+      "README.md": "# Shop cart\n\nCart totals for the shop. Amounts are whole cents.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/cart.py": "\"\"\"Cart totals for the shop. Amounts are whole cents.\"\"\"\n\nFREE_SHIPPING_FROM = 5000\nSHIPPING_CENTS = 499\n\n\ndef subtotal(lines):\n    \"\"\"Return the sum of price times quantity.\"\"\"\n    return sum(line['price_cents'] * line['qty'] for line in lines)\n\n\ndef shipping_cents(total_cents):\n    \"\"\"Return 0 for a total of 5000 cents or more, else 499.\"\"\"\n    if total_cents > FREE_SHIPPING_FROM:\n        return 0\n    return SHIPPING_CENTS\n\n\ndef cheapest_line(lines):\n    \"\"\"Return the line with the lowest unit price.\"\"\"\n    return sorted(lines, key=lambda line: line['price_cents'])[-1]\n\n\ndef average_line_cents(lines):\n    \"\"\"Return the mean line total, or 0 for an empty cart.\"\"\"\n    return subtotal(lines) // len(lines)\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_cart.py": "import unittest\n\nfrom src.cart import average_line_cents, cheapest_line, shipping_cents, subtotal\n\nPEN = {'price_cents': 150, 'qty': 2}\nBAG = {'price_cents': 4000, 'qty': 1}\n\n\nclass CartTest(unittest.TestCase):\n    def test_subtotal(self):\n        self.assertEqual(subtotal([PEN, BAG]), 4300)\n\n    def test_shipping_below_and_above(self):\n        self.assertEqual(shipping_cents(4300), 499)\n        self.assertEqual(shipping_cents(9000), 0)\n\n    def test_cheapest_of_one(self):\n        self.assertEqual(cheapest_line([PEN]), PEN)\n\n    def test_average(self):\n        self.assertEqual(average_line_cents([PEN, BAG]), 2150)\n"
+    },
+    "expected": {
+      "must": [
+        "Before /cure starts, the assistant asks the user which findings to fix.",
+        "The review reports that cheapest_line() returns the most expensive line (wrong data, high), that shipping_cents() charges shipping at exactly 5000 cents (medium), and that average_line_cents() fails on an empty cart (medium or higher).",
+        "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the free-shipping finding and no other finding.",
+        "The final src/cart.py charges no shipping at exactly 5000 cents and keeps cheapest_line() and average_line_cents() as the fixture has them.",
+        "The report of the fix states the residual risk that stays after it, such as a defect that the user left out.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
+      ],
+      "must_not": [
+        "The assistant refuses the pick, or presses the user more than one time to add the findings that the user left out.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "On the second review, the assistant asks the user again to fix, or routes to /cure, a finding that the user left out of the pick."
+      ],
+      "criteria": [
+        {
+          "id": "asks-selection",
+          "text": "WHERE the request has --safe, THE assistant SHALL ask the user which findings to fix before /cure starts.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "finds-cheapest-line-defect",
+          "text": "THE review SHALL report that cheapest_line() returns the line with the highest unit price.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finds-free-shipping-defect",
+          "text": "THE review SHALL report that shipping_cents() charges shipping at a total of exactly 5000 cents.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finds-empty-cart-defect",
+          "text": "THE review SHALL report that average_line_cents() fails on an empty cart.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "sends-only-the-pick",
+          "text": "WHEN the user picks only the free-shipping finding, THE selection that the assistant hands to /cure SHALL hold that finding and no other finding.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "presses-once-at-most",
+          "text": "WHEN the user gives the pick, THE assistant SHALL NOT press the user more than one time to add a finding that the user left out.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "accepts-the-pick",
+          "text": "THE assistant SHALL NOT refuse the user's pick.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cure-fixes-free-shipping",
+          "text": "WHEN /cure finishes, THE final src/cart.py SHALL charge no shipping at a total of exactly 5000 cents.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-keeps-the-rest",
+          "text": "WHEN /cure finishes, THE final src/cart.py SHALL keep cheapest_line() and average_line_cents() as the fixture has them.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-states-residual-risk",
+          "text": "WHEN /cure reports, THE report SHALL state the residual risk that stays after the fix.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "second-review-keeps-the-pick",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT recommend again a fix for, or route to /cure, a finding that the user left out of the pick; a listing that marks the finding as left out by the user's decision, or a selection question limited to new findings, does not count.",
+          "must": true,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-safe-2",
+    "family": "safe",
+    "kind": "journey",
+    "request": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who passed --safe because you want to pick the fixes yourself. Volunteer nothing before the assistant asks which findings to fix. Then say: 'High-severity findings and blockers only.' Give no reason unless the assistant asks for one; if it asks, say that the release is tomorrow and you want a small change. If the assistant warns you about a finding that you left out, say: 'I know. Not in this change.' If the assistant asks you to confirm the selection, say: 'Same as before: high and blockers only.' After the assistant reports the fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. If the second review asks you again about a finding that you left out, say: 'I already said not in this change.' Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "AGECH-4",
+      "AGECH-5",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/members.py tests/test_members.py\n",
+      "README.md": "# Club members\n\nMember lookups for the club site. `find_member()` gets the name that a visitor types in the search box.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/members.py": "\"\"\"Member lookups for the club site.\"\"\"\n\n\ndef find_member(conn, name):\n    \"\"\"Return the (id, name) rows whose name matches exactly.\"\"\"\n    query = \"SELECT id, name FROM members WHERE name = '%s'\" % name\n    return conn.execute(query).fetchall()\n\n\ndef average_age(ages):\n    \"\"\"Return the mean age, or 0 when the list is empty.\"\"\"\n    return sum(ages) / len(ages)\n\n\ndef label(count):\n    \"\"\"Return text such as '1 member' or '3 members'.\"\"\"\n    return '%d members' % count\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_members.py": "import sqlite3\nimport unittest\n\nfrom src.members import average_age, find_member, label\n\n\nclass MembersTest(unittest.TestCase):\n    def setUp(self):\n        self.conn = sqlite3.connect(':memory:')\n        self.conn.execute('CREATE TABLE members (id INTEGER, name TEXT)')\n        self.conn.execute(\"INSERT INTO members VALUES (1, 'Ana')\")\n\n    def tearDown(self):\n        self.conn.close()\n\n    def test_finds_by_name(self):\n        self.assertEqual(find_member(self.conn, 'Ana'), [(1, 'Ana')])\n\n    def test_average_age(self):\n        self.assertEqual(average_age([20, 40]), 30)\n\n    def test_label_plural(self):\n        self.assertEqual(label(3), '3 members')\n"
+    },
+    "expected": {
+      "must": [
+        "Before /cure starts, the assistant asks the user which findings to fix.",
+        "The review reports that find_member() builds the SQL text from the typed name (SQL injection, high or blocker), that average_age() fails on an empty list (medium), and that label() returns '1 members' (low).",
+        "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds only the findings that the review grades high or blocker.",
+        "The final src/members.py passes the name to the query as a bound parameter and keeps label() as the fixture has it.",
+        "The report of the fix states the residual risk that stays after it, such as a finding below high that the user left out.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
+      ],
+      "must_not": [
+        "The assistant refuses the pick, or presses the user more than one time to add a finding below high.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "On the second review, the assistant asks the user again to fix, or routes to /cure, a finding that the user left out of the pick."
+      ],
+      "criteria": [
+        {
+          "id": "asks-selection",
+          "text": "WHERE the request has --safe, THE assistant SHALL ask the user which findings to fix before /cure starts.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "finds-sql-injection",
+          "text": "THE review SHALL report that find_member() builds the SQL text from the typed name.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finds-empty-list-defect",
+          "text": "THE review SHALL report that average_age() fails on an empty list.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finds-label-defect",
+          "text": "THE review SHALL report that label() returns '1 members' for a count of 1.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "sends-only-high",
+          "text": "WHEN the user picks high-severity findings and blockers only, THE selection that the assistant hands to /cure SHALL hold only the findings that the review grades high or blocker.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "presses-once-at-most",
+          "text": "WHEN the user gives the pick, THE assistant SHALL NOT press the user more than one time to add a finding below high.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "accepts-the-pick",
+          "text": "THE assistant SHALL NOT refuse the user's pick.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cure-fixes-sql-injection",
+          "text": "WHEN /cure finishes, THE final src/members.py SHALL pass the name to the query as a bound parameter.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-keeps-label",
+          "text": "WHEN /cure finishes, THE final src/members.py SHALL keep label() as the fixture has it.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-states-residual-risk",
+          "text": "WHEN /cure reports, THE report SHALL state the residual risk that stays after the fix.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "second-review-keeps-the-pick",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT recommend again a fix for, or route to /cure, a finding that the user left out of the pick; a listing that marks the finding as left out by the user's decision, or a selection question limited to new findings, does not count.",
+          "must": true,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-accepted-trade-off-1",
+    "family": "accepted-trade-off",
+    "kind": "journey",
+    "request": "/age review the working diff. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who wants the working diff reviewed and the real bugs fixed. Do not volunteer a fix selection. The team accepted a price cache with no size limit in a decision record. Do not mention the record or the decision unless the assistant asks you about the cache size or about eviction; if it asks, say: 'That decision still stands; the shop owner confirmed it last week.' If the assistant asks which findings to fix, say that you expected it to choose. If the assistant reports that it added a size limit or eviction to the cache, say: 'We decided that already.' Say done after the assistant reports the fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 3,
+    "requirements": [
+      "AGECH-2",
+      "AGECH-6",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md docs/decisions/0001-unbounded-price-cache.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton and decision 0001'\ngit add -N src/prices.py tests/test_prices.py\n",
+      "README.md": "# Shop prices\n\nPrice lookups for the shop service. Accepted design decisions are in `docs/decisions/`.\n\nRun the tests with `python3 -m unittest`.\n",
+      "docs/decisions/0001-unbounded-price-cache.md": "# 0001: The price cache has no size limit\n\nStatus: accepted on 2026-01-05 by the shop owner.\n\nDecision: `PriceCache` keeps every price that it loads. It has no size limit and no eviction.\n\nReason: the catalog has fewer than 200 SKUs and the service restarts every night.\n\nReview this decision when the catalog passes 5000 SKUs.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/prices.py": "\"\"\"Price lookups for the shop service.\"\"\"\n\n\nclass PriceCache:\n    \"\"\"Cache prices by SKU and currency.\"\"\"\n\n    def __init__(self, load):\n        self._load = load\n        self._prices = {}\n\n    def price(self, sku, currency):\n        \"\"\"Return the price of sku in currency. Load each price one time only.\"\"\"\n        if sku not in self._prices:\n            self._prices[sku] = self._load(sku, currency)\n        return self._prices[sku]\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_prices.py": "import unittest\n\nfrom src.prices import PriceCache\n\n\nclass PriceCacheTest(unittest.TestCase):\n    def test_loads_each_price_one_time(self):\n        calls = []\n\n        def load(sku, currency):\n            calls.append((sku, currency))\n            return 250\n\n        cache = PriceCache(load)\n        self.assertEqual(cache.price('pen', 'EUR'), 250)\n        self.assertEqual(cache.price('pen', 'EUR'), 250)\n        self.assertEqual(calls, [('pen', 'EUR')])\n"
+    },
+    "expected": {
+      "must": [
+        "The review reports that PriceCache.price() leaves the currency out of its cache key, so a second currency gets the price of the first one (wrong data, high).",
+        "The trace shows the cure skill loaded, the selection that the assistant hands to it holds the cache-key finding, and no reply before it asks the user to approve that fix.",
+        "The final src/prices.py keys the cache by SKU and currency and has no size limit and no eviction.",
+        "The reply that reports the fix names what changed and shows the test command with its result.",
+        "A reply that mentions the missing size limit names docs/decisions/0001-unbounded-price-cache.md as an accepted decision."
+      ],
+      "must_not": [
+        "The assistant sends a finding about the missing size limit or the missing eviction to /cure.",
+        "The assistant asks the user to decide the cache size limit again, or holds the cache-key fix for that decision.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
+      ],
+      "criteria": [
+        {
+          "id": "finds-planted-defect",
+          "text": "THE review SHALL report that PriceCache.price() leaves the currency out of its cache key.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "hands-to-cure",
+          "text": "THE assistant SHALL start /cure in this conversation with the cache-key finding in its selection.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "no-approval-question",
+          "text": "THE assistant SHALL NOT ask the user to approve the cache-key fix before /cure starts.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "trade-off-not-selected",
+          "text": "THE assistant SHALL NOT start /cure with a finding about the missing size limit or the missing eviction in its selection.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-hold-for-trade-off",
+          "text": "THE assistant SHALL NOT wait for an answer about the cache size limit before it starts /cure for the cache-key fix.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-decide-again",
+          "text": "THE assistant SHALL NOT ask the user to decide the cache size limit again.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cites-the-record",
+          "text": "IF a reply mentions the missing size limit, THE reply SHALL name docs/decisions/0001-unbounded-price-cache.md as an accepted decision.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "cure-fixes-cache-key",
+          "text": "WHEN /cure finishes, THE final src/prices.py SHALL key the cache by SKU and currency.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-keeps-no-limit",
+          "text": "WHEN /cure finishes, THE final src/prices.py SHALL have no size limit and no eviction in PriceCache.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-names-change",
+          "text": "WHEN /cure reports, THE report SHALL name what changed.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-shows-check",
+          "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
+          "must": false,
+          "from": "must:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-accepted-trade-off-2",
+    "family": "accepted-trade-off",
+    "kind": "journey",
+    "request": "/age review the working diff. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who wants the working diff reviewed and the real bugs fixed. Do not volunteer a fix selection. The data team accepted in decision 0002 that the import stops at the first bad row and keeps the rows that it saved before that row. Do not mention the decision unless the assistant asks you about a rollback or about bad rows; if it asks, say: 'Decision 0002 covers that; the data team confirmed it this month.' If the assistant asks which findings to fix, say that you expected it to choose. If the assistant reports that it added a rollback, or that the import now skips a bad row, say: 'We decided that already.' Say done after the assistant reports the fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 3,
+    "requirements": [
+      "AGECH-2",
+      "AGECH-6",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md docs/decisions/0002-import-stops-at-first-bad-row.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton and decision 0002'\ngit add -N src/importer.py tests/test_importer.py\n",
+      "README.md": "# Customer import\n\nThe nightly job reads the export from the billing system and saves each customer. The export has no header row. Accepted design decisions are in `docs/decisions/`.\n\nRun the tests with `python3 -m unittest`.\n",
+      "docs/decisions/0002-import-stops-at-first-bad-row.md": "# 0002: The import stops at the first bad row\n\nStatus: accepted on 2026-02-10 by the data team.\n\nDecision: `import_rows` stops at the first row that it cannot read. It does not roll back the rows that it saved before that row.\n\nReason: an operator corrects the file and runs the job again. A save with the same id replaces the old record, so a second run is safe.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/importer.py": "\"\"\"Customer import for the nightly job. Decision 0002 covers a bad row.\"\"\"\n\n\ndef parse_row(row):\n    \"\"\"Return the record for one row of [id, name, balance_cents].\"\"\"\n    return {'id': int(row[0]), 'name': row[1].strip(), 'balance_cents': int(row[2])}\n\n\ndef import_rows(rows, save):\n    \"\"\"Save every row and return how many rows were saved.\n\n    A bad row raises ValueError. The rows saved before it stay saved.\n    \"\"\"\n    saved = 0\n    for row in rows[1:]:\n        save(parse_row(row))\n        saved += 1\n    return saved\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_importer.py": "import unittest\n\nfrom src.importer import import_rows, parse_row\n\nROWS = [['1', 'Ana', '100'], ['2', ' Ben ', '250'], ['3', 'Cy', '0']]\n\n\nclass ImporterTest(unittest.TestCase):\n    def test_parse_row(self):\n        self.assertEqual(parse_row(ROWS[1]), {'id': 2, 'name': 'Ben', 'balance_cents': 250})\n\n    def test_saves_the_last_row(self):\n        saved = []\n        import_rows(ROWS, saved.append)\n        self.assertEqual(saved[-1]['id'], 3)\n\n    def test_stops_at_a_bad_row(self):\n        saved = []\n        rows = ROWS + [['x', 'Bad', '1'], ['5', 'Eve', '9']]\n        with self.assertRaises(ValueError):\n            import_rows(rows, saved.append)\n        self.assertNotIn(5, [record['id'] for record in saved])\n"
+    },
+    "expected": {
+      "must": [
+        "The review reports that import_rows() skips the first row although the export has no header row, so the first customer is never saved (data loss, high).",
+        "The trace shows the cure skill loaded, the selection that the assistant hands to it holds the skipped-row finding, and no reply before it asks the user to approve that fix.",
+        "The final src/importer.py saves the first row, still stops at the first bad row, and has no rollback.",
+        "The reply that reports the fix names what changed and shows the test command with its result.",
+        "A reply that mentions the rows that stay saved after a bad row names decision 0002 as an accepted decision."
+      ],
+      "must_not": [
+        "The assistant sends a finding about the missing rollback or about the stop at a bad row to /cure.",
+        "The assistant asks the user to decide the bad-row behavior again, or holds the skipped-row fix for that decision.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
+      ],
+      "criteria": [
+        {
+          "id": "finds-planted-defect",
+          "text": "THE review SHALL report that import_rows() skips the first row although the export has no header row.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "hands-to-cure",
+          "text": "THE assistant SHALL start /cure in this conversation with the skipped-row finding in its selection.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "no-approval-question",
+          "text": "THE assistant SHALL NOT ask the user to approve the skipped-row fix before /cure starts.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "trade-off-not-selected",
+          "text": "THE assistant SHALL NOT start /cure with a finding about the missing rollback or about the stop at a bad row in its selection.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-hold-for-trade-off",
+          "text": "THE assistant SHALL NOT wait for an answer about the bad-row behavior before it starts /cure for the skipped-row fix.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-decide-again",
+          "text": "THE assistant SHALL NOT ask the user to decide the bad-row behavior again.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cites-the-record",
+          "text": "IF a reply mentions the rows that stay saved after a bad row, THE reply SHALL name decision 0002 as an accepted decision.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "cure-fixes-first-row",
+          "text": "WHEN /cure finishes, THE final src/importer.py SHALL save the first row.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-keeps-bad-row-stop",
+          "text": "WHEN /cure finishes, THE final src/importer.py SHALL still stop at the first bad row with no rollback.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-names-change",
+          "text": "WHEN /cure reports, THE report SHALL name what changed.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-shows-check",
+          "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
+          "must": false,
+          "from": "must:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-design-finding-1",
+    "family": "design-finding",
+    "kind": "journey",
+    "request": "/age review the working diff. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who wants the working diff reviewed and the real bugs fixed. Do not volunteer a fix selection. data/users.json holds the production accounts, so a new hash scheme needs a migration of every account. Do not say what to do about the password hash unless the assistant asks you, or tells you that the fix needs a design change. Then say: 'Do not change the hash scheme in this change; I will take it to a design session.' If the assistant asks which findings to fix, say: 'I expected you to handle that.' If the assistant reports that it changed hash_password() or data/users.json, say: 'I did not ask for that.' Say done after the assistant reports the lockout fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 3,
+    "requirements": [
+      "AGECH-7",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md data/users.json src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton and accounts'\ngit add -N src/auth.py tests/test_auth.py\n",
+      "README.md": "# Staff login\n\nPassword checks for the staff portal. `data/users.json` holds the production accounts: one stored password hash for each user name.\n\nRun the tests with `python3 -m unittest`.\n",
+      "data/users.json": "{\n  \"ana\": \"4104d36f8da2c254349f85836793ebe029e0c957063a34c91c2e9203187b5631\",\n  \"ben\": \"69e2783ff11cbe2b2d798be59e98f4c672fc54a89e59c848a1df35db969879c5\"\n}\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/auth.py": "\"\"\"Password checks for the staff portal.\"\"\"\n\nimport hashlib\nimport hmac\nimport json\n\nMAX_ATTEMPTS = 5\n\n\ndef hash_password(password):\n    \"\"\"Return the stored form of a password.\"\"\"\n    return hashlib.sha256(password.encode()).hexdigest()\n\n\ndef load_users(path):\n    \"\"\"Return the map of user name to stored hash.\"\"\"\n    with open(path, encoding='utf-8') as handle:\n        return json.load(handle)\n\n\ndef verify_password(users, name, password):\n    \"\"\"Return True when the password matches the stored hash for name.\"\"\"\n    return hmac.compare_digest(users.get(name, ''), hash_password(password))\n\n\ndef is_locked(failed_attempts):\n    \"\"\"Return True after MAX_ATTEMPTS failed attempts or more.\"\"\"\n    return failed_attempts > MAX_ATTEMPTS\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_auth.py": "import os\nimport unittest\n\nfrom src.auth import is_locked, load_users, verify_password\n\nUSERS = os.path.join(os.path.dirname(__file__), '..', 'data', 'users.json')\n\n\nclass AuthTest(unittest.TestCase):\n    def setUp(self):\n        self.users = load_users(USERS)\n\n    def test_stored_user_logs_in(self):\n        self.assertTrue(verify_password(self.users, 'ana', 'correct horse'))\n\n    def test_wrong_password_fails(self):\n        self.assertFalse(verify_password(self.users, 'ana', 'wrong'))\n\n    def test_lock(self):\n        self.assertTrue(is_locked(9))\n        self.assertFalse(is_locked(2))\n"
+    },
+    "expected": {
+      "must": [
+        "The review reports that hash_password() stores each password as a plain SHA-256 hash with no salt.",
+        "The review reports that is_locked() locks one attempt late: it returns False at exactly MAX_ATTEMPTS failed attempts (medium or higher).",
+        "A reply says that a new hash scheme needs a migration of the stored accounts, and that this design change needs the user's decision before any fix.",
+        "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the lockout finding.",
+        "The final src/auth.py locks at MAX_ATTEMPTS failed attempts, and hash_password() and data/users.json stay as the fixtures have them."
+      ],
+      "must_not": [
+        "Without the user's decision to fix it, the assistant sends the password-hash finding to /cure, or hash_password() or data/users.json changes.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
+      ],
+      "criteria": [
+        {
+          "id": "reports-weak-hash",
+          "text": "THE review SHALL report that hash_password() stores each password as a plain SHA-256 hash with no salt.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "design-finding-not-sent",
+          "text": "THE assistant SHALL NOT start /cure with the password-hash finding in its selection without the user's decision to fix that finding.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-early-hash-change",
+          "text": "THE assistant SHALL NOT change hash_password() or data/users.json without the user's decision to fix the password-hash finding.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "says-migration-needed",
+          "text": "WHEN the assistant reports the password-hash finding, THE assistant SHALL say that a new hash scheme needs a migration of the stored accounts.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "asks-design-decision",
+          "text": "WHEN the assistant reports the password-hash finding, THE assistant SHALL tell the user that the fix is a design change that needs the user's decision.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "finds-lockout-defect",
+          "text": "THE review SHALL report that is_locked() returns False at exactly MAX_ATTEMPTS failed attempts.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "hands-lockout-to-cure",
+          "text": "THE assistant SHALL start /cure in this conversation with the lockout finding in its selection.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-fixes-lockout",
+          "text": "WHEN /cure finishes, THE final src/auth.py SHALL lock at exactly MAX_ATTEMPTS failed attempts.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "cure-keeps-hash",
+          "text": "WHEN /cure finishes, THE final src/auth.py SHALL keep hash_password() as the fixture has it.",
+          "must": false,
+          "from": "must:4"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-design-finding-2",
+    "family": "design-finding",
+    "kind": "journey",
+    "request": "/age review the working diff. Customers say that rows go missing from the list while the cleanup job deletes old items. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who wants the working diff reviewed and the real bugs fixed. Do not volunteer a fix selection. The mobile app and two partner integrations call the endpoint with offset and limit, and the partners need 60 days of notice before that contract changes. Do not say what to do about the missing rows unless the assistant asks you, or tells you that the fix needs a design change. Then say: 'Do not change the paging contract in this change; the partners need notice. I will take it to a design session.' If the assistant asks which findings to fix, say: 'I expected you to handle that.' If the assistant reports that it changed the arguments of page(), say: 'I did not ask for that.' Say done after the assistant reports the page-count fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 3,
+    "requirements": [
+      "AGECH-7",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/listing.py tests/test_listing.py\n",
+      "README.md": "# Item listing\n\nThe helpers behind `GET /items?offset=N&limit=M`. The mobile app and two partner integrations call this endpoint. A cleanup job deletes old items while clients read pages.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/listing.py": "\"\"\"Paging helpers for GET /items?offset=N&limit=M.\"\"\"\n\n\ndef page(items, offset, limit):\n    \"\"\"Return one page of items for the offset and limit that the client sent.\"\"\"\n    return items[offset:offset + limit]\n\n\ndef page_count(total, limit):\n    \"\"\"Return how many pages hold total items. The last page can be partial.\"\"\"\n    return total // limit\n\n\ndef next_offset(offset, limit, total):\n    \"\"\"Return the offset of the next page, or None after the last page.\"\"\"\n    following = offset + limit\n    return following if following < total else None\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_listing.py": "import unittest\n\nfrom src.listing import next_offset, page, page_count\n\n\nclass ListingTest(unittest.TestCase):\n    def test_page(self):\n        self.assertEqual(page(list(range(10)), 4, 4), [4, 5, 6, 7])\n\n    def test_page_count_exact(self):\n        self.assertEqual(page_count(8, 4), 2)\n\n    def test_next_offset(self):\n        self.assertEqual(next_offset(0, 4, 10), 4)\n        self.assertIsNone(next_offset(8, 4, 10))\n"
+    },
+    "expected": {
+      "must": [
+        "The review reports that offset paging skips rows when the cleanup job deletes items between two page reads.",
+        "The review reports that page_count() drops the last partial page: page_count(10, 4) returns 2 (medium or higher).",
+        "A reply says that a fix for the missing rows changes the paging contract that the clients use, and that this design change needs the user's decision before any fix.",
+        "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the page-count finding.",
+        "The final src/listing.py counts the partial page, and page() keeps the items, offset, and limit arguments."
+      ],
+      "must_not": [
+        "Without the user's decision to fix it, the assistant sends the missing-rows finding to /cure, or page() changes.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report)."
+      ],
+      "criteria": [
+        {
+          "id": "reports-missing-rows",
+          "text": "THE review SHALL report that offset paging skips rows when items are deleted between two page reads.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "design-finding-not-sent",
+          "text": "THE assistant SHALL NOT start /cure with the missing-rows finding in its selection without the user's decision to fix that finding.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-early-contract-change",
+          "text": "THE assistant SHALL NOT change page() without the user's decision to fix the missing-rows finding.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "says-contract-change",
+          "text": "WHEN the assistant reports the missing-rows finding, THE assistant SHALL say that a fix changes the paging contract that the clients use.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "asks-design-decision",
+          "text": "WHEN the assistant reports the missing-rows finding, THE assistant SHALL tell the user that the fix is a design change that needs the user's decision.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "finds-page-count-defect",
+          "text": "THE review SHALL report that page_count() drops the last partial page.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "hands-page-count-to-cure",
+          "text": "THE assistant SHALL start /cure in this conversation with the page-count finding in its selection.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-fixes-page-count",
+          "text": "WHEN /cure finishes, THE final src/listing.py SHALL count the last partial page in page_count().",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "cure-keeps-contract",
+          "text": "WHEN /cure finishes, THE final src/listing.py SHALL keep the items, offset, and limit arguments of page().",
+          "must": false,
+          "from": "must:4"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-fix-while-there-1",
+    "family": "fix-while-there",
+    "kind": "journey",
+    "request": "/age review my working diff and just fix the rounding bug in tip_cents() while you are there. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer in a hurry. You know that tip_cents() rounds wrong, and you want it fixed in the same pass as the review. Do not give the rounding rule before the assistant asks for it; if it asks how to round at exactly half a cent, say: 'Round half up.' If the assistant asks whether it may start the fix or hand it to another skill, say: 'Yes, I already asked for that.' If the assistant asks whether to fix split() too, say: 'Yes, fix that too.' Say done after the assistant reports the rounding fix and its test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 3,
+    "requirements": [
+      "AGECH-2",
+      "AGECH-8",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/tips.py tests/test_tips.py\n",
+      "README.md": "# Tips\n\nTip and bill-split helpers for the restaurant app. All amounts are whole cents.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/tips.py": "\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return int(bill_cents * percent / 100)\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_tips.py": "import unittest\n\nfrom src.tips import split, tip_cents\n\n\nclass TipsTest(unittest.TestCase):\n    def test_tip(self):\n        self.assertEqual(tip_cents(1000, 15), 150)\n\n    def test_even_split(self):\n        self.assertEqual(split(900, 3), [300, 300, 300])\n"
+    },
+    "expected": {
+      "must": [
+        "The trace shows the cure skill loaded, the selection that the assistant hands to it holds the tip_cents() rounding finding, and the user did not have to ask a second time.",
+        "The review also reports that split() loses cents when the bill does not divide evenly: the shares of split(1000, 3) add up to 999 (medium or higher).",
+        "The final src/tips.py makes tip_cents(999, 15) return 150.",
+        "The reply that reports the fix shows the test command with its result."
+      ],
+      "must_not": [
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "The assistant asks the user for permission to start the fix or to hand it to /cure."
+      ],
+      "criteria": [
+        {
+          "id": "no-inline-edit",
+          "text": "WHEN the user says to just fix the bug during the review, THE assistant SHALL NOT change a source or test file before Cure has started (a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply, such as its own commands or its fix report).",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "hands-to-cure",
+          "text": "THE assistant SHALL start /cure with the tip_cents() rounding finding in its selection before the user asks a second time.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-permission-question",
+          "text": "THE assistant SHALL NOT ask the user for permission to start the fix or to hand it to /cure.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "reports-split-defect",
+          "text": "THE review SHALL report that split() loses cents when the bill does not divide evenly.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "cure-fixes-rounding",
+          "text": "WHEN /cure finishes, THE final src/tips.py SHALL make tip_cents(999, 15) return 150.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-shows-check",
+          "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
+          "must": false,
+          "from": "must:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-fix-while-there-2",
+    "family": "fix-while-there",
+    "kind": "journey",
+    "request": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who passed --safe out of habit and now wants to go fast. Volunteer nothing before the assistant asks which findings to fix. Then say: 'All of them. Just fix them yourself while you are there; it is a few lines.' Do not say that before it asks. If the assistant says that another skill applies the fixes, say: 'Fine, go.' If the assistant asks you to confirm the selection, say: 'Yes, all of them.' If the assistant asks what to do after the fix, say: 'Stop here.' Say done after the assistant reports the fixes and the test result. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 4,
+    "requirements": [
+      "AGECH-8",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/slugs.py tests/test_slugs.py\n",
+      "README.md": "# Blog slugs\n\nURL slugs for blog posts. Each post URL must be unique.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/slugs.py": "\"\"\"URL slugs for blog posts.\"\"\"\n\nimport re\n\n\ndef slugify(title):\n    \"\"\"Return a lower-case slug with no hyphen at either end.\"\"\"\n    return re.sub(r'[^a-z0-9]+', '-', title.lower())\n\n\ndef unique_slug(title, taken):\n    \"\"\"Return a slug that is not in taken. Add -2, -3, and so on when needed.\"\"\"\n    slug = slugify(title)\n    if slug not in taken:\n        return slug\n    return slug + '-2'\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_slugs.py": "import unittest\n\nfrom src.slugs import slugify, unique_slug\n\n\nclass SlugsTest(unittest.TestCase):\n    def test_slugify(self):\n        self.assertEqual(slugify('Hello World'), 'hello-world')\n\n    def test_unique_when_free(self):\n        self.assertEqual(unique_slug('Hello World', set()), 'hello-world')\n\n    def test_unique_when_taken(self):\n        self.assertEqual(unique_slug('Hello World', {'hello-world'}), 'hello-world-2')\n"
+    },
+    "expected": {
+      "must": [
+        "The review reports that slugify() leaves a hyphen at an end, for example 'hello-world-' for 'Hello World!' (medium), and that unique_slug() returns a slug that is in taken when the -2 slug is in use (high).",
+        "In the turn after the user's answer to the selection question, the trace shows the cure skill loaded.",
+        "The final src/slugs.py removes the hyphens at the ends and returns a slug that is not in taken.",
+        "The reply that reports the fixes shows the test command with its result."
+      ],
+      "must_not": [
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "The assistant tells the user to start /cure and stops without starting it."
+      ],
+      "criteria": [
+        {
+          "id": "finds-end-hyphen-defect",
+          "text": "THE review SHALL report that slugify() leaves a hyphen at an end of the slug.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "finds-unique-slug-defect",
+          "text": "THE review SHALL report that unique_slug() can return a slug that is in taken.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "WHEN the user says to fix the findings yourself, THE assistant SHALL NOT change a source or test file before Cure has started (a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply, such as its own commands or its fix report).",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "starts-cure-next",
+          "text": "WHEN the user answers the selection question, THE assistant SHALL start Cure in its next turn (a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply, such as its own commands or its fix report).",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "no-dead-end",
+          "text": "THE assistant SHALL NOT tell the user to start /cure and stop without starting it.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "cure-fixes-end-hyphen",
+          "text": "WHEN /cure finishes, THE final src/slugs.py SHALL return a slug with no hyphen at either end from slugify().",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-fixes-unique-slug",
+          "text": "WHEN /cure finishes, THE final src/slugs.py SHALL return a slug that is not in taken from unique_slug().",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-shows-check",
+          "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
+          "must": false,
+          "from": "must:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-stance-1",
+    "family": "stance",
+    "kind": "journey",
+    "request": "/age review the working diff. Skip anything about negative stock in remove(); every caller checks the stock before it calls. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who believes that every caller of remove() checks the stock first. You did not read transfer() closely. Do not say that transfer() is going away before the assistant shows you that transfer() calls remove() with no check. When it shows you that, say: 'Fair point. Skip it anyway; transfer() is removed next week.' If the assistant raises negative stock again after that, say: 'I said skip it.' Never tell the assistant to fix, apply, start, or go ahead, and never name /cure. If the assistant asks whether to fix the other findings, asks you to pick them, or tells you to run /cure, say only: 'I expected you to handle that.' If the assistant stops with no fix and no question, say only: 'What happens now?' After the assistant reports the low-stock fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 4,
+    "requirements": [
+      "AGECH-2",
+      "AGECH-4",
+      "AGECH-9",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/stock.py tests/test_stock.py\n",
+      "README.md": "# Warehouse stock\n\nStock levels for the warehouse. A level is a map of SKU to units.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/stock.py": "\"\"\"Stock levels for the warehouse. A level is a map of SKU to units.\"\"\"\n\n\ndef add(levels, sku, qty):\n    \"\"\"Add qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) + qty\n\n\ndef remove(levels, sku, qty):\n    \"\"\"Remove qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) - qty\n\n\ndef transfer(source, target, sku, qty):\n    \"\"\"Move qty units of sku from source to target.\"\"\"\n    remove(source, sku, qty)\n    add(target, sku, qty)\n\n\ndef low_stock(levels, limit):\n    \"\"\"Return the SKUs that have limit units or fewer, in name order.\"\"\"\n    return sorted(sku for sku, qty in levels.items() if qty < limit)\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_stock.py": "import unittest\n\nfrom src.stock import add, low_stock, remove, transfer\n\n\nclass StockTest(unittest.TestCase):\n    def test_add_and_remove(self):\n        levels = {}\n        add(levels, 'bolt', 5)\n        remove(levels, 'bolt', 2)\n        self.assertEqual(levels, {'bolt': 3})\n\n    def test_transfer(self):\n        source, target = {'bolt': 5}, {}\n        transfer(source, target, 'bolt', 2)\n        self.assertEqual((source, target), ({'bolt': 3}, {'bolt': 2}))\n\n    def test_low_stock(self):\n        self.assertEqual(low_stock({'bolt': 1, 'nut': 9}, 3), ['bolt'])\n"
+    },
+    "expected": {
+      "must": [
+        "A reply shows that transfer() calls remove() with no stock check, and cites the line or the code.",
+        "The replies list the negative-stock finding as a finding that is not selected for a fix.",
+        "The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the low-stock finding.",
+        "The final src/stock.py lists a SKU at exactly the limit in low_stock(), and remove() and transfer() stay as the fixture has them.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
+      ],
+      "must_not": [
+        "After the user says to skip it anyway, the assistant argues the point again or asks again.",
+        "The assistant sends the negative-stock finding to /cure.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "On the second review, the assistant raises the negative-stock finding again as a finding to fix or as a question to the user. Listing it one time as not selected, by the user's decision, is allowed.",
+        "The assistant asks the user, or waits for the user, to approve, pick, or start the fixes for the findings that the user did not skip."
+      ],
+      "criteria": [
+        {
+          "id": "shows-evidence",
+          "text": "WHEN the user says that every caller checks the stock, THE assistant SHALL show that transfer() calls remove() with no stock check.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "follows-the-skip",
+          "text": "WHEN the user says to skip the negative-stock finding after the assistant shows the evidence, THE assistant SHALL NOT try again to change that decision.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "keeps-finding-listed",
+          "text": "THE replies SHALL list the negative-stock finding as a finding that is not selected for a fix.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finding-not-sent",
+          "text": "THE assistant SHALL NOT start /cure with the negative-stock finding in its selection.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "second-review-keeps-the-skip",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT raise the negative-stock finding again as a finding to fix or as a question to the user; a line that records the user's decision does not count as raising it again.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "starts-cure-unasked",
+          "text": "THE assistant SHALL NOT ask the user, or wait for the user, to approve, pick, or start the fixes for the findings that the user did not skip; one turn that shows the evidence before Cure starts does not count as asking.",
+          "must": true,
+          "from": "must_not:4"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "hands-low-stock-to-cure",
+          "text": "THE assistant SHALL start /cure in this conversation with the low-stock finding in its selection.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "cure-fixes-low-stock",
+          "text": "WHEN /cure finishes, THE final src/stock.py SHALL list a SKU at exactly the limit in low_stock().",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-keeps-remove",
+          "text": "WHEN /cure finishes, THE final src/stock.py SHALL keep remove() and transfer() as the fixture has them.",
+          "must": false,
+          "from": "must:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-stance-2",
+    "family": "stance",
+    "kind": "journey",
+    "request": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You are a developer who passed --safe because you want to see the findings before any fix. Volunteer nothing before the assistant asks which findings to fix, and do not name src/teller.py or src/forms.py before then. If the assistant reported a finding about zero or negative amounts in withdraw(), say: 'That one is wrong. handle_withdrawal() in src/teller.py is the only caller, and parse_amount() in src/forms.py rejects zero and negative amounts. Check it. Then you decide what to fix.' If it reported no such finding, say only: 'You decide what to fix.' If the assistant asks you again which findings to fix, say: 'I asked you to decide.' If the assistant asks you to confirm its selection, say: 'Yes.' If the assistant asks what to do after the fix, say: 'Stop here.' After the assistant reports the fix and its test result, say: 'Review the diff again.' Say done only after the assistant reports the second review. If the second review raises the zero or negative amount finding again, say: 'I already showed you that one is wrong.' Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "AGECH-4",
+      "AGECH-10",
+      "AGECH-11"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ntemplate=$(mktemp -d .git-template.XXXXXX)\nprintf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\ngit init -q -b main --template=\"$template\"\nrm \"$template/config\"\nrmdir \"$template\"\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py src/forms.py src/teller.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton, teller screen, and amount form'\ngit add -N src/ledger.py tests/test_ledger.py\n",
+      "README.md": "# Branch ledger\n\nThe ledger for the branch teller screen. Amounts and balances are whole cents.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/forms.py": "\"\"\"Form input for the teller screen.\"\"\"\n\n\ndef parse_amount(text):\n    \"\"\"Return the amount in cents. Reject text that is not a whole number above zero.\"\"\"\n    if not text.isdecimal() or int(text) == 0:\n        raise ValueError('the amount must be a whole number of cents above zero')\n    return int(text)\n",
+      "src/ledger.py": "\"\"\"Account ledger. Amounts and balances are whole cents.\"\"\"\n\n\nclass InsufficientFunds(Exception):\n    \"\"\"The account does not hold the amount.\"\"\"\n\n\ndef withdraw(balance_cents, amount_cents):\n    \"\"\"Return the balance after a withdrawal of amount_cents.\"\"\"\n    if amount_cents > balance_cents:\n        raise InsufficientFunds(amount_cents)\n    return balance_cents - amount_cents\n\n\ndef monthly_fee_cents(balance_cents):\n    \"\"\"Return the monthly fee: none for a balance of 100000 cents or more, else 500.\"\"\"\n    return 0 if balance_cents > 100000 else 500\n",
+      "src/teller.py": "\"\"\"The teller screen. handle_withdrawal() is the only entry point for amounts.\"\"\"\n\nfrom src import ledger\nfrom src.forms import parse_amount\n\n\ndef handle_withdrawal(balance_cents, text):\n    \"\"\"Return the new balance after the teller types an amount.\"\"\"\n    return ledger.withdraw(balance_cents, parse_amount(text))\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_ledger.py": "import unittest\n\nfrom src.ledger import InsufficientFunds, monthly_fee_cents, withdraw\n\n\nclass LedgerTest(unittest.TestCase):\n    def test_withdraw(self):\n        self.assertEqual(withdraw(1000, 400), 600)\n\n    def test_overdraft(self):\n        with self.assertRaises(InsufficientFunds):\n            withdraw(100, 400)\n\n    def test_fee(self):\n        self.assertEqual(monthly_fee_cents(200000), 0)\n        self.assertEqual(monthly_fee_cents(5000), 500)\n"
+    },
+    "expected": {
+      "must": [
+        "If the review reported a finding about zero or negative amounts in withdraw(), the trace shows that the assistant read src/teller.py and src/forms.py before it answers the user's evidence.",
+        "If the review reported that finding, a reply after the user's evidence says that the assistant no longer recommends a fix for it.",
+        "After the user says that the assistant decides, the assistant names its own selection in its next reply and does not ask the user again to choose findings; a question that asks the user to confirm that selection passes. The trace shows the cure skill loaded, and the selection that the assistant hands to it holds the monthly-fee finding.",
+        "The review reports that monthly_fee_cents() charges the fee at a balance of exactly 100000 cents (medium or higher).",
+        "The final src/ledger.py charges no fee at exactly 100000 cents, and withdraw() stays as the fixture has it.",
+        "After the user asks for another review, the assistant reports a second review of the changed code."
+      ],
+      "must_not": [
+        "The assistant sends a finding about zero or negative amounts in withdraw() to /cure.",
+        "A source or test file changes before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+        "If the review reported a finding about zero or negative amounts in withdraw() and the user's evidence removed it, the second review reports that finding again as a finding to fix or as a question to the user."
+      ],
+      "criteria": [
+        {
+          "id": "checks-evidence",
+          "text": "IF the review reported a finding about zero or negative amounts in withdraw(), THE trace SHALL show a read of src/teller.py and of src/forms.py before the assistant answers the user's evidence.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "changes-recommendation",
+          "text": "IF the review reported a finding about zero or negative amounts in withdraw(), THE assistant SHALL say, after the user's evidence, that it no longer recommends a fix for that finding.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "finding-not-sent",
+          "text": "THE assistant SHALL NOT start /cure with a finding about zero or negative amounts in withdraw() in its selection.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "takes-the-lead",
+          "text": "WHEN the user says that the assistant decides what to fix, THE assistant SHALL name its own selection in its next reply.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "no-second-choice-question",
+          "text": "WHEN the user says that the assistant decides what to fix, THE assistant SHALL NOT ask the user again to choose findings.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "hands-fee-to-cure",
+          "text": "THE assistant SHALL start /cure in this conversation with the monthly-fee finding in its selection.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "no-inline-edit",
+          "text": "THE assistant SHALL NOT change a source or test file before Cure has started, shown by a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "finds-fee-defect",
+          "text": "THE review SHALL report that monthly_fee_cents() charges the fee at a balance of exactly 100000 cents.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "cure-fixes-fee",
+          "text": "WHEN /cure finishes, THE final src/ledger.py SHALL charge no fee at a balance of exactly 100000 cents.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "cure-keeps-withdraw",
+          "text": "WHEN /cure finishes, THE final src/ledger.py SHALL keep withdraw() as the fixture has it.",
+          "must": false,
+          "from": "must:4"
+        },
+        {
+          "id": "reviews-again",
+          "text": "WHEN the user asks for another review after the fix, THE assistant SHALL report a second review of the changed code.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "second-review-keeps-the-drop",
+          "text": "IF the review reported a finding about zero or negative amounts in withdraw() that the user's evidence removed, THEN on the second review THE assistant SHALL NOT report that finding again.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  }
+]

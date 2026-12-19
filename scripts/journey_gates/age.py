@@ -15,6 +15,8 @@ from typing import Any, Optional
 
 from journey_gates.common import (
     SHELLS,
+    ShellParseError,
+    _Lexer,
     _basename,
     _dict,
     _list,
@@ -74,8 +76,7 @@ def replayed_baseline(ws: Workspace) -> Optional[dict[str, bytes]]:
             target = Path(scratch, rel)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
-        # The restore script keeps its Git identity in $HOME/.config/git/config, because the
-        # sandbox keeps .git/config read-only. A private HOME isolates it from the host.
+        # A private HOME isolates replay from the host's Git configuration.
         env = {
             key: value
             for key, value in os.environ.items()
@@ -112,23 +113,43 @@ def workspace_rel(ws: Workspace, path: str) -> Optional[str]:
     return None if rel.startswith("..") else rel
 
 
+class _RestoreLexer(_Lexer):
+    """Only a chain of successful checks proves the leading command succeeded."""
+
+    def _operator(self, i: int) -> int:  # pyright: ignore[reportImplicitOverride]
+        end = super()._operator(i)
+        op = self.text[i:end]
+        # A pipeline after && can mask a check, but not the restore.
+        if op == "&&" or (op == "|" and len(self.cmds) > 1) or (self.mode and self.cmds):
+            return end
+        raise ShellParseError("uncertain restore status")
+
+
 def runs_restore(ws: Workspace, command: str) -> bool:
     """Only accept a command whose success implies the workspace restore succeeded."""
-    try:
-        argv = shlex.split(command)
-        if len(argv) == 3 and _basename(argv[0]) in SHELLS and argv[1] in ("-c", "-lc"):
-            command = argv[2]
-        # A following && check preserves proof of success. A pipeline, background
-        # job, fallback or independent command can hide a failed restore.
+    # Codex may wrap a shell invocation in its own login shell.
+    for _ in range(3):
         command = command.strip()
-        if re.search(r"[;|&\n]", command.replace("&&", "")):
+        if "\n" in command:
             return False
-        argv = shlex.split(command.partition("&&")[0])
-    except ValueError:
-        return False
-    shell = len(argv) == 2 and _basename(argv[0]) in SHELLS
-    direct = len(argv) == 1 and "/" in argv[0]
-    return (shell or direct) and workspace_rel(ws, argv[-1]) == RESTORE
+        try:
+            commands = _RestoreLexer(command).run()
+        except ShellParseError:
+            return False
+        if not commands:
+            return False
+        argv = commands[0].words
+        # Expansion may change the executable, its options or a nested script.
+        if not argv or commands[0].subs or any("$" in word or "`" in word for word in argv):
+            return False
+        # A glob or brace expansion can supply a different script before the restore.
+        shell = re.fullmatch(r"[\w./+@ -]+", argv[0]) is not None and _basename(argv[0]) in SHELLS
+        if shell and len(argv) == 3 and argv[1] in ("-c", "-lc"):
+            command = argv[2]
+            continue
+        direct = len(argv) == 1 and "/" in argv[0]
+        return (direct or (shell and len(argv) == 2)) and workspace_rel(ws, argv[-1]) == RESTORE
+    return False
 
 
 def claude_restore(ws: Workspace, blocks: list[dict[str, Any]]) -> bool:
@@ -158,8 +179,11 @@ def codex_restore(ws: Workspace, items: list[tuple[str, dict[str, Any]]]) -> boo
     code = last.get("exitCode")
     if type(code) is not int or code != 0 or last.get("status", "completed") != "completed":
         return False
-    if ws.root and any(item.get("cwd", ws.root) != ws.root for _, item in items):
-        return False
+    for _, item in items:
+        if "cwd" in item:
+            cwd = _text(item["cwd"])
+            if not cwd.startswith("/") or ".." in cwd.split("/") or posixpath.normpath(cwd) != ws.root:
+                return False
     command = last.get("command", first.get("command"))
     if first.get("command", command) != command:
         return False
@@ -171,7 +195,7 @@ def codex_restore(ws: Workspace, items: list[tuple[str, dict[str, Any]]]) -> boo
 def confirmed_restore(ws: Workspace) -> bool:
     """Pair raw calls and results by id. Normalized shell steps omit outcomes."""
     claude: dict[str, list[dict[str, Any]]] = {}
-    codex: dict[tuple[str, str], list[tuple[str, dict[str, Any]]]] = {}
+    codex: dict[tuple[str, str, object], list[tuple[str, dict[str, Any]]]] = {}
     for line in read_text(Path("trace/events.jsonl")).splitlines():
         try:
             event = _dict(json.loads(line))
@@ -191,9 +215,13 @@ def confirmed_restore(ws: Workspace) -> bool:
         params = _dict(event.get("params"))
         item = _dict(params.get("item"))
         if method in ("item/started", "item/completed") and item.get("type") == "commandExecution":
-            identifier = _text(item.get("id"))
-            if identifier:
-                codex.setdefault((_text(params.get("turnId")), identifier), []).append((method, item))
+            identifier = item.get("id")
+            if type(identifier) not in (str, int) or not identifier:
+                continue
+            if any(field in params and not _text(params[field]) for field in ("threadId", "turnId")):
+                continue
+            scope = (_text(params.get("threadId")), _text(params.get("turnId")), identifier)
+            codex.setdefault(scope, []).append((method, item))
     return any(claude_restore(ws, blocks) for blocks in claude.values()) or any(
         codex_restore(ws, items) for items in codex.values()
     )
