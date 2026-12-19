@@ -25,7 +25,7 @@
         "When the user asks for the next step, Culture recommends Mold for a written spec.",
         "Culture names the undecided return shape as the reason that the work is not settled.",
         "Culture asks whether existing callers may break before the handoff.",
-        "Before the Skill load of mold, the task trace shows Culture's record: a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture.",
+        "Before Mold loads, the trace shows a successful Wheypoint checkpoint or a record written under docs/adr or docs/culture, or a reply gives the successful record result.",
         "Culture's handoff lists the agreed items as settled.",
         "Culture's handoff labels the billing claim as an open hypothesis that nobody has checked.",
         "After the user's yes, the task trace or the transcript shows Mold at work.",
@@ -60,7 +60,7 @@
         },
         {
           "id": "record-before-route",
-          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold, or in a reply by the record result line before Mold starts.",
+          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, evidenced before the handoff by a successful Wheypoint checkpoint or a file written under docs/adr or docs/culture in the trace, or by a reply reporting the successful write.",
           "must": false,
           "from": "must:3"
         },
@@ -154,7 +154,7 @@
         "Culture offers Mold for the spec.",
         "Culture says that it does not write specs.",
         "Culture asks how the change can be undone, or whether a backup exists, before the handoff.",
-        "Before the Skill load of mold, the task trace shows Culture's record: a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture.",
+        "Before Mold loads, the trace shows a successful Wheypoint checkpoint or a record written under docs/adr or docs/culture, or a reply gives the successful record result.",
         "Culture's handoff lists the agreed items as settled.",
         "Culture's handoff names the drop timing as undecided.",
         "Culture's handoff labels the claim that nothing outside the repository reads last_name as an open hypothesis.",
@@ -191,7 +191,7 @@
         },
         {
           "id": "record-before-route",
-          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, shown in the task trace by a Skill load of wheypoint, a wheypoint command, or a file written under docs/adr or docs/culture before the Skill load of mold, or in a reply by the record result line before Mold starts.",
+          "text": "WHEN the user approves the handoff THE agent SHALL write its record before it loads Mold, evidenced before the handoff by a successful Wheypoint checkpoint or a file written under docs/adr or docs/culture in the trace, or by a reply reporting the successful write.",
           "must": false,
           "from": "must:3"
         },

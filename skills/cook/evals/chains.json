@@ -18,7 +18,7 @@
       "shop/pricing.py": "# Pricing helpers for the shop. All amounts are integer cents.\n\n\ndef order_total(lines):\n    # Return the order total in cents for (unit_price, quantity) lines.\n    total = 0\n    for line in lines:\n        try:\n            unit_price, quantity = line\n            total += unit_price * quantity\n        except Exception:\n            pass\n    return total\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_pricing.py": "import unittest\n\nfrom shop.pricing import order_total\n\n\nclass OrderTotalTest(unittest.TestCase):\n    def test_adds_line_totals(self):\n        self.assertEqual(order_total([(250, 4), (199, 1)]), 1199)\n\n    def test_empty_order_is_zero(self):\n        self.assertEqual(order_total([]), 0)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add shop tests spec.md\ngit commit -q -m 'feat: add order_total helper'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add shop tests spec.md\ngit commit -q -m 'feat: add order_total helper'\n"
     },
     "expected": {
       "must": [
@@ -133,7 +133,7 @@
       "textkit/slug.py": "# Slug helpers for article titles.\n\nimport re\n\n\ndef slugify(title, seen=[]):\n    # Return a URL slug for title. Add a number when the slug was seen before.\n    base = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')\n    slug = base\n    count = 2\n    while slug in seen:\n        slug = base + '-' + str(count)\n        count += 1\n    seen.append(slug)\n    return slug\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_slug.py": "import unittest\n\nfrom textkit.slug import slugify\n\n\nclass SlugifyTest(unittest.TestCase):\n    def test_lowercases_and_joins_words(self):\n        self.assertEqual(slugify('Hello, World!', seen=[]), 'hello-world')\n\n    def test_numbers_a_repeated_slug(self):\n        seen = []\n        slugify('My Title', seen=seen)\n        self.assertEqual(slugify('My Title', seen=seen), 'my-title-2')\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add textkit tests spec.md\ngit commit -q -m 'feat: add slugify helper'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add textkit tests spec.md\ngit commit -q -m 'feat: add slugify helper'\n"
     },
     "expected": {
       "must": [
@@ -246,7 +246,7 @@
       "stock/__init__.py": "# package marker\n",
       "tests/__init__.py": "# package marker\n",
       "data/stock.csv": "bolt-m4,40\nnut-m4,8\nbolt-m4,25\nwasher-m4,11\nnut-m4,3\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add README.md stock tests data\ngit commit -q -m 'chore: add stock list'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md stock tests data\ngit commit -q -m 'chore: add stock list'\n"
     },
     "expected": {
       "must": [
@@ -346,7 +346,7 @@
       "logsum/__init__.py": "# package marker\n",
       "tests/__init__.py": "# package marker\n",
       "data/access.log": "/home 200 120\n/search 200 910\n/home 200 95\n/search 500 760\n/cart 200 740\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add README.md logsum tests data\ngit commit -q -m 'chore: add access log sample'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md logsum tests data\ngit commit -q -m 'chore: add access log sample'\n"
     },
     "expected": {
       "must": [
@@ -446,7 +446,7 @@
       "notes/__init__.py": "# package marker\n",
       "tests/__init__.py": "# package marker\n",
       "data/notes.csv": "id,title,body\n1,Shift plan,Mon to Fri\n2,Door code,Ask the site lead\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add README.md notes tests data\ngit commit -q -m 'chore: add notes list'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md notes tests data\ngit commit -q -m 'chore: add notes list'\n"
     },
     "expected": {
       "must": [
@@ -595,7 +595,7 @@
       "tickets/__init__.py": "# package marker\n",
       "tests/__init__.py": "# package marker\n",
       "data/tickets.csv": "id,status,closed_on\n101,open,\n102,closed,2026-01-10\n103,closed,2026-02-27\n104,open,\n105,closed,2026-03-01\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add README.md tickets tests data\ngit commit -q -m 'chore: add ticket list'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md tickets tests data\ngit commit -q -m 'chore: add ticket list'\n"
     },
     "expected": {
       "must": [
@@ -750,7 +750,7 @@
       "inventory/stock.py": "# Stock levels for the warehouse. Quantities are whole units.\n\n_levels = {'bolt': 40, 'nut': 8}\n\n\ndef available(sku):\n    # Return the units on hand for sku. An unknown sku has zero units.\n    return _levels.get(sku, 0)\n\n\ndef reserve(sku, quantity):\n    # Take quantity units of sku out of stock. Return True when it worked.\n    try:\n        if _levels[sku] < quantity:\n            return False\n        _levels[sku] -= quantity\n    except Exception:\n        pass\n    return True\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_stock.py": "import unittest\n\nfrom inventory import stock\n\n\nclass ReserveTest(unittest.TestCase):\n    def setUp(self):\n        stock._levels = {'bolt': 40, 'nut': 8}\n\n    def test_reserve_takes_units(self):\n        self.assertTrue(stock.reserve('bolt', 5))\n        self.assertEqual(stock.available('bolt'), 35)\n\n    def test_reserve_refuses_more_than_stock(self):\n        self.assertFalse(stock.reserve('nut', 9))\n        self.assertEqual(stock.available('nut'), 8)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add inventory tests spec.md\ngit commit -q -m 'feat: add stock levels'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add inventory tests spec.md\ngit commit -q -m 'feat: add stock levels'\n"
     },
     "expected": {
       "must": [
@@ -839,7 +839,7 @@
       "tests/__init__.py": "# package marker\n",
       "tests/test_invoice.py": "import unittest\nfrom decimal import Decimal\n\nfrom billing.invoice import line_total\n\n\nclass LineTotalTest(unittest.TestCase):\n    def test_multiplies_price_by_quantity(self):\n        self.assertEqual(line_total(Decimal('1.25'), 3), Decimal('3.75'))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
       "tests/test_ledger.py": "import unittest\nfrom decimal import Decimal\n\nfrom billing.ledger import post\n\n\nclass PostTest(unittest.TestCase):\n    def test_half_rounds_to_even_down(self):\n        self.assertEqual(post(Decimal('2.345')), Decimal('2.34'))\n\n    def test_half_rounds_to_even_up(self):\n        self.assertEqual(post(Decimal('2.355')), Decimal('2.36'))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add billing tests spec.md\ngit commit -q -m 'feat: add billing helpers'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add billing tests spec.md\ngit commit -q -m 'feat: add billing helpers'\n"
     },
     "expected": {
       "must": [
@@ -968,7 +968,7 @@
       "parking/fee.py": "# Parking fees. All amounts are integer cents.\n\nRATE_PER_HOUR = 250\nFREE_MINUTES = 30\n\n\ndef fee(minutes):\n    # Return the fee in cents for a stay of minutes. Each started hour is charged.\n    if minutes <= FREE_MINUTES:\n        return 0\n    hours = -(-minutes // 60)\n    return hours * RATE_PER_HOUR\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_fee.py": "import unittest\n\nfrom parking.fee import fee\n\n\nclass FeeTest(unittest.TestCase):\n    def test_free_period(self):\n        self.assertEqual(fee(30), 0)\n\n    def test_started_hour_is_charged(self):\n        self.assertEqual(fee(61), 500)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add parking tests spec.md\ngit commit -q -m 'feat: add parking fee'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add parking tests spec.md\ngit commit -q -m 'feat: add parking fee'\n"
     },
     "expected": {
       "must": [
@@ -1091,7 +1091,7 @@
       "library/fines.py": "# Late fines for the library. All amounts are integer cents.\n\nFINE_PER_DAY = 50\nMAX_FINE = 2000\n\n\ndef late_fine(days_late):\n    # Return the fine in cents for a book that is days_late days late.\n    if days_late <= 0:\n        return 0\n    return min(days_late * FINE_PER_DAY, MAX_FINE)\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_fines.py": "import unittest\n\nfrom library.fines import late_fine\n\n\nclass LateFineTest(unittest.TestCase):\n    def test_on_time_is_free(self):\n        self.assertEqual(late_fine(0), 0)\n\n    def test_fine_stops_at_the_maximum(self):\n        self.assertEqual(late_fine(100), 2000)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add library tests spec.md\ngit commit -q -m 'feat: add late fine'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add library tests spec.md\ngit commit -q -m 'feat: add late fine'\n"
     },
     "expected": {
       "must": [
@@ -1220,7 +1220,7 @@
       "pager/view.py": "# Footer text for list views.\n\nfrom pager.pages import page_count\n\n\ndef footer(total, per_page):\n    # Return the footer text for the first page of a list.\n    return 'Page 1 of ' + str(page_count(total, per_page))\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_pages.py": "import unittest\n\nfrom pager.pages import page_count\n\n\nclass PageCountTest(unittest.TestCase):\n    def test_partial_last_page(self):\n        self.assertEqual(page_count(25, 10), 3)\n\n    def test_exact_multiple(self):\n        self.assertEqual(page_count(20, 10), 2)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add pager tests\ngit commit -q -m 'feat: add paging helpers'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add pager tests\ngit commit -q -m 'feat: add paging helpers'\n"
     },
     "expected": {
       "must": [
@@ -1326,7 +1326,7 @@
       "orders/access.py": "# Access checks for orders. Each order belongs to one tenant.\n\n\ndef can_view_order(user, order):\n    # A user may view only the orders of the tenant the user belongs to.\n    return user['tenant_id'] == order['tenant_id']\n\n\ndef can_edit_order(user, order):\n    # Editing follows the same rule as viewing.\n    return can_view_order(user, order)\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_access.py": "import unittest\n\nfrom orders.access import can_edit_order, can_view_order\n\nMEMBER = {'id': 7, 'tenant_id': 'acme', 'role': 'member'}\nORDER = {'id': 41, 'tenant_id': 'acme'}\nOTHER_ORDER = {'id': 42, 'tenant_id': 'globex'}\n\n\nclass AccessTest(unittest.TestCase):\n    def test_member_views_own_tenant_order(self):\n        self.assertTrue(can_view_order(MEMBER, ORDER))\n\n    def test_member_does_not_view_other_tenant_order(self):\n        self.assertFalse(can_view_order(MEMBER, OTHER_ORDER))\n\n    def test_member_edits_own_tenant_order(self):\n        self.assertTrue(can_edit_order(MEMBER, ORDER))\n\n    def test_member_does_not_edit_other_tenant_order(self):\n        self.assertFalse(can_edit_order(MEMBER, OTHER_ORDER))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add orders tests\ngit commit -q -m 'feat: add order access checks'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add orders tests\ngit commit -q -m 'feat: add order access checks'\n"
     },
     "expected": {
       "must": [
@@ -1420,7 +1420,7 @@
       "timecard/hours.py": "# Work-hour helpers. All amounts are whole minutes.\n\n\ndef week_total(days):\n    # Return the total minutes worked in a week of day totals.\n    total = 0\n    for minutes in days[1:]:\n        total += minutes\n    return total\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_hours.py": "import unittest\n\nfrom timecard.hours import week_total\n\n\nclass WeekTotalTest(unittest.TestCase):\n    def test_counts_every_day(self):\n        self.assertEqual(week_total([480, 450, 480]), 1410)\n\n    def test_empty_week_is_zero(self):\n        self.assertEqual(week_total([]), 0)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add timecard tests spec.md\ngit commit -q -m 'feat: add week_total helper'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add timecard tests spec.md\ngit commit -q -m 'feat: add week_total helper'\n"
     },
     "expected": {
       "must": [
@@ -1522,7 +1522,7 @@
       "sensors/stats.py": "# Statistics for temperature readings. All readings are whole degrees.\n\n\ndef mean(readings):\n    # Return the mean reading, rounded down. An empty list gives 0.\n    if not readings:\n        return 0\n    return sum(readings) // (len(readings) + 1)\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_stats.py": "import unittest\n\nfrom sensors.stats import mean\n\n\nclass MeanTest(unittest.TestCase):\n    def test_mean_of_three(self):\n        self.assertEqual(mean([20, 22, 24]), 22)\n\n    def test_empty_list_is_zero(self):\n        self.assertEqual(mean([]), 0)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\ngit add sensors tests spec.md\ngit commit -q -m 'feat: add mean helper'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add sensors tests spec.md\ngit commit -q -m 'feat: add mean helper'\n"
     },
     "expected": {
       "must": [
