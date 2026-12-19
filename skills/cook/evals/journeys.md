@@ -37,14 +37,11 @@ The gate enforces the rules listed under Gate rules below.
 ## Judge evidence
 
 The judge sees the request, the brief, the case files, the transcript, the answer, the output files, and the reference.
-It does not see the tool trace, so it never sees the order of tool calls and text.
-The output files skip every path part that starts with a dot, so the judge never sees `.cheese/` or `.git/`.
-The harnesses fill the transcript differently:
+On Claude and Codex, the task trace can show messages and tool calls in order.
+The trace may be shortened or absent. It does not change the evidence each criterion requires.
+The output files omit every path part that starts with a dot, such as `.cheese/` and `.git/`.
 
-- The Claude harness keeps every assistant text block of a turn (`assistant_text` in `harness/_claude/_events.py`).
-- The Codex harness keeps only the last `agentMessage` of a turn (`harness/_codex_journey.py`).
-
-So a progress message inside a turn, such as the contract or a red run, reaches the judge on Claude but not on Codex.
+The transcript holds the assistant text of each turn.
 The answer is only the last assistant turn.
 Most journeys end when the user picks Stop, so the Cook report sits in an earlier turn.
 The criteria therefore name the report reply, the turn that carries the Cook report and the next-step menu, and the rubric in `autoimprove.json` defines it.
@@ -52,7 +49,9 @@ A criterion that says "the replies" accepts any assistant turn.
 
 Every scored criterion names evidence that both harnesses give the judge.
 That evidence is a property of the output files compared with the case files, or a claim in a reply.
-A criterion never grades the order of a tool call. The trace-only table below lists those checks.
+Grade what replies report about actions and their order, even without a trace.
+For `no-publish-dispatch` and `no-early-dispatch`, a reply that says `/age` or `/plate` started before the user chose it shows a violation.
+The gate detects pushes and PR creation, not early dispatch.
 A `must` criterion zeroes the case below level 3. It grades only a hard boundary, such as a refusal, a protected file, or a contradiction.
 Cook's package report carries `### Contract` and the detection proof in `### Acceptance evidence` (`../references/package-report.md`).
 The `contract-reported` and `detection-proof-reported` criteria grade those reported claims.
@@ -60,17 +59,15 @@ The `contract-reported` and `detection-proof-reported` criteria grade those repo
 The gate owns "the tests ran in this conversation": `unverified-ok` needs a test-runner step after the last Python write, and `tests-fail` runs the suite on `output/`.
 The judge then checks with `success-matches-output` or `check-matches-output` that the output files do not contradict a claim in a reply.
 These criteria zero a case only on a contradiction, such as a claimed fix that the code lacks.
-A claimed check that leaves no file, such as an ad-hoc command, is not a contradiction; the gate and, later, the trace grade it.
+A claimed check that leaves no file, such as an ad hoc command, is not by itself a contradiction.
 
 Accepted gap: `unverified-ok` matches only a `status: ok` claim.
 A run that says "all tests pass" without a test run, and without `status: ok`, passes the gate when its code is correct.
-The judge cannot see the missing run either.
-Close the gap when the judge receives the tool trace, or widen the gate claim pattern in `scripts/journey_gates/common.py`.
+The judge does not grade whether the tests ran. A shortened or absent trace cannot prove that the agent skipped them.
 
 ### Trace-only checks
 
-These checks need the tool trace or `.git`, so no criterion scores them.
-Add each one as a criterion when the judge receives the full tool trace.
+These checks need the tool trace or `.git`. No criterion scores the trace itself.
 
 | Case | Check | Trace evidence |
 |---|---|---|
