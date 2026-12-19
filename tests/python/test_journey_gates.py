@@ -26,6 +26,8 @@ from typing import Any, Optional
 
 import pytest
 
+from tests.python.journey_cases import load_cases
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # Skills whose synthetic scenarios (`clean`) model a Cook-shaped workspace.
 SKILLS = ("cook", "mold", "press", "pasteurize")
@@ -1223,11 +1225,6 @@ def load_fixtures(skill: str) -> list[dict[str, Any]]:
     return json.loads(
         (_evals(skill) / "journey-gates.json").read_text(encoding="utf-8")
     )
-
-
-def load_cases(skill: str) -> dict[str, dict[str, str]]:
-    cases = json.loads((_evals(skill) / "journeys.json").read_text(encoding="utf-8"))
-    return {case["id"]: case.get("files", {}) for case in cases}
 
 
 def _fixture_params(claude_only: bool = False) -> list[Any]:

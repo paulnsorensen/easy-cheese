@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.python.test_journey_gates import load_cases
+from tests.python.journey_cases import load_cases
 
 CASES = {
     case_id: files
@@ -59,5 +59,8 @@ def test_restore_keeps_runner_files_out_of_status_and_history(tmp_path: Path, ca
         expected_ignored.append("lib/.agents/")
     assert ignored.splitlines() == expected_ignored
     status = _run(work, "git", "status", "--porcelain", "-uall").splitlines()
-    assert any(line.startswith("UU ") for line in status) == melt
+    conflicts = {line[3:] for line in status if line.startswith("UU ")}
+    assert bool(conflicts) == melt
+    if case_id == "melt-structured-1":
+        assert conflicts == {"package.json", "package-lock.json"}
     assert [line for line in status if not line.startswith("UU ")] == expected
