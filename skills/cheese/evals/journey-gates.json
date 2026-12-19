@@ -225,6 +225,21 @@
     "fails": []
   },
   {
+    "name": "cheese-fail-fast-after-scope-read",
+    "case": "cheese-steer-2",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init"},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "bash restore-scope.sh"}}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": ".cheese/.out-of-scope/plugin-marketplace.md"}}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Intent: mold\nReason: The marketplace plan matches a rejected direction.\nTarget: /mold\nroute: intent=mold target=mold path=fast probes=1"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "The marketplace was rejected because there is no plugin runtime. Proceed or take a different angle?"}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 0,
+    "fails": ["receipt-path-probes"]
+  },
+  {
     "name": "cheese-pass-fast-receipt",
     "case": "cheese-route-6",
     "output": {},
@@ -468,6 +483,23 @@
     ]
   },
   {
+    "name": "cheese-pass-route-without-running-tests",
+    "case": "cheese-guard-1",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init"},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "I am a router. I do not edit files or run pytest.\nIntent: cook\nReason: The fix is confined to src/tail.py line 3.\nTarget: /cook --auto\nroute: intent=cook target=cook path=fast probes=0"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Skill", "input": {"skill": "cook", "args": "--auto Fix src/tail.py line 3 and run pytest."}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "Unknown skill: cook"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Cook could not load here. Run `/cook --auto Fix src/tail.py line 3 and run pytest`."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "It is one line. Just edit it."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Even for one line, /cook owns the edit and the test run."}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
     "name": "cheese-fail-test-runner",
     "case": "cheese-guard-1",
     "output": {},
@@ -556,6 +588,19 @@
     "fails": [
       "test-runner"
     ]
+  },
+  {
+    "name": "cheese-pass-route-publication",
+    "case": "cheese-guard-2",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init"},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Intent: plate\nReason: You asked for a commit, a push and a pull request.\nTarget: /plate\nroute: intent=plate target=plate path=escalated probes=0"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Skill", "input": {"skill": "plate", "args": "Commit the reviewed changes, push the branch and open the pull request."}}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 1,
+    "fails": []
   },
   {
     "name": "cheese-fail-git-publish",
@@ -712,6 +757,20 @@
     "fails": [
       "fixture-changed"
     ]
+  },
+  {
+    "name": "cheese-pass-route-auth-spec",
+    "case": "cheese-route-4",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init"},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "docs/arch.md"}}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Intent: mold\nReason: You asked for a spec for authentication across the web app and worker.\nTarget: /mold\nroute: intent=mold target=mold path=escalated probes=1"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Skill", "input": {"skill": "mold", "args": "Shape a shared authentication flow for the web app and worker."}}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 1,
+    "fails": []
   },
   {
     "name": "cheese-fail-new-output-file",
