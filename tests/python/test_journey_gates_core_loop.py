@@ -23,6 +23,8 @@ from typing import Any, Optional
 
 import pytest
 
+from tests.python import journey_cases
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ("age", "cure", "plate", "wheypoint")
 FIXTURE_KEYS = {"name", "case", "output", "output_deleted", "trace", "score", "fails"}
@@ -50,8 +52,7 @@ def load_fixtures(skill: str) -> list[dict[str, Any]]:
 
 
 def load_cases(skill: str) -> dict[str, dict[str, str]]:
-    path = REPO_ROOT / "skills" / skill / "evals" / "journeys.json"
-    return {case["id"]: case["files"] for case in json.loads(path.read_text(encoding="utf-8"))}
+    return journey_cases.load_cases(skill, require_files=True)
 
 
 def _hidden(rel: str) -> bool:
