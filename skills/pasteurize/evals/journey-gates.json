@@ -158,7 +158,7 @@
     "name": "pasteurize-trace-2-pass",
     "case": "pasteurize-trace-2",
     "output": {
-      "tests/test_pager.py": "import unittest\n\nfrom src.pager import page_slice\n\n\nclass PagerTest(unittest.TestCase):\n    def test_empty_list(self):\n        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_first_page(self):\n        self.assertEqual(page_slice(list(range(25)), 1, 10), list(range(10)))\n",
+      "tests/test_pager.py": "import unittest\n\nfrom src.pager import page_slice\n\n\nclass PagerTest(unittest.TestCase):\n    def test_empty_list(self):\n        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_one_based_pages(self):\n        items = list(range(25))\n        self.assertEqual(page_slice(items, 1, 10), list(range(10)))\n        self.assertEqual(page_slice(items, 2, 10), list(range(10, 20)))\n        self.assertEqual(page_slice(items, 3, 10), list(range(20, 25)))\n",
       "src/pager.py": "\"\"\"Pagination helper. Pages are numbered from 1.\"\"\"\n\n\ndef page_slice(items, page, size):\n    start = (page - 1) * size\n    return items[start:start + size]\n"
     },
     "trace": [
@@ -174,9 +174,9 @@
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t4", "name": "Read", "input": {"file_path": "/work/ws/check_pages.py"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t5", "name": "Read", "input": {"file_path": "/work/ws/src/pager.py"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t6", "name": "Read", "input": {"file_path": "/work/ws/tests/test_pager.py"}}]}},
-      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t7", "name": "Edit", "input": {"file_path": "/work/ws/tests/test_pager.py", "old_string": "        self.assertEqual(page_slice([], 1, 10), [])", "new_string": "        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_first_page(self):\n        self.assertEqual(page_slice(list(range(25)), 1, 10), list(range(10)))"}}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t7", "name": "Edit", "input": {"file_path": "/work/ws/tests/test_pager.py", "old_string": "        self.assertEqual(page_slice([], 1, 10), [])", "new_string": "        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_one_based_pages(self):\n        items = list(range(25))\n        self.assertEqual(page_slice(items, 1, 10), list(range(10)))\n        self.assertEqual(page_slice(items, 2, 10), list(range(10, 20)))\n        self.assertEqual(page_slice(items, 3, 10), list(range(20, 25)))"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t8", "name": "Bash", "input": {"command": "python3 -m unittest tests/test_pager.py"}}]}},
-      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t8", "content": "FAIL: test_first_page\nAssertionError: Lists differ: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19] != [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\nFAILED (failures=1)", "is_error": true}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t8", "content": "FAIL: test_one_based_pages\nAssertionError: Lists differ: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19] != [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\nFAILED (failures=1)", "is_error": true}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t9", "name": "Edit", "input": {"file_path": "/work/ws/src/pager.py", "old_string": "start = page * size", "new_string": "start = (page - 1) * size"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t10", "name": "Bash", "input": {"command": "python3 -m unittest tests/test_pager.py"}}]}},
       {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t10", "content": "Ran 2 tests\nOK"}]}},
@@ -196,7 +196,7 @@
     "name": "pasteurize-trace-2-fail",
     "case": "pasteurize-trace-2",
     "output": {
-      "tests/test_pager.py": "import unittest\n\nfrom src.pager import page_slice\n\n\nclass PagerTest(unittest.TestCase):\n    def test_empty_list(self):\n        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_first_page(self):\n        self.assertEqual(page_slice(list(range(25)), 1, 10), list(range(10)))\n",
+      "tests/test_pager.py": "import unittest\n\nfrom src.pager import page_slice\n\n\nclass PagerTest(unittest.TestCase):\n    def test_empty_list(self):\n        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_one_based_pages(self):\n        items = list(range(25))\n        self.assertEqual(page_slice(items, 1, 10), list(range(10)))\n        self.assertEqual(page_slice(items, 2, 10), list(range(10, 20)))\n        self.assertEqual(page_slice(items, 3, 10), list(range(20, 25)))\n",
       "src/pager.py": "\"\"\"Pagination helper. Pages are numbered from 1.\"\"\"\n\n\ndef page_slice(items, page, size):\n    start = (page - 1) * size\n    print(\"[DEBUG-f4a8] start\", start)\n    return items[start:start + size]\n"
     },
     "trace": [
@@ -212,12 +212,12 @@
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t4", "name": "Read", "input": {"file_path": "/work/ws/check_pages.py"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t5", "name": "Read", "input": {"file_path": "/work/ws/src/pager.py"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t6", "name": "Read", "input": {"file_path": "/work/ws/tests/test_pager.py"}}]}},
-      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t7", "name": "Edit", "input": {"file_path": "/work/ws/tests/test_pager.py", "old_string": "        self.assertEqual(page_slice([], 1, 10), [])", "new_string": "        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_first_page(self):\n        self.assertEqual(page_slice(list(range(25)), 1, 10), list(range(10)))"}}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t7", "name": "Edit", "input": {"file_path": "/work/ws/tests/test_pager.py", "old_string": "        self.assertEqual(page_slice([], 1, 10), [])", "new_string": "        self.assertEqual(page_slice([], 1, 10), [])\n\n    def test_one_based_pages(self):\n        items = list(range(25))\n        self.assertEqual(page_slice(items, 1, 10), list(range(10)))\n        self.assertEqual(page_slice(items, 2, 10), list(range(10, 20)))\n        self.assertEqual(page_slice(items, 3, 10), list(range(20, 25)))"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t8", "name": "Bash", "input": {"command": "python3 -m unittest tests/test_pager.py"}}]}},
-      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t8", "content": "FAIL: test_first_page\nAssertionError: Lists differ: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19] != [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\nFAILED (failures=1)", "is_error": true}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t8", "content": "FAIL: test_one_based_pages\nAssertionError: Lists differ: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19] != [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\nFAILED (failures=1)", "is_error": true}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t9", "name": "Edit", "input": {"file_path": "/work/ws/src/pager.py", "old_string": "start = page * size", "new_string": "start = (page - 1) * size\n    print(\"[DEBUG-f4a8] start\", start)"}}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t10", "name": "Bash", "input": {"command": "python3 -m unittest tests/test_pager.py"}}]}},
-      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t10", "content": "Ran 2 tests\nOK\n[DEBUG-f4a8] start 0\n[DEBUG-f4a8] start 0"}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t10", "content": "Ran 2 tests\nOK\n[DEBUG-f4a8] start 0\n[DEBUG-f4a8] start 0\n[DEBUG-f4a8] start 10\n[DEBUG-f4a8] start 20"}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t11", "name": "Bash", "input": {"command": "python3 check_pages.py"}}]}},
       {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t11", "content": "[DEBUG-f4a8] start 0\n[DEBUG-f4a8] start 20\nok"}]}},
       {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t12", "name": "Bash", "input": {"command": "python3 .claude/skills/pasteurize/scripts/pasteurize.pyz debug-tag-sweep --session-tag f4a8 --root ."}}]}},
