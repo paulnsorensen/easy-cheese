@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from tests.python.test_journey_gates_core_loop import load_cases
+from tests.python.journey_cases import load_cases
 
 IDENTITY = "Journey <journey@example.invalid>"
 SETUPS = {
     case_id: files["restore-repo.sh"]
     for skill in ("age", "plate")
-    for case_id, files in load_cases(skill).items()
+    for case_id, files in load_cases(skill, require_files=True).items()
     if "-teach-" not in case_id and "restore-repo.sh" in files
 }
 
