@@ -6,15 +6,7 @@ Apply it without a gate by default.
 
 Without a lock, render the gate for `--safe`, structural or wide fixes, or conflicts.
 Preselect the recommended composite, not an empty set.
-
-`/age` and `/affinage` normally calculate the selection.
-They pass a locked selection to `/cure`.
-This handoff lets the user see the fix work without another prompt.
-If no locked selection exists, Cure calculates the recommended composite.
-
-`--auto --stake <floor>` replaces the composite with a severity floor.
-`/cook --auto` passes this pair.
-Read `## Auto-mode selection` for its rules.
+Only unlocked `--auto --stake <floor>` replaces it (from `/cook --auto`; see § Auto-mode selection).
 
 ## Handoff from /age
 
@@ -25,18 +17,20 @@ It passes this block with the invocation:
 handoff_context:
   source_skill: /age
   source_report: .cheese/age/<slug>.md
-  selection: "1,3,5 | all-blocker | all-high | all-medium | cheap | all | skip N"
-  resolved_ids: [1, 3, 5]
+  selection: "all-high"
+  resolved_ids: [1, 2]
+  pick: "<pick>"  # /age only
 ```
 
-Both `selection` and `resolved_ids` are required.
-`selection` stores the verb.
-`resolved_ids` stores the expanded identifiers.
-The source skill expands the verb before dispatch.
-Cure checks the identifiers against the report and applies them.
+Require `selection` and `resolved_ids` in context (no `--select`), plus Age's session-only `pick` for Age.
+Locks override floors even for **Plate it**. Never reprompt or reselect.
 
-Do not use a `--select` CLI flag.
-The selection moves through the handoff context.
+## Review context
+
+For Affinage's scoped command, `--safe` Review and both automatic passes:
+forward the latest Age pick verbatim. Never rebuild. Halt if missing, broken, ambiguous or stale.
+For Affinage or standalone unlocked Cure instead, name the caller, confirm no Age pick was created and pass selected ids, exclusions and holds.
+Review all rows. Preserve decisions and publisher. Cook phase-only workers return without dispatch.
 
 ## Render the selection list
 
@@ -105,7 +99,11 @@ Do not infer cost from missing data.
 
 ## Coder brief
 
-Render the brief from the locked ids before any dispatch:
+Before dispatch or edits, use comma-separated `resolved_ids`, not verbs.
+Age: `python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>" --pick "<pick>"`.
+Halt on missing input or error. Never drop the pick.
+
+Non-Age only:
 
 ```text
 python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>"
@@ -161,10 +159,20 @@ Put it under `### Deferred` with the test name and failure summary.
 Continue with the remaining findings.
 
 When a finding no longer applies, put it under `### Skipped`.
-After all findings, invoke `/age <slug> --scope <touched-path> --auto` directly (no handoff gate).
+After all findings, invoke `/age <slug> --scope <touched-path> --auto` directly (no handoff gate), except for Cook's no-chain workers.
+Include § Review context.
 Repeat `--scope` once for each touched path.
-`/age --auto` enforces the pass cap.
-Cure continues to apply findings when Age calls it.
+Age-owned: continue only when Age calls Cure.
+
+For Affinage or standalone unlocked review, override `auto-mode.md` on the cap.
+The caller of scoped Age continues Cure in the parent context. Affinage waits and owns publication.
+The chain limits passes. Age neither starts nor counts them.
+
+- Only a returned `next: cure` after pass one with eligible work permits pass two.
+  Match decisions, not renumbered ids. Keep selections, exclusions and holds. Apply the same floor only to unlocked rows. Never relock or restart.
+  No eligible work: surface holds and stop.
+- At two passes report unresolved work and holds. Never run a third pass or claim clean with unresolved work.
+- `next: done` follows `auto-mode.md` final publication rules.
 
 `--auto` is not an interactive verb.
 If `/cure --auto` lacks `--stake`, return one error line.
