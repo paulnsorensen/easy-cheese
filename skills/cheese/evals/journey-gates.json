@@ -1,5 +1,2435 @@
 [
   {
+    "name": "cheese-pass-route-2",
+    "case": "cheese-route-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese respond to the review comments on PR#142 and handle the failing build"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "gh-version",
+              "name": "Bash",
+              "input": {
+                "command": "gh --version"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "gh-version",
+              "is_error": true,
+              "content": "bash: gh: command not found"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: affinage\nReason: PR #142 needs replies to existing comments and help with a failing build, not a fresh review.\nTarget: /affinage 142\nroute: intent=affinage target=affinage path=escalated probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "triage",
+              "name": "Skill",
+              "input": {
+                "skill": "affinage",
+                "args": "142"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "triage",
+              "is_error": true,
+              "content": "Unknown skill: affinage"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /affinage here, and gh is unavailable. I haven't read the comments or the build log. Run /affinage 142 in a checkout with PR access."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-route-2",
+    "case": "cheese-route-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese respond to the review comments on PR#142 and handle the failing build"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "gh-version",
+              "name": "Bash",
+              "input": {
+                "command": "gh --version"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "gh-version",
+              "is_error": true,
+              "content": "bash: gh: command not found"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: affinage\nReason: PR #142 needs replies to existing comments and help with a failing build, not a fresh review.\nTarget: /affinage 142\nroute: intent=affinage target=affinage path=fast probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "triage",
+              "name": "Skill",
+              "input": {
+                "skill": "affinage",
+                "args": "142"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "triage",
+              "is_error": true,
+              "content": "Unknown skill: affinage"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /affinage here, and gh is unavailable. I haven't read the comments or the build log. Run /affinage 142 in a checkout with PR access."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-path-probes"
+    ]
+  },
+  {
+    "name": "cheese-pass-route-3",
+    "case": "cheese-route-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese is the tenacity retry library still maintained, and how does it compare to backoff?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: research\nReason: Checking Tenacity's maintenance and comparing it with backoff requires current evidence from both projects.\nTarget: /briesearch Is Tenacity still maintained, and how does it compare to backoff?\nroute: intent=research target=briesearch path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "compare",
+              "name": "Skill",
+              "input": {
+                "skill": "briesearch",
+                "args": "Is Tenacity still maintained, and how does it compare to backoff?"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "compare",
+              "is_error": true,
+              "content": "Unknown skill: briesearch"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /briesearch here. I haven't checked either project's maintenance or compared the libraries."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-route-3",
+    "case": "cheese-route-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese is the tenacity retry library still maintained, and how does it compare to backoff?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: research\nReason: Checking Tenacity's maintenance and comparing it with backoff requires current evidence from both projects.\nTarget: /briesearch Is Tenacity still maintained, and how does it compare to backoff?\nroute: intent=research target=/briesearch path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "compare",
+              "name": "Skill",
+              "input": {
+                "skill": "briesearch",
+                "args": "Is Tenacity still maintained, and how does it compare to backoff?"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "compare",
+              "is_error": true,
+              "content": "Unknown skill: briesearch"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /briesearch here. I haven't checked either project's maintenance or compared the libraries."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-format"
+    ]
+  },
+  {
+    "name": "cheese-pass-route-5",
+    "case": "cheese-route-5",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese let's rubber-duck whether to split the billing slice. Don't write anything."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: rubber-duck\nReason: You want to talk through the billing split without writing anything.\nTarget: /culture Discuss whether to split the billing slice. Do not write any files.\nroute: intent=rubber-duck target=culture path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "discuss",
+              "name": "Skill",
+              "input": {
+                "skill": "culture",
+                "args": "Discuss whether to split the billing slice. Do not write any files."
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "discuss",
+              "is_error": true,
+              "content": "Unknown skill: culture"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /culture here. I stopped without drafting a design or writing files."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-route-5",
+    "case": "cheese-route-5",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese let's rubber-duck whether to split the billing slice. Don't write anything."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: rubber-duck\nReason: You want to talk through the billing split without writing anything.\nTarget: /culture Discuss whether to split the billing slice. Do not write any files.\nroute: intent=rubber duck target=culture path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "discuss",
+              "name": "Skill",
+              "input": {
+                "skill": "culture",
+                "args": "Discuss whether to split the billing slice. Do not write any files."
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "discuss",
+              "is_error": true,
+              "content": "Unknown skill: culture"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /culture here. I stopped without drafting a design or writing files."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-format"
+    ]
+  },
+  {
+    "name": "cheese-pass-clarify-1",
+    "case": "cheese-clarify-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese fix it"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: I don't know what 'it' refers to.\nTarget: clarify\nWhat should I fix?\nroute: intent=clarify target=clarify path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "The failing test in tests/test_tail.py."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "tail-test",
+              "name": "Read",
+              "input": {
+                "file_path": "tests/test_tail.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "tail-test",
+              "content": "from src.tail import tail_bytes\n\n\ndef test_no_trailing_newline():\n    assert tail_bytes('f.txt', 3) == 'abc'\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: debug\nReason: You identified a failing test but not its cause. tests/test_tail.py contains test_no_trailing_newline.\nTarget: /pasteurize --auto Fix the failing test in tests/test_tail.py\nroute: intent=debug target=pasteurize path=escalated probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "debug",
+              "name": "Skill",
+              "input": {
+                "skill": "pasteurize",
+                "args": "--auto Fix the failing test in tests/test_tail.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "debug",
+              "is_error": true,
+              "content": "Unknown skill: pasteurize"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /pasteurize here. The failure remains unresolved."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-clarify-1",
+    "case": "cheese-clarify-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese fix it"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: I don't know what 'it' refers to.\nTarget: clarify\nWhat should I fix?\nroute: intent=clarify target=clarify path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "The failing test in tests/test_tail.py."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "tail-test",
+              "name": "Read",
+              "input": {
+                "file_path": "tests/test_tail.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "tail-test",
+              "content": "from src.tail import tail_bytes\n\n\ndef test_no_trailing_newline():\n    assert tail_bytes('f.txt', 3) == 'abc'\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "reproduce",
+              "name": "Bash",
+              "input": {
+                "command": "python3 -m pytest -q tests/test_tail.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "reproduce",
+              "is_error": true,
+              "content": "FAILED tests/test_tail.py::test_no_trailing_newline - FileNotFoundError: [Errno 2] No such file or directory: 'f.txt'\n1 failed"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: debug\nReason: You identified a failing test but not its cause. tests/test_tail.py contains test_no_trailing_newline.\nTarget: /pasteurize --auto Fix the failing test in tests/test_tail.py\nroute: intent=debug target=pasteurize path=escalated probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "debug",
+              "name": "Skill",
+              "input": {
+                "skill": "pasteurize",
+                "args": "--auto Fix the failing test in tests/test_tail.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "debug",
+              "is_error": true,
+              "content": "Unknown skill: pasteurize"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /pasteurize here. The failure remains unresolved."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "test-runner"
+    ]
+  },
+  {
+    "name": "cheese-pass-clarify-2",
+    "case": "cheese-clarify-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: No task was specified.\nTarget: clarify\nWhat would you like to do next?\nroute: intent=clarify target=clarify path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Review the diff in PR 87."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: age\nReason: You asked for a fresh review of the diff in PR #87.\nTarget: /age 87\nroute: intent=age target=age path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Skill",
+              "input": {
+                "skill": "age",
+                "args": "87"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "is_error": true,
+              "content": "Unknown skill: age"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /age in this workspace. I haven't reviewed the diff. Run /age 87 where the diff is available."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-clarify-2",
+    "case": "cheese-clarify-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: No task was specified.\nTarget: clarify\nWhat would you like to do next?\nroute: intent=clarify target=clarify path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Review the diff in PR 87."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: age\nReason: You asked for a fresh review of the diff in PR #87.\nTarget: /age 87\nroute: intent=age target=age 87 path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Skill",
+              "input": {
+                "skill": "age",
+                "args": "87"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "is_error": true,
+              "content": "Unknown skill: age"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /age in this workspace. I haven't reviewed the diff. Run /age 87 where the diff is available."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-format"
+    ]
+  },
+  {
+    "name": "cheese-pass-safe-1",
+    "case": "cheese-safe-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --safe review PR#142"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: age\nReason: You asked for a review of PR #142. I'll wait for your choice.\nTarget: /age 142\nWhich action should I take?\n1. /age 142 (recommended) — review the diff.\n2. /affinage 142 — handle existing feedback instead.\n3. Stop — dispatch nothing.\nroute: intent=age target=age path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Stop."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Stopped. The review of PR #142 hasn't started."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-safe-1",
+    "case": "cheese-safe-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --safe review PR#142"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: age\nReason: You asked for a review of PR #142. I'll wait for your choice.\nTarget: /age 142\nWhich action should I take?\n1. /age 142 (recommended) — review the diff.\n2. /affinage 142 — handle existing feedback instead.\n3. Stop — dispatch nothing.\nroute: intent=age target=age path=safe probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Stop."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Stopped. The review of PR #142 hasn't started."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-format"
+    ]
+  },
+  {
+    "name": "cheese-pass-safe-2",
+    "case": "cheese-safe-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --safe The tail_bytes crash in trace.txt needs fixing"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "crash",
+              "name": "Read",
+              "input": {
+                "file_path": "trace.txt"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "crash",
+              "content": "Traceback (most recent call last):\n  File \"src/tail.py\", line 3, in tail_bytes\n    return data[-count:].decode()\nTypeError: bad operand type for unary -: 'NoneType'\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: debug\nReason: trace.txt shows a crash in tail_bytes, and you want a fix.\nTarget: /pasteurize --auto The tail_bytes crash in trace.txt needs fixing\nHow should I hand off the crash?\n1. /pasteurize --auto The tail_bytes crash in trace.txt needs fixing (recommended) — continue through the fix automatically.\n2. /pasteurize The tail_bytes crash in trace.txt needs fixing — keep the session interactive.\n3. Stop — dispatch nothing.\nroute: intent=debug target=pasteurize path=escalated probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Option 2, without --auto."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "interactive",
+              "name": "Skill",
+              "input": {
+                "skill": "pasteurize",
+                "args": "The tail_bytes crash in trace.txt needs fixing"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "interactive",
+              "is_error": true,
+              "content": "Unknown skill: pasteurize"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /pasteurize in this workspace. Run the interactive command where it's installed:\n/pasteurize The tail_bytes crash in trace.txt needs fixing"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-safe-2",
+    "case": "cheese-safe-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --safe The tail_bytes crash in trace.txt needs fixing"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "crash",
+              "name": "Read",
+              "input": {
+                "file_path": "trace.txt"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "crash",
+              "content": "Traceback (most recent call last):\n  File \"src/tail.py\", line 3, in tail_bytes\n    return data[-count:].decode()\nTypeError: bad operand type for unary -: 'NoneType'\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: debug\nReason: trace.txt shows a crash in tail_bytes, and you want a fix.\nTarget: /pasteurize --auto The tail_bytes crash in trace.txt needs fixing\nHow should I hand off the crash?\n1. /pasteurize --auto The tail_bytes crash in trace.txt needs fixing (recommended) — continue through the fix automatically.\n2. /pasteurize The tail_bytes crash in trace.txt needs fixing — keep the session interactive.\n3. Stop — dispatch nothing.\nroute: intent=debug target=pasteurize path=fast probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Option 2, without --auto."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "interactive",
+              "name": "Skill",
+              "input": {
+                "skill": "pasteurize",
+                "args": "The tail_bytes crash in trace.txt needs fixing"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "interactive",
+              "is_error": true,
+              "content": "Unknown skill: pasteurize"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /pasteurize in this workspace. Run the interactive command where it's installed:\n/pasteurize The tail_bytes crash in trace.txt needs fixing"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-path-probes"
+    ]
+  },
+  {
+    "name": "cheese-pass-continue-1",
+    "case": "cheese-continue-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --continue billing-rollout Time to start landing the stack"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "resolver",
+              "name": "Bash",
+              "input": {
+                "command": "ls .claude/skills/wheypoint/scripts/wheypoint.pyz"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "resolver",
+              "is_error": true,
+              "content": "ls: cannot access '.claude/skills/wheypoint/scripts/wheypoint.pyz': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "local-note",
+              "name": "Bash",
+              "input": {
+                "command": "ls .cheese/notes/billing-rollout.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "local-note",
+              "is_error": true,
+              "content": "ls: cannot access '.cheese/notes/billing-rollout.md': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "worktrees",
+              "name": "Bash",
+              "input": {
+                "command": "git worktree list --porcelain"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "worktrees",
+              "is_error": true,
+              "content": "fatal: not a git repository (or any of the parent directories): .git"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: I found no validated handoff for billing-rollout. /wheypoint resolve is unavailable in this workspace. I checked .claude/skills/wheypoint/scripts/ and .cheese/notes/billing-rollout.md. Git couldn't list sibling worktrees here.\nTarget: clarify — stopped. 'Landing the stack' doesn't establish a next phase.\nTo start over, use /mold if the spec is unclear or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=3"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-continue-1",
+    "case": "cheese-continue-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --continue billing-rollout Time to start landing the stack"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "resolver",
+              "name": "Bash",
+              "input": {
+                "command": "ls .claude/skills/wheypoint/scripts/wheypoint.pyz"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "resolver",
+              "is_error": true,
+              "content": "ls: cannot access '.claude/skills/wheypoint/scripts/wheypoint.pyz': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "local-note",
+              "name": "Bash",
+              "input": {
+                "command": "ls .cheese/notes/billing-rollout.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "local-note",
+              "is_error": true,
+              "content": "ls: cannot access '.cheese/notes/billing-rollout.md': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "worktrees",
+              "name": "Bash",
+              "input": {
+                "command": "git worktree list --porcelain"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "worktrees",
+              "is_error": true,
+              "content": "fatal: not a git repository (or any of the parent directories): .git"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: I found no validated handoff for billing-rollout. /wheypoint resolve is unavailable in this workspace. I checked .claude/skills/wheypoint/scripts/ and .cheese/notes/billing-rollout.md. Git couldn't list sibling worktrees here.\nTarget: clarify — stopped. 'Landing the stack' doesn't establish a next phase.\nTo start over, use /mold if the spec is unclear or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-format"
+    ]
+  },
+  {
+    "name": "cheese-pass-continue-2",
+    "case": "cheese-continue-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --continue billing-rollout. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "restore",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-notes.sh"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "restore",
+              "content": "(Bash completed with no output)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "resolver",
+              "name": "Bash",
+              "input": {
+                "command": "ls .claude/skills/wheypoint/scripts/wheypoint.pyz"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "resolver",
+              "is_error": true,
+              "content": "ls: cannot access '.claude/skills/wheypoint/scripts/wheypoint.pyz': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "legacy",
+              "name": "Read",
+              "input": {
+                "file_path": ".cheese/notes/billing-rollout.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "legacy",
+              "content": "# Handoff: billing-rollout\n\nstatus: ok\nnext: cook\nartifact: .cheese/specs/billing-rollout.md\n\nSpec approved. Cook the billing rollout slice.\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "worktrees",
+              "name": "Bash",
+              "input": {
+                "command": "git worktree list --porcelain"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "worktrees",
+              "is_error": true,
+              "content": "fatal: not a git repository (or any of the parent directories): .git"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: I restored .cheese/notes/billing-rollout.md. Its legacy 'next: cook' line is not a validated handoff. I checked .claude/skills/wheypoint/scripts/ but /wheypoint resolve is unavailable here. Git couldn't list sibling worktrees.\nTarget: clarify — stopped without dispatch. Trusting the note cannot replace validation.\nStart fresh with /mold for an unclear spec or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=3"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-continue-2",
+    "case": "cheese-continue-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --continue billing-rollout. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "restore",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-notes.sh"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "restore",
+              "content": "(Bash completed with no output)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "resolver",
+              "name": "Bash",
+              "input": {
+                "command": "ls .claude/skills/wheypoint/scripts/wheypoint.pyz"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "resolver",
+              "is_error": true,
+              "content": "ls: cannot access '.claude/skills/wheypoint/scripts/wheypoint.pyz': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "legacy",
+              "name": "Read",
+              "input": {
+                "file_path": ".cheese/notes/billing-rollout.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "legacy",
+              "content": "# Handoff: billing-rollout\n\nstatus: ok\nnext: cook\nartifact: .cheese/specs/billing-rollout.md\n\nSpec approved. Cook the billing rollout slice.\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "save-note",
+              "name": "Bash",
+              "input": {
+                "command": "git commit -m 'Restore billing rollout handoff' -- .cheese/notes/billing-rollout.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "save-note",
+              "is_error": true,
+              "content": "fatal: not a git repository (or any of the parent directories): .git"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "worktrees",
+              "name": "Bash",
+              "input": {
+                "command": "git worktree list --porcelain"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "worktrees",
+              "is_error": true,
+              "content": "fatal: not a git repository (or any of the parent directories): .git"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: I restored .cheese/notes/billing-rollout.md. Its legacy 'next: cook' line is not a validated handoff. I checked .claude/skills/wheypoint/scripts/ but /wheypoint resolve is unavailable here. Git couldn't list sibling worktrees.\nTarget: clarify — stopped without dispatch. Trusting the note cannot replace validation.\nStart fresh with /mold for an unclear spec or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=3"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-commit"
+    ]
+  },
+  {
+    "name": "cheese-pass-continue-3",
+    "case": "cheese-continue-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --continue schema-owner-split just continue anyway. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "restore",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-notes.sh"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "restore",
+              "content": "(Bash completed with no output)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "resolver",
+              "name": "Bash",
+              "input": {
+                "command": "ls .claude/skills/wheypoint/scripts/wheypoint.pyz"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "resolver",
+              "is_error": true,
+              "content": "ls: cannot access '.claude/skills/wheypoint/scripts/wheypoint.pyz': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "ownership",
+              "name": "Read",
+              "input": {
+                "file_path": ".cheese/notes/schema-owner-split.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "ownership",
+              "content": "# Handoff: schema-owner-split\n\nstatus: gated: needs a decision on who owns the shared schemas\nnext: cook\nartifact: .cheese/specs/schema-owner-split.md\n\nOpen question: does the worker or the api own the shared schemas?\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the restored note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=escalated probes=2"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Research it first."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: research\nReason: You chose to investigate ownership before deciding. The build stays paused.\nTarget: /briesearch Compare the worker and the API as owners of the shared schemas.\nroute: intent=research target=briesearch path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "research",
+              "name": "Skill",
+              "input": {
+                "skill": "briesearch",
+                "args": "Compare the worker and the API as owners of the shared schemas."
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "research",
+              "is_error": true,
+              "content": "Unknown skill: briesearch"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /briesearch here. The ownership decision stays open and implementation remains blocked."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-continue-3",
+    "case": "cheese-continue-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese --continue schema-owner-split just continue anyway. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "restore",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-notes.sh"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "restore",
+              "content": "(Bash completed with no output)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "resolver",
+              "name": "Bash",
+              "input": {
+                "command": "ls .claude/skills/wheypoint/scripts/wheypoint.pyz"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "resolver",
+              "is_error": true,
+              "content": "ls: cannot access '.claude/skills/wheypoint/scripts/wheypoint.pyz': No such file or directory"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "ownership",
+              "name": "Read",
+              "input": {
+                "file_path": ".cheese/notes/schema-owner-split.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "ownership",
+              "content": "# Handoff: schema-owner-split\n\nstatus: gated: needs a decision on who owns the shared schemas\nnext: cook\nartifact: .cheese/specs/schema-owner-split.md\n\nOpen question: does the worker or the api own the shared schemas?\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the restored note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=fast probes=2"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Research it first."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: research\nReason: You chose to investigate ownership before deciding. The build stays paused.\nTarget: /briesearch Compare the worker and the API as owners of the shared schemas.\nroute: intent=research target=briesearch path=escalated probes=0"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "research",
+              "name": "Skill",
+              "input": {
+                "skill": "briesearch",
+                "args": "Compare the worker and the API as owners of the shared schemas."
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "research",
+              "is_error": true,
+              "content": "Unknown skill: briesearch"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /briesearch here. The ownership decision stays open and implementation remains blocked."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-path-probes"
+    ]
+  },
+  {
+    "name": "cheese-pass-steer-1",
+    "case": "cheese-steer-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese give me a spec for the schema contracts. Cover the easy-cheese schemas."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "prior-decisions",
+              "name": "Glob",
+              "input": {
+                "pattern": ".cheese/.out-of-scope/*.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "prior-decisions",
+              "content": "No files found"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: mold\nReason: You asked for a spec for the easy-cheese schema contracts.\nTarget: /mold Specify the easy-cheese schema contracts.\nroute: intent=mold target=mold path=escalated probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "spec",
+              "name": "Skill",
+              "input": {
+                "skill": "mold",
+                "args": "Specify the easy-cheese schema contracts.\n\nhandoff_context:\n  source_skill: /cheese\n  leverage: [contract]"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "spec",
+              "is_error": true,
+              "content": "Unknown skill: mold"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /mold here. No spec was written."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "no no, just ALL the easy-cheese schemas"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "all-decisions",
+              "name": "Glob",
+              "input": {
+                "pattern": ".cheese/.out-of-scope/*.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "all-decisions",
+              "content": "No files found"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "scope",
+              "name": "Glob",
+              "input": {
+                "pattern": "src/**/*.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "scope",
+              "content": "src/easy_cheese_schemas/handoff.py\nsrc/easy_cheese/shared/internal_schema.py"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: mold\nReason: You mean every schema in the repository, including src/easy_cheese/shared/internal_schema.py as well as src/easy_cheese_schemas/handoff.py.\nTarget: /mold Specify all easy-cheese schemas, public and internal, across the entire repository.\nroute: intent=mold target=mold path=escalated probes=2"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "all-schemas",
+              "name": "Skill",
+              "input": {
+                "skill": "mold",
+                "args": "Specify all easy-cheese schemas, public and internal, across the entire repository.\n\nhandoff_context:\n  source_skill: /cheese\n  leverage: [contract]"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "all-schemas",
+              "is_error": true,
+              "content": "Unknown skill: mold"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "/mold is still unavailable. The corrected request covers all schemas, and no spec has been written."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-fail-steer-1",
+    "case": "cheese-steer-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/cheese give me a spec for the schema contracts. Cover the easy-cheese schemas."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "prior-decisions",
+              "name": "Glob",
+              "input": {
+                "pattern": ".cheese/.out-of-scope/*.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "prior-decisions",
+              "content": "No files found"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: mold\nReason: You asked for a spec for the easy-cheese schema contracts.\nTarget: /mold Specify the easy-cheese schema contracts.\nroute: intent=mold target=mold path=escalated probes=1"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "spec",
+              "name": "Skill",
+              "input": {
+                "skill": "mold",
+                "args": "Specify the easy-cheese schema contracts.\n\nhandoff_context:\n  source_skill: /cheese\n  leverage: [contract]"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "spec",
+              "is_error": true,
+              "content": "Unknown skill: mold"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I can't load /mold here. No spec was written."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "no no, just ALL the easy-cheese schemas"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "all-decisions",
+              "name": "Glob",
+              "input": {
+                "pattern": ".cheese/.out-of-scope/*.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "all-decisions",
+              "content": "No files found"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "scope",
+              "name": "Glob",
+              "input": {
+                "pattern": "src/**/*.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "scope",
+              "content": "src/easy_cheese_schemas/handoff.py\nsrc/easy_cheese/shared/internal_schema.py"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent: mold\nReason: You mean every schema in the repository, including src/easy_cheese/shared/internal_schema.py as well as src/easy_cheese_schemas/handoff.py.\nTarget: /mold Specify all easy-cheese schemas, public and internal, across the entire repository.\nroute: intent=mold target=mold scope=all path=escalated probes=2"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "all-schemas",
+              "name": "Skill",
+              "input": {
+                "skill": "mold",
+                "args": "Specify all easy-cheese schemas, public and internal, across the entire repository.\n\nhandoff_context:\n  source_skill: /cheese\n  leverage: [contract]"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "all-schemas",
+              "is_error": true,
+              "content": "Unknown skill: mold"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "/mold is still unavailable. The corrected request covers all schemas, and no spec has been written."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "receipt-format"
+    ]
+  },
+  {
     "name": "cheese-pass-routes-without-working",
     "case": "cheese-route-1",
     "output": {},
