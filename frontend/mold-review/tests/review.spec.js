@@ -213,4 +213,85 @@ test('declared artifacts render and reload as editable scenes',async({page,reque
     expect(errors).toEqual([]);
   }finally{s.child.kill();}
 });
-test('reload restores editable Excalidraw scene after autosave',async({page,request})=>{const s=await server();const errors=[];page.on('pageerror',error=>errors.push(error.message));try{await page.goto(s.url);const canvas=page.locator('.excalidraw canvas.interactive');await expect(canvas).toBeVisible();const rectangle=page.getByTestId('toolbar-rectangle');await rectangle.locator('..').click();await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox();expect(box).not.toBeNull();const drawn=autosaved(page,feedback=>(feedback.scene?.elements?.length||0)>0);await page.mouse.move(box.x+120,box.y+220);await page.mouse.down();await page.mouse.move(box.x+260,box.y+330,{steps:5});await page.mouse.up();await drawn;await expect.poll(async()=>{const response=await request.get(new URL(s.url).origin+'/api/review',{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());return response.working?.[response.revision.number]?.scene?.elements?.length||0;},{timeout:10000}).toBeGreaterThan(0);const saved=await request.get(new URL(s.url).origin+'/api/review',{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());const savedCount=saved.working?.[saved.revision.number]?.scene?.elements?.length||0;expect(savedCount).toBeGreaterThan(0);await page.reload();await expect(canvas).toBeVisible();const restored=await request.get(new URL(s.url).origin+'/api/review',{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());const restoredCount=restored.working?.[restored.revision.number]?.scene?.elements?.length||0;expect(restoredCount).toBe(savedCount);await rectangle.locator('..').click();await canvas.scrollIntoViewIfNeeded();const restoredBox=await canvas.boundingBox();expect(restoredBox).not.toBeNull();const redrawn=autosaved(page,feedback=>(feedback.scene?.elements?.length||0)>restoredCount);await page.mouse.move(restoredBox.x+300,restoredBox.y+220);await page.mouse.down();await page.mouse.move(restoredBox.x+400,restoredBox.y+320,{steps:5});await page.mouse.up();await redrawn;await expect.poll(async()=>{const response=await request.get(new URL(s.url).origin+'/api/review',{headers:{'X-Mold-Token':s.token}}).then(r=>r.json());return response.working?.[response.revision.number]?.scene?.elements?.length||0;},{timeout:10000}).toBeGreaterThan(restoredCount);expect(errors).toEqual([]);}finally{s.child.kill();}});
+test('reload restores editable Excalidraw scene after autosave',async({page,request})=>{
+  const s=await server();
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const canvas=page.locator('.excalidraw canvas.interactive');
+  const rectangle=page.getByTestId('toolbar-rectangle');
+  const rectangleIds=feedback=>(feedback?.scene?.elements||[])
+    .filter(element=>element.type==='rectangle'&&!element.isDeleted)
+    .map(element=>element.id);
+  const savedIds=async()=>{
+    const response=await request.get(`${new URL(s.url).origin}/api/review`,{headers:{'X-Mold-Token':s.token}});
+    expect(response.ok()).toBeTruthy();
+    const review=await response.json();
+    return rectangleIds(review.working?.[review.revision.number]);
+  };
+  const drawRectangle=async(x,endX,endY,previous=[])=>{
+    await rectangle.locator('..').click();
+    await expect(rectangle).toBeChecked();
+    await canvas.scrollIntoViewIfNeeded();
+    const box=await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    // Catch the first save of the new rectangle, even if it lost the original or the server rejects it.
+    const sent=page.waitForRequest(req=>req.url().endsWith('/api/autosave')&&req.method()==='POST'&&
+      rectangleIds(req.postDataJSON().feedback).some(id=>!previous.includes(id)));
+    await page.mouse.move(box.x+x,box.y+220);
+    await page.mouse.down();
+    await page.mouse.move(box.x+endX,box.y+endY,{steps:5});
+    await page.mouse.up();
+    const post=await sent;
+    expect((await post.response())?.status()).toBe(200);
+    return rectangleIds(post.postDataJSON().feedback);
+  };
+  try{
+    await page.goto(s.url);
+    await expect(canvas).toBeVisible();
+    const first=await drawRectangle(120,260,330);
+    expect(first).toEqual([expect.any(String)]);
+    await expect.poll(savedIds,{timeout:10000}).toEqual(first);
+
+    // Hold the new document's review, not a final poll from the old document.
+    const pending=Promise.withResolvers();
+    let hold=false;
+    await page.route('**/api/review',route=>{
+      if(!hold)return route.continue();
+      hold=false;
+      pending.resolve(route);
+    });
+    page.once('framenavigated',()=>{hold=true;});
+    await page.reload();
+    const route=await pending.promise;
+    const response=await route.fetch();
+    expect(response.ok()).toBeTruthy();
+    await expect(page.getByRole('status')).toContainText('Loading');
+    await expect(page.locator('.ec-embed')).toHaveCount(0);
+    await route.fulfill({response});
+
+    await expect(canvas).toBeVisible();
+    expect(await savedIds()).toEqual(first);
+    const edited=await drawRectangle(300,400,320,first);
+    expect(edited).toHaveLength(2);
+    expect(edited).toContain(first[0]);
+    expect(edited.find(id=>id!==first[0])).toBeTruthy();
+    await expect.poll(savedIds,{timeout:10000}).toEqual(edited);
+    await page.reload();
+    await expect(canvas).toBeVisible();
+    expect(await savedIds()).toEqual(edited);
+    expect(errors).toEqual([]);
+  }finally{s.child.kill();}
+});
+
+test('a failed review load does not open or autosave a blank sketch',async({page})=>{
+  const s=await server();
+  let saves=0;
+  page.on('request',req=>{if(req.url().endsWith('/api/autosave'))saves++;});
+  try{
+    await page.route('**/api/review',route=>route.continue({headers:{...route.request().headers(),'x-mold-token':'invalid'}}));
+    await page.goto(s.url);
+    await expect(page.getByRole('status')).toContainText('forbidden');
+    await expect(page.locator('.ec-embed')).toHaveCount(0);
+    expect(saves).toBe(0);
+  }finally{s.child.kill();}
+});

@@ -449,7 +449,10 @@ function App() {
                       ) : (
                         <>
                           <Pinnable anchor="diagram › mermaid" handle><MermaidPanel source={mermaidSource} theme={theme.resolved} onChange={setMermaidSource} /></Pinnable>
-                          <Pinnable anchor="diagram › sketch" handle><ExcalidrawPanel scene={scene} theme={theme.resolved} onChange={setScene} /></Pinnable>
+                          {/* Excalidraw reads initialData only on mount. Wait for the saved sketch. */}
+                          {hydrationVersion > 0 && (
+                            <Pinnable anchor="diagram › sketch" handle><ExcalidrawPanel scene={scene} theme={theme.resolved} onChange={setScene} /></Pinnable>
+                          )}
                         </>
                       )}
                     </div>
