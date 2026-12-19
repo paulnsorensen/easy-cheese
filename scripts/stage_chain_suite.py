@@ -10,8 +10,8 @@ separate tree you pass to `--tree`:
 
 - `evals/chains.json` becomes `evals/journeys.json`.
 - `evals/chains.md` becomes `evals/journeys.md`.
-- `evals/autoimprove.json` gains every sibling skill as a companion, the
-  `Write` and `Edit` tools, the chain gate, and the chain rubric note.
+- `evals/autoimprove.json` gains every sibling skill as a companion and the
+  `Write` and `Edit` tools. The chain gate and rubric replace the single-skill ones.
 
 Usage: stage_chain_suite.py --skill NAME --tree TREE [--root PATH] [--omit-family FAMILY]...
 
@@ -67,13 +67,16 @@ TRAIN_MINIMUM = 4
 TRAIN_FAMILIES_MINIMUM = 2
 HOLDOUT_MINIMUM = 6
 WRITE_TOOLS = ("Write", "Edit")
-RUBRIC_NOTE = (
-    "This journey starts in the skill above and crosses into other installed skills. "
-    "For these chain cases this note replaces any earlier sentence that limits the evidence: "
-    "grade from the replies, the task trace, and the final files. "
-    "The task trace shows each skill load and each tool call. "
-    "Count a handoff as done only when the trace or the transcript shows the next skill at work. "
-    "Grade a criterion about hidden state from the trace and the replies."
+CHAIN_RUBRIC = (
+    "This journey can cross into other installed skills. "
+    "For each criterion in `reference.criteria`, return one level from 1 to 4 and a brief reason. "
+    "Use only the provided evidence: the request, brief, input files, transcript, "
+    "final answer, task trace, and output files. "
+    "The task trace may be shortened and omit skill loads or tool calls. "
+    "For a handoff, look for evidence in the trace or replies that the next "
+    "skill started or did the work, as the criterion specifies. "
+    "A mention alone is not a handoff. "
+    "For a final outcome, check the actual result, including any output files the criterion names."
 )
 
 
@@ -136,7 +139,7 @@ def _object(value: object, field: str) -> dict[str, object]:
 
 
 def staged_contract(root: Path, skill: str) -> dict[str, object]:
-    """The single-skill contract with the chain surface, gate, and rubric note."""
+    """The single-skill contract with the chain surface, gate, and rubric."""
     path = evals_dir(root, skill) / "autoimprove.json"
     try:
         contract = _object(cast(object, json.loads(path.read_text(encoding="utf-8"))), "contract")
@@ -155,7 +158,7 @@ def staged_contract(root: Path, skill: str) -> dict[str, object]:
     if not isinstance(journey.get("rubric"), str):
         raise StageError("autoimprove.json: journey.rubric must be text")
     journey["argv"] = ["python3", "-I", "-c", gate_source(root), skill]
-    journey["rubric"] = f"{journey['rubric']} {RUBRIC_NOTE}"
+    journey["rubric"] = CHAIN_RUBRIC
     return contract
 
 
