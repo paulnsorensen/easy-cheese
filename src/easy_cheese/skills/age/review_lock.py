@@ -658,11 +658,38 @@ def verify_next(write: write_handoff_artifact.PendingWrite) -> None:
         )
 
 
+def _verify_recheck(write: write_handoff_artifact.PendingWrite) -> None:
+    """Only an explicit caller-owned review has no Age pick on replacement."""
+    caller = os.environ.get("EASY_CHEESE_AGE_CALLER")
+    carry = os.environ.get("EASY_CHEESE_AGE_RECHECK")
+    if caller is not None:
+        if caller not in {"cook-fan", "affinage", "unlocked-cure"} or carry is not None:
+            raise fromargs.CliError("invalid or conflicting Age recheck context")
+        return
+
+    previous = write.root / SCRATCH_DIR / PHASE / f"{write.slug}.md"
+    try:
+        if carry is None:
+            try:
+                _ = previous.lstat()
+            except FileNotFoundError:
+                return  # First review.
+        if not carry or write.body is None or previous.is_symlink():
+            raise fromargs.CliError("missing Age recheck evidence")
+        findings.verify_recheck(previous, write.body, carry)
+    except (OSError, ValueError, fromargs.CliError) as exc:
+        raise fromargs.CliError(
+            "Age recheck does not match the previous final and pending findings; "
+            + "run findings recheck with the original pick before replacing the report"
+        ) from exc
+
+
 def _verify_age_write(write: write_handoff_artifact.PendingWrite) -> None:
     """Refuse an age report over inline fixes, or with a `next` its body contradicts."""
     if write.phase == PHASE:
         verify(root=write.root, slug=write.slug)
         verify_next(write)
+        _verify_recheck(write)
 
 
 def gated_write_handoff_artifact(argv: list[str]) -> int:

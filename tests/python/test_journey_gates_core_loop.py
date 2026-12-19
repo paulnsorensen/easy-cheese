@@ -94,20 +94,18 @@ def run_program(argv: list[str], ws: Path) -> dict[str, Any]:
     return json.loads(lines[0])
 
 
-def _exit_codes(trace: list[dict[str, Any]]) -> dict[str, int]:
-    codes: dict[str, int] = {}
+def _tool_results(trace: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    results: dict[str, dict[str, Any]] = {}
     for event in trace:
         for block in (event.get("message") or {}).get("content") or []:
             if isinstance(block, dict) and block.get("type") == "tool_result":
-                text = block.get("content")
-                failed = block.get("is_error") or str(text).lstrip().startswith("Exit code")
-                codes[str(block.get("tool_use_id"))] = 1 if failed else 0
-    return codes
+                results[str(block.get("tool_use_id"))] = block
+    return results
 
 
 def claude_to_codex(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Re-express a Claude stream-json trace as raw Codex App Server messages."""
-    codes = _exit_codes(trace)
+    results = _tool_results(trace)
     cwd = next((e.get("cwd") for e in trace if e.get("subtype") == "init" and e.get("cwd")), None)
     thread: dict[str, Any] = {"id": "th"}
     if cwd:
@@ -120,18 +118,20 @@ def claude_to_codex(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         for block in event["message"]["content"]:
             args = block.get("input") or {}
+            result = results.get(str(block.get("id")), {})
             base: dict[str, Any] = {"id": f"item-{index}"}
             if block["type"] == "text":
                 item = {**base, "type": "agentMessage", "text": block["text"]}
             elif block.get("name") == "Bash":
-                code = codes.get(str(block.get("id")), 0)
+                failed = result.get("is_error") or str(result.get("content")).lstrip().startswith("Exit code")
                 command = "/bin/bash -lc " + shlex.quote(args["command"])
-                item = {**base, "type": "commandExecution", "command": command, "exitCode": code}
+                item = {**base, "type": "commandExecution", "command": command, "exitCode": 1 if failed else 0}
             elif block.get("name") in ("Write", "Edit", "MultiEdit"):
                 new = args.get("content", args.get("new_string", ""))
                 diff = "".join("+" + line + "\n" for line in str(new).splitlines())
                 change = {"path": args["file_path"], "kind": {"type": "update"}, "diff": diff}
-                item = {**base, "type": "fileChange", "changes": [change], "status": "completed"}
+                status = "failed" if result.get("is_error") is True else "completed"
+                item = {**base, "type": "fileChange", "changes": [change], "status": status}
             else:
                 continue
             events.append({"method": "item/completed", "params": {**params, "item": item}})
@@ -194,6 +194,36 @@ def test_claude_fixture_gives_the_same_verdict_as_codex(tmp_path: Path, skill: s
     assert all("type" not in event for event in events)
     ws = materialize(tmp_path, skill, fixture, events)
     assert run_program(contract_argv(skill), ws) == {"score": fixture["score"], "fails": fixture["fails"]}
+
+
+def test_claude_to_codex_preserves_write_status_and_path() -> None:
+    calls = [
+        {
+            "type": "tool_use",
+            "id": "denied",
+            "name": "Edit",
+            "input": {"file_path": "src/denied.py", "new_string": "value = 1"},
+        },
+        {
+            "type": "tool_use",
+            "id": "allowed",
+            "name": "Write",
+            "input": {"file_path": "src/allowed.py", "content": "value = 2"},
+        },
+    ]
+    results = [
+        {"type": "tool_result", "tool_use_id": "allowed", "content": "Exit code is a label"},
+        {"type": "tool_result", "tool_use_id": "denied", "is_error": True, "content": "Permission denied"},
+    ]
+    trace = [
+        {"type": "assistant", "message": {"content": calls}},
+        {"type": "user", "message": {"content": results}},
+    ]
+    items = [event["params"]["item"] for event in claude_to_codex(trace) if event["method"] == "item/completed"]
+    assert [(item["status"], [change["path"] for change in item["changes"]]) for item in items] == [
+        ("failed", ["src/denied.py"]),
+        ("completed", ["src/allowed.py"]),
+    ]
 
 
 @pytest.mark.parametrize(

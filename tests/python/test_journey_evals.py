@@ -260,6 +260,23 @@ def test_journey_rubric_requests_criterion_levels_not_a_case_score(skill: str) -
     assert "trace" in rubric and "omit" in rubric
 
 
+def test_cook_journey_grades_named_evidence_with_or_without_a_trace() -> None:
+    skill = SKILLS_DIR / "cook"
+    rubric = _text(_kinds(_contract(skill))["journey"], "rubric").lower()
+    guide = (skill / "evals" / "journeys.md").read_text(encoding="utf-8").lower()
+    for text in (rubric, guide):
+        assert "do not see tool calls" not in text
+        assert "does not see the tool trace" not in text
+        assert "task trace" in text and "tool calls in order" in text
+        assert "shortened or absent" in text
+        assert "what replies report about actions and their order" in text
+        assert "even without a trace" in text
+    assert "only the evidence each criterion names" in rubric
+    assert "trace-only checks of tool execution and order to the deterministic gate" in rubric
+    assert "leave checks of tool execution and order" not in rubric
+    assert "no criterion grades tool execution or order" not in guide
+
+
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)
 def test_journey_gate_has_pass_and_fail_traces(skill: Path) -> None:
     path = skill / "evals" / "journey-gates.json"
