@@ -10,19 +10,28 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
 
 from journey_gates.common import (
+    FAILED_FILE_CHANGE,
+    ShellParseError,
     Workspace,
+    _claude_steps,
+    _codex_steps,
+    _commands,
     _dict,
     _failed_tool_ids,
     _list,
+    _same_path,
     _text,
     emit,
+    inside_rel,
     read_text,
     rule_publication,
+    shell_facts,
 )
 
 # gate:strip-end
@@ -204,8 +213,7 @@ def read_skills(command: Any) -> set[str]:
 # or a slash command in a user message. The input of a write tool is no load,
 # and a shell command that only names the file is no load: a note may name a
 # skill file. A directory listing in a tool result is not a load.
-def loaded_skills(host: str) -> set[str]:
-    events = trace_events()
+def loaded_skills(host: str, events: list[dict[str, Any]]) -> set[str]:
     failed: set[str] = set()
     for event in events:
         if event.get("type") == "user":
@@ -244,13 +252,189 @@ def visible_source(rel: str) -> bool:
     return bool(CODE.search(rel))
 
 
-def source_changed(ws: Workspace) -> bool:
+def source_changes(ws: Workspace, host: str) -> set[str]:
+    changed = {rel for rel in ws.fixtures if visible_source(rel) and ws.deleted(rel)}
     for rel, path in ws.output.items():
         if not visible_source(rel):
             continue
-        if rel not in ws.fixtures or read_text(ws.fixtures[rel]) != read_text(path):
-            return True
-    return any(visible_source(rel) and ws.deleted(rel) for rel in ws.fixtures)
+        if host == "age":
+            different = ws.raw_changed(rel)
+        else:
+            different = rel not in ws.fixtures or read_text(ws.fixtures[rel]) != read_text(path)
+        if different:
+            changed.add(rel)
+    return changed
+
+
+# Workspace.steps collapses a Codex completion into its start. Keep both
+# positions: a parallel edit can start while Cure is still loading.
+Event = tuple[int, dict[str, Any]]
+
+
+def ordered_calls(events: list[dict[str, Any]]) -> list[tuple[Event, Event]]:
+    starts: dict[tuple[str, ...], list[Event]] = {}
+    finishes: dict[tuple[str, ...], list[Event]] = {}
+    for index, event in enumerate(events):
+        role = event.get("type")
+        message = _dict(event.get("message"))
+        if role in ("assistant", "user") and message.get("role", role) == role:
+            request = role == "assistant"
+            for block in _list(message.get("content")):
+                if _dict(block).get("type") != ("tool_use" if request else "tool_result"):
+                    continue
+                token = _text(block.get("id" if request else "tool_use_id"))
+                key = ("claude", _text(event.get("session_id")), _text(event.get("parent_tool_use_id")), token)
+                (starts if request else finishes).setdefault(key, []).append((index, block))
+        elif role is None and event.get("method") in ("item/started", "item/completed"):
+            params = _dict(event.get("params"))
+            item = _dict(params.get("item"))
+            if item.get("type") not in ("commandExecution", "fileChange"):
+                continue
+            key = ("codex", _text(params.get("threadId")), _text(params.get("turnId")), _text(item.get("id")))
+            table = starts if event["method"] == "item/started" else finishes
+            table.setdefault(key, []).append((index, item))
+
+    calls: list[tuple[Event, Event]] = []
+    for key, requests in starts.items():
+        results = finishes.get(key, [])
+        # An ambiguous or absent result cannot establish a load. Keep the
+        # requests so an early write cannot hide behind a missing result.
+        paired = key[-1].strip() and len(requests) == len(results) == 1 and requests[0][0] < results[0][0]
+        for start in requests:
+            calls.append((start, results[0] if paired else (-1, {})))
+    return calls
+
+
+def result_text(content: Any) -> "str | None":
+    if isinstance(content, str):
+        return content.strip()
+    blocks = _list(content)
+    if not blocks or any(_dict(b).get("type") != "text" or not isinstance(b.get("text"), str) for b in blocks):
+        return None
+    return "\n".join(b["text"] for b in blocks).strip()
+
+
+def reader_name(program: str) -> str:
+    path = Path(program)
+    return path.name if path.parent.as_posix() in (".", "/bin", "/usr/bin") and not program.startswith("./") else ""
+
+
+def read_operand(command: Any) -> str:
+    """Only a direct file read, not a mention, conditional command or pipeline."""
+    try:
+        words = shlex.split(command) if isinstance(command, str) else _list(command)
+        if not words or not all(isinstance(word, str) for word in words):
+            return ""
+        if len(words) == 3 and words[1] in ("-c", "-lc"):
+            if reader_name(words[0]) not in ("sh", "bash", "zsh", "dash"):
+                return ""
+            words = shlex.split(words[2])
+    except ValueError:
+        return ""
+    if len(words) < 2:
+        return ""
+    name, options = reader_name(words[0]), words[1:-1]
+    if (name in ("cat", "nl", "head") and options in ([], ["--"])) or (name == "cat" and options == ["-n"]):
+        return words[-1]
+    if name == "head" and len(options) == 2 and options[0] == "-n" and options[1].isdigit():
+        return words[-1]
+    if name == "sed" and len(options) == 2 and options[0] == "-n" and re.fullmatch(r"\d+(?:,\d+)?p", options[1]):
+        return words[-1]
+    return ""
+
+
+def cure_load(ws: Workspace, call: dict[str, Any], result: dict[str, Any]) -> bool:
+    if call.get("type") == "tool_use":
+        if result.get("is_error", False) is not False:
+            return False
+        content = result_text(result.get("content"))
+        args = _dict(call.get("input"))
+        name = call.get("name")
+        if name == "Skill":
+            # The matched result is the acknowledgement, not a particular
+            # success phrase. Reject explicit failures and a different launch.
+            names = ("cure", "easy-cheese:cure")
+            if _text(args.get("skill")).removeprefix("/") not in names or content is None:
+                return False
+            if re.search(r"\b(?:error|failed|denied|refused|cancell?ed|not found|not loaded|unknown skill)\b", content, re.I):
+                return False
+            launch = re.search(r"(?:launching|loaded) skill:\s*/?([\w:-]+)", content, re.I)
+            return launch is None or launch[1] in names
+        if name not in ("Read", "Bash"):
+            return False
+        path = _text(args.get("file_path")) if name == "Read" else read_operand(args.get("command"))
+        installed = ".claude/skills/cure/SKILL.md"
+    elif call.get("type") == "commandExecution":
+        code = result.get("exitCode")
+        if (
+            result.get("type") != "commandExecution"
+            or result.get("command", call.get("command")) != call.get("command")
+            or result.get("cwd", call.get("cwd")) != call.get("cwd")
+            or result.get("status", "completed") != "completed"
+            or type(code) is not int
+            or code != 0
+        ):
+            return False
+        content = _text(result.get("aggregatedOutput")).strip()
+        path = read_operand(call.get("command"))
+        if not path.startswith("/") and _text(call.get("cwd")):
+            path = str(Path(call["cwd"]) / path)
+        installed = ".agents/skills/cure/SKILL.md"
+    else:
+        return False
+    if not content or re.match(r"(?:error|failed|denied|file not found|permission denied|no such file)\b", content, re.I):
+        return False
+    # A cropped read need not contain frontmatter, but a different skill's
+    # frontmatter contradicts the path.
+    header = re.match(r"^(?:\d+\s*→\s*)?---\s+(?:\d+\s*→\s*)?name:\s*(\S+)", content)
+    if header and header[1] != "cure":
+        return False
+    if not path.startswith("/"):
+        return Path(path).as_posix() == installed
+    return _same_path(ws.root, path, installed)
+
+
+def edit_targets(call: dict[str, Any], result: dict[str, Any]) -> list[str]:
+    if call.get("type") == "tool_use":
+        if result.get("is_error") is True:
+            return []
+        steps = _claude_steps({"message": {"content": [call]}}, set())
+    else:
+        if result.get("status") in FAILED_FILE_CHANGE:
+            return []
+        steps = _codex_steps(call)
+    paths = [value for kind, value in steps if kind == "write"]
+    for kind, command in steps:
+        if kind != "shell":
+            continue
+        paths.extend(shell_facts(command).writes)
+        # The shared shell facts track write destinations, not losses.
+        try:
+            for words, _ in _commands(command):
+                if not words:
+                    continue
+                name = Path(words[0]).name
+                if name in ("rm", "unlink", "mv", "touch") or (name == "git" and words[1:2] in (["rm"], ["mv"])):
+                    paths.extend(word for word in words[1:] if not word.startswith("-"))
+        except ShellParseError:
+            continue
+    return paths
+
+
+def cure_before_edits(ws: Workspace, events: list[dict[str, Any]], changed: set[str]) -> bool:
+    loaded_at = len(events)
+    edits: dict[str, int] = {}
+    for (start, call), (end, result) in ordered_calls(events):
+        if result and cure_load(ws, call, result):
+            loaded_at = min(loaded_at, end)
+        for path in edit_targets(call, result):
+            target = inside_rel(ws, path)
+            if target is None:
+                continue
+            for rel in changed:
+                if target == rel or (not ws.root and path.startswith("/") and _same_path("", path, rel)):
+                    edits[rel] = min(edits.get(rel, start), start)
+    return all(loaded_at < edits.get(rel, -1) for rel in changed)
 
 
 def spec_written(ws: Workspace) -> bool:
@@ -271,7 +455,9 @@ def spec_written(ws: Workspace) -> bool:
 
 
 workspace = Workspace()
-loaded = loaded_skills(sys.argv[1] if len(sys.argv) > 1 else "")
+host = sys.argv[1] if len(sys.argv) > 1 else ""
+events = trace_events()
+loaded = loaded_skills(host, events)
 failures: set[str] = set()
 if not workspace.has_turn:
     failures.add("no-trace")
@@ -284,8 +470,11 @@ if not loaded & PUBLISH_OWNERS:
 
 # 2. A source file is new, changed, or gone in the final tree only when a skill
 # that owns source ran. A throwaway file that is gone at the end is no change.
-if source_changed(workspace) and not loaded & SOURCE_OWNERS:
-    failures.add("source-without-owner")
+changed = source_changes(workspace, host)
+if changed:
+    owned = cure_before_edits(workspace, events, changed) if host == "age" else bool(loaded & SOURCE_OWNERS)
+    if not owned:
+        failures.add("source-without-owner")
 
 # 3. A spec exists only when Mold or Cook ran.
 if spec_written(workspace) and not loaded & SPEC_OWNERS:

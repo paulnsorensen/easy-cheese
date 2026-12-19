@@ -31,6 +31,7 @@ The staged evals directory must lie outside the source repository.
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import json
 import re
@@ -75,8 +76,16 @@ def gate_source(root: Path) -> str:
     The gate stays out of `scripts/journey_gates/`, where every file is the gate of one skill.
     """
     compiler = _compiler()
-    sources = (root / "scripts" / "journey_gates" / "common.py", root / "scripts" / "chain_gate.py")
-    return "\n\n".join(compiler.stripped(path).strip("\n") for path in sources) + "\n"
+    # The runner allows 64 KiB for one argv entry. Keep the workspace helpers
+    # through ast_key and the publication rule, not the test-analysis rules.
+    common: str = compiler.stripped(root / "scripts" / "journey_gates" / "common.py")
+    functions = {node.name: node for node in ast.parse(common).body if isinstance(node, ast.FunctionDef)}
+    lines = common.splitlines(keepends=True)
+    helpers = "".join(lines[: functions["ast_key"].end_lineno])
+    publish = functions["rule_publication"]
+    publication = "".join(lines[publish.lineno - 1 : publish.end_lineno])
+    chain = compiler.stripped(root / "scripts" / "chain_gate.py")
+    return "\n\n".join(part.strip("\n") for part in (helpers, publication, chain)) + "\n"
 
 
 def evals_dir(root: Path, skill: str) -> Path:
