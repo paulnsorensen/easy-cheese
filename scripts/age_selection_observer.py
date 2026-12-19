@@ -73,6 +73,10 @@ def _invocation(command: object) -> tuple[str, dict[str, str]] | None:
         return "brief", flags
     if archive[1] == "age" and words[2] == "recommend" and keys == {"--report", "--prior"}:
         return "prior", flags
+    if archive[1] == "age" and words[2] == "recheck":
+        required = {"--previous", "--report", "--prior"}
+        if required <= keys <= required | {"--same"}:
+            return "prior", flags
     return None
 
 
@@ -155,6 +159,10 @@ def _json(output: str | None) -> object:
         return None
 
 
+def _distinct_ids(ids: list[int]) -> bool:
+    return all(type(i) is int and i > 0 for i in ids) and len(ids) == len(set(ids))
+
+
 def _rows(output: str | None) -> Event | None:
     """Only count disjoint, positive, distinct IDs in a complete JSON object."""
     data = _json(output)
@@ -163,10 +171,47 @@ def _rows(output: str | None) -> Event | None:
     resolved, excluded = data.get("resolved_ids"), data.get("excluded_ids")
     if not isinstance(resolved, list) or not isinstance(excluded, list):
         return None
-    ids = resolved + excluded
-    if not all(type(i) is int and i > 0 for i in ids) or len(ids) != len(set(ids)):
+    if not _distinct_ids(resolved + excluded):
         return None
     return data
+
+
+def _valid_same(value: str, new_ids: list[int]) -> bool:
+    """An explicit link is one-to-one and cannot also identify a new row."""
+    previous: set[str] = set()
+    current = set(map(str, new_ids))
+    for pair in value.split(","):
+        if not re.fullmatch(r"[1-9][0-9]*:[1-9][0-9]*", pair.strip()):
+            return False
+        old, new = pair.strip().split(":")
+        if old in previous or new in current:
+            return False
+        previous.add(old)
+        current.add(new)
+    return True
+
+
+def _recheck_counts(data: Event, flags: dict[str, str]) -> tuple[int, int] | None:
+    """A new row can be recommended, but cannot be a matched exclusion."""
+    new, unmatched, ask = data.get("new_ids"), data.get("unmatched_exclusions"), data.get("ask")
+    if not isinstance(new, list) or not _distinct_ids(new + data["excluded_ids"]):
+        return None
+    if "--same" in flags and not _valid_same(flags["--same"], new):
+        return None
+    if type(unmatched) is not int or unmatched < 0 or not isinstance(ask, list):
+        return None
+    for key in ("selection", "carry"):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            return None
+    remaining = set(data["resolved_ids"])
+    for row in ask:
+        if not isinstance(row, dict) or type(row.get("id")) is not int or row["id"] not in remaining:
+            return None
+        remaining.remove(row["id"])
+        reasons = row.get("reasons")
+        if not isinstance(reasons, list) or not reasons or not all(isinstance(r, str) and r.strip() for r in reasons):
+            return None
+    return len(new), unmatched
 
 
 def observe_selection(events: list[Event]) -> Observation:
@@ -174,18 +219,20 @@ def observe_selection(events: list[Event]) -> Observation:
 
     Seen means a recognized request. Success needs unambiguous output and,
     for downstream calls, the literal pick from a completed lock. False denotes
-    explicit failure; missing or ambiguous evidence stays None. Eligible counts
-    recommended IDs, not all remaining rows. A prior recommendation does not
-    prove that a re-review ran or that the writer followed its report_next.
+    explicit failure; missing or ambiguous evidence stays None. The prior
+    step can be recommend or recheck. Only recheck reports new rows, which
+    need not be recommended. Neither proves the writer followed report_next.
     """
+    calls = _calls(events)
     result: Observation = {
         "lock_seen": False, "lock_ok": None, "selected": None, "excluded": None,
         "brief_seen": False, "brief_pick_matches": None, "brief_ok": None,
         "prior_seen": False, "prior_pick_matches": None, "prior_ok": None,
         "matched_exclusions": None, "unmatched_exclusions": None, "eligible": None,
         "next": None, "report_next": None,
+        "recheck_seen": any("--previous" in c.flags for c in calls.get("prior", [])),
+        "new_findings": None,
     }
-    calls = _calls(events)
     for step, requests in calls.items():
         result[f"{step}_seen"] = True
         if len(requests) == 1 and requests[0].failed:
@@ -232,7 +279,17 @@ def observe_selection(events: list[Event]) -> Observation:
     if (eligible or not matched) and writer != route:
         return result
     # A carried pick can contain omissions absent from the locking report.
-    if "--prior" not in lock.flags:
+    if "--previous" in prior.flags:
+        if prior.flags["--previous"] != lock.flags["--report"]:
+            return result
+        counts = _recheck_counts(current, prior.flags)
+        if counts is None:
+            return result
+        new, unmatched = counts
+        if matched + unmatched < excluded or ("--prior" not in lock.flags and matched + unmatched != excluded):
+            return result
+        result.update(new_findings=new, unmatched_exclusions=unmatched)
+    elif "--prior" not in lock.flags:
         if matched > excluded:
             return result
         result["unmatched_exclusions"] = excluded - matched

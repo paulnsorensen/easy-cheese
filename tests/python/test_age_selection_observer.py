@@ -20,6 +20,12 @@ PRIOR = f'{AGE} recommend --report private/rereview.md --prior "{PICK}"'
 LOCKED = {"selection": "31", "resolved_ids": [31], "excluded_ids": [32, 33], "pick": PICK}
 RENDERED = f"# Coder brief — report: {REPORT}; selection: 31\n\n## Finding 31 — private claim"
 RECOMMENDED = {"resolved_ids": [], "excluded_ids": [1, 2], "next": "done", "report_next": "cure"}
+RECHECK = f'{AGE} recheck --previous {REPORT} --report private/body.md --prior "{PICK}"'
+RECHECKED = {
+    "selection": "all-medium, cheap", "resolved_ids": [3], "excluded_ids": [1],
+    "ask": [{"id": 3, "reasons": ["private reason"]}], "next": "cure", "report_next": "cure",
+    "new_ids": [2, 3], "unmatched_exclusions": 1, "carry": "private carry",
+}
 Event = dict[str, Any]
 
 
@@ -52,7 +58,7 @@ def test_observe_only_counts_and_routes_for_renumbered_exclusions(codex: bool, c
         "brief_seen": True, "brief_pick_matches": True, "brief_ok": True,
         "prior_seen": True, "prior_pick_matches": True, "prior_ok": True,
         "matched_exclusions": 2, "unmatched_exclusions": 0, "eligible": 0,
-        "next": "done", "report_next": "cure",
+        "next": "done", "report_next": "cure", "recheck_seen": False, "new_findings": None,
     }
     assert capsys.readouterr() == ("", "")
 
@@ -75,7 +81,9 @@ def test_absent_and_unsupported_are_not_successes() -> None:
     assert observe_selection(events) == expected
 
 
-@pytest.mark.parametrize(("step", "cmd", "output"), [("brief", BRIEF, RENDERED), ("prior", PRIOR, RECOMMENDED)])
+@pytest.mark.parametrize(("step", "cmd", "output"), [
+    ("brief", BRIEF, RENDERED), ("prior", PRIOR, RECOMMENDED), ("prior", RECHECK, RECHECKED),
+])
 def test_wrong_or_failed_pick(step: str, cmd: str, output: object) -> None:
     lock = _pair("a", LOCK, LOCKED)
     wrong = observe_selection(lock + _pair("b", cmd.replace(PICK, "unrelated"), output))
@@ -196,3 +204,82 @@ def test_ambiguous_output_cannot_prove_a_lock() -> None:
     duplicate = json.dumps(LOCKED).replace('"pick":', '"pick": "wrong", "pick":')
     for output in (duplicate, {**LOCKED, "error": "failed"}):
         assert observe_selection(_pair("a", LOCK, output))["lock_ok"] is None
+
+
+@pytest.mark.parametrize("codex", [False, True])
+def test_recheck_counts_new_rows_separately_from_recommendations(codex: bool, capsys: pytest.CaptureFixture[str]) -> None:
+    events = _pair("lock", LOCK, LOCKED, codex=codex)
+    events += _pair("brief", BRIEF, RENDERED, codex=codex)
+    command = RECHECK + (" --same 32:1 --json" if codex else "")
+    events += _pair("check", command, RECHECKED, codex=codex)
+    assert observe_selection(events) == {
+        "lock_seen": True, "lock_ok": True, "selected": 1, "excluded": 2,
+        "brief_seen": True, "brief_pick_matches": True, "brief_ok": True,
+        "prior_seen": True, "prior_pick_matches": True, "prior_ok": True,
+        "matched_exclusions": 1, "unmatched_exclusions": 1, "eligible": 1,
+        "next": "cure", "report_next": "cure", "recheck_seen": True, "new_findings": 2,
+    }
+    assert capsys.readouterr() == ("", "")
+
+
+def test_recheck_observes_explicit_unmatched_count_for_a_carried_lock() -> None:
+    checked = {**RECHECKED, **RECOMMENDED, "new_ids": [], "ask": [], "unmatched_exclusions": 3}
+    events = _pair("a", LOCK + " --prior earlier", LOCKED) + _pair("b", RECHECK, checked)
+    result = observe_selection(events)
+    assert result["prior_ok"] is True
+    assert result["eligible"] == result["new_findings"] == 0
+    assert result["matched_exclusions"] == 2
+    assert result["unmatched_exclusions"] == 3
+    assert (result["next"], result["report_next"]) == ("done", "cure")
+
+
+def test_recheck_requires_the_completed_lock_and_unambiguous_previous_report() -> None:
+    lock = _pair("a", LOCK, LOCKED)
+    check = _pair("c", RECHECK, RECHECKED)
+    brief = _pair("b", BRIEF, RENDERED)
+    for events in (
+        check, [lock[0], check[0], lock[1], check[1]], lock + [brief[0], check[0], brief[1], check[1]],
+        lock + check[:1], lock + check + check[1:], lock + check + _pair("d", PRIOR, RECOMMENDED),
+        lock + check + _pair("d", RECHECK, RECHECKED), lock + [{**e, "session_id": "other"} for e in check],
+        lock + _pair("c", RECHECK.replace(REPORT, "other.md"), RECHECKED),
+    ):
+        result = observe_selection(events)
+        assert result["prior_seen"] is result["recheck_seen"] is True
+        assert result["prior_ok"] is result["new_findings"] is result["eligible"] is None
+    check[1]["message"]["content"][0]["is_error"] = True
+    failed = observe_selection(lock + check)
+    assert failed["prior_ok"] is False
+    assert failed["new_findings"] is failed["unmatched_exclusions"] is None
+
+
+def test_incomplete_or_dynamic_recheck_is_not_a_literal_request() -> None:
+    for cmd in (RECHECK.replace(f"--previous {REPORT}", ""), RECHECK.partition("--prior")[0],
+                RECHECK.replace(PICK, "$pick"), RECHECK + " --previous other.md", RECHECK + " --same $mapping"):
+        assert observe_selection(_pair("a", LOCK, LOCKED) + _pair("b", cmd, RECHECKED))["recheck_seen"] is False
+
+
+def test_incomplete_or_contradictory_recheck_is_unknown() -> None:
+    ask = {"id": 3, "reasons": ["private"]}
+    variants: list[dict[str, object]] = [
+        {"new_ids": [True]}, {"new_ids": [2, 2]}, {"new_ids": [1]}, {"new_ids": [0]},
+        {"unmatched_exclusions": True}, {"unmatched_exclusions": -1}, {"unmatched_exclusions": 0},
+        {"ask": [ask, ask]}, {"ask": [{"id": 1, "reasons": ["private"]}]},
+        {"ask": [{"id": 3, "reasons": []}]}, {"ask": [{"id": 3, "reasons": [1]}]},
+        {"next": "done"}, {"report_next": "done"}, {"carry": " "}, {"error": "private"},
+    ]
+    outputs = [{**RECHECKED, **change} for change in variants]
+    outputs += [{k: v for k, v in RECHECKED.items() if k != missing} for missing in RECHECKED]
+    for output in outputs:
+        result = observe_selection(_pair("a", LOCK, LOCKED) + _pair("b", RECHECK, output))
+        assert result["recheck_seen"] is result["prior_pick_matches"] is True
+        assert result["prior_ok"] is result["new_findings"] is result["unmatched_exclusions"] is None
+        assert result["matched_exclusions"] is result["eligible"] is result["next"] is result["report_next"] is None
+        assert "private" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("same", ["32", "32:1,32:4", "32:1,33:1", "32:3"])
+def test_invalid_or_contradictory_same_mapping_is_not_evidence(same: str) -> None:
+    events = _pair("a", LOCK, LOCKED) + _pair("b", RECHECK + " --same " + same, RECHECKED)
+    result = observe_selection(events)
+    assert result["recheck_seen"] is True
+    assert result["prior_ok"] is result["new_findings"] is None
