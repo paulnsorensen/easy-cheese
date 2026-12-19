@@ -477,8 +477,16 @@ _COUNT = rf"(?:[0-9]+|{'|'.join(_COUNTS)})"
 def _claim_identity(summary: str) -> str:
     # Fold prose, not code identifiers. Keep the entire claim unless we can
     # account for every part of a measured statement, including both counts.
-    folded = "`".join(part if i % 2 else part.casefold() for i, part in enumerate(summary.split("`")))
-    claim = " ".join(folded.split())
+    parts: list[str] = []
+    start = 0
+    # Consume escaped punctuation in prose, then whole code spans. Inside
+    # code, only a matching backtick run closes the span. Skip unmatched runs.
+    for span in re.finditer(r"\\[\\`]|(`+)(?!`).*?(?<!`)\1(?!`)|`+", summary):
+        parts.append(re.sub(r"\s+", " ", summary[start:span.start()].casefold()))
+        parts.append(span.group())
+        start = span.end()
+    parts.append(re.sub(r"\s+", " ", summary[start:].casefold()))
+    claim = "".join(parts).strip()
     compound = re.fullmatch(rf"(?:the )?({_COUNT})-([a-z]+) (\S+) has ({_COUNT}) (.+)", claim)
     if compound:
         size, unit, subject, count, detail = compound.groups()
@@ -509,6 +517,10 @@ class _Pick:
     report: str
     selected: tuple[str, ...]
     excluded: frozenset[str]
+
+    def require_report(self, digest: str) -> None:
+        if self.report != digest:
+            raise fromargs.CliError("report does not match the Age pick")
 
     def encode(self) -> str:
         # Only digests cross the conversation. The checksum detects copy errors.
@@ -604,13 +616,16 @@ def load_report(report_path: str) -> SelectionReport:
     return SelectionReport(items, _digest(bytes(path) + b"\0" + raw), keys, frozenset())
 
 
-def _selection_report(report_path: str, prior: str | None) -> SelectionReport:
+def _selection_report(report_path: str, prior: str | None, *, same_report: bool = False) -> SelectionReport:
     current = load_report(report_path)
     if prior is None:
         return current.with_exclusions(frozenset())
     pick = _Pick.decode(prior)
-    if pick.report.startswith("carry-") and pick.report != current.carry_id:
-        raise fromargs.CliError("report findings do not match the Age recheck")
+    if pick.report.startswith("carry-"):
+        if pick.report != current.carry_id:
+            raise fromargs.CliError("report findings do not match the Age recheck")
+    elif same_report:
+        pick.require_report(current.digest)
     return current.with_exclusions(pick.excluded)
 
 
@@ -618,8 +633,7 @@ def locked_report(report: str, token: str) -> tuple[SelectionReport, tuple[str, 
     """Verify the original report and return the pick's ordered claims."""
     pick = _Pick.decode(token)
     current = load_report(report)
-    if current.digest != pick.report:
-        raise fromargs.CliError("report does not match the Age pick")
+    pick.require_report(current.digest)
     return current.with_exclusions(pick.excluded), pick.selected
 
 
@@ -672,7 +686,7 @@ def parse_selection_cmd(
         raise fromargs.CliError("--defer requires --lock")
     if not lock:
         return _resolve_ids(selection, _eligible(report, prior))
-    current = _selection_report(report, prior)
+    current = _selection_report(report, prior, same_report=defer is not None)
     return current.lock(selection, _resolve_ids(selection, current.eligible), defer)
 
 

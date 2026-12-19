@@ -179,6 +179,32 @@ class TestAgeCurePick:
         for report in (other, report_path):
             _ = _bundled(report, "render-brief", "--selection", "1,2", "--pick", high_pick, error="report")
 
+    @pytest.mark.parametrize("change", ["path", "row", "fix", "bytes"])
+    def test_follow_up_answers_require_the_original_report(self, report_path: Path, change: str) -> None:
+        held = _lock(report_path, "none", "--defer", "none")
+        prior = ("--prior", str(held["pick"]))
+        if change == "path":
+            report_path = report_path.with_name("copy.md")
+        contents = {
+            "path": SAMPLE_REPORT,
+            "row": SAMPLE_REPORT.replace("Unvalidated path", "Another claim"),
+            "fix": SAMPLE_REPORT.replace("add allowlist", "remove allowlist"),
+            "bytes": SAMPLE_REPORT + "\n",
+        }
+        _ = report_path.write_text(contents[change])
+        _ = _bundled(
+            report_path, "parse-selection", "--selection", "2", "--lock", *prior, "--defer", "none", error="report",
+        )
+
+    def test_subset_relock_checks_the_report_before_applying_deferrals(self, report_path: Path, high_pick: str) -> None:
+        prior = ("--prior", high_pick, "--defer", "1")
+        subset = _lock(report_path, "2", *prior)
+        assert subset["resolved_ids"] == [2] and subset["excluded_ids"] == [1, 3, 4, 5, 6]
+        brief = _bundled(report_path, "render-brief", "--selection", "2", "--pick", str(subset["pick"]))
+        assert isinstance(brief, str) and "add allowlist" in brief
+        _ = report_path.write_text(SAMPLE_REPORT.replace("add allowlist", "remove allowlist"))
+        _ = _bundled(report_path, "parse-selection", "--selection", "2", "--lock", *prior, error="report")
+
     def test_renumbered_omissions_leave_no_gate_or_dispatch(self, report_path: Path, high_pick: str) -> None:
         _ = report_path.write_text(SAMPLE_REPORT[SAMPLE_REPORT.index("## Medium"):])
         prior = ("--prior", high_pick)
@@ -285,6 +311,19 @@ _REWORDED = _REMAINDER.replace("Function is 41 lines and 4 levels nested.", "Fou
 
 
 class TestAgeRecheck:
+    @pytest.mark.parametrize("literal", [
+        '`"a  b"`', '``"a  b" with ` inside``', r'after \` use `"a  b"`', r'\\`"a  b"`', r'`a  b\`',
+    ])
+    def test_only_prose_spacing_is_folded(self, report_path: Path, literal: str) -> None:
+        row = f"- **[correctness:medium]** `parser.py:4` — Input {literal} is dropped.\n"
+        _ = report_path.write_text(row)
+        pick = str(_lock(report_path, "none")["pick"])
+        body = report_path.with_name("body.md")
+        _ = body.write_text(row.replace("Input ", "INPUT   ") + row.replace("a  b", "a b"))
+        checked = _recheck(report_path, body, pick)
+        assert checked["excluded_ids"] == [1]
+        assert checked["new_ids"] == checked["resolved_ids"] == [2]
+
     def test_recheck_keeps_renumbered_exclusions_out_of_the_gate(self, report_path: Path, high_pick: str) -> None:
         body = report_path.with_name("body.md")
         _ = body.write_text(_REWORDED.replace("55-60", "91"))
