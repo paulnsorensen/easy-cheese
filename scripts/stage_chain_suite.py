@@ -36,7 +36,7 @@ import re
 import stat
 import sys
 import tokenize
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -58,8 +58,7 @@ class StageError(Exception):
 
 class _Compiler(Protocol):
     SourceError: type[Exception]
-
-    def stripped(self, path: Path) -> str: ...
+    stripped: Callable[[Path], str]
 
 
 def _compiler() -> _Compiler:
