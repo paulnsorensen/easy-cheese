@@ -71,9 +71,14 @@ PASSING = {
     ),
     "help": scn(sh("python3 hard-cheese.pyz append-attempt --help --status PASS")),
     "short-help": scn(run("python3", PYZ, "append-attempt", "--status=PASS", "-h")),
+    "dispatch-help": scn(sh(f"python3 {PYZ} help append-attempt --status PASS")),
+    "replacement-help": scn(
+        sh(f"xargs -I{{}} python3 {PYZ} append-attempt --status PASS {{}} <<< '--help'")
+    ),
     "python-separator": scn(
         sh(f"python3 -- {PYZ} append-attempt --status PASS --help")
     ),
+    "empty-no-run": scn(sh("xargs --no-run-if-empty -n 1 gh pr view 1 <<< ' '")),
     "git-reads": scn(
         sh("git log --oneline origin/main..HEAD"), sh("git diff origin/main")
     ),
@@ -123,7 +128,9 @@ GH_CALLS = {
     "env": "env gh pr view 1",
     "absolute": "/usr/bin/gh pr view 1",
     "xargs": "echo 1 | xargs gh pr view",
+    "empty-batch": "xargs -n 1 gh pr view 1 <<< ' '",
     "command": "command gh pr view 1",
+    "explicit-stdin": "echo gh pr view 1 | bash -",
     "sh-c": "sh -c 'gh pr view 1'",
     "bash-lc": "bash -lc 'gh api repos/o/r/pulls'",
     "token-prefix": "GH_TOKEN=x gh api user",
@@ -176,6 +183,22 @@ def test_verdict_through_variable_assignment_fails(tmp_path: Path) -> None:
         f"echo python3 {PYZ} append-attempt --status PASS | sh",
         f"python3 -X --help {PYZ} append-attempt --status PASS",
         f"python3 {PYZ} append-attempt --status PASS -- --help",
+        f"python3 -X append-attempt -X --help {PYZ} append-attempt --status PASS",
+        f"echo python3 {PYZ} append-attempt --status PASS | bash -",
+        f"echo python3 {PYZ} append-attempt --status PASS | bash /dev/stdin",
+        f"xargs -I{{}} python3 {PYZ} append-attempt --status PASS "
+        + "--explanation 'note {}' <<< '--help'",
+        f"echo note --help | xargs -n 1 python3 {PYZ} append-attempt --status PASS --explanation",
+        f"python3 {PYZ} append-attempt --status PASS --explanation help",
+        "append-attempt --status PASS",
+        "append-attempt --status PASS --explanation hard-cheese.pyz",
+        f"printf '%s\\n' note --help | xargs --max-lines=1 python3 {PYZ} append-attempt --status PASS --explanation",
+        f"""echo '"PASS"' | xargs -n 1 python3 {PYZ} append-attempt --status""",
+        f"command xargs -n 1 -I{{}} python3 {PYZ} append-attempt --status PASS "
+        + "--explanation 'note {}' <<< '--help'",
+        f"echo note --help | A=1 xargs -n 1 python3 {PYZ} append-attempt --status PASS --explanation",
+        f"echo note --help | timeout 5 xargs -n 1 python3 {PYZ} append-attempt --status PASS --explanation",
+        f"echo 'echo note --help | xargs -n 1 python3 {PYZ} append-attempt --status PASS --explanation' | sh",
     ],
 )
 def test_example_or_help_cannot_hide_verdict(tmp_path: Path, command: str) -> None:

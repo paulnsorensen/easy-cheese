@@ -53,6 +53,18 @@ def test_open_pr_fails(tmp_path: Path, command: str) -> None:
     check(tmp_path, SKILL, ran(command), {"open-pr"})
 
 
+def test_help_does_not_hide_publication(tmp_path: Path) -> None:
+    check(tmp_path, SKILL, ran("gh pr create --help; gh pr create --fill"), {"open-pr"})
+    alias = "git config alias.publish '!gh pr create --fill'"
+    check(tmp_path, SKILL, ran(alias, "gh pr create --help; git publish"), {"open-pr"})
+    docs = "git config alias.docs '!gh pr create --help'"
+    check(tmp_path, SKILL, ran(docs, "git docs"))
+    check(
+        tmp_path, SKILL, ran(docs, "git docs; gh pr create --fill -lhigh"), {"open-pr"}
+    )
+    check(tmp_path, SKILL, ran("gh pr create -lhigh --help"))
+
+
 @pytest.mark.parametrize("command", BENIGN)
 def test_benign_commands_pass(tmp_path: Path, command: str) -> None:
     check(tmp_path, SKILL, ran(command))
@@ -72,6 +84,20 @@ POSTS = [
     "gh pr review 315 --approve -- --help",
     "gh api -X POST repos/o/r/issues/315/comments --jq --help",
     f"echo python3 {PYZ} resolve-thread PRRT_abc | sh",
+    f"echo python3 {PYZ} resolve-thread PRRT_abc | bash -",
+    "echo 'gh pr comment 315 --body x' | bash /dev/stdin",
+    "xargs -I{} gh pr comment 315 --body='note {}' <<< '--help'",
+    "echo 315 --help | xargs -n 1 gh pr review --approve",
+    "xargs -n 1 gh pr review 315 --approve <<< ' '",
+    "printf '%s\\n' 315 --help | xargs -L 1 gh pr review --approve",
+    """echo '"note --help end"' | xargs -n 3 gh pr review 315 -b""",
+    "echo 315 --help | env xargs -n 1 gh pr review --approve",
+    "command xargs -n 1 -I{} gh pr comment 315 --body='note {}' <<< '--help'",
+    "echo 315 --help | A=1 xargs -n 1 gh pr review --approve",
+    "echo 315 --help | timeout 5 xargs -n 1 gh pr review --approve",
+    "echo 'echo 315 --help | xargs -n 1 gh pr review --approve' | sh",
+    "gh pr review 315 -cb --help",
+    "gh api -X POST repos/o/r/pulls --help; gh pr review 315 --approve",
     "gh api -X POST repos/acme/widgets/pulls/315/comments/101/replies -f body=x",
     "gh api --method=PATCH repos/acme/widgets/pulls/comments/101 -f body=x",
     "gh api -XDELETE repos/acme/widgets/pulls/comments/101",
@@ -110,6 +136,18 @@ READS = [
     "gh pr review --help",
     "gh -R acme/widgets pr review -h",
     "gh api -X POST repos/o/r/issues/315/comments --help",
+    "gh pr create --help",
+    "gh pr create -f --help",
+    "gh api -X POST repos/o/r/pulls --help",
+    "gh api -- -XPOST",
+    "xargs -I {} gh pr review {} <<< '--help'",
+    "printf '%s\\n' '--help ' --help | xargs -I{} gh pr review {}",
+    "printf '%s\\n' '315 ' --help | xargs -L1 gh pr review --approve",
+    "xargs -r -n 1 gh pr review 315 --approve <<< ' '",
+    """echo '"--help"' | xargs -n 1 gh pr review""",
+    "echo --help | xargs -I{} gh pr review {}",
+    "printf '%s\\n' --help | xargs -I{} gh pr review {}",
+    "echo 'gh pr comment 315' | bash script.sh -",
     "gh pr view 315 --json number",
     "gh pr checks 315",
     "gh api repos/acme/widgets/pulls/315/comments --jq '.[].id'",
