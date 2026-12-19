@@ -15,7 +15,16 @@ Only for a trusted grader, in an offline sandbox, run this separate command:
     python3 -I "$runner" test --target "$pair/cheese" --draft "$pair/draft.json" \
         --kind journey --case cheese-route-6 --check-proofs
 
-This checks the grader, not agent behavior. Keep the directory private and discard it after use.
+Optional: to look up past scores, set baseline to the saved run directory for this
+development case. Use the full target from the staging command, with the companions
+from that run. The staged "$pair/cheese" is only for checking the grader.
+
+    python3 -I "$runner" test --target skills/cheese --draft "$pair/draft.json" \
+        --kind journey --case cheese-route-6 --baseline "$baseline"
+
+Skillz shows past scores only if the skill, companions, contract and case still match.
+The lookup does not check the controls. Neither command tests current agent behavior.
+Keep the staging directory private and discard it after use.
 """
 from __future__ import annotations
 
@@ -130,8 +139,6 @@ def snapshot(case: Row, sample: Row) -> Files:
     if any(base.get(p) == text for p, text in edits.items()):
         raise ValueError("output must contain only changes")
     final = {p: body for p, body in base.items() if p not in removed} | edits
-    if not final:
-        raise ValueError("empty final output trees are not supported")
     if any(str(parent) in final for path in final for parent in Path(path).parents):
         raise ValueError("file/directory conflict")
     return final
@@ -270,8 +277,10 @@ def stage(target: Path, runner: Path, seed: int, case_id: str, positive: str, ne
 
 
 def write_proof(proof: Path, files: Files, events: list[Row]) -> None:
+    output_dir = proof / "output"
+    output_dir.mkdir(parents=True, exist_ok=True)
     for path, text in files.items():
-        dest = proof / "output" / path
+        dest = output_dir / path
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open("xb") as output:
             _ = output.write(text.encode())
