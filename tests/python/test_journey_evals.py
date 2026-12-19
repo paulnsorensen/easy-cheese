@@ -249,6 +249,17 @@ def test_journey_contract_pairs_the_journey_grader(skill: Path) -> None:
                 assert _text(entry, "family").strip(), f"evals.json task entry {_text(entry, 'name')} has no family"
 
 
+@pytest.mark.parametrize("skill", ("age", "cure", "plate", "wheypoint"))
+def test_journey_rubric_requests_criterion_levels_not_a_case_score(skill: str) -> None:
+    journey = _kinds(_contract(SKILLS_DIR / skill))["journey"]
+    rubric = _text(journey, "rubric").lower()
+    assert not re.search(r"score (?:0|zero)\b|round\(100|percent", rubric)
+    assert "each criterion" in rubric and "reference.criteria" in rubric
+    assert "level from 1 to 4" in rubric and "one-line reason" in rubric
+    assert "transcript" in rubric and "output_files" in rubric
+    assert "trace" in rubric and "omit" in rubric
+
+
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)
 def test_journey_gate_has_pass_and_fail_traces(skill: Path) -> None:
     path = skill / "evals" / "journey-gates.json"
