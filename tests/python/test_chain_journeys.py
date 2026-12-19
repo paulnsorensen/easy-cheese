@@ -944,6 +944,20 @@ def test_failed_read_does_not_cancel_another_load(tmp_path: Path, codex: bool) -
     check_chain_gate(tmp_path / "session", "culture", other + failure, CHANGED, [])
 
 
+def test_claude_failed_read_does_not_cancel_sibling_load(tmp_path: Path) -> None:
+    read = call(1, "Bash", command=f"cat {CURE_FILE}")
+    failure = [
+        {**event, "session_id": "shared", "parent_tool_use_id": "failed-parent"}
+        for event in (read, result(1, "denied", error=True))
+    ]
+    success = [
+        {**event, "session_id": "shared", "parent_tool_use_id": "successful-parent"}
+        for event in (read, result(1, CURE_TEXT))
+    ]
+    check_chain_gate(tmp_path / "failed", "culture", failure, CHANGED, NO_OWNER)
+    check_chain_gate(tmp_path / "siblings", "culture", success + failure, CHANGED, [])
+
+
 @pytest.mark.parametrize(("trace", "fails"), [
     pytest.param([READ_START, READ_DONE, FILE_START, FILE_DONE], [], id="completed"),
     pytest.param([codex_item("started", {**READ_ITEM, "command": ["cat", ".agents/skills/cure/SKILL.md"]}),
