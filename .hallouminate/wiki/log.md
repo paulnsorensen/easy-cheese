@@ -147,3 +147,5 @@
 - 2026-12-12 · dde9e4221e4af2b3 · merged · easy-cheese-manifesto.md · Added tenet 13, Teach through decisions. Explain meaningful choices without turning a request for less detail into permission to decide.
 
 - 2026-12-18 · 57d4ecdcbcbf88ad · merged · architecture/journey-eval-gates.md · Corrected how Age and Plate set Git identity and keep the Plate hook active with read-only home configuration.
+
+- 2026-12-18 · 396e65a9aea3581a · merged · architecture/journey-eval-gates.md · Documented how to check the chain suite text budget in a fresh release tree without counting Wedge build files.
