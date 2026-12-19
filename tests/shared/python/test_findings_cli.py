@@ -276,6 +276,128 @@ class TestAgeCurePick:
         assert stopped["resolved_ids"] == [] and stopped["excluded_ids"] == [1, 2, 3, 4, 5, 6]
 
 
+def _recheck(previous: Path, body: Path, pick: str, *args: str) -> dict[str, object]:
+    return cast(dict[str, object], _bundled(body, "recheck", "--previous", str(previous), "--prior", pick, *args))
+
+
+_REMAINDER = SAMPLE_REPORT[SAMPLE_REPORT.index("## Medium"):]
+_REWORDED = _REMAINDER.replace("Function is 41 lines and 4 levels nested.", "Four nested levels span 41 lines.")
+
+
+class TestAgeRecheck:
+    def test_recheck_keeps_renumbered_exclusions_out_of_the_gate(self, report_path: Path, high_pick: str) -> None:
+        body = report_path.with_name("body.md")
+        _ = body.write_text(_REWORDED.replace("55-60", "91"))
+        unmatched = _recheck(report_path, body, high_pick)
+        assert unmatched["new_ids"] == unmatched["resolved_ids"] == [1]
+        assert unmatched["unmatched_exclusions"] == 1
+
+        checked = _recheck(report_path, body, high_pick, "--same", "3:1")
+        carry = checked.pop("carry")
+        assert checked == {
+            "selection": "all-medium, cheap", "resolved_ids": [], "ask": [], "next": "done",
+            "excluded_ids": [1, 2, 3, 4], "report_next": "cure", "new_ids": [], "unmatched_exclusions": 0,
+        }
+        assert report_path.read_text() == SAMPLE_REPORT
+        assert isinstance(carry, str)
+        _ = report_path.write_text("status: ok\nnext: cure\n\n" + body.read_text())
+        prior = ("--prior", carry)
+        table = _bundled(report_path, "render-table", *prior)
+        assert isinstance(table, str) and len(table.splitlines()) == 2
+        _ = _bundled(report_path, "parse-selection", "--selection", "1", "--lock", *prior, error="unknown")
+        locked = _lock(report_path, "none", *prior)
+        assert locked["excluded_ids"] == [1, 2, 3, 4]
+
+        # Either verified wording can recur. Count each exclusion only once.
+        _ = body.write_text(_REMAINDER)
+        again = _recheck(report_path, body, str(locked["pick"]))
+        assert again["new_ids"] == again["resolved_ids"] == []
+        assert again["excluded_ids"] == [1, 2, 3, 4] and again["unmatched_exclusions"] == 0
+        _ = body.write_text(_REMAINDER + _REWORDED[:_REWORDED.index("- **[conventions")])
+        _ = _bundled(body, "recheck", "--previous", str(report_path), "--prior", str(locked["pick"]), error="ambiguous")
+
+    def test_new_ids_are_not_recommendations_or_proof_of_novelty(self, report_path: Path) -> None:
+        body = report_path.with_name("body.md")
+        pick = str(_lock(report_path, "2", "--defer", "3,5")["pick"])
+        # A held blocker, two reworded deferrals, a new defect at the same site and a non-cheap low.
+        held = SAMPLE_REPORT[:SAMPLE_REPORT.index("## High")]
+        changed = _REWORDED[:_REWORDED.index("- **[conventions")]
+        fresh = changed.replace("Four nested levels span 41 lines", "Errors escape the callback")
+        renamed = _CHEAP_LOW_ONLY.replace("Unused", "Unreferenced")
+        _ = body.write_text(held + changed + fresh + renamed + _SPRAWLING_LOW_ONLY)
+        checked = _recheck(report_path, body, pick, "--same", "3:2,5:4")
+        assert checked["excluded_ids"] == [2, 4] and checked["unmatched_exclusions"] == 0
+        assert checked["new_ids"] == [3, 5] and checked["resolved_ids"] == [1, 3]
+        assert checked["next"] == "cure"
+        assert checked["ask"] == [{"id": 1, "reasons": ["fix-cost-now: sprawling", "fix-cost-later: structural"]}]
+
+        prior = ("--prior", str(checked["carry"]))
+        _ = report_path.write_text(body.read_text())
+        table = _bundled(report_path, "render-table", *prior)
+        assert isinstance(table, str) and "Errors escape" in table and "nested" not in table and "_helper" not in table
+        locked = _lock(report_path, "3", *prior, "--defer", "none")
+        assert locked["resolved_ids"] == [3] and locked["excluded_ids"] == [2, 4]
+        brief = _bundled(report_path, "render-brief", "--selection", "3", "--pick", str(locked["pick"]))
+        assert isinstance(brief, str) and "Errors escape" in brief and "nested" not in brief
+        _ = _bundled(report_path, "render-brief", "--selection", "2", "--pick", str(locked["pick"]), error="selection")
+
+    def test_recheck_requires_the_locked_previous_report(self, report_path: Path, high_pick: str) -> None:
+        body = report_path.with_name("body.md")
+        other = report_path.with_name("copy.md")
+        _ = body.write_text(_REWORDED)
+        _ = other.write_text(SAMPLE_REPORT)
+        previous = ("--previous", str(report_path))
+        prior = ("--prior", high_pick)
+        _ = _bundled(body, "recheck", *previous, error="prior")
+        _ = _bundled(body, "recheck", *prior, error="previous")
+        _ = _bundled(body, "recheck", *previous, "--prior", high_pick[:-1], error="pick")
+        _ = _bundled(body, "recheck", "--previous", str(other), *prior, error="report")
+        _ = _bundled(report_path, "recheck", *previous, *prior, error="report")
+        _ = report_path.write_text(SAMPLE_REPORT + "\n")
+        _ = _bundled(body, "recheck", *previous, *prior, error="report")
+        report_path.unlink()
+        _ = _bundled(body, "recheck", *previous, *prior, error="not found")
+
+    def test_verified_links_are_one_to_one_even_at_one_site(self, report_path: Path) -> None:
+        row = "- **[correctness:medium]** `adapter.py:14` — {}.\n"
+        _ = report_path.write_text(row.format("Drops input") + row.format("Returns stale data"))
+        body = report_path.with_name("body.md")
+        _ = body.write_text(row.format("Input lost") + row.format("Result out of date"))
+        args = ("--previous", str(report_path), "--prior", str(_lock(report_path, "1")["pick"]))
+        for link in ("1:1,1:2", "1:1,2:1"):
+            _ = _bundled(body, "recheck", *args, "--same", link, error="one-to-one")
+        result = cast(dict[str, object], _bundled(body, "recheck", *args, "--same", "1:1,2:2"))
+        assert result["new_ids"] == [] and result["excluded_ids"] == [2] and result["resolved_ids"] == [1]
+
+    def test_unsafe_links_and_stale_carry_fail_closed(self, report_path: Path, high_pick: str) -> None:
+        body = report_path.with_name("body.md")
+        args = ("--previous", str(report_path), "--prior", high_pick)
+        _ = body.write_text(_REWORDED)
+        for link in ("", "3", "0:1", "3:9", "7:1", "3:1,3:1", "3:1,3:2", "3:1,4:1", "4:1"):
+            _ = _bundled(body, "recheck", *args, "--same", link, error="--same")
+        for mismatch in (
+            _REWORDED.replace("util.ts", "other.ts"),
+            _REWORDED.replace("200-240", "201-241"),
+            _REWORDED.replace("complexity", "security"),
+        ):
+            _ = body.write_text(mismatch)
+            _ = _bundled(body, "recheck", *args, "--same", "3:1", error="site")
+
+        original = _REMAINDER[:_REMAINDER.index("- **[conventions")]
+        _ = body.write_text(_REWORDED + original)
+        _ = _bundled(body, "recheck", *args, "--same", "3:1", error="conflict")
+        _ = body.write_text(_REWORDED + _REWORDED)
+        _ = _bundled(body, "recheck", *args, error="ambiguous")
+
+        _ = body.write_text(_REWORDED)
+        carry = str(_recheck(report_path, body, high_pick, "--same", "3:1")["carry"])
+        _ = _bundled(body, "recheck", "--previous", str(report_path), "--prior", carry, error="report")
+        _ = _bundled(body, "render-brief", "--selection", "none", "--pick", carry, error="report")
+        _ = body.write_text(_REWORDED.replace("extract helpers", "rewrite the module"))
+        _ = _bundled(body, "parse-selection", "--prior", carry, "--selection", "all", "--lock", error="report")
+        _ = _bundled(body, "render-table", "--prior", carry, error="report")
+
+
 class TestRecommend:
     def test_composite_selects_medium_floor_and_cheap_lows_and_flags_heavy_rows(
         self, report_path: Path

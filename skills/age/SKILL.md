@@ -127,12 +127,11 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
    Group findings by severity (`## Blocker → ## High → ## Medium → ## Low`).
    Order findings by file within each severity group.
    Follow `references/fan-out.md` for verification and the deep-only gap sweep before writing.
-5. On re-review, preserve verified claims per `references/handoff-detail.md` before writing.
-   Write the report body to `.cheese/age/<slug>-body.md`.
-   Include every row regardless of `--full`. Omit the preamble. Only the gated writer creates `.cheese/age/<slug>.md`.
-   Run `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
-   If this session has a pick, append `--prior "<pick>"`. Never reuse row numbers.
-   For the writer alone set `<next>` to `report_next` if present, else `next`. It checks all rows and rejects a mismatch.
+5. Write every row to `.cheese/age/<slug>-body.md` without a preamble, regardless of `--full`.
+   Only the gated writer creates `.cheese/age/<slug>.md`.
+   First review: run `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
+   Re-review: instead run `findings recheck` per `references/handoff-detail.md` before overwriting. Stop without a matching pick.
+   For the writer alone set `<next>` to `report_next` if present, else `next`. It checks all rows.
    Set `<artifact>` to the upstream report path from step 2. Use `""` only when no upstream report exists.
    Set `<baseline>` to the baseline block from that upstream handoff. Omit `--baseline` only when the upstream handoff has none.
    Run `python3 skills/age/scripts/age.pyz write-handoff-artifact --phase age [--base <base>] --slug <slug> --status ok --next <next> --artifact "<artifact>" --orientation "<one-line orientation>" --durable-flags "<none | one line per flag>" --baseline "<baseline>" --grounded <path[#start-end]> --body-file ".cheese/age/<slug>-body.md"`.
@@ -191,13 +190,13 @@ The render command appears under `--html` in `## Inputs`.
 
 **Pipeline:** culture → mold → cook (⇄ press) → **[age]** → cure → plate
 
-**Take the recommended set** from `findings recommend`: `resolved_ids` for `all-medium, cheap` (medium and above plus contained lows).
+**Take the recommended set** from step 5: `resolved_ids` for `all-medium, cheap` (medium and above plus contained lows).
 Read `references/handoff-detail.md`. Never recommend, ask about or dispatch `excluded_ids`, even after renumbering.
 
 **Hold out what the user owns.** Ask about new unresolved choices, design changes, conflicts and `ask` rows. Never dispatch them without the user's decision.
 
 - **Clear pick** — Honor it without asking again, even with `--safe`. “High only” selects high findings and blockers (`all-high`).
-- **Empty set** — End dispatch with `next: done` and the report path.
+- **Empty set** — Lock `none`. End with `next: done` and the report path.
 - **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the composite preselected.
 - **Otherwise** — Announce the selection. Do not ask for approval or tell the user to run `/cure`.
 

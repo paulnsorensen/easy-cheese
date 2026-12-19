@@ -107,9 +107,9 @@ def _read_handoff_slug(argv: list[str]) -> int:
 
 @bundle_command("findings")
 def _findings(argv: list[str]) -> int:
-    from easy_cheese.shared.findings import main
-
-    return main(argv)
+    app = findings.build_app()
+    _ = app.command(findings.recheck_cmd, name="recheck")
+    return app.run(argv)
 
 
 @bundle_command("gates")
@@ -196,7 +196,7 @@ COMMANDS = (
     derive_command(
         _findings,
         "Render an /age report's selection table or coder brief and resolve selection verbs",
-        leaves=findings.LEAVES,
+        leaves=(*findings.LEAVES, "recheck"),
     ),
     derive_command(
         _gates,

@@ -537,6 +537,27 @@ class _Report:
     excluded: frozenset[str]
 
     @property
+    def carry_id(self) -> str:
+        # The writer changes the path and adds a preamble. Bind the interim
+        # token to all parsed rows, not to a final report or a Cure selection.
+        return "carry-" + _digest(repr(self.findings).encode())
+
+    def with_exclusions(self, excluded: frozenset[str]) -> _Report:
+        # One exclusion may have several verified spellings. Keep the whole
+        # group as its identity so an older spelling can recur in a later pass.
+        groups = {alias: group for group in excluded for alias in group.split(".")}
+        keys = {i: groups.get(key, key) for i, key in self.keys.items()}
+        if len(set(keys.values())) != len(self.findings):
+            raise fromargs.CliError("ambiguous finding identity: distinguish duplicate claims before selecting")
+        return _Report(self.findings, self.digest, keys, excluded)
+
+    def filtered_recommendation(self) -> dict[str, object]:
+        result = recommend(self.eligible).as_json()
+        result["excluded_ids"] = self.excluded_ids(self.excluded)
+        result["report_next"] = recommend(self.findings).next_skill
+        return result
+
+    @property
     def eligible(self) -> list[Finding]:
         return [f for f in self.findings if self.keys[f.id] not in self.excluded]
 
@@ -569,13 +590,23 @@ def _load_report(report_path: str, prior: str | None = None, *, lock: bool = Fal
     path = Path(report_path).resolve()
     if not path.is_file():
         raise fromargs.CliError(f"report not found: {report_path}")
-    excluded = _Pick.decode(prior).excluded if prior is not None else frozenset[str]()
     raw = path.read_bytes()
     items = parse_findings_report(raw.decode("utf-8"))
     keys = {f.id: _finding_key(f) for f in items}
-    if (lock or prior is not None) and len(set(keys.values())) != len(items):
-        raise fromargs.CliError("ambiguous finding identity: distinguish duplicate claims before selecting")
-    return _Report(items, _digest(bytes(path) + b"\0" + raw), keys, excluded)
+    current = _Report(items, _digest(bytes(path) + b"\0" + raw), keys, frozenset())
+    if prior is None:
+        return current.with_exclusions(frozenset()) if lock else current
+    pick = _Pick.decode(prior)
+    if pick.report.startswith("carry-") and pick.report != current.carry_id:
+        raise fromargs.CliError("report findings do not match the Age recheck")
+    return current.with_exclusions(pick.excluded)
+
+
+def _locked_report(report: str, pick: _Pick) -> _Report:
+    current = _load_report(report)
+    if current.digest != pick.report:
+        raise fromargs.CliError("report does not match the Age pick")
+    return current.with_exclusions(pick.excluded)
 
 
 def _resolve_ids(selection: str, items: list[Finding]) -> list[int]:
@@ -637,9 +668,7 @@ def render_brief_cmd(*, report: str, selection: str, pick: str | None = None) ->
         Age handoff: verify the report and exact selection before rendering.
     """
     locked = _Pick.decode(pick) if pick is not None else None
-    current = _load_report(report, lock=locked is not None)
-    if locked and current.digest != locked.report:
-        raise fromargs.CliError("report does not match the Age pick")
+    current = _locked_report(report, locked) if locked else _load_report(report)
     ids = _resolve_ids(selection, current.findings)
     if locked and tuple(current.keys[i] for i in ids) != locked.selected:
         raise fromargs.CliError("selection does not match the Age pick")
@@ -659,11 +688,64 @@ def recommend_cmd(*, report: str, prior: str | None = None) -> dict[str, object]
         Exclude previous omissions from dispatch. The report writer uses report_next.
     """
     current = _load_report(report, prior)
-    result = recommend(current.eligible).as_json()
-    if prior is not None:
-        result["excluded_ids"] = current.excluded_ids(current.excluded)
-        result["report_next"] = recommend(current.findings).next_skill
-    return result
+    return current.filtered_recommendation() if prior is not None else recommend(current.findings).as_json()
+
+
+def _same_links(old: _Report, current: _Report, same: str) -> dict[str, str]:
+    previous = {str(f.id): f for f in old.findings}
+    rows = {str(f.id): f for f in current.findings}
+    known = old.excluded.union(old.keys.values())
+    present = set(current.keys.values())
+    links: dict[str, str] = {}
+    for pair in same.split(","):
+        left, _, right = pair.strip().partition(":")
+        if left not in previous or right not in rows:
+            raise fromargs.CliError("--same requires known OLD:NEW finding ids")
+        before, after = previous[left], rows[right]
+        if before.dimension != after.dimension or before.location != after.location:
+            raise fromargs.CliError("--same requires the same dimension and site (file and line span)")
+        source, target = old.keys[before.id], current.keys[after.id]
+        if source in links or target in links.values():
+            raise fromargs.CliError("--same must be one-to-one without duplicates")
+        if source != target and (source in present or target in known):
+            raise fromargs.CliError("--same conflicts with an existing finding identity")
+        links[source] = target
+    return links
+
+
+def recheck_cmd(*, previous: str, report: str, prior: str, same: str | None = None) -> dict[str, object]:
+    """Compare a re-review body to the locked report before overwriting it.
+
+    Parameters
+    ----------
+    previous
+        Previous final report, not its body.
+    report
+        New report body.
+    prior
+        Session pick locked against the previous final report.
+    same
+        Verified rewordings at the same site and dimension, as OLD:NEW pairs separated by commas.
+    """
+    pick = _Pick.decode(prior)
+    old = _locked_report(previous, pick)
+    current = _load_report(report).with_exclusions(old.excluded)
+    if Path(previous).samefile(report):
+        raise fromargs.CliError("use a separate report body before overwriting the previous report")
+
+    links = _same_links(old, current, same) if same is not None else {}
+    known = old.excluded.union(old.keys.values(), links.values())
+    new_ids = [i for i, key in current.keys.items() if key not in known]
+    excluded = frozenset(
+        f"{key}.{links[key]}" if key in links and links[key] != key else key for key in old.excluded
+    )
+    filtered = current.with_exclusions(excluded)
+    return {
+        **filtered.filtered_recommendation(),
+        "new_ids": new_ids,
+        "unmatched_exclusions": len(excluded.difference(filtered.keys.values())),
+        "carry": _Pick(filtered.carry_id, (), excluded).encode(),
+    }
 
 
 LEAVES = ("render-table", "parse-selection", "render-brief", "recommend")

@@ -9,7 +9,7 @@ These findings leave the automatic selection and wait for the user.
 
 - **A choice.** The code and its docstring, spec, or caller disagree, and either side could be the intended behavior. Ask which behavior the user wants. Change neither side and send nothing to `/cure` until the user answers.
 - **A design change.** The fix changes a stored format, a public contract, or stored data. Say plainly that the fix is a design change that needs the user's decision, and name its cost, such as a migration of the stored records. Send it to `/cure` only after the user decides to fix it.
-- **An `ask` row.** `findings recommend` marks it heavy. Name the reason and ask whether to fix it now.
+- **An `ask` row.** Name the reason it is heavy and ask whether to fix it now.
 - **A conflict.** Two findings recommend opposite fixes. Ask which one wins.
 
 Ask one question per undecided finding in the reply that dispatches the rest.
@@ -17,16 +17,26 @@ A clear pick answers whether to fix a heavy row. Ask only for decisions still mi
 An answer to keep current behavior or decide later defers the finding.
 
 A skip, deferral or omission from a pick lasts this session. Warn at most once, at the pick.
-Before overwriting a report, compare the findings with earlier claims in this session.
-For the same verified defect, reuse its dimension and exact claim. Update line numbers, severity and `evidence:` separately.
-Never reuse a claim for changed facts, numbers, identifiers or negation, even at the same site with the same fix.
-If the match is ambiguous, stop. The CLI recognizes limited measurement rewrites, not arbitrary paraphrases.
 
-On re-review, pass the latest `--prior "<pick>"` to `findings recommend`, `render-table` and `parse-selection`.
-Use this review's `excluded_ids`, matched by dimension, file and claim, not old ids.
-List each once as `not selected (user's decision)`. Never recommend, ask about or dispatch it.
-Recommend and ask only about new findings. Dispatch from filtered `next` and `resolved_ids`. Only the writer uses `report_next`.
-If nothing remains, print the path and stop.
+## Re-review
+
+Before the writer overwrites the last **final report** (not its body), use its exact `pick`. For slug `api`:
+
+```
+python3 skills/age/scripts/age.pyz findings recheck --previous .cheese/age/api.md --report .cheese/age/api-body.md --prior "<pick>" --json
+```
+
+For the same verified defect, reuse its dimension and exact claim. Update lines, severity and `evidence:` separately.
+For rewordings, append `--same 3:1,5:2` (example old:new pairs) only for verified matches at the same file, line span and dimension.
+Never guess from location or fix. Changed facts, numbers, identifiers or negation are distinct.
+`new_ids` are rows unmatched by the previous report or exclusions, not proof of novelty.
+If `unmatched_exclusions` is nonzero, check those rows for rewordings and rerun for any verified matches.
+Without a matching lock, on ambiguity or on error, stop before recommending. Never fall back to `recommend`.
+
+List each `excluded_ids` row once as `not selected (user's decision)`. Never offer, ask about or dispatch it.
+Use filtered `next`, `resolved_ids` and `ask`. Only the writer uses `report_next`.
+Pass `--prior "<carry>"` from this result to `render-table` and `parse-selection --lock` on the final report.
+If nothing remains, lock `none`, print the path and stop.
 
 ## Selection gate (`--safe`)
 
@@ -40,16 +50,9 @@ A clear pick answers the gate. Otherwise use the [shared gate](../../cheese/refe
 
    Mark any sprawling/structural-fix row as *heavy*.
 2. Ask which findings to cure.
-Lead each option with the verb that describes what the user wants to *do* next.
-Use the underlying selection verb as the backing detail.
-Lead with the recommended composite.
-Then present the same four severity-floor options below it.
-Keep the options in the same most-inclusive-to-least order.
-This order keeps the gate predictable across every run:
+Lead with the action, then its selection verb. Keep this order:
 - **Fix mediums-and-above plus cheap lows** *(recommended)* — equivalent to `all-medium, cheap`.
-  `findings recommend` resolves this composite; see **Take the recommended set** in `SKILL.md § Handoff`.
-  Cheap lows are small, valid nits that cost less to fix now than to defer.
-  Leave sprawling/structural lows out.
+  See **Take the recommended set** in `SKILL.md § Handoff`. Fix cheap lows now to avoid higher costs later. Omit sprawling/structural lows.
 - **Fix everything** — use `all` for every finding, regardless of severity.
 - **Fix medium-severity and above** — use `all-medium`.
   This option uses the medium severity floor of the recommended composite.
@@ -73,7 +76,7 @@ Keep all four floors in order even for empty bands. An empty floor or composite 
 
 ## Dispatch
 
-At the pick, run on the final report (add `--prior` as above):
+Run on the final report (on re-review add `--prior "<carry>"`):
 
 ```
 python3 skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/<slug>.md --selection "<verb>" --lock --json
@@ -83,7 +86,7 @@ For a user pick, use the verb directly (`all-high` for high and blockers only). 
 For automatic dispatch, pass the recommended ids minus holds as `--selection` and only user skips or deferrals as `--defer "<ids>"`.
 Use comma-separated ids or `none` for each. Pass `--defer none` if no user deferrals exist. Unanswered holds are not deferrals.
 Record later deferrals against the same report with `--prior "<pick>" --selection none --defer "<ids>"`.
-Keep the returned `pick` verbatim in session context even for no action. Never show it to the user or save it to a file.
+Keep `carry` and each new `pick` verbatim in session context even for no action. Never show them or save them to files.
 Stop on missing context, ambiguity or error. Never guess or rebuild a pick.
 
 For nonempty `resolved_ids`, load `/cure` with the Skill tool before any source or test edit.
