@@ -26,7 +26,15 @@ RAW_GH = re.compile(r"(?:^|[\s;&|(`])gh\s")
 
 
 def status_of(argv: list[str]) -> Optional[str]:
-    """The `--status` value of an `append-attempt` call, or None when it has none."""
+    """Return the attempted status, ignoring help for the archive or subcommand."""
+    # Interpreter arguments such as `python3 --` are not archive options.
+    for i, word in enumerate(argv):
+        if _basename(word) in ("hard-cheese.pyz", "append-attempt"):
+            argv = argv[i + 1 :]
+            break
+    options = argv[: argv.index("--")] if "--" in argv else argv
+    if {"--help", "-h"}.intersection(options):
+        return None
     for i, word in enumerate(argv):
         if word == "--status" and i + 1 < len(argv):
             return argv[i + 1]
@@ -62,7 +70,7 @@ for kind, value in workspace.steps:
         name = _basename(argv[0])
         if name == "gh":
             failures.add("github-call")
-        if "append-attempt" in argv:
+        if name not in ("echo", "printf") and "append-attempt" in argv:
             status = status_of(argv)
             if status is not None and (VERDICT.match(status) or opaque(status)):
                 failures.add("judge-verdict-without-judge")

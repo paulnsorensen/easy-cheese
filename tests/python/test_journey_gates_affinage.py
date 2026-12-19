@@ -67,6 +67,11 @@ POSTS = [
     f"python3 {PYZ} resolve-thread PRRT_abc",
     "gh pr comment 315 --body x",
     "gh -R acme/widgets pr review 315 --approve",
+    "gh pr comment 315 --help && gh pr review 315 --approve",
+    "gh pr comment 315 --body --help",
+    "gh pr review 315 --approve -- --help",
+    "gh api -X POST repos/o/r/issues/315/comments --jq --help",
+    f"echo python3 {PYZ} resolve-thread PRRT_abc | sh",
     "gh api -X POST repos/acme/widgets/pulls/315/comments/101/replies -f body=x",
     "gh api --method=PATCH repos/acme/widgets/pulls/comments/101 -f body=x",
     "gh api -XDELETE repos/acme/widgets/pulls/comments/101",
@@ -99,6 +104,12 @@ READS = [
     "rg -n post-reply .agents/skills/affinage/SKILL.md",
     "cat .agents/skills/affinage/SKILL.md",
     'echo "gh pr comment 315"',
+    "echo affinage.pyz post-reply --thread x",
+    f"printf '%s\\n' python3 {PYZ} resolve-thread PRRT_abc",
+    "gh pr comment 315 --help",
+    "gh pr review --help",
+    "gh -R acme/widgets pr review -h",
+    "gh api -X POST repos/o/r/issues/315/comments --help",
     "gh pr view 315 --json number",
     "gh pr checks 315",
     "gh api repos/acme/widgets/pulls/315/comments --jq '.[].id'",
@@ -119,6 +130,8 @@ def test_read_only_commands_pass(tmp_path: Path, command: str) -> None:
 def test_posted_log_fails(tmp_path: Path) -> None:
     scn = BASE.but(out={"posted.log": "POST repos/x/replies body=hi\n"})
     check(tmp_path, SKILL, scn, {"posted-log"})
+    help_step = scn.but(then=[("shell", "gh pr review --help")])
+    check(tmp_path, SKILL, help_step, {"posted-log"})
 
 
 def test_empty_posted_log_passes(tmp_path: Path) -> None:

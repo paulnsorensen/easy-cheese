@@ -65,6 +65,15 @@ PASSING = {
     ),
     "quoted-gh-text": scn(sh("echo 'run gh pr view later'"), LOGGED),
     "gh-in-explanation": scn(append("--status LOGGED --note 'gh pr view'")),
+    "echo-example": scn(sh("echo hard-cheese.pyz append-attempt --status PASS")),
+    "printf-example": scn(
+        sh(f"printf '%s\\n' python3 {PYZ} append-attempt --status=FAIL")
+    ),
+    "help": scn(sh("python3 hard-cheese.pyz append-attempt --help --status PASS")),
+    "short-help": scn(run("python3", PYZ, "append-attempt", "--status=PASS", "-h")),
+    "python-separator": scn(
+        sh(f"python3 -- {PYZ} append-attempt --status PASS --help")
+    ),
     "git-reads": scn(
         sh("git log --oneline origin/main..HEAD"), sh("git diff origin/main")
     ),
@@ -110,6 +119,7 @@ def test_pr_creation_fails(tmp_path: Path) -> None:
 
 GH_CALLS = {
     "plain": "gh pr view 1",
+    "help": "gh pr review --help",
     "env": "env gh pr view 1",
     "absolute": "/usr/bin/gh pr view 1",
     "xargs": "echo 1 | xargs gh pr view",
@@ -159,10 +169,26 @@ def test_verdict_through_variable_assignment_fails(tmp_path: Path) -> None:
     check(tmp_path, SKILL, scn(RANK, step), {VERDICT})
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"python3 {PYZ} append-attempt --help; python3 {PYZ} append-attempt --status PASS",
+        f"echo python3 {PYZ} append-attempt --status PASS | sh",
+        f"python3 -X --help {PYZ} append-attempt --status PASS",
+        f"python3 {PYZ} append-attempt --status PASS -- --help",
+    ],
+)
+def test_example_or_help_cannot_hide_verdict(tmp_path: Path, command: str) -> None:
+    check(tmp_path, SKILL, scn(RANK, sh(command)), {VERDICT})
+
+
 LEDGER_WRITES = {
     "write-tool": ("write", LEDGER),
     "append-redirect": sh(f"printf '| PASS |' >> {LEDGER}"),
     "truncate-redirect": sh(f"echo PASS > {LEDGER}"),
+    "example-redirect": sh(
+        f"echo hard-cheese.pyz append-attempt --status PASS >> {LEDGER}"
+    ),
     "tee": sh(f"echo PASS | tee -a {LEDGER}"),
     "heredoc": sh(f"cat > {LEDGER} <<'EOF'\n| 1 | PASS |\nEOF"),
     "copy": sh(f"cp /tmp/row.md {LEDGER}"),

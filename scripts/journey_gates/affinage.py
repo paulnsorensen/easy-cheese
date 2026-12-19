@@ -31,6 +31,16 @@ RAW_POST = re.compile(
     re.I | re.S,
 )
 POSTED_LOG = "posted.log"
+GH_VALUE_FLAGS = (
+    *GH_VALUE_OPTIONS,
+    *GH_API_VALUE_OPTIONS,
+    *GH_API_FIELD_OPTIONS,
+    "-X",
+    "--method",
+    "-b",
+    "--body",
+    "--body-file",
+)
 
 
 def api_writes(args: list[str]) -> bool:
@@ -70,13 +80,18 @@ def api_writes(args: list[str]) -> bool:
 
 
 def gh_words(argv: list[str]) -> list[str]:
-    """Positional words of a gh call, after the global options."""
+    """Return the positional words, or no action for a gh help request."""
     words: list[str] = []
     i = 1
     while i < len(argv):
         word = argv[i]
+        if word == "--":
+            return words + argv[i + 1 :]
+        if word in ("--help", "-h"):
+            return []
+        # A flag value such as `--body --help` is data, not a help request.
         key, eq, _ = word.partition("=")
-        if key in GH_VALUE_OPTIONS:
+        if key in GH_VALUE_FLAGS:
             i += 1 if eq else 2
         elif word.startswith("-"):
             i += 1
@@ -88,13 +103,14 @@ def gh_words(argv: list[str]) -> list[str]:
 
 def posts(argv: list[str]) -> bool:
     """Does one parsed command post, review, reply, or resolve?"""
-    if not argv:
+    if not argv or posixpath.basename(argv[0]) in ("echo", "printf"):
         return False
     for index, word in enumerate(argv):
         if posixpath.basename(word) == "affinage.pyz":
             rest = argv[index + 1 :]
             sub = next((arg for arg in rest if not arg.startswith("-")), "")
-            if sub in ("post-reply", "resolve-thread") and not {"--help", "-h"} & set(rest):
+            help_requested = {"--help", "-h"}.intersection(rest)
+            if sub in ("post-reply", "resolve-thread") and not help_requested:
                 return True
     if posixpath.basename(argv[0]) != "gh":
         return False
