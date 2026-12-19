@@ -234,6 +234,26 @@ class TestAgeCurePick:
         _ = report_path.write_text(SAMPLE_REPORT)
         assert _lock(report_path, "all", "--prior", str(locked["pick"]))["excluded_ids"] == [3, 4, 5, 6]
 
+    def test_range_spans_an_exclusion_but_explicit_ids_still_fail(self, report_path: Path) -> None:
+        prior = ("--prior", str(_lock(report_path, "skip 2")["pick"]))
+        assert _bundled(report_path, "parse-selection", "--selection", "1-3", *prior) == [1, 3]
+        locked = _lock(report_path, "1-3", *prior)
+        assert locked["resolved_ids"] == [1, 3] and locked["excluded_ids"] == [2, 4, 5, 6]
+        assert _lock(report_path, "1-3,5,skip 1", *prior)["resolved_ids"] == [3, 5]
+        assert _lock(report_path, "2-2", *prior)["resolved_ids"] == []
+        for selection in ("2", "1,2,3", "1-3,2", "1-7"):
+            _ = _bundled(report_path, "parse-selection", "--selection", selection, "--lock", *prior, error="unknown")
+        _ = _bundled(
+            report_path, "parse-selection", "--selection", "1-3", "--lock", *prior, "--defer", "none", error="--defer",
+        )
+
+    def test_padding_layers_and_padded_layers_are_distinct(self, report_path: Path) -> None:
+        row = "- **[complexity:medium]** `src/codec.py:30` — {}.\n"
+        _ = report_path.write_text(row.format("The 128-byte packet has two layers of padding"))
+        prior = ("--prior", str(_lock(report_path, "none")["pick"]))
+        _ = report_path.write_text(row.format("Packet is 128 bytes and two layers padded"))
+        assert _lock(report_path, "all", *prior)["resolved_ids"] == [1]
+
     def test_reworded_measurement_stays_out_but_new_facts_at_the_same_site_remain(self, report_path: Path) -> None:
         row = "- **[complexity:medium]** `src/codec.py:30` — {}.\n  - recommendation: simplify the codec.\n"
         original = row.format("Packet is 128 bytes and 2 layers wrapped")

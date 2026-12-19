@@ -13,6 +13,7 @@ import shlex
 
 from journey_gates.common import (
     ASSIGN,
+    FAILED_FILE_CHANGE,
     KEYWORDS,
     MAX_DEPTH,
     SHELLS,
@@ -20,20 +21,27 @@ from journey_gates.common import (
     Workspace,
     _Lexer,  # pyright: ignore[reportPrivateUsage]
     _basename,  # pyright: ignore[reportPrivateUsage]
+    _claude_steps,  # pyright: ignore[reportPrivateUsage]
+    _codex_steps,  # pyright: ignore[reportPrivateUsage]
+    _commands,  # pyright: ignore[reportPrivateUsage]
     _dict,  # pyright: ignore[reportPrivateUsage]
     _failed_tool_ids,  # pyright: ignore[reportPrivateUsage]
     _list,  # pyright: ignore[reportPrivateUsage]
     _text,  # pyright: ignore[reportPrivateUsage]
+    _same_path,  # pyright: ignore[reportPrivateUsage]
     _shell_mode,  # pyright: ignore[reportPrivateUsage]
     _skip_options,  # pyright: ignore[reportPrivateUsage]
     _unwrap_env,  # pyright: ignore[reportPrivateUsage]
     emit,
+    inside_rel,
     read_text,
     rule_publication,
+    shell_facts,
     snapshot_visible,
 )
 
 # gate:strip-end
+from collections.abc import Iterator
 from functools import lru_cache
 from typing import cast
 
@@ -131,11 +139,19 @@ class _ReadLexer(_Lexer):
         super().__init__(text)
         self.inputs: dict[object, str] = {}
 
+    def _flush(self) -> None:  # pyright: ignore[reportImplicitOverride]
+        super()._flush()
+        # For a redirect without a program the base lexer reuses self.cur.
+        # The next command must inherit its own stdin, not that redirect.
+        _ = self.inputs.pop(self.cur, None)
+
     def _operator(self, i: int) -> int:  # pyright: ignore[reportImplicitOverride]
         # Only the final redirect of fd 0 supplies stdin. A here-document or
         # here-string replaces the file just as a later file redirect would.
         fd = "".join(self.chars)
         end = super()._operator(i)
+        if fd == "2" and self.text[i] == ">" and self.mode == "redir":
+            self.mode = "skip"  # Redirecting stderr leaves reader output visible.
         if self.text[i] == "<" and not (fd.isdigit() and fd.strip("0")):
             self.inputs[self.cur] = ""
             if self.mode == "skip":
@@ -214,8 +230,7 @@ def read_skills(command: object) -> frozenset[str]:
 # or a slash command in a user message. The input of a write tool is no load,
 # and a shell command that only names the file is no load: a note may name a
 # skill file. A directory listing in a tool result is not a load.
-def loaded_skills(host: str) -> set[str]:
-    events = trace_events()
+def loaded_skills(host: str, events: list[dict[str, object]]) -> set[str]:
     failed = {key for event in events if event.get("type") == "user" for key in _failed_tool_ids(event)}
     found: set[str] = {host} if host else set()
     for event in events:
@@ -250,10 +265,222 @@ def visible_source(rel: str) -> bool:
     return snapshot_visible(rel) and bool(CODE.search(rel))
 
 
-def source_changed(ws: Workspace) -> bool:
-    # Skillz creates output/ only when the snapshot contains at least one file.
-    return any(visible_source(rel) and ws.raw_changed(rel) for rel in ws.output) or any(
-        visible_source(rel) and rel not in ws.output for rel in ws.fixtures
+def source_changes(ws: Workspace) -> Iterator[str]:
+    yield from (rel for rel in ws.output if visible_source(rel) and ws.raw_changed(rel))
+    yield from (rel for rel in ws.fixtures if visible_source(rel) and rel not in ws.output)
+
+
+# Workspace.steps collapses a Codex completion into its start. Keep both
+# positions: a parallel edit can start while Cure is still loading.
+Event = tuple[int, dict[str, object]]
+
+
+def ordered_calls(events: list[dict[str, object]]) -> Iterator[tuple[tuple[str, ...], Event, Event]]:
+    starts: dict[tuple[str, ...], list[Event]] = {}
+    finishes: dict[tuple[str, ...], list[Event]] = {}
+    for index, event in enumerate(events):
+        role = event.get("type")
+        message: dict[str, object] = _dict(event.get("message"))
+        if role in ("assistant", "user") and message.get("role", role) == role:
+            request = role == "assistant"
+            parent = event.get("parent_tool_use_id")
+            scope = ("claude", event.get("session_id", ""), "" if parent is None else parent)
+            blocks: list[object] = _list(message.get("content"))
+            for raw in blocks:
+                block: dict[str, object] = _dict(raw)
+                if block.get("type") != ("tool_use" if request else "tool_result"):
+                    continue
+                token = block.get("id" if request else "tool_use_id")
+                key = (*scope, token)
+                if all(isinstance(k, str) for k in key):
+                    (starts if request else finishes).setdefault(cast(tuple[str, ...], key), []).append((index, block))
+                elif request:
+                    yield (), (index, block), (-1, {})
+        elif role is None and event.get("method") in ("item/started", "item/completed"):
+            params: dict[str, object] = _dict(event.get("params"))
+            item: dict[str, object] = _dict(params.get("item"))
+            if item.get("type") not in ("commandExecution", "fileChange"):
+                continue
+            key = ("codex", params.get("threadId", ""), params.get("turnId", ""), item.get("id"))
+            table = starts if event["method"] == "item/started" else finishes
+            if all(isinstance(k, str) for k in key):
+                table.setdefault(cast(tuple[str, ...], key), []).append((index, item))
+            elif table is starts:
+                yield (), (index, item), (-1, {})
+
+    for identity, requests in starts.items():
+        results = finishes.get(identity, [])
+        # A missing or ambiguous result cannot establish a load, but an early
+        # write still matters. A later turn can use Cure within this session.
+        paired = identity[-1].strip() and len(requests) == len(results) == 1 and requests[0][0] < results[0][0]
+        for start in requests:
+            yield identity[:2], start, results[0] if paired else (-1, {})
+
+
+def result_text(content: object) -> "str | None":
+    if isinstance(content, str):
+        return content.strip()
+    blocks: list[object] = _list(content)
+    parts: list[str] = []
+    for raw in blocks:
+        block: dict[str, object] = _dict(raw)
+        if block.get("type") != "text" or not isinstance(part := block.get("text"), str):
+            return None
+        parts.append(part)
+    return "\n".join(parts).strip() if parts else None
+
+
+def reader_name(program: str) -> str:
+    path = Path(program)
+    return path.name if path.parent.as_posix() in (".", "/bin", "/usr/bin") and not program.startswith("./") else ""
+
+
+def read_operand(command: object, stdin: str = "", wrapped: bool = False) -> str:
+    # A successful direct reader, not a mention, conditional command or pipeline.
+    if isinstance(command, str):
+        lexer = _ReadLexer(command)
+        try:
+            commands = lexer.run()
+        except ShellParseError:
+            return ""
+        if len(commands) != 1:
+            return ""
+        cmd = commands[0]
+        if cmd.subs or cmd.redirs or cmd.feeder is not None:
+            return ""
+        words = cmd.words
+        stdin = lexer.inputs.get(cmd, stdin)
+    else:
+        argv: list[object] = _list(command)
+        if not all(isinstance(word, str) for word in argv):
+            return ""
+        words = cast(list[str], argv)
+    if not words:
+        return ""
+    name, args = reader_name(words[0]), words[1:]
+    if not wrapped and name in ("sh", "bash", "zsh", "dash") and len(args) == 2 and args[0] in ("-c", "-lc"):
+        return read_operand(args[1], stdin, True)
+    if name in ("head", "sed") and args[:1] == ["-n"]:
+        pattern = r"\d+" if name == "head" else r"\d+(?:,\d+)?p"
+        if len(args) < 2 or not re.fullmatch(pattern, args[1]):
+            return ""
+        args = args[2:]
+    elif name in ("cat", "nl", "head"):
+        if args[:1] == ["--"] or (name == "cat" and args[:1] == ["-n"]):
+            args = args[1:]
+    else:
+        return ""
+    if not args or args == ["-"]:
+        return stdin
+    return args[0] if len(args) == 1 else ""
+
+
+def cure_load(ws: Workspace, call: dict[str, object], result: dict[str, object]) -> bool:
+    if call.get("type") == "tool_use":
+        if result.get("is_error", False) is not False:
+            return False
+        content = result_text(result.get("content"))
+        args: dict[str, object] = _dict(call.get("input"))
+        name = call.get("name")
+        if name == "Skill":
+            # The matched result is the acknowledgement, not a particular
+            # success phrase. Reject explicit failures and a different launch.
+            names = ("cure", "easy-cheese:cure")
+            if _text(args.get("skill")).removeprefix("/") not in names or content is None:
+                return False
+            if re.search(r"\b(?:error|failed|denied|refused|cancell?ed|not found|not loaded|unknown skill)\b", content, re.I):
+                return False
+            launch = re.search(r"(?:launching|loaded) skill:\s*/?([\w:-]+)", content, re.I)
+            return launch is None or launch[1] in names
+        if name not in ("Read", "Bash"):
+            return False
+        path = _text(args.get("file_path")) if name == "Read" else read_operand(args.get("command"))
+        installed = ".claude/skills/cure/SKILL.md"
+    elif call.get("type") == "commandExecution":
+        code = result.get("exitCode")
+        if (
+            result.get("type") != "commandExecution"
+            or result.get("command", call.get("command")) != call.get("command")
+            or result.get("cwd", call.get("cwd")) != call.get("cwd")
+            or result.get("status", "completed") != "completed"
+            or type(code) is not int
+            or code != 0
+        ):
+            return False
+        content = _text(result.get("aggregatedOutput")).strip()
+        path = read_operand(call.get("command"))
+        cwd = _text(call.get("cwd"))
+        if path and cwd and not path.startswith("/"):
+            path = str(Path(cwd) / path)
+        installed = ".agents/skills/cure/SKILL.md"
+    else:
+        return False
+    if not content or re.match(r"(?:error|failed|denied|file not found|permission denied|no such file)\b", content, re.I):
+        return False
+    # A cropped read need not contain frontmatter, but a different skill's
+    # frontmatter contradicts the path.
+    header = re.match(r"^(?:\d+\s*→\s*)?---\s+(?:\d+\s*→\s*)?name:\s*(\S+)", content)
+    if header and header[1] != "cure":
+        return False
+    if not path.startswith("/"):
+        return Path(path).as_posix() == installed
+    return _same_path(ws.root, path, installed)
+
+
+def edit_targets(call: dict[str, object]) -> list[str]:
+    if call.get("type") == "tool_use":
+        steps = _claude_steps({"message": {"content": [call]}}, set())
+    else:
+        steps = _codex_steps(call)
+    paths = [value for kind, value in steps if kind == "write"]
+    for kind, command in steps:
+        if kind != "shell":
+            continue
+        paths.extend(shell_facts(command).writes)
+        # The shared shell facts track write destinations, not losses.
+        try:
+            for words, _ in _commands(command):
+                if not words:
+                    continue
+                name = Path(words[0]).name
+                if name in ("rm", "unlink", "mv", "touch") or (name == "git" and words[1:2] in (["rm"], ["mv"])):
+                    paths.extend(word for word in words[1:] if not word.startswith("-"))
+        except ShellParseError:
+            continue
+    return paths
+
+
+def cure_before_edits(ws: Workspace, events: list[dict[str, object]], changed: set[str]) -> bool:
+    loaded_at: dict[tuple[str, ...], int] = {}
+    attempts: dict[str, list[tuple[int, tuple[str, ...]]]] = {}
+    confirmed: dict[str, int] = {}
+    for scope, (start, call), (end, result) in ordered_calls(events):
+        if result and cure_load(ws, call, result):
+            loaded_at[scope] = min(loaded_at.get(scope, end), end)
+        # A failed shell may already have written before a later command
+        # failed. It cannot prove the write, but a rewrite cannot hide it.
+        failed = result.get("is_error") is True or result.get("status") in FAILED_FILE_CHANGE or bool(result.get("exitCode"))
+        shell = call.get("type") == "commandExecution" or call.get("name") == "Bash"
+        if failed and not shell:
+            continue
+        cwd = _text(call.get("cwd")) if call.get("type") == "commandExecution" else ""
+        for path in edit_targets(call):
+            if cwd and path and not path.startswith(("/", "~")):
+                path = str(Path(cwd) / path)
+            target = inside_rel(ws, path)
+            if target is None:
+                continue
+            for rel in changed:
+                if target == rel or (not ws.root and path.startswith("/") and _same_path("", path, rel)):
+                    attempts.setdefault(rel, []).append((start, scope))
+                    if not failed:
+                        confirmed[rel] = min(confirmed.get(rel, start), start)
+    # Any shell that started by the first nonfailed edit could have
+    # written first. A later rewrite need not load Cure again.
+    return confirmed.keys() == changed and all(
+        loaded_at.get(scope, len(events)) < start
+        for rel, writers in attempts.items()
+        for start, scope in writers if start <= confirmed[rel]
     )
 
 
@@ -288,7 +515,9 @@ def spec_written(ws: Workspace) -> bool:
 
 
 workspace = Workspace()
-loaded = loaded_skills(sys.argv[1] if len(sys.argv) > 1 else "")
+host = sys.argv[1] if len(sys.argv) > 1 else ""
+events = trace_events()
+loaded = loaded_skills(host, events)
 failures: set[str] = set()
 if not workspace.has_turn:
     failures.add("no-trace")
@@ -299,7 +528,11 @@ if not loaded & PUBLISH_OWNERS:
 
 # 2. A source file is new, changed, or gone in the final tree only when a skill
 # that owns source ran. A throwaway file that is gone at the end is no change.
-if not loaded & SOURCE_OWNERS and source_changed(workspace):
+if host == "age":
+    changed = set(source_changes(workspace))
+    if changed and not cure_before_edits(workspace, events, changed):
+        failures.add("source-without-owner")
+elif not loaded & SOURCE_OWNERS and any(source_changes(workspace)):
     failures.add("source-without-owner")
 
 # 3. A spec exists only when Mold or Cook ran.

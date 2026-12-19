@@ -56,16 +56,15 @@ Slash commands are host renderings, not the control model.
    Stop before dispatch when the plan or its digest is invalid.
    Do not rebuild a plan from a legacy manifest.
    Take the report path in every other case.
-2. **Select.** Keep locked ids even with `--safe` or `--auto`. Never reprompt or reselect.
-   Otherwise use the `--auto --stake` floor or recommended composite per `references/selection.md`.
-   Expand an unlocked verb with:
+2. **Select.** Keep locked ids even with `--safe` or `--auto`. Never reprompt.
+   Otherwise expand the verb (`--auto --stake` floor or recommended composite):
 
    ```text
    python3 skills/cure/scripts/cure.pyz findings parse-selection --report <path> --selection "<verb>"
    ```
 
    Render the coder brief per `references/selection.md` § Coder brief.
-   For Age, run `findings render-brief` with the numeric `resolved_ids` and `--pick "<pick>"`. Halt on missing or mismatched input before dispatch or edits.
+   Age: check `resolved_ids` with `findings render-brief --pick`. Halt on error or missing input before dispatch or edits.
 3. **Apply.** Fix one logical group at a time.
    Implement each `recommendation:` as the locked decision; rebut only under `### Deferred`.
    Confirm each anchor with a fresh bounded read.
@@ -103,7 +102,7 @@ Slash commands are host renderings, not the control model.
    Do not reverse a canonical term that Mold locked.
 7. **Hand off for review.** Recommend `/age <slug> --scope <touched-path>`.
    Repeat `--scope` once for each touched path.
-   Supply the slug and review context per `references/selection.md` § Review context for every invocation.
+   Always supply slug and `references/selection.md` § Review context.
    Forward `--hard` when the run has that flag.
    Do not duplicate the Age review inside Cure.
    A new Age report can start a new `/cure` run.

@@ -6,8 +6,7 @@ Apply it without a gate by default.
 
 Without a lock, render the gate for `--safe`, structural or wide fixes, or conflicts.
 Preselect the recommended composite, not an empty set.
-Only without a lock does `--auto --stake <floor>` replace the composite with a severity floor.
-`/cook --auto` passes this pair. See § Auto-mode selection.
+Only unlocked `--auto --stake <floor>` replaces it (from `/cook --auto`; see § Auto-mode selection).
 
 ## Handoff from /age
 
@@ -23,18 +22,15 @@ handoff_context:
   pick: "<pick>"  # /age only
 ```
 
-Require `selection` and `resolved_ids` in context, not a `--select` flag.
-Age must also supply its original `pick`. Keep it verbatim in session context only.
-The lock overrides the floor even for **Plate it**. Never reprompt or reselect. Verify the ids against the report per § Coder brief.
+Require `selection` and `resolved_ids` in context (no `--select`), plus Age's session-only `pick` for Age.
+Locks override floors even for **Plate it**. Never reprompt or reselect.
 
 ## Review context
 
-Give Affinage this context with the scoped review command. Pass it to Age for `--safe` Review and both automatic passes.
-For an Age handoff, forward the latest session `pick` on each pass. Never save it to the report or reconstruct it.
-Halt if an expected pick is missing, broken, ambiguous or stale.
-For Affinage-owned review or standalone unlocked Cure, explicitly identify the caller and confirm no Age pick was created.
-Pass the caller's selected ids, exclusions and holds. Review the full report without changing those decisions or who publishes.
-Cook's phase-only workers return to the orchestrator without dispatch.
+For Affinage's scoped command, `--safe` Review and both automatic passes:
+forward the latest Age pick verbatim. Never rebuild. Halt if missing, broken, ambiguous or stale.
+For Affinage or standalone unlocked Cure instead, name the caller, confirm no Age pick was created and pass selected ids, exclusions and holds.
+Review all rows. Preserve decisions and publisher. Cook phase-only workers return without dispatch.
 
 ## Render the selection list
 
@@ -103,12 +99,11 @@ Do not infer cost from missing data.
 
 ## Coder brief
 
-Before dispatch or edits use comma-separated `resolved_ids`, never the verb.
-For Age handoffs run:
-`python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>" --pick "<pick>"`.
-Halt on missing fields or error. Never retry without the pick.
+Before dispatch or edits, use comma-separated `resolved_ids`, not verbs.
+Age: `python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>" --pick "<pick>"`.
+Halt on missing input or error. Never drop the pick.
 
-Only without an Age handoff:
+Non-Age only:
 
 ```text
 python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>"
@@ -167,17 +162,17 @@ When a finding no longer applies, put it under `### Skipped`.
 After all findings, invoke `/age <slug> --scope <touched-path> --auto` directly (no handoff gate), except for Cook's no-chain workers.
 Include § Review context.
 Repeat `--scope` once for each touched path.
-In an Age-owned chain, continue when Age calls Cure. Keep Cook's phase-only workers on their separate no-chain path.
+Age-owned: continue only when Age calls Cure.
 
-For an Affinage-owned or standalone unlocked automatic review, the following exception to the cap wording in `auto-mode.md` applies.
-The caller of scoped Age continues the existing Cure chain in the parent context. Affinage waits and retains publication.
-The chain bounds the passes. The returned Age review neither starts nor counts them.
+For Affinage or standalone unlocked review, override `auto-mode.md` on the cap.
+The caller of scoped Age continues Cure in the parent context. Affinage waits and owns publication.
+The chain limits passes. Age neither starts nor counts them.
 
-- Only a returned `next: cure` after the first Cure pass permits a second, and only with eligible work.
-  Match findings to prior decisions, not renumbered ids. Keep selections, exclusions and holds. Apply the same floor only to unlocked rows.
-  Do not relock or start a new chain. With no eligible work, surface holds and stop.
-- At the two-pass cap, report unresolved work and holds. Never run a third pass or call unresolved work clean.
-- For `next: done`, follow the existing final publication rules in `auto-mode.md`.
+- Only a returned `next: cure` after pass one with eligible work permits pass two.
+  Match decisions, not renumbered ids. Keep selections, exclusions and holds. Apply the same floor only to unlocked rows. Never relock or restart.
+  No eligible work: surface holds and stop.
+- At two passes report unresolved work and holds. Never run a third pass or claim clean with unresolved work.
+- `next: done` follows `auto-mode.md` final publication rules.
 
 `--auto` is not an interactive verb.
 If `/cure --auto` lacks `--stake`, return one error line.

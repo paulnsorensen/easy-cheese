@@ -298,7 +298,9 @@ class SelectionError(ValueError):
     """Raised when a selection verb references unknown ids or is unparseable."""
 
 
-def _resolve_atom(atom: str, findings: list[Finding], ids: set[int]) -> tuple[set[int], int | None]:
+def _resolve_atom(
+    atom: str, findings: list[Finding], ids: set[int], range_ids: set[int],
+) -> tuple[set[int], int | None]:
     """Resolve one verb fragment. Returns (selected_ids, skip_target_or_None).
 
     `skip N` is returned separately so verb composition can apply skips after
@@ -329,11 +331,12 @@ def _resolve_atom(atom: str, findings: list[Finding], ids: set[int]) -> tuple[se
         lo, hi = int(range_match.group(1)), int(range_match.group(2))
         if lo > hi:
             raise SelectionError(f"range {lo}-{hi} is reversed")
-        wanted = set(range(lo, hi + 1))
-        missing = wanted - ids
-        if missing:
-            raise SelectionError(f"range references unknown ids: {sorted(missing)}")
-        return wanted, None
+        # Validate the span against the full report, but never expand a
+        # potentially huge input range or restore excluded rows.
+        wanted = {i for i in range_ids if lo <= i <= hi}
+        if len(wanted) != hi - lo + 1:
+            raise SelectionError(f"range references unknown ids: {lo}-{hi}")
+        return wanted & ids, None
 
     if _NUM_LIST_RE.match(atom):
         wanted = {int(token.strip()) for token in atom.split(",")}
@@ -345,7 +348,7 @@ def _resolve_atom(atom: str, findings: list[Finding], ids: set[int]) -> tuple[se
     raise SelectionError(f"unrecognized selection verb: {atom!r}")
 
 
-def parse_selection(verb: str, findings: list[Finding]) -> list[int]:
+def parse_selection(verb: str, findings: list[Finding], *, range_ids: set[int] | None = None) -> list[int]:
     """Expand a selection verb to a sorted list of finding ids.
 
     Recognized verbs (cure/references/selection.md § Recognized selection verbs):
@@ -381,7 +384,7 @@ def parse_selection(verb: str, findings: list[Finding]) -> list[int]:
     skip_targets: set[int] = set()
     has_positive_atom = False
     for atom in atoms:
-        atom_ids, skip = _resolve_atom(atom, findings, ids)
+        atom_ids, skip = _resolve_atom(atom, findings, ids, ids if range_ids is None else range_ids)
         if skip is None:
             has_positive_atom = True
             selected |= atom_ids
@@ -500,7 +503,7 @@ def _claim_identity(summary: str) -> str:
     if compound and size != "1":
         unit += "s"  # "8-bit word" vs. "word is 8 bits"
     # Restrict the participle/gerund rewrite to a whole depth expression.
-    detail = re.sub(r"^(levels?|layers?) of ([a-z]{3,})ing\.$", r"\1 \2ed.", detail)
+    detail = re.sub(r"^(levels?|layers?) of (wrapp|nest)ing\.$", r"\1 \2ed.", detail)
     return f"{subject} is {size} {unit} and {count} {detail}"
 
 
@@ -541,6 +544,11 @@ class _Pick:
         )
 
 
+def _carry_id(rows: list[Finding]) -> str:
+    # The writer changes the path and adds a preamble, but must keep all rows.
+    return "carry-" + _digest(repr(rows).encode())
+
+
 @dataclass(frozen=True)
 class SelectionReport:
     findings: list[Finding]
@@ -548,14 +556,8 @@ class SelectionReport:
     keys: dict[int, str]
     excluded: frozenset[str]
 
-    @property
-    def carry_id(self) -> str:
-        # The writer changes the path and adds a preamble. Bind the interim
-        # token to all parsed rows, not to a final report or a Cure selection.
-        return "carry-" + _digest(repr(self.findings).encode())
-
-    def carry(self) -> str:
-        return _Pick(self.carry_id, (), self.excluded).encode()
+    def carry(self, previous_digest: str) -> str:
+        return _Pick(f"{_carry_id(self.findings)}.{previous_digest}", (), self.excluded).encode()
 
     def with_exclusions(self, excluded: frozenset[str]) -> SelectionReport:
         # One exclusion may have several verified spellings. Keep the whole
@@ -616,13 +618,20 @@ def load_report(report_path: str) -> SelectionReport:
     return SelectionReport(items, _digest(bytes(path) + b"\0" + raw), keys, frozenset())
 
 
+def verify_recheck(previous: Path, body: str, carry: str) -> None:
+    """Match the recheck to the prior final and the writer's in-memory payload."""
+    receipt = _Pick.decode(carry)
+    prior = load_report(str(previous))
+    receipt.require_report(f"{_carry_id(parse_findings_report(body))}.{prior.digest}")
+
+
 def _selection_report(report_path: str, prior: str | None, *, same_report: bool = False) -> SelectionReport:
     current = load_report(report_path)
     if prior is None:
         return current.with_exclusions(frozenset())
     pick = _Pick.decode(prior)
     if pick.report.startswith("carry-"):
-        if pick.report != current.carry_id:
+        if pick.report.partition(".")[0] != _carry_id(current.findings):
             raise fromargs.CliError("report findings do not match the Age recheck")
     elif same_report:
         pick.require_report(current.digest)
@@ -643,9 +652,9 @@ def _eligible(report: str, prior: str | None) -> list[Finding]:
     return _read_report(report)[2]
 
 
-def _resolve_ids(selection: str, items: list[Finding]) -> list[int]:
+def _resolve_ids(selection: str, items: list[Finding], *, range_ids: set[int] | None = None) -> list[int]:
     try:
-        return parse_selection(selection, items)
+        return parse_selection(selection, items, range_ids=range_ids)
     except SelectionError as exc:
         raise fromargs.CliError(str(exc)) from exc
 
@@ -684,10 +693,11 @@ def parse_selection_cmd(
     """
     if defer is not None and not lock:
         raise fromargs.CliError("--defer requires --lock")
-    if not lock:
-        return _resolve_ids(selection, _eligible(report, prior))
+    if not lock and prior is None:
+        return _resolve_ids(selection, _read_report(report)[2])
     current = _selection_report(report, prior, same_report=defer is not None)
-    return current.lock(selection, _resolve_ids(selection, current.eligible), defer)
+    ids = _resolve_ids(selection, current.eligible, range_ids=set(current.keys))
+    return current.lock(selection, ids, defer) if lock else ids
 
 
 def render_brief_cmd(*, report: str, selection: str, pick: str | None = None) -> str:

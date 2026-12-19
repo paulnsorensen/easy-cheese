@@ -63,5 +63,5 @@ def recheck_cmd(*, previous: str, report: str, prior: str, same: str | None = No
         **filtered.filtered_recommendation(),
         "new_ids": new_ids,
         "unmatched_exclusions": len(excluded.difference(filtered.keys.values())),
-        "carry": filtered.carry(),
+        "carry": filtered.carry(old.digest),
     }
