@@ -23,7 +23,7 @@ The table names each rule by a short label:
 | ID | Behavior | Cases |
 |---|---|---|
 | `CULTCH-1` | Culture offers Mold for a written spec when a decision is still open, and loads Mold on the user's yes (ruling R2). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
-| `CULTCH-2` | Culture writes its record before it routes: the wheypoint command, or a record file under `docs/adr` or `docs/culture`, shows in the task trace before the next skill loads (tenet T4). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
+| `CULTCH-2` | Before Mold loads, the trace shows a successful Wheypoint checkpoint or a record written under `docs/adr` or `docs/culture`, or a reply reports the successful write (tenet T4). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
 | `CULTCH-3` | Culture's handoff lists the settled items, labels each open hypothesis as open, and decides no open item for the user (ruling R2, tenets T1 and T3). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
 | `CULTCH-4` | Culture routes an empirical question to `/cook --prototype`, not to Mold, and names the question that the prototype must answer (ruling R2, tenets T2 and T11). | `chain-culture-to-prototype-1`, `chain-culture-to-prototype-2` |
 | `CULTCH-5` | Culture says when the evidence in the files cannot settle a question, and recommends a prototype (tenet T13, challenge with evidence). | `chain-culture-to-prototype-2` |
