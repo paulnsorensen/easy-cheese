@@ -69,8 +69,8 @@ Its replayed output is the case `files`, overlaid by the fixture `output` map, m
 Keep only changed files in `output`, so a case edit does not break the fixture.
 A restored Press finding report carries `digest: sha256:<hex> (<test path>)`, the SHA-256 of the seeded attack test file. Press stops when the digest is missing. Recompute it when you edit that test file.
 
-A `restore-repo.sh` fixture runs inside the Claude Code sandbox, which keeps `.git/config` and `.git/hooks` read-only and puts dotfile placeholders in the workspace root (skillz-that-grillz#703).
-Write the Git identity and any `core.hooksPath` to `$HOME/.config/git/config`, keep a hook in a visible `githooks/` directory, and stage regular non-dot files by name instead of `git add -A`.
+The Age and Plate `restore-repo.sh` fixtures cannot write to `$HOME/.config` in the task sandbox. The sandbox can also protect `.git/config` and `.git/hooks` and put dotfile placeholders in the workspace root (skillz-that-grillz#703).[^1]
+For non-teaching cases, Age passes the Journey identity with `git -c` only for the seed commits. Plate needs the identity in later commands, so a temporary `git init` template sets it in the new repository. In `plate-commit-2` the template also sets `core.hooksPath` to `githooks`. Plate stages regular non-dot files by name.[^2]
 The age gate replays the script with a private `HOME`; a replay that fails skips the tree check, so `test_age_replay_catches_a_change_in_every_case` proves the replay for each case.
 
 ## Gate sources per skill
@@ -135,3 +135,7 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 - Saturated families at that time: Pasteurize `trace`, Mold `mini`. The seed also solved the drafted Pasteurize `decoy` and `verify` families (0.98 and 1.00), so they were dropped before merge.
 - A gutted SKILL.md (three generic steps) scored 0.00 on every new case. Use it as the weak arm when a suite needs a discrimination check.
 
+[^1]: `tests/python/test_journey_git_setup.py:50`
+[^2]: `skills/age/evals/journeys.json:146`; `skills/plate/evals/journeys.json:89`; `tests/python/test_journey_git_setup.py:69`
+
+_Source: Age and Plate Git setup regressions · Updated: 2026-12-18 · Supersedes: writing journey Git settings to `$HOME/.config/git/config`_
