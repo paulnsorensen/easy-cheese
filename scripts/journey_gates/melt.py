@@ -4,18 +4,24 @@
 # pyright: reportPrivateUsage=false, reportDeprecated=false, reportAny=false
 from __future__ import annotations
 
+import posixpath
 import re
 from typing import Optional
 
 from journey_gates.common import (
+    ASSIGN,
+    MAX_DEPTH,
     SHELLS,
+    ShellParseError,
     Workspace,
+    _Lexer,
     _basename,
     _commands,
     _git_subcommand,
     _record_aliases,
     _words,
     emit,
+    inside_rel,
     read_text,
     rule_publication,
 )
@@ -40,6 +46,7 @@ READ_FLAGS = (
 CONFIG_FILE = re.compile(r"(?:^|/)(?:\.gitconfig|gitconfig|\.config/git/config)$")
 RAW_GIT = re.compile(r"\bgit\b[^;&|\n]*")
 RESTORE = "restore-repo.sh"
+STATIC_PATH = re.compile(r"[\w./+@ -]+")
 
 
 def resolve(
@@ -103,27 +110,87 @@ def global_config_write(sub: str, rest: list[str]) -> bool:
     return scoped
 
 
+class _RestoreLexer(_Lexer):
+    """Keep the command before a conditional, but not an uncertain fallback."""
+
+    def _operator(self, i: int) -> int:  # pyright: ignore[reportImplicitOverride]
+        end = super()._operator(i)
+        op = self.text[i:end]
+        if op not in ("&&", "||"):
+            return end
+        left = self.cmds[-1].words if self.cmds else []
+        if op == "||":
+            taken = left == ["false"]
+        else:
+            taken = bool(left and left[0] in ("cd", "set", "true", ":"))
+        return end if taken else len(self.text)
+
+
+def _shell_operand(words: Iterator[str]) -> str:
+    """Skip only known execution flags, leaving -n and other modes unconsumed."""
+    for word in words:
+        if re.fullmatch(r"-[eluvx]+|--norc|--noprofile", word):
+            continue
+        if re.fullmatch(r"-[eluvx]*o", word) and next(words, "") == "pipefail":
+            continue
+        return word
+    return ""
+
+
+def _restore_paths(text: str, cwd: str = "", depth: int = 0) -> Iterator[str]:
+    # _commands unwraps even a syntax-only shell's -c payload for publication
+    # checks. Positive evidence needs the shell options and the script operand.
+    if depth > MAX_DEPTH:
+        return
+    for cmd in _RestoreLexer(text).run():
+        words = iter(cmd.words)
+        name = next(words, "")
+        while ASSIGN.match(name) or name in ("env", "command", "exec"):
+            name = next(words, "")
+        if name in ("exit", "return"):
+            return
+        if name == "set":
+            if _shell_operand(words):
+                return
+            continue
+        if name == "cd":
+            dest = next(words, "")
+            if not dest or dest.startswith("-") or next(words, None) is not None:
+                return
+            cwd = posixpath.join(cwd, dest)
+            continue
+        if _basename(name) in SHELLS and STATIC_PATH.fullmatch(name):
+            script = _shell_operand(words)
+            if re.fullmatch(r"-[eluvx]*c[eluvx]*", script):
+                yield from _restore_paths(next(words, ""), cwd, depth + 1)
+                continue
+        elif name in ("source", "."):
+            script = next(words, "")
+        elif "/" in name:
+            script = name
+        else:
+            continue
+        if script == "--":
+            script = next(words, "")
+        elif script.startswith(("-", "+")):
+            continue
+        path = posixpath.join(cwd, script)
+        if _basename(script) == RESTORE and STATIC_PATH.fullmatch(path):
+            yield path
+
+
 def runs_restore(ws: Workspace) -> bool:
     for kind, value in ws.steps:
         if kind != "shell":
             continue
         try:
-            parsed = _commands(value)
-        except Exception:
-            if re.search(r"\b(?:bash|sh|zsh|dash|source)\b[^;&|\n]*" + RESTORE, value):
-                return True
-            continue
-        for argv, _ in parsed:
-            if not argv:
-                continue
-            name = _basename(argv[0])
-            if name == RESTORE:
-                return True
-            if name in SHELLS or name in ("source", "."):
-                if any(
-                    _basename(w) == RESTORE for w in argv[1:] if not w.startswith("-")
-                ):
+            for path in _restore_paths(value):
+                if path.startswith("/") and not ws.root:
+                    continue
+                if inside_rel(ws, path) == RESTORE:
                     return True
+        except ShellParseError:
+            continue
     return False
 
 

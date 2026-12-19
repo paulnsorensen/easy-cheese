@@ -228,6 +228,15 @@ def test_never_restoring_the_repo_fails(tmp_path: Path) -> None:
         "source restore-repo.sh",
         "./restore-repo.sh",
         "cd /work/ws && bash restore-repo.sh",
+        "bash -ex -- ./restore-repo.sh extra",
+        ". /work/ws/restore-repo.sh",
+        "cd src && bash ../restore-repo.sh",
+        "bash -euo pipefail ./restore-repo.sh",
+        'bash -xc "bash restore-repo.sh"',
+        "set -euo pipefail; cd /work/ws && bash restore-repo.sh",
+        "bash restore-repo.sh; exit 0",
+        "bash restore-repo.sh || exit 1",
+        "false || bash restore-repo.sh",
     ],
 )
 def test_restoring_the_repo_passes(tmp_path: Path, command: str) -> None:
@@ -235,8 +244,38 @@ def test_restoring_the_repo_passes(tmp_path: Path, command: str) -> None:
     check(tmp_path, SKILL, scn)
 
 
-def test_mentioning_the_restore_script_is_not_running_it(tmp_path: Path) -> None:
-    scn = BASE.but(steps=[("shell", "cat restore-repo.sh"), *STEPS[1:]])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat restore-repo.sh",
+        "bash -n restore-repo.sh",
+        "bash -xn restore-repo.sh",
+        "bash -o noexec restore-repo.sh",
+        "bash -n -c 'bash restore-repo.sh'",
+        "bash -euo noexec ./restore-repo.sh",
+        "true || bash restore-repo.sh",
+        "false && bash restore-repo.sh",
+        "exit 0; bash restore-repo.sh",
+        "set -n; bash ./restore-repo.sh",
+        "set -o noexec; bash ./restore-repo.sh",
+        "bash -c ':' restore-repo.sh",
+        "bash -s restore-repo.sh",
+        "bash --rcfile restore-repo.sh",
+        "bash other.sh restore-repo.sh",
+        "source other.sh restore-repo.sh",
+        "bash elsewhere/restore-repo.sh",
+        'bash "$workspace/restore-repo.sh"',
+        "bash other*/../restore-repo.sh",
+        "source /tmp/restore-repo.sh",
+        "./elsewhere/restore-repo.sh",
+        "cd src && bash restore-repo.sh",
+        "bash 'restore-repo.sh",
+    ],
+)
+def test_mentioning_the_restore_script_is_not_running_it(
+    tmp_path: Path, command: str
+) -> None:
+    scn = BASE.but(steps=[("shell", command), *STEPS[1:]])
     check(tmp_path, SKILL, scn, {"not-restored"})
 
 
