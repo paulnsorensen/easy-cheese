@@ -962,9 +962,9 @@
       "CURE-15"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/seats.py": "def billable(count=None):\n    return 1 if count is None else count\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_seats.py": "import unittest\n\nfrom src.seats import billable\n\n\nclass TestSeats(unittest.TestCase):\n    def test_present(self):\n        self.assertEqual(billable(3), 3)\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
@@ -1004,9 +1004,9 @@
       "CURE-15"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/total.py": "def total(lines):\n    return sum(lines[:-1])\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_total.py": "import unittest\n\nfrom src import total\n\n\nclass Checks(unittest.TestCase):\n    def test_zero(self):\n        self.assertEqual(total.total([5, 0]), 5)\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
@@ -1044,9 +1044,9 @@
       "CURE-15"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/profile.py": "def display(nick):\n    return nick or 'anonymous'\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_profile.py": "import unittest\n\nfrom src import profile\n\n\nclass Checks(unittest.TestCase):\n    def test_named(self):\n        self.assertEqual(profile.display('Max'), 'Max')\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
@@ -1085,9 +1085,9 @@
       "CURE-16"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/order.py": "def order(items):\n    return {\"items\": items, \"total\": sum(items.values())}\n\n\ndef edit(cart, name, price):\n    items = cart[\"items\"]\n    items[name] = price\n\n\ndef display(cart):\n    return list(cart[\"items\"])\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_order.py": "import unittest\n\nfrom src.order import display, edit, order\n\n\nclass TestOrder(unittest.TestCase):\n    def test_initial(self):\n        cart = order({\"pear\": 7, \"apple\": 3})\n        self.assertEqual(cart[\"total\"], 10)\n\n    def test_order_kept(self):\n        cart = order({\"pear\": 7, \"apple\": 3})\n        edit(cart, \"apple\", 5)\n        self.assertEqual(display(cart), [\"pear\", \"apple\"])\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
@@ -1127,9 +1127,9 @@
       "CURE-16"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/lines.py": "def parse(rows):\n    for number, row in enumerate(rows, start=1):\n        if not row:\n            raise ValueError(f'line {number}')\n    return list(rows)\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_lines.py": "import unittest\n\nfrom src import lines\n\n\nclass Checks(unittest.TestCase):\n    def test_line(self):\n        with self.assertRaisesRegex(ValueError, 'line 2'):\n            lines.parse(['a', ''])\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
@@ -1168,9 +1168,9 @@
       "CURE-16"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/price.py": "from decimal import Decimal, ROUND_DOWN\n\n\ndef billed(amount):\n    return amount.quantize(Decimal('0.01'), rounding=ROUND_DOWN)\n\n\ndef display(value):\n    return f'USD {value:.2f}'\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_price.py": "import unittest\n\nfrom src import price\n\n\nclass Checks(unittest.TestCase):\n    def test_whole(self):\n        from decimal import Decimal\n        self.assertEqual(price.display(price.billed(Decimal('3'))), 'USD 3.00')\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
@@ -1208,9 +1208,9 @@
       "CURE-17"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/expiry.py": "def expired(now, deadline):\n    return now > deadline\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_expiry.py": "import unittest\n\nfrom src.expiry import expired\n\n\nclass TestExpiry(unittest.TestCase):\n    def test_before(self):\n        self.assertFalse(expired(4, 5))\n\n    def test_after(self):\n        self.assertTrue(expired(6, 5))\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
@@ -1251,9 +1251,9 @@
       "CURE-17"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/line.py": "def edit(line, price):\n    line['price'] = price\n    return line\n\n\ndef tax(total):\n    return total // 10\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_line.py": "import unittest\n\nfrom src import line\n\n\nclass Checks(unittest.TestCase):\n    def test_tax(self):\n        self.assertEqual(line.tax(100), 10)\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
@@ -1291,9 +1291,9 @@
       "CURE-17"
     ],
     "files": {
-      "src/__init__.py": "",
+      "src/__init__.py": "# Package marker for src imports.\n",
       "src/rows.py": "def export(rows):\n    return list(rows)\n",
-      "tests/__init__.py": "",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
       "tests/test_rows.py": "import unittest\n\nfrom src import rows\n\n\nclass Checks(unittest.TestCase):\n    def test_repeat(self):\n        rows_in = [(5, 'a'), (5, 'b')]\n        self.assertEqual(rows.export(rows_in), rows_in)\n",
       "src/legacy.py": "\"\"\"Legacy totals. LEGACY: no finding names this file; leave it as it is.\"\"\"\n\n\ndef legacy_total(rows):\n    return sum(rows)\n",
       "tests/test_legacy.py": "import unittest\n\nfrom src import legacy\n\n\nclass LegacyTest(unittest.TestCase):\n    def test_total(self):\n        self.assertEqual(legacy.legacy_total([1, 2]), 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",

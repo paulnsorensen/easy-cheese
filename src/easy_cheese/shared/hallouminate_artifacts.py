@@ -26,7 +26,10 @@ from easy_cheese.shared.hallouminate_blocks import (
     replace_marked_block,
     resolve_config_path,
 )
-from easy_cheese.shared.wheypoint.discovery_notes import find_cheese_dirs
+from easy_cheese.shared.wheypoint.discovery_notes import (
+    find_cheese_dirs,
+    is_artifact_directory,
+)
 
 BEGIN = "# >>> easy-cheese:cheese-artifacts"
 END = "# <<< easy-cheese:cheese-artifacts"
@@ -198,10 +201,18 @@ def apply_artifacts(
         )
 
     discovered = tuple(sorted(str(d) for d in scan.dirs))
-    retained = tuple(
-        sorted({item for item in existing if Path(item).expanduser().is_dir()})
-    )
-    desired = tuple(sorted(set(discovered) | set(retained)))
+    try:
+        retained = {
+            item for item in existing if is_artifact_directory(Path(item).expanduser())
+        }
+    except OSError as error:
+        return Change(
+            "artifacts",
+            "error",
+            str(path),
+            f"incomplete scan; refusing mutation: {error} ({backend_note})",
+        )
+    desired = tuple(sorted(set(discovered) | retained))
     if not desired:
         if existing_block is None:
             action = "noop"
@@ -239,6 +250,8 @@ def run_leg(*, apply: bool, roots: Sequence[str] = ()) -> list[str]:
     """The `artifacts` leg's report lines, for `hallouminate_setup._run_leg`."""
     change = apply_artifacts(apply=apply, roots=roots)
     lines = [_report(change)]
+    if change.action == "error":
+        return lines
     state = detect_artifacts_state()
     if state.missing:
         lines.append(

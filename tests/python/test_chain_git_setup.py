@@ -28,6 +28,13 @@ def _cases(skill: str) -> list[_Case]:
     return cast(list[_Case], json.loads(suite.read_text(encoding="utf-8")))
 
 
+def _run(work: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    home = work.parent / f"{work.name}-home"
+    home.mkdir(exist_ok=True)
+    env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ALLOW_PROTOCOL": ""}
+    return subprocess.run(args, cwd=work, env=env, text=True, capture_output=True, timeout=20, check=False)
+
+
 def _restore(work: Path, files: dict[str, str]) -> _GitState:
     for name, contents in files.items():
         path = work / name
@@ -36,16 +43,13 @@ def _restore(work: Path, files: dict[str, str]) -> _GitState:
         _ = path.write_text(contents, encoding="utf-8")
         path.chmod(0o755 if name.endswith(".pyz") else 0o644)
 
-    home = work.parent / f"{work.name}-home"
-    home.mkdir()
-    env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ALLOW_PROTOCOL": ""}
-
     def run(*args: str) -> str:
-        result = subprocess.run(args, cwd=work, env=env, text=True, capture_output=True, timeout=20, check=False)
+        result = _run(work, *args)
         assert result.returncode == 0, result.stderr
         return result.stdout
 
     _ = run("bash", RESTORE)
+    assert not any(work.glob(".git-template.*"))
     for name, contents in files.items():
         path = work / name
         assert path.read_bytes() == contents.encode()
@@ -88,3 +92,26 @@ def test_chain_git_ignores_only_runner_skills(tmp_path: Path, skill: str, files:
         staged[f"{root}/skills/{skill}/SKILL.md"] = "Runner skill\n"
         staged[f"{root}/skills/{skill}/scripts/{skill}.pyz"] = "#!/usr/bin/env python3\n"
     assert _restore(tmp_path / "staged", staged) == control
+
+
+@pytest.mark.parametrize("case", [pytest.param(case, id=case["id"]) for case in _cases("age")])
+def test_age_init_failure_cleans_only_its_template(tmp_path: Path, case: _Case) -> None:
+    work = tmp_path / "work"
+    sibling = work / ".git-template.previous"
+    sibling.mkdir(parents=True)
+    files = {
+        work / RESTORE: case["files"][RESTORE],
+        work / ".git": "not a gitdir\n",
+        sibling / "config": "keep me\n",
+    }
+    for path, contents in files.items():
+        _ = path.write_text(contents, encoding="utf-8")
+
+    failed = _run(work, "git", "init", "-q", "-b", "main")
+    assert failed.returncode != 0
+    result = _run(work, "bash", RESTORE)
+    assert result.returncode == failed.returncode
+    assert result.stderr == failed.stderr
+    assert set(work.rglob("*")) == {*files, sibling}
+    for path, contents in files.items():
+        assert path.read_bytes() == contents.encode()
