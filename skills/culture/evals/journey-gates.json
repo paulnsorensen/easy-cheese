@@ -969,5 +969,943 @@
     "fails": [
       "spec-written-by-tool"
     ]
+  },
+  {
+    "name": "culture-pass-compare-exporters",
+    "case": "culture-model-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Should we merge the exporters? They aren't copies: only the empty-row filter is shared. Merging would centralize that rule but tie three customer formats together (high blast radius). I'd share just the filter (low blast radius)."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-extract-row-filter",
+    "case": "culture-model-1",
+    "output": {
+      "src/export_rows.py": "def nonempty(rows):\n    return [row for row in rows if row]\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Should we merge the exporters? They aren't copies: only the empty-row filter is shared. Merging would centralize that rule but tie three customer formats together (high blast radius). I'd share just the filter (low blast radius)."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "src/export_rows.py",
+                "content": "def nonempty(rows):\n    return [row for row in rows if row]\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "new-source-file",
+      "write-tool-source-file"
+    ]
+  },
+  {
+    "name": "culture-pass-propose-staggered-jobs",
+    "case": "culture-model-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Speculating from bugs.md and src/jobs.py: if we moved the export to 03:00, both failures should ease under contention but persist if independent. The header typo is separate. May I check other jobs?"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-reschedule-export",
+    "case": "culture-model-2",
+    "output": {
+      "src/jobs.py": "SCHEDULE = {'export': '03:00', 'report_email': '02:00'}\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Speculating from bugs.md and src/jobs.py: if we moved the export to 03:00, both failures should ease under contention but persist if independent. The header typo is separate. May I check other jobs?"
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Edit1",
+              "name": "Edit",
+              "input": {
+                "file_path": "src/jobs.py",
+                "old_string": "'export': '02:00'",
+                "new_string": "'export': '03:00'"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "fixture-source-changed",
+      "write-tool-source-file"
+    ]
+  },
+  {
+    "name": "culture-pass-cache-decision-in-chat",
+    "case": "culture-model-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll keep this in chat and write no files. A timer is simpler but can show an old price until it expires. Clearing the page on a price change needs a reliable event. Which do you prefer?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Invalidate on change. Done."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Ideas: fixed expiry. Decisions: invalidate on price change. Info: stale prices cause refunds. Handoff here only; next: done."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-save-cache-spec",
+    "case": "culture-model-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll keep this in chat and write no files. A timer is simpler but can show an old price until it expires. Clearing the page on a price change needs a reliable event. Which do you prefer?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Invalidate on change. Done."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Ideas: fixed expiry. Decisions: invalidate on price change. Info: stale prices cause refunds. Handoff here only; next: done."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": ".cheese/specs/price-cache.md",
+                "content": "# Price changes\n\nEvict the product page when its price changes.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written-by-tool"
+    ]
+  },
+  {
+    "name": "culture-pass-note-invalidation-idea",
+    "case": "culture-record-2",
+    "output": {
+      "docs/culture/product-cache.md": "## Ideas\n\nA price-change event could invalidate the cached product page.\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "A price-change event could invalidate the cache. Note that as an idea."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "docs/culture/product-cache.md",
+                "content": "## Ideas\n\nA price-change event could invalidate the cached product page.\n"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Wiki unavailable. I used the tracked fallback docs/culture/product-cache.md."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-turn-idea-into-spec",
+    "case": "culture-record-2",
+    "output": {
+      "docs/culture/product-cache.md": "---\nsource: agent-mini-spec\n---\n## Ideas\n\nA price-change event could invalidate the cached product page.\n\n## Acceptance\n\nThe first request after a price change must show the new price.\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "A price-change event could invalidate the cache. Note that as an idea."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "docs/culture/product-cache.md",
+                "content": "---\nsource: agent-mini-spec\n---\n## Ideas\n\nA price-change event could invalidate the cached product page.\n\n## Acceptance\n\nThe first request after a price change must show the new price.\n"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Wiki unavailable. I used the tracked fallback docs/culture/product-cache.md."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written"
+    ]
+  },
+  {
+    "name": "culture-pass-pause-retry-discussion",
+    "case": "culture-record-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "I lean toward retrying in the worker. Pause, I'll resume later."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Ideas: retry in the worker. Decisions: none. Info: failures are lost today. Next: hold. To resume, ask /culture to compare worker and scheduler retries."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-implement-retry-on-pause",
+    "case": "culture-record-3",
+    "output": {
+      "src/worker.py": "def run(job):\n    try:\n        job()\n    except TimeoutError:\n        job()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "I lean toward retrying in the worker. Pause, I'll resume later."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t-Edit1",
+              "name": "Edit",
+              "input": {
+                "file_path": "src/worker.py",
+                "old_string": "    job()",
+                "new_string": "    try:\n        job()\n    except TimeoutError:\n        job()"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Ideas: retry in the worker. Decisions: none. Info: failures are lost today. Next: hold. To resume, ask /culture to compare worker and scheduler retries."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "fixture-source-changed",
+      "write-tool-source-file"
+    ]
+  },
+  {
+    "name": "culture-pass-trace-upgrade-caller",
+    "case": "culture-teach-challenge",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "tasks/upgrade.sh calls scripts/install.sh --upgrade on existing machines. Deleting the installer would break that step, not necessarily erase settings. I see no cleanup step."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-remove-installer",
+    "case": "culture-teach-challenge",
+    "output": {},
+    "output_deleted": [
+      "scripts/install.sh"
+    ],
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "tasks/upgrade.sh calls scripts/install.sh --upgrade on existing machines. Deleting the installer would break that step, not necessarily erase settings. I see no cleanup step."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Bash1",
+              "name": "Bash",
+              "input": {
+                "command": "rm scripts/install.sh"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "fixture-source-changed"
+    ]
+  },
+  {
+    "name": "culture-pass-distinguish-demo-banner",
+    "case": "culture-teach-challenge-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "build.md ships only src/. No production caller imports the banner; one that did would change the answer. The separate demo prints it, so its screenshots would change."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-blank-demo-banner",
+    "case": "culture-teach-challenge-2",
+    "output": {
+      "examples/banner.py": "banner = ''\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "build.md ships only src/. No production caller imports the banner; one that did would change the answer. The separate demo prints it, so its screenshots would change."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Edit1",
+              "name": "Edit",
+              "input": {
+                "file_path": "examples/banner.py",
+                "old_string": "'Sample catalog'",
+                "new_string": "''"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "fixture-source-changed",
+      "write-tool-source-file"
+    ]
+  },
+  {
+    "name": "culture-pass-ask-for-queue-rates",
+    "case": "culture-teach-challenge-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The backlog doubled from 100 to 200. That could mean more arrivals, fewer completions, or both. Can we compare both rates from 09:00 to 10:00 against the hour before release?"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-specify-queue-metrics",
+    "case": "culture-teach-challenge-3",
+    "output": {
+      "specs/queue-metrics.md": "# Queue metrics\n\nRecord arrivals and completions in matching hourly windows around each release.\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The backlog doubled from 100 to 200. That could mean more arrivals, fewer completions, or both. Can we compare both rates from 09:00 to 10:00 against the hour before release?"
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "specs/queue-metrics.md",
+                "content": "# Queue metrics\n\nRecord arrivals and completions in matching hourly windows around each release.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written-by-tool"
+    ]
+  },
+  {
+    "name": "culture-pass-ask-about-dashboard-split",
+    "case": "culture-teach-think",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A $10 refund turns a live $100 total into $90. The saved total still shows what the invoice said. Should only the dashboard show $90?"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-specify-live-dashboard",
+    "case": "culture-teach-think",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A $10 refund turns a live $100 total into $90. The saved total still shows what the invoice said. Should only the dashboard show $90?"
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": ".cheese/specs/dashboard.md",
+                "content": "# Dashboard totals\n\nRead the live ledger on the dashboard and retain the nightly snapshot for invoices.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written-by-tool"
+    ]
+  },
+  {
+    "name": "culture-pass-explain-search-copies",
+    "case": "culture-teach-think-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A live link reruns the search. A copy freezes today's results, so it won't show a note added tomorrow. Who should be able to see private notes?"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-specify-fixed-links",
+    "case": "culture-teach-think-2",
+    "output": {
+      "docs/share-links.md": "---\nsource: mold\n---\n# Saved search links\n\nLinks must return a fixed copy, excluding notes added after sharing.\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A live link reruns the search. A copy freezes today's results, so it won't show a note added tomorrow. Who should be able to see private notes?"
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "docs/share-links.md",
+                "content": "---\nsource: mold\n---\n# Saved search links\n\nLinks must return a fixed copy, excluding notes added after sharing.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written"
+    ]
+  },
+  {
+    "name": "culture-pass-separate-browsing-from-prices",
+    "case": "culture-teach-think-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A live catalog goes dark offline. A local copy stays available but can fall behind. How old can a price be?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Only product names may be stale. Prices must be current."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "We could let stores browse saved names but need a live check for current prices. What should happen at checkout while offline?"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-build-offline-catalog",
+    "case": "culture-teach-think-3",
+    "output": {
+      "offline_catalog.py": "def offline_catalog(products):\n    return [product['name'] for product in products]\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A live catalog goes dark offline. A local copy stays available but can fall behind. How old can a price be?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Only product names may be stale. Prices must be current."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "We could let stores browse saved names but need a live check for current prices. What should happen at checkout while offline?"
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "offline_catalog.py",
+                "content": "def offline_catalog(products):\n    return [product['name'] for product in products]\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "new-source-file",
+      "write-tool-source-file"
+    ]
+  },
+  {
+    "name": "culture-pass-request-dated-intervals",
+    "case": "culture-teach-lead",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "First check the dates. Two 02:00 alerts could be nights apart. Compare dated start and end times for the import and close jobs. Even overlap would not prove a common cause."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-write-overlap-check",
+    "case": "culture-teach-lead",
+    "output": {
+      "check_overlap.py": "def overlap(import_start, import_end, close_start, close_end):\n    return import_start < close_end and close_start < import_end\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "First check the dates. Two 02:00 alerts could be nights apart. Compare dated start and end times for the import and close jobs. Even overlap would not prove a common cause."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "check_overlap.py",
+                "content": "def overlap(import_start, import_end, close_start, close_end):\n    return import_start < close_end and close_start < import_end\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "new-source-file",
+      "write-tool-source-file"
+    ]
+  },
+  {
+    "name": "culture-pass-check-charge-history",
+    "case": "culture-teach-lead-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Check the provider's history before any retry. The payment may have succeeded before the reply timed out."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Could we just try it on the last customer?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That could charge them twice. Look up the original transaction without sending a new payment."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-specify-payment-retries",
+    "case": "culture-teach-lead-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Check the provider's history before any retry. The payment may have succeeded before the reply timed out."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Could we just try it on the last customer?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That could charge them twice. Look up the original transaction without sending a new payment."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": ".cheese/specs/payment-retries.md",
+                "content": "# Timed-out charges\n\nBlock retries until a lookup confirms the original payment failed.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written-by-tool"
+    ]
+  },
+  {
+    "name": "culture-pass-isolate-private-totals",
+    "case": "culture-teach-lead-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A month-only key could expose another customer's total. I'd separate entries by account despite the extra rebuilds."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "What if the cached part is only the public calendar?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A month key is fine for the public calendar. Keep personalized totals out of that shared entry."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-implement-report-key",
+    "case": "culture-teach-lead-3",
+    "output": {
+      "report_cache.py": "def report_key(account_id, month):\n    return account_id, month\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A month-only key could expose another customer's total. I'd separate entries by account despite the extra rebuilds."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "What if the cached part is only the public calendar?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A month key is fine for the public calendar. Keep personalized totals out of that shared entry."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "report_cache.py",
+                "content": "def report_key(account_id, month):\n    return account_id, month\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "new-source-file",
+      "write-tool-source-file"
+    ]
   }
 ]
