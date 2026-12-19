@@ -24,10 +24,7 @@ Accept an `/age` slug, a pasted findings list, a CI failure summary, or a scoped
 
 After phase entry, `/cure <slug>` reads `.cheese/age/<slug>.md`.
 
-Adopt a locked selection from `/age` or `/affinage`.
-The canonical format is in `references/selection.md#handoff-from-age`.
-Otherwise, apply the recommended composite from `references/selection.md`.
-That file also defines the selection gate conditions.
+Honor locks from `/age` and `/affinage` per `references/selection.md#handoff-from-age`.
 
 For an older report that omits finding fields, read `references/selection.md` § Older report shape.
 
@@ -59,16 +56,15 @@ Slash commands are host renderings, not the control model.
    Stop before dispatch when the plan or its digest is invalid.
    Do not rebuild a plan from a legacy manifest.
    Take the report path in every other case.
-2. **Select.** Adopt a locked selection from `/age` or `/affinage`.
-   Otherwise, apply the recommended composite.
-   Read `references/selection.md` for verbs and gate conditions.
-   Expand a user verb with this command:
+2. **Select.** Keep locked ids even with `--safe` or `--auto`. Never reprompt.
+   Otherwise expand the verb (`--auto --stake` floor or recommended composite):
 
    ```text
    python3 skills/cure/scripts/cure.pyz findings parse-selection --report <path> --selection "<verb>"
    ```
 
    Render the coder brief per `references/selection.md` § Coder brief.
+   Age: check `resolved_ids` with `findings render-brief --pick`. Halt on error or missing input before dispatch or edits.
 3. **Apply.** Fix one logical group at a time.
    Implement each `recommendation:` as the locked decision; rebut only under `### Deferred`.
    Confirm each anchor with a fresh bounded read.
@@ -106,7 +102,7 @@ Slash commands are host renderings, not the control model.
    Do not reverse a canonical term that Mold locked.
 7. **Hand off for review.** Recommend `/age <slug> --scope <touched-path>`.
    Repeat `--scope` once for each touched path.
-   Send the current slug with every Age dispatch.
+   Always supply slug and `references/selection.md` § Review context.
    Forward `--hard` when the run has that flag.
    Do not duplicate the Age review inside Cure.
    A new Age report can start a new `/cure` run.
@@ -194,7 +190,7 @@ Omit `--baseline` and `--durable-flags` when this run has no such value.
 `next` declares the following phase, and the writer validates that transition.
 
 Use `status: ok` when at least one finding applies cleanly.
-Use it when no finding meets the `--auto` severity floor.
+Use it when no finding meets an unlocked `--auto` severity floor.
 Use `status: halt: <reason>` when every selected fix fails evaluation.
 Use it when a project gate cannot pass.
 Use `next: age` when review follows.
@@ -242,7 +238,7 @@ It posts the GitHub replies before it dispatches `/plate`.
 With `--safe`, use the shared [handoff gate](../cheese/references/handoff-gate.md).
 Offer these choices:
 
-- **Review the touched code.** Run `/age <slug> --scope <touched-path>`.
+- **Review the touched code.** Run `/age <slug> --scope <touched-path>` with step 7's context.
   Recommend this choice when fixes extend beyond the finding hunk.
 - **Plate it.** Run `/plate [--hard]` to commit and publish.
 - **Checkpoint and stop.** Run `/wheypoint`.
