@@ -13,7 +13,7 @@ culture → mold → cook (⇄ press) → age → cure → plate
 ```
 
 - **culture** — no-write thinking; never edits code, never the gate.
-- **mold** — converges a fuzzy idea into an approved spec at the durable
+- **mold** — converges an idea with a known goal into an approved spec at the durable
   XDG corpus path (`$XDG_DATA_HOME/cheese/<project>/specs/<slug>.md`;
   `skills/cheese/references/formatting.md`). Every spec carries an
   `## Acceptance demonstration` section, or `n/a: <reason>` for
