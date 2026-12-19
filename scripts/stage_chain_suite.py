@@ -5,18 +5,37 @@ A chain case starts in one skill and crosses into other installed skills.
 skillz stages sibling skills only through `surface.companions`. That surface
 applies to every case of a contract, and only the Claude task role runs it. So
 the chain cases stay out of `evals/journeys.json`, and the single-skill suites
-keep their contracts. This program writes the chain suite of one skill into a
-second checkout of the repository:
+keep their contracts. This program writes one skill's chain suite into the
+separate tree you pass to `--tree`:
 
 - `evals/chains.json` becomes `evals/journeys.json`.
 - `evals/chains.md` becomes `evals/journeys.md`.
 - `evals/autoimprove.json` gains every sibling skill as a companion, the
   `Write` and `Edit` tools, the chain gate, and the chain rubric note.
 
-Usage: stage_chain_suite.py --skill NAME --tree CHECKOUT [--root PATH] [--omit-family FAMILY]...
+Usage: stage_chain_suite.py --skill NAME --tree TREE [--root PATH] [--omit-family FAMILY]...
 
-Build the archives in CHECKOUT (`just wedge-build`), then run skillz on
-CHECKOUT/skills/NAME.
+To check the release text budget, build in the source checkout and stage the
+chain in a release tree. A second source checkout includes `wedge.toml` build
+files that the release omits. Each time, create a private temporary directory
+outside the repository and use a new, absent child: `stage_release.py` replaces
+its output directory.
+
+From the source root, check Age offline with the installed skillz runner:
+
+    just wedge-build &&
+    work=$(mktemp -d /tmp/easy-cheese-chain.XXXXXXXX) &&
+    tree="$work/dist" && test ! -e "$tree" &&
+    python3 -B scripts/stage_release.py --out "$tree" &&
+    target=$(python3 -B scripts/stage_chain_suite.py --skill age --tree "$tree") &&
+    skillz="$HOME/.agents/skills/skillz" &&
+    runner="$skillz/scripts/skillz-experiment.pyz" &&
+    python3 -I "$runner" validate --target "$target" --kind journey --edit prose &&
+    python3 -I "$runner" plan --target "$target" --kind journey --edit prose
+
+The stager prints the target skill directory. Without a draft, `plan` previews
+the seed split but gives no estimate. A draft must keep all seed cases, even
+unscored tasks. For Mold, `journeys.json` alone is not a complete draft.
 
 `--omit-family` leaves one family out of the staged suite. Use it for a search
 run when the skill already passes that family: skillz refuses a search when a
@@ -270,7 +289,7 @@ class _Options(Protocol):
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     _ = parser.add_argument("--skill", required=True, help="a skill that ships evals/chains.json")
-    _ = parser.add_argument("--tree", type=Path, required=True, help="a second checkout of this repository")
+    _ = parser.add_argument("--tree", type=Path, required=True, help="a separate tree with skills/ (use a staged release for the text budget)")
     _ = parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="the source repository")
     _ = parser.add_argument(
         "--omit-family", action="append", default=[], metavar="FAMILY",
