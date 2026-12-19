@@ -21,8 +21,9 @@ CHECKOUT/skills/NAME.
 `--omit-family` leaves one family out of the staged suite. Use it for a search
 run when the skill already passes that family: skillz refuses a search when a
 train or validation family has no headroom. The family stays in
-`evals/chains.json`. With an omission, the staged `evals/journeys.md` also loses the ids of the
-omitted cases, and a row left with no case.
+`evals/chains.json`. The staged table drops omitted case ids and rows left
+with no case. If the remaining families cannot fill the holdout, staging
+refuses the omission before writing any file.
 
 The staged evals directory must lie outside the source repository.
 """
@@ -36,11 +37,16 @@ import re
 import stat
 import sys
 import tokenize
+from collections import Counter
 from collections.abc import Callable, Sequence
+from itertools import combinations
 from pathlib import Path
 from typing import Protocol, cast
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
+TRAIN_MINIMUM = 4
+TRAIN_FAMILIES_MINIMUM = 2
+HOLDOUT_MINIMUM = 6
 WRITE_TOOLS = ("Write", "Edit")
 RUBRIC_NOTE = (
     "This journey starts in the skill above and crosses into other installed skills. "
@@ -176,6 +182,26 @@ def parsed_cases(text: str, skill: str) -> list[dict[str, object]]:
     return cases
 
 
+def check_holdout(cases: list[dict[str, object]]) -> None:
+    """Check capacity after omissions without assigning the runner's split."""
+    sizes = sorted(Counter(case["family"] for case in cases).values())
+    # Reserve the smallest family for validation, as in test_journey_evals.holdout_capacity.
+    remaining = sizes[1:]
+    # Even singleton families suffice when each required case can have its own family.
+    if len(remaining) >= TRAIN_MINIMUM + HOLDOUT_MINIMUM:
+        return
+    train_limit = sum(remaining) - HOLDOUT_MINIMUM
+    # Each family has at least one case, so training never needs more than TRAIN_MINIMUM families.
+    for width in range(TRAIN_FAMILIES_MINIMUM, TRAIN_MINIMUM + 1):
+        if any(TRAIN_MINIMUM <= sum(group) <= train_limit for group in combinations(remaining, width)):
+            return
+    raise StageError(
+        f"--omit-family leaves {len(cases)} cases in {len(sizes)} families; "
+        + f"need {HOLDOUT_MINIMUM} holdout cases after reserving one validation family "
+        + f"and {TRAIN_MINIMUM} training cases from at least {TRAIN_FAMILIES_MINIMUM} families"
+    )
+
+
 def stage(root: Path, skill: str, tree: Path, omit: Sequence[str] = ()) -> Path:
     """Write the chain suite of `skill` into `tree` and return the staged skill directory.
 
@@ -219,6 +245,7 @@ def stage(root: Path, skill: str, tree: Path, omit: Sequence[str] = ()) -> Path:
         if unknown:
             raise StageError(f"skills/{skill}/evals/chains.json has no family named {', '.join(unknown)}")
         kept = [case for case in cases if case["family"] not in omit]
+        check_holdout(kept)
         suite = json.dumps(kept, indent=2, ensure_ascii=False) + "\n"
         table = staged_table(table, case_ids(cases, omit))
     contract = json.dumps(staged_contract(root, skill), indent=2) + "\n"

@@ -132,6 +132,43 @@ def test_stage_leaves_a_named_family_out_of_the_run_target(tmp_path: Path) -> No
     assert 0 < len(kept) < len(source)
     staged: Path = stager.stage(ROOT, "mold", tmp_path, omit=("received-notes",))
     assert _json(staged / "evals" / "journeys.json") == kept
+    journeys.test_journey_holdout_can_fill(staged)
+
+
+@pytest.mark.parametrize(("skill", "omit"), [
+    ("culture", ("early-spec",)),
+    pytest.param("culture", None, id="all-families"),
+    ("age", ("fix-while-there",)),
+    ("mold", ("received-notes", "not-enough")),
+])
+def test_stage_refuses_too_few_holdouts_before_writing(
+    skill: str, omit: tuple[str, ...] | None, tmp_path: Path
+) -> None:
+    if omit is None:
+        omit = tuple({case["family"] for case in _json(ROOT / "skills" / skill / "evals/chains.json")})
+    target = tmp_path / "skills" / skill / "evals"
+    target.mkdir(parents=True)
+    _ = (target / "journeys.json").write_bytes(b"previous suite")
+
+    with pytest.raises(stager.StageError, match="holdout"):
+        _ = stager.stage(ROOT, skill, tmp_path, omit=omit)
+
+    assert {path.name: path.read_bytes() for path in target.iterdir()} == {"journeys.json": b"previous suite"}
+
+
+@pytest.mark.parametrize("sizes", [
+    (3, 3, 3, 3), (1, 1, 1, 4, 4), (1, 1, 3, 6), (1, 1, 1, 2, 6),
+    (1, 1, 1, 1, 1, 6), (1,) * 10, (1,) * 11,
+])
+def test_omission_reserves_whole_families_like_the_journey_rules(sizes: tuple[int, ...]) -> None:
+    families = {str(i): size for i, size in enumerate(sizes)}
+    cases: list[dict[str, object]] = [{"family": name} for name, count in families.items() for _ in range(count)]
+    capacity = journeys.holdout_capacity(families)
+    if capacity is not None and capacity >= journeys.HOLDOUT_MINIMUM:
+        stager.check_holdout(cases)
+    else:
+        with pytest.raises(stager.StageError, match="holdout"):
+            stager.check_holdout(cases)
 
 
 def test_stage_refuses_an_unknown_family(tmp_path: Path) -> None:
@@ -229,8 +266,9 @@ def test_stage_checks_all_inputs_before_writing(tmp_path: Path, failure: str) ->
             message = "journey.rubric"
         _ = path.write_text(json.dumps(contract), encoding="utf-8")
     elif failure == "encoding":
-        omit = ("drop",)
-        data = [{"family": "drop", "id": "a"}, {"family": "keep", "id": "b", "text": "\ud800"}]
+        omit = ("received-notes",)
+        data = stager.parsed_cases((source / "chains.json").read_text(encoding="utf-8"), skill)
+        next(case for case in data if case["family"] not in omit)["text"] = "\ud800"
         _ = (source / "chains.json").write_text(json.dumps(data), encoding="utf-8")
         message = "UTF-8"
     else:
