@@ -20,9 +20,9 @@ from typing import cast
 
 import fromargs
 import pytest
-from easy_cheese.shared import git_utils
+from easy_cheese.shared import findings, git_utils
 from easy_cheese.shared.write_handoff_artifact import PendingWrite
-from easy_cheese.skills.age import review_lock
+from easy_cheese.skills.age import recheck, review_lock
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -175,6 +175,60 @@ def test_lock_capture_records_digest_and_write_succeeds_on_an_untouched_tree(
     _ = capsys.readouterr()
     assert review_lock.gated_write_handoff_artifact(_write_args(repo, "demo")) == 0
     assert "next: cure" in _report(repo, "demo").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["missing", "empty", "damaged", "different-path", "changed-final", "changed-row", "changed-fix", "valid"],
+)
+def test_only_the_rechecked_rows_can_replace_the_same_final(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], case: str,
+) -> None:
+    final = _report(repo, "demo")
+    final.parent.mkdir(parents=True)
+    _ = final.write_text(_CHEAP_LOW_BODY, encoding="utf-8")
+    previous = final
+    if case == "different-path":
+        previous = final.with_name("other.md")
+        _ = previous.write_bytes(final.read_bytes())
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    args = _write_args(repo, "demo")
+    body = final.with_name("demo-body.md")
+    lock = findings.parse_selection_cmd(report=str(previous), selection="none", lock=True)
+    assert isinstance(lock, dict)
+    receipt = recheck.recheck_cmd(previous=str(previous), report=str(body), prior=str(lock["pick"]))
+    assert receipt["report_next"] == "cure"
+    carry = str(receipt["carry"])
+    if case == "changed-final":
+        _ = final.write_bytes(final.read_bytes() + b" ")
+    elif case in {"changed-row", "changed-fix"}:
+        field = "ignores" if case == "changed-row" else "Reject"
+        _ = body.write_text(body.read_text(encoding="utf-8").replace(field, "Change"), encoding="utf-8")
+    if case != "missing":
+        value = {"empty": "", "damaged": carry + "x"}.get(case, carry)
+        monkeypatch.setenv("EASY_CHEESE_AGE_RECHECK", value)
+    before = final.read_bytes()
+    _ = capsys.readouterr()
+    result = review_lock.gated_write_handoff_artifact(args)
+    captured = capsys.readouterr()
+    if case == "valid":
+        assert result == 0 and body.read_bytes() in final.read_bytes()
+    else:
+        assert result == 2 and "recheck" in captured.err.lower()
+        assert final.read_bytes() == before
+    assert carry not in captured.out + captured.err + final.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("caller", ["affinage", "cook-fan", "unlocked-cure"])
+def test_explicit_caller_owned_review_has_no_age_pick(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, caller: str,
+) -> None:
+    monkeypatch.setenv("EASY_CHEESE_AGE_CALLER", caller)
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    final = _report(repo, "demo")
+    _ = final.write_text(_CHEAP_LOW_BODY, encoding="utf-8")
+    assert review_lock.gated_write_handoff_artifact(_write_args(repo, "demo")) == 0
+    assert _MEDIUM_BODY.format(slug="demo") in final.read_text(encoding="utf-8")
 
 
 def test_editing_a_tracked_file_after_the_lock_blocks_the_report_and_names_cure(
