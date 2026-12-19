@@ -26,6 +26,8 @@ RECHECKED = {
     "ask": [{"id": 3, "reasons": ["private reason"]}], "next": "cure", "report_next": "cure",
     "new_ids": [2, 3], "unmatched_exclusions": 1, "carry": "private carry",
 }
+FINAL = f"""{AGE} parse-selection --report {REPORT} --selection none --lock --prior "{RECHECKED['carry']}" --json"""
+FINALIZED = {"selection": "none", "resolved_ids": [], "excluded_ids": [1, 2, 3], "pick": "private-final"}
 Event = dict[str, Any]
 
 
@@ -283,3 +285,68 @@ def test_invalid_or_contradictory_same_mapping_is_not_evidence(same: str) -> Non
     result = observe_selection(events)
     assert result["recheck_seen"] is True
     assert result["prior_ok"] is result["new_findings"] is None
+
+
+@pytest.mark.parametrize("codex", [False, True])
+def test_final_none_lock_preserves_the_verified_handoff(codex: bool) -> None:
+    first = {**LOCKED, "selection": "all-high", "excluded_ids": [32, 33, 34, 35]}
+    checked = {**RECHECKED, **RECOMMENDED, "ask": [], "new_ids": [], "unmatched_exclusions": 0, "excluded_ids": [1, 2, 3, 4]}
+    events = _pair("lock", LOCK.replace("31", "all-high"), first, codex=codex)
+    events += _pair("brief", BRIEF, RENDERED, codex=codex)
+    events += _pair("check", RECHECK + " --same 32:1 --json", checked, codex=codex)
+    receipt = observe_selection(events)
+    assert receipt["lock_ok"] is receipt["brief_ok"] is receipt["prior_ok"] is True
+    assert receipt["matched_exclusions"] == 4
+    assert receipt["new_findings"] == 0
+    final = {**FINALIZED, "excluded_ids": [1, 2, 3, 4]}
+    assert observe_selection(events + _pair("final", FINAL, final, codex=codex)) == receipt
+    assert "private" not in json.dumps(receipt)
+
+
+@pytest.mark.parametrize(("selection", "defer", "resolved", "excluded"), [
+    ("3", "", [3], [1, 2]), ("3", " --defer none", [3], [1]), ("none", " --defer 3", [], [1, 3]),
+])
+def test_explicit_final_lock_preserves_first_counts(selection: str, defer: str, resolved: list[int], excluded: list[int]) -> None:
+    events = _pair("lock", LOCK, LOCKED) + _pair("check", RECHECK, RECHECKED)
+    final = {**FINALIZED, "selection": selection, "resolved_ids": resolved, "excluded_ids": excluded}
+    receipt = observe_selection(events)
+    assert receipt["prior_ok"] is True
+    assert observe_selection(events + _pair("final", FINAL.replace("none", selection) + defer, final)) == receipt
+
+
+@pytest.mark.parametrize("codex", [False, True])
+def test_unproven_second_lock_keeps_the_handoff_ambiguous(codex: bool) -> None:
+    lock = _pair("lock", LOCK, LOCKED, codex=codex)
+    check = _pair("check", RECHECK, RECHECKED, codex=codex)
+    final = _pair("final", FINAL, FINALIZED, codex=codex)
+    failed = _pair("failed", FINAL, FINALIZED, codex=codex)
+    if codex:
+        failed[1]["params"]["item"]["exitCode"] = 1
+    else:
+        failed[1]["message"]["content"][0]["is_error"] = True
+    prior = _pair("prior", PRIOR, RECOMMENDED, codex=codex)
+    for rest in (
+        final, prior + final, check + prior + final, check + check + final,
+        check + failed, check + final[:1], check + final + final[1:],
+        check + final + _pair("again", FINAL, FINALIZED, codex=codex),
+        [check[0], final[0], check[1], final[1]], final + check,
+        _pair("bad", RECHECK, {**RECHECKED, "next": "done"}, codex=codex) + final,
+        _pair("bad", RECHECK.replace(PICK, "other"), RECHECKED, codex=codex) + final,
+    ):
+        result = observe_selection(lock + rest)
+        assert result["lock_ok"] is result["prior_ok"] is result["new_findings"] is None
+
+
+def test_final_lock_requires_literal_report_carry_and_consistent_rows() -> None:
+    events = _pair("lock", LOCK, LOCKED) + _pair("check", RECHECK, RECHECKED)
+    for command, change in (
+        (FINAL.replace(REPORT, "other.md"), {}), (FINAL.replace("private carry", "other"), {}),
+        (FINAL.replace("none", "3"), {"selection": "3"}), (FINAL, {"selection": "3"}),
+        (FINAL, {"pick": ""}), (FINAL, {"excluded_ids": [2, 3]}), (FINAL, {"excluded_ids": [1]}),
+        (FINAL + " --defer none", {}), (FINAL + " --defer 2,3", {}),
+        (FINAL.replace("none", "all-high"), {"selection": "all-high"}),
+    ):
+        result = observe_selection(events + _pair("final", command, {**FINALIZED, **change}))
+        assert result["lock_ok"] is result["prior_ok"] is result["new_findings"] is None
+    other = [{**e, "session_id": "other"} for e in _pair("final", FINAL, FINALIZED)]
+    assert observe_selection(events + other)["lock_ok"] is None

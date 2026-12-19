@@ -214,6 +214,48 @@ def _recheck_counts(data: Event, flags: dict[str, str]) -> tuple[int, int] | Non
     return len(new), unmatched
 
 
+def _explicit_ids(value: str) -> set[int] | None:
+    if value == "none":
+        return set()
+    if not re.fullmatch(r"[0-9]+(?:\s*,\s*[0-9]+)*", value):
+        return None
+    try:
+        ids = [int(token) for token in value.split(",")]
+    except ValueError:
+        return None
+    return set(ids) if _distinct_ids(ids) else None
+
+
+def _lock_rows(lock: _Call) -> Event | None:
+    data = _rows(lock.output)
+    if not data or not isinstance(pick := data.get("pick"), str) or not pick.strip():
+        return None
+    return data
+
+
+def _final_lock(prior: _Call, current: Event, final: _Call) -> bool:
+    """Only an ordered lock of the rewritten report can continue this handoff."""
+    if final.scope != prior.scope or final.start <= prior.end:
+        return False
+    flags = final.flags
+    if flags["--report"] != prior.flags["--previous"] or flags.get("--prior") != current["carry"]:
+        return False
+    data = _lock_rows(final)
+    if not data or data.get("selection") != flags["--selection"]:
+        return False
+    selected = _explicit_ids(flags["--selection"])
+    if selected is None or sorted(selected) != data["resolved_ids"]:
+        return False
+    excluded, carried = set(data["excluded_ids"]), set(current["excluded_ids"])
+    recommended = set(current["resolved_ids"])
+    if "--defer" in flags:
+        deferred = _explicit_ids(flags["--defer"])
+        return deferred is not None and selected | deferred <= recommended and excluded == carried | deferred
+    # A user pick omits every other row. Only check rows visible in the recheck.
+    known = recommended | set(current["new_ids"])
+    return carried <= excluded and selected <= known <= selected | excluded
+
+
 def observe_selection(events: list[Event]) -> Observation:
     """Summarize literal requests and their paired results, never the trace itself.
 
@@ -237,14 +279,23 @@ def observe_selection(events: list[Event]) -> Observation:
         result[f"{step}_seen"] = True
         if len(requests) == 1 and requests[0].failed:
             result[f"{step}_ok"] = False
-    if len(calls["lock"]) != 1:
-        return result
+    locks = calls["lock"]
+    if len(locks) == 1:
+        return _handoff(calls, result)
+    if len(locks) == 2 and result["recheck_seen"]:
+        # Don't expose even the first lock's counts until the second is linked.
+        receipt = _handoff(calls, result.copy(), final=locks[1])
+        if receipt["prior_ok"] is True:
+            return receipt
+    return result
+
+
+def _handoff(calls: dict[str, list[_Call]], result: Observation, *, final: _Call | None = None) -> Observation:
     lock = calls["lock"][0]
-    data = _rows(lock.output)
-    if not data or not isinstance(pick := data.get("pick"), str) or not pick.strip():
+    data = _lock_rows(lock)
+    if not data or data.get("selection", lock.flags["--selection"]) != lock.flags["--selection"]:
         return result
-    if data.get("selection", lock.flags["--selection"]) != lock.flags["--selection"]:
-        return result
+    pick = data["pick"]
     selected, excluded = data["resolved_ids"], len(data["excluded_ids"])
     result.update(lock_ok=True, selected=len(selected), excluded=excluded)
     after = lock.end
@@ -287,6 +338,8 @@ def observe_selection(events: list[Event]) -> Observation:
             return result
         new, unmatched = counts
         if matched + unmatched < excluded or ("--prior" not in lock.flags and matched + unmatched != excluded):
+            return result
+        if final is not None and not _final_lock(prior, current, final):
             return result
         result.update(new_findings=new, unmatched_exclusions=unmatched)
     elif "--prior" not in lock.flags:
