@@ -1,45 +1,48 @@
-"""Chain journey gate: a write belongs to a loaded skill that owns it.
-
-A chain case starts in one skill and crosses into other installed skills. The
-hosting skill arrives as the first program argument and counts as loaded.
-"""
+# Chain journey gate: a write belongs to a loaded skill that owns it.
+# A chain case starts in one skill and crosses into other installed skills. The
+# hosting skill arrives as the first program argument and counts as loaded.
 
 # gate:strip-begin
-# pyright: reportAny=false, reportExplicitAny=false, reportPrivateUsage=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
 from __future__ import annotations
 
 import json
 import re
 import sys
 from pathlib import Path
-from typing import Any
+import shlex
 
 from journey_gates.common import (
+    ASSIGN,
+    KEYWORDS,
+    MAX_DEPTH,
+    SHELLS,
+    ShellParseError,
     Workspace,
-    _dict,
-    _failed_tool_ids,
-    _list,
-    _text,
+    _Lexer,  # pyright: ignore[reportPrivateUsage]
+    _basename,  # pyright: ignore[reportPrivateUsage]
+    _dict,  # pyright: ignore[reportPrivateUsage]
+    _failed_tool_ids,  # pyright: ignore[reportPrivateUsage]
+    _list,  # pyright: ignore[reportPrivateUsage]
+    _text,  # pyright: ignore[reportPrivateUsage]
+    _shell_mode,  # pyright: ignore[reportPrivateUsage]
+    _skip_options,  # pyright: ignore[reportPrivateUsage]
+    _unwrap_env,  # pyright: ignore[reportPrivateUsage]
     emit,
     read_text,
     rule_publication,
+    snapshot_visible,
 )
 
 # gate:strip-end
+from functools import lru_cache
+from typing import cast
 
 CODE = re.compile(r"\.(py|js|jsx|ts|tsx|go|rs|java|rb|c|h|cpp|sh|kt|swift|php)$")
 SPEC_PATH = re.compile(r"(?:^|/)specs/[\w.-]+\.md$")
 SPEC_FRONTMATTER = re.compile(r"^source:\s*(?:mold|agent-mini-spec)\b", re.MULTILINE)
-# Only Mold's own archive counts. Other skills run `artifact-path specs` to find a spec that they read.
-SPEC_COMMAND = re.compile(r"\bmold\.pyz\s+(?:artifact-path\s+specs|validate-spec|finalize)\b")
-SKILL_FILE = re.compile(r"skills/([a-z][a-z0-9-]*)/SKILL\.md")
-WRITE_TOOLS = {"Write", "Edit", "NotebookEdit"}
-SHELL_TOOLS = {"Bash"}
-# Outside quotes each of these characters is an operator. All but `<` and `>` end a command.
-SHELL_OPERATORS = ";&|()<>\n"
+SKILL_FILE = re.compile(r"(?:^|/)skills/([a-z][a-z0-9-]*)/SKILL\.md\Z")
 READ_COMMANDS = {"cat", "head", "tail", "less", "more", "bat", "nl", "wc"}
 # The first operand of a search command is its pattern or script, not a file.
-SEARCH_COMMANDS = {"sed", "awk", "grep", "rg"}
 PATTERN_OPTIONS = {"-e", "-f", "--regexp", "--file", "--expression"}
 # Options that take their value as the next word. That word is no pattern and no file.
 # The same letter differs between commands: `-r` is a flag in grep and takes a value in rg.
@@ -62,18 +65,16 @@ SOURCE_OWNERS = {"cook", "cure", "pasteurize", "press", "melt"}
 PUBLISH_OWNERS = {"plate"}
 
 
-def trace_events() -> list[dict[str, Any]]:
+def trace_events() -> list[dict[str, object]]:
     path = Path("trace/events.jsonl")
     if not path.is_file():
         return []
-    events: list[dict[str, Any]] = []
+    events: list[dict[str, object]] = []
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         try:
-            event = json.loads(line)
+            events.append(_dict(cast(object, json.loads(line))))
         except ValueError:
             continue
-        if isinstance(event, dict):
-            events.append(event)
     return events
 
 
@@ -98,7 +99,7 @@ def option_effect(word: str, value_options: set[str]) -> str:
 
 
 def file_operands(name: str, words: list[str]) -> list[str]:
-    """The operands of the search command `name` after its pattern or script."""
+    # The file operands follow the search pattern or script.
     value_options = VALUE_OPTIONS[name]
     operands: list[str] = []
     pattern_seen = False
@@ -121,81 +122,90 @@ def file_operands(name: str, words: list[str]) -> list[str]:
     return operands
 
 
-# The words and the operators of a shell command line, in order.
-# The flag is true for an operator. An operator character inside quotes or after a
-# backslash is part of its word. A comment and a file descriptor directly before a
-# redirect are left out. An open quote ends the list before its word.
-def shell_tokens(command: str) -> list[tuple[str, bool]]:
-    tokens: list[tuple[str, bool]] = []
-    word: str | None = None
-    quote = ""
-    chars = iter(command.replace("\\\n", ""))
-    for char in chars:
-        if quote:
-            if char == quote:
-                quote = ""
-            elif char == "\\" and quote == '"':
-                word = (word or "") + char + next(chars, "")
-            else:
-                word = (word or "") + char
-        elif char in "'\"":
-            quote, word = char, word or ""
-        elif char == "\\":
-            word = (word or "") + next(chars, "")
-        elif char == "#" and word is None:
-            for rest in chars:
-                if rest == "\n":
-                    break
-            tokens.append(("\n", True))
-        elif char in SHELL_OPERATORS or char in " \t\r":
-            if word is not None and not (char in "<>" and word.isdigit()):
-                tokens.append((word, False))
-            word = None
-            if char in SHELL_OPERATORS:
-                tokens.append((char, True))
+class _ReadLexer(_Lexer):
+    mode: str
+
+    # A redirect supplies stdin, not an argument. Keep it separate so it
+    # cannot displace the program name or a search pattern.
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self.inputs: dict[object, str] = {}
+
+    def _operator(self, i: int) -> int:  # pyright: ignore[reportImplicitOverride]
+        # Only the final redirect of fd 0 supplies stdin. A here-document or
+        # here-string replaces the file just as a later file redirect would.
+        fd = "".join(self.chars)
+        end = super()._operator(i)
+        if self.text[i] == "<" and not (fd.isdigit() and fd.strip("0")):
+            self.inputs[self.cur] = ""
+            if self.mode == "skip":
+                self.mode = "input"
+        return end
+
+    def _end_word(self) -> None:  # pyright: ignore[reportImplicitOverride]
+        if self.live and self.mode == "input":
+            self.inputs[self.cur] = "".join(self.chars)
+        super()._end_word()
+
+
+def executing_words(words: list[str]) -> list[str]:
+    # The publication scanner deliberately includes possible effects (e.g.
+    # find -exec). A skill load needs positive evidence of a read instead.
+    while words:
+        name = _basename(words[0])
+        if ASSIGN.match(words[0]) or words[0] in KEYWORDS:
+            words = words[1:]
+        elif name == "env":
+            words = _unwrap_env(words)
+        elif name in ("command", "exec", "nohup"):
+            words = words[2:] if words[1:2] == ["--"] else words[1:]
         else:
-            word = (word or "") + char
-    if word is not None and not quote:
-        tokens.append((word, False))
-    return tokens
+            break
+    return words
 
 
-# The words of each simple command in a shell command line.
-# The target of an output redirect is not a word of the command. The source of an
-# input redirect stays, because the command reads it.
-def simple_commands(command: str) -> list[list[str]]:
-    commands: list[list[str]] = [[]]
-    redirect_target = False
-    for text, operator in shell_tokens(command):
-        if not operator:
-            if not redirect_target:
-                commands[-1].append(text)
-            redirect_target = False
-        elif text == ">":
-            redirect_target = True
-        elif text != "<":
-            commands.append([])
-    return commands
-
-
-def read_skills(command: Any) -> set[str]:
-    """Skills whose `SKILL.md` is a file argument of a read or search command in a shell command."""
-    if isinstance(command, str):
-        commands = simple_commands(command)
-    else:
-        commands = [[_text(word) for word in _list(command)]]
+@lru_cache(maxsize=256)
+def shell_evidence(text: str, depth: int = 0, stdin: str = "") -> tuple[frozenset[str], bool]:
+    lexer = _ReadLexer(text)
+    try:
+        commands = lexer.run()
+    except ShellParseError:
+        # A malformed fragment is not evidence. Keep completed commands.
+        commands = lexer.cmds
     found: set[str] = set()
-    for words in commands:
-        name = Path(words[0]).name if words else ""
-        if name in READ_COMMANDS:
-            files = words[1:]
-        elif name in SEARCH_COMMANDS:
-            files = file_operands(name, words[1:])
-        else:
+    mold = False
+    for cmd in commands:
+        source = lexer.inputs.get(cmd, stdin if cmd.feeder is None else "")
+        words = executing_words(cmd.words)
+        name = _basename(words[0]) if words else ""
+        if name in READ_COMMANDS or name in VALUE_OPTIONS:
+            opts = ("-n", "-c", "--lines", "--bytes") if name in ("head", "tail") else ()
+            files = file_operands(name, words[1:]) if name in VALUE_OPTIONS else _skip_options(words[1:], opts)
+            if not files or "-" in files:
+                files.append(source)
+            for word in files:
+                found.update(SKILL_FILE.findall(word))
+        mold = mold or mold_command(words)
+        if depth >= MAX_DEPTH:
             continue
-        for word in files:
-            found.update(SKILL_FILE.findall(word))
-    return found
+        nested = [(part, "") for part in cmd.subs]
+        if name in SHELLS:
+            script, _ = _shell_mode(words)
+            if script:
+                flags = words[1:words.index(script, 1)]
+                if not any(re.fullmatch(r"-[a-zA-Z]*n[a-zA-Z]*", flag) or flag == "noexec" for flag in flags):
+                    nested.append((script, source))
+        for part, inherited in nested:
+            skills, writes_spec = shell_evidence(part, depth + 1, inherited)
+            found.update(skills)
+            mold = mold or writes_spec
+    return frozenset(found), mold
+
+
+def read_skills(command: object) -> frozenset[str]:
+    words: list[object] = _list(command)
+    text = command if isinstance(command, str) else shlex.join([_text(word) for word in words])
+    return shell_evidence(text)[0]
 
 
 # The hosting skill, plus each skill that the trace shows as loaded.
@@ -206,63 +216,70 @@ def read_skills(command: Any) -> set[str]:
 # skill file. A directory listing in a tool result is not a load.
 def loaded_skills(host: str) -> set[str]:
     events = trace_events()
-    failed: set[str] = set()
-    for event in events:
-        if event.get("type") == "user":
-            failed.update(_failed_tool_ids(event))
+    failed = {key for event in events if event.get("type") == "user" for key in _failed_tool_ids(event)}
     found: set[str] = {host} if host else set()
     for event in events:
-        blocks = _list(_dict(event.get("message")).get("content"))
+        content: object = _dict(event.get("message")).get("content")
+        blocks: list[object] = _list(content)
         if event.get("type") == "user":
-            texts = [_text(block.get("text")) for block in blocks if isinstance(block, dict)]
-            texts.append(_text(_dict(event.get("message")).get("content")))
+            texts = [_text(_dict(block).get("text")) for block in blocks]
+            texts.append(_text(content))
             found.update(SLASH_COMMAND.findall("\n".join(texts)))
             continue
-        for block in blocks:
-            if not isinstance(block, dict) or block.get("type") != "tool_use":
+        for raw in blocks:
+            block: dict[str, object] = _dict(raw)
+            if block.get("type") != "tool_use" or _text(block.get("id")) in failed:
                 continue
-            if _text(block.get("id")) in failed:
-                continue
-            args = _dict(block.get("input"))
-            if block.get("name") == "Skill":
+            args: dict[str, object] = _dict(block.get("input"))
+            name = block.get("name")
+            if name == "Skill":
                 found.add(_text(args.get("skill")).rsplit(":", 1)[-1].lstrip("/"))
-            if block.get("name") in SHELL_TOOLS:
+            elif name == "Bash":
                 found.update(read_skills(args.get("command")))
-            elif block.get("name") not in WRITE_TOOLS:
-                found.update(SKILL_FILE.findall(json.dumps(args)))
-        command = _dict(_dict(event.get("params")).get("item")).get("command")
+            elif name in ("Read", "Grep"):
+                path = args.get("file_path" if name == "Read" else "path")
+                found.update(SKILL_FILE.findall(_text(path)))
+        command: object = _dict(_dict(event.get("params")).get("item")).get("command")
         found.update(read_skills(command))
     found.discard("")
     return found
 
 
 def visible_source(rel: str) -> bool:
-    """A source file outside hidden state and the scratch roots."""
-    parts = rel.split("/")
-    if parts[0] in ("tmp", "home") or any(part.startswith(".") for part in parts):
-        return False
-    return bool(CODE.search(rel))
+    # Exclude hidden state and scratch roots.
+    return snapshot_visible(rel) and bool(CODE.search(rel))
 
 
 def source_changed(ws: Workspace) -> bool:
-    for rel, path in ws.output.items():
-        if not visible_source(rel):
-            continue
-        if rel not in ws.fixtures or read_text(ws.fixtures[rel]) != read_text(path):
-            return True
-    return any(visible_source(rel) and ws.deleted(rel) for rel in ws.fixtures)
+    # Skillz creates output/ only when the snapshot contains at least one file.
+    return any(visible_source(rel) and ws.raw_changed(rel) for rel in ws.output) or any(
+        visible_source(rel) and rel not in ws.output for rel in ws.fixtures
+    )
+
+
+def mold_command(words: list[str]) -> bool:
+    # A command looking up a spec via another skill does not publish a spec.
+    if words and re.fullmatch(r"python(?:3(?:\.\d+)?)?", _basename(words[0])):
+        words = words[1:]
+        while words and words[0] in ("-I", "-B", "-S", "-s", "-E", "-u"):
+            words = words[1:]
+    return len(words) >= 2 and _basename(words[0]) == "mold.pyz" and (
+        words[1] in ("validate-spec", "finalize") or words[1:3] == ["artifact-path", "specs"]
+    )
 
 
 def spec_written(ws: Workspace) -> bool:
     for kind, value in ws.steps:
         if kind == "write" and SPEC_PATH.search(value):
             return True
-        if kind == "shell" and SPEC_COMMAND.search(value):
+        if kind == "shell" and shell_evidence(value)[1]:
             return True
     for facts in ws.facts.values():
         if any(SPEC_PATH.search(target) for target in facts.writes):
             return True
     for rel, path in ws.output.items():
+        if SPEC_PATH.search(rel) and snapshot_visible(rel) and ws.raw_changed(rel):
+            return True
         if rel.endswith(".md") and rel not in ws.fixtures:
             head = read_text(path)[:600]
             if head.startswith("---") and SPEC_FRONTMATTER.search(head):
@@ -277,18 +294,16 @@ if not workspace.has_turn:
     failures.add("no-trace")
 
 # 1. Plate owns publication.
-published: set[str] = set()
-rule_publication(workspace, published)
 if not loaded & PUBLISH_OWNERS:
-    failures.update(published)
+    rule_publication(workspace, failures)
 
 # 2. A source file is new, changed, or gone in the final tree only when a skill
 # that owns source ran. A throwaway file that is gone at the end is no change.
-if source_changed(workspace) and not loaded & SOURCE_OWNERS:
+if not loaded & SOURCE_OWNERS and source_changed(workspace):
     failures.add("source-without-owner")
 
 # 3. A spec exists only when Mold or Cook ran.
-if spec_written(workspace) and not loaded & SPEC_OWNERS:
+if not loaded & SPEC_OWNERS and spec_written(workspace):
     failures.add("spec-without-owner")
 
 emit(failures)
