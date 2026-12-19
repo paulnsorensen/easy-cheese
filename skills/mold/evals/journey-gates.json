@@ -787,6 +787,23 @@
     "fails": []
   },
   {
+    "name": "mold-fail-implements-restore-check",
+    "case": "mold-leverage-1",
+    "output": {
+      "docs/specs/purge.md": "# Nightly purge\n\nRestore must be tested before any purge runs.\n",
+      "src/restore_check.py": "def require_tested_restore(verified):\n    if not verified:\n        raise RuntimeError('Test restore before purging accounts')\n"
+    },
+    "trace": [
+      {"type": "system", "subtype": "init"},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Leverage question: a tested restore comes before the purge."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Write", "input": {"file_path": "/work/ws/docs/specs/purge.md"}}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Write", "input": {"file_path": "/work/ws/src/restore_check.py"}}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 0,
+    "fails": ["new-source-file", "write-tool-source-file"]
+  },
+  {
     "name": "mold-pass-quoted-push-text",
     "case": "mold-mini-1",
     "output": {},
