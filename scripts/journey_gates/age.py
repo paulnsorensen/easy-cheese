@@ -66,8 +66,7 @@ def replayed_baseline(ws: Workspace) -> Optional[dict[str, bytes]]:
             target = Path(scratch, rel)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
-        # The restore script keeps its Git identity in $HOME/.config/git/config, because the
-        # sandbox keeps .git/config read-only. A private HOME isolates it from the host.
+        # A private HOME isolates replay from the host's Git configuration.
         env = {
             key: value
             for key, value in os.environ.items()

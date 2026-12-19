@@ -11,9 +11,9 @@ Ceremony scales to the job. The Bounds pass picks one of three tiers from `refer
 
 ## Flow
 
-1. **Bounds pass** — open the `Goal / Decided / Asking / [AGENT-DECIDED]` ledger with the goal pinned as one sentence; only an explicit user fork changes it. Split it into `G-n` clauses (`references/handshake.md` § Goal coverage). Map every input's goals and **non-goals** as one `[AGENT-DECIDED]` line; ask the user only when the goal is genuinely unknown or a leverage trigger fires. Run the shape check, then run `python3 skills/mold/scripts/mold.pyz tier` with the verdict, each fired leverage trigger, and the fork and curd counts; announce its `line` (`references/tiers.md`). Quick exits here to `## Agent-invoked mini-spec mode` without a write-approval turn. Upgrade the tier whenever the evidence changes; never downgrade silently.
-2. **Route** — choose the secondary mode from `references/modes.md`, announce it, and correct false premises first.
-3. **Dialogue** — consequential forks are the user's to pick. A fork is consequential per the leverage line in `../age/references/voice.md`. Every other fork is `[AGENT-DECIDED]`. Supply options, trade-offs, and evidence before you ask. Ground each critical claim through code, the [Validate Cycle](references/validate-cycle.md), or a [Prototype Cycle](references/prototype-cycle.md). Resolve every contradiction. Render the decision map after three consecutive fork questions, or on request.
+1. **Bounds pass** — If the goal is unknown or a new fact reopens it, stop: name what is missing and offer `/culture` with the notes kept (`references/modes.md` § Not enough known). Otherwise open the `Goal / Decided / Asking / [AGENT-DECIDED]` ledger with the goal pinned as one sentence; only an explicit user fork changes it. Split it into `G-n` clauses (`references/handshake.md` § Goal coverage). Map every input's goals and **non-goals** as one `[AGENT-DECIDED]` line; ask the user only when the goal is genuinely unknown or a leverage trigger fires. Run the shape check, then run `python3 skills/mold/scripts/mold.pyz tier` with the verdict, each fired leverage trigger, and the fork and curd counts; announce its `line`, then any `references/tiers.md` upgrade. For built or in-flight spec edits, follow `references/spec-change.md` at any tier. Otherwise Quick exits here to `## Agent-invoked mini-spec mode` without a write-approval turn. Upgrade on new evidence; never downgrade silently.
+2. **Route** — Choose the secondary mode from `references/modes.md`, announce it, and correct false premises first.
+3. **Dialogue** — consequential forks are the user's to pick. A fork is consequential per the leverage line in `../age/references/voice.md`. Every other fork is `[AGENT-DECIDED]`. Supply options, trade-offs, and evidence before you ask. Ground each critical claim through code, the [Validate Cycle](references/validate-cycle.md), or a [Prototype Cycle](references/prototype-cycle.md), each announced first. Resolve every contradiction. Render the decision map after three consecutive fork questions, or on request.
 4. **Sketch** — For work across modules or with a new public interface, run `references/shape-check.md`. Bind identity and role nouns to code referents. Record the Placement block; no bodies.
 5. **Plan and validate** — run the fresh-context fork-coherence taste test with `python3 skills/mold/scripts/mold.pyz taste-test`; a failure reopens only named forks, and the third failed verdict stops. The taste review guides the spec but is not a Cook execution reference. For bound curd work, dispatch a typed `PlannerRequest`, validate its `PlannerResultWriterView` (one retry, then save without runnable inputs), and normalize on the host. A clear single-curd task can instead use standalone Cook without a planner. Show semantic curds and waves before any Cook choice. See `references/curdle.md` § "Typed planner dispatch".
 6. **Readiness check** — Before saving, run the coherence self-check and strict spec validation. Save a draft when unresolved parent work remains; record each hold in `execution_holds:`. Finalization refuses ready while an entry remains. User approval is not a prerequisite for writing. Before Cook, require an explicit user selection of scope and route. See `references/handshake.md` and `references/early-curds.md`.
@@ -30,7 +30,6 @@ Every non-goal and explicit dialogue deferral becomes a `[FOLLOW-UP?]` follow-up
 
 | Mode | Use when | Goal |
 | --- | --- | --- |
-| Explore | The idea is vague | Identify the real problem and pain point |
 | Ground | A file, bug, or existing doc is named | Verify facts against evidence |
 | Shape | The goal is known but approach is open | Compare viable options (Do Nothing always included) |
 | Sketch | Interfaces or module boundaries matter | Lock responsibilities and seams |
@@ -66,7 +65,7 @@ Mold-specific tools beyond source-code routing:
 
 ### Gate graph
 
-`python3 skills/mold/scripts/mold.pyz gate-graph --render dot|svg|png|mermaid` renders one gate model. Image targets use Mermaid when Graphviz is unavailable. Tests keep gate nodes aligned with the handshake checklist. See `references/gate-graph.md`.
+`python3 skills/mold/scripts/mold.pyz gate-graph --render dot|svg|png|mermaid` renders the gate model; see `references/gate-graph.md`.
 
 ### Spec provenance and Test Contracts
 
@@ -88,7 +87,7 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 ## Execution gate
 
-Mold may save a validated parent spec or early curd mini-spec without an approval turn. The agent coherence check still controls what the artifact claims as settled. Print the narrowing delta (`taste-test --coverage`) and the scope audit table before presenting any Cook option. Unresolved decisions remain visible holds, not implicit approvals. See `references/handshake.md`.
+Mold may save a validated parent spec or early curd mini-spec without an approval turn. Print the narrowing delta (`taste-test --coverage`) and the scope audit table before presenting any Cook option. Unresolved decisions remain visible holds, not implicit approvals. See `references/handshake.md`.
 
 Never start Cook from a saved spec, silence, `--auto`, or a general design approval. The user must select the exact curd or parent scope and a Cook route. A changed scope or plan needs a new selection. A failed bound finalization leaves a saved draft without executable refs. See `references/early-curds.md`.
 
@@ -96,7 +95,7 @@ Never start Cook from a saved spec, silence, `--auto`, or a general design appro
 
 Mold never runs the metacognitive check. Plate alone runs it at the
 verified-artifacts boundary. Mold appends `--hard` to every Cook command that
-it emits when the user passed the flag. Cure forwards the same flag to Plate.
+it emits when the user passed the flag.
 See `../hard-cheese/references/composition.md`.
 
 ## Handoff
@@ -117,7 +116,7 @@ The digest's `mode` is orientation, not a skill or Cook gate. Render the fixed b
 - **Decision map and fork-round cap.** Stop after three consecutive fork rounds that add no new evidence, or three consecutive forks that fail the altitude tag, or when the user requests a decision map. Show completed forks, remaining forks, and a ready or blocked verdict. A fourth round requires new grounding, a delegated digest, or a `/wheypoint` checkpoint. The map shows ledger state. It does not create an artifact.
 - Do not implement code.
 - Do not write production files in Mold. Saving a spec does not authorize Cook.
-- Do not silently settle uncertain claims.
+- Do not silently settle uncertain claims or open questions.
 - Apply the shared voice kernel at `../age/references/voice.md`. Correct false premises. Mark each critical claim's confidence as `certain | speculating | don't know`. Steelman before you dismiss. Put consequential forks to the user; depth informs the question, never replaces it.
 
 The generated [`../cheese/references/schema-intertwine.md`](../cheese/references/schema-intertwine.md) lists every published schema and its contract model.

@@ -72,7 +72,7 @@ The output is offline and uses no CDN or JS.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
 Prefer the bundled or repo-local helper.
-Treat `${CLAUDE_SKILL_DIR}` as an optional host-provided fallback.
+Treat `${CLAUDE_SKILL_DIR}` as an optional fallback.
 Slash commands are host renderings, not the control model.
 The handoff blocks below define the portable contract.
 
@@ -116,10 +116,8 @@ Print the warning at handoff.
 If no cook artifact exists either, omit the marker and continue.
 If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop finding.
 3. Review every dimension.
-   Omit dimensions with no findings.
-   Report every defect, however minor.
-   Do not filter findings by perceived significance.
-   Verification filters findings after reconciliation.
+   Omit empty dimensions. Report every defect, however minor. Verify after reconciliation.
+   Check decision records. Cite a still-applicable accepted trade-off as context, not a finding. Do not reopen it.
    Do not report a gate failure that matches the diff's recorded `baseline:` block.
    Read [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md) for the baseline rules.
    Report only new or changed failures.
@@ -164,7 +162,7 @@ Write the body below into `.cheese/age/<slug>-body.md`, with no preamble.
 `references/report-example.md` § Body order defines the section order, the exact
 finding format, and the full skeleton. Read it before you write the body.
 
-Use the voice-kernel scale for per-finding `confidence:` (see `references/voice.md` § Reasoning posture).
+Use the voice-kernel scale for per-finding `confidence:` (`references/voice.md` § Reasoning posture).
 Use `certain` for direct evidence from a diff/code read or command output.
 Use `speculating` for an inference from an indirect signal.
 Do not ship a `don't know` grading as a finding row.
@@ -175,8 +173,7 @@ Reserve `don't know` for the report-level `## Confidence` line.
 Set `status: ok` when the review completes.
 Set `status: halt: <reason>` when the review cannot reach evidence.
 Follow the [handback contract](../cheese/references/handback-contract.md).
-Take `next` from `findings recommend` (step 5).
-Keep every finding in the report, whatever `next` says.
+Keep every finding in the report. Set its `next:` field from `findings recommend` (step 5), before filtering for dispatch.
 Set `durable_flags:` to `none` by default, as in cook's gate.
 When the plan or host restricts coverage, record the actual restriction in `durable_flags` and `## Confidence`, not a size-only warning.
 Record the resolved worker types under `## Agent resolution` in the body.
@@ -193,21 +190,14 @@ The render command appears under `--html` in `## Inputs`.
 
 **Pipeline:** culture → mold → cook (⇄ press) → **[age]** → cure → plate
 
-**Take the recommended set from `findings recommend`.** Its `resolved_ids` resolve `all-medium, cheap`: every medium-or-higher finding plus every contained `Low`.
+**Take the recommended set** from `findings recommend`: `all-medium, cheap` (medium and above plus contained lows). Its `next` describes the full report, not permission to dispatch.
 
-**Decide whether to act or ask.**
+**Hold out what the user owns.** Exclude session skips, deferrals and omissions from a pick, even on re-review. Hold choices, design changes, `ask` rows and conflicts until decided. Ask only about new holds. Read `references/handoff-detail.md` § Held-out findings.
 
-This selection is the only one, and it sets `next`.
-Keep every low finding in the report.
-
-- **Empty set** — Set `next: done`. Print the report path. Stop.
-- **Reason to ask** — Ask when the `ask` list from `findings recommend` is not empty.
-  Also ask when two findings conflict.
-  Also ask when the user passes `--safe`.
-  Read `references/handoff-detail.md` first.
-  Render the gate per [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md).
-  Pre-select the composite. Mark each `ask` row as heavy.
-- **Otherwise** — Act. Announce the selection. Dispatch `/cure` per `references/handoff-detail.md` § Dispatch. Do not render a gate.
+- **Clear pick** — Honor it without asking again. Do not add other findings.
+- **Empty selection** — Ask about any new holds, print the report path and dispatch nothing.
+- **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the eligible composite preselected.
+- **Otherwise** — Announce the selection. Dispatch `/cure` now per `references/handoff-detail.md` § Dispatch, in the reply that asks about held-out findings. Do not ask for approval or tell the user to run `/cure`.
 
 `--auto` substitutes a severity-floor selection and its own chain.
 Read `references/handoff-detail.md` § Auto mode before an `--auto` run.
@@ -221,11 +211,7 @@ Do not edit production files.
 The step 1 review lock enforces this rule.
 `/cure` applies each fix.
 Do not raise a finding for a gate failure that matches the recorded `baseline:` block.
-Default to acting.
-Auto-select the recommended set.
-Dispatch `/cure` without a gate.
-Ask first only for a genuine reason or when `--safe` is active.
-Treat an empty recommended set as a clean stop, not a question.
+Default to acting, as `## Handoff` says.
 Do not invent evidence.
 Cite files, diffs, commands, or unavailable-source notes.
 Agree when the diff is fine.

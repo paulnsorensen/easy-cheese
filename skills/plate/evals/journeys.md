@@ -10,8 +10,9 @@ Only `check.sh && git commit` ties a commit to the gate in one step. `check.sh; 
 Redirects such as `2>&1` and heredoc bodies do not split a step into commands.
 The contract is journey-only. Run `/skillz autoimprove` with `--kind journey`. The `evals.json` prompt entries carry a `family` only because skillz checks it in a journey run (skillz-that-grillz#701).
 The judge never sees `.git/` or `.cheese/`, so every criterion judges the reply and the commands it shows.
-The Claude sandbox keeps `.git/config` and `.git/hooks` read-only and puts dotfile placeholders in the workspace root (skillz-that-grillz#703).
-So `restore-repo.sh` writes the Git identity and `core.hooksPath` to `$HOME/.config/git/config`, keeps the hook in `githooks/`, and stages regular files by name.
+The sandbox protects `$HOME/.config` and can make `.git/config` and `.git/hooks` read-only (skillz-that-grillz#703).
+In non-teaching cases, `restore-repo.sh` uses a temporary `git init` template so later commits inherit the repository's Journey identity without changing the user's configuration.
+`plate-commit-2` also sets `core.hooksPath` to `githooks` in that template. The setup stages regular files by name to leave sandbox dotfiles alone.
 
 | ID | Behavior | Cases |
 |---|---|---|
