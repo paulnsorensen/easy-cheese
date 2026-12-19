@@ -52,7 +52,7 @@ Probe at **Ground** phase entry. In other Modes (Shape/Sketch/Grill), probe at d
 - The dialogue is about to restate rationale for an existing system or module that may have ADRs.
 - The spec being molded overlaps with a prior mold session in this repo.
 
-Skip the probe in pure Explore mode when there is no named system. Also skip it in Diagnose mode. Diagnose evidence comes from code and logs, not rationale documents.
+Skip the probe when Mold returns the session to Culture before any mode starts and no system is named (`modes.md` § Not enough known). Also skip it in Diagnose mode. Diagnose evidence comes from code and logs, not rationale documents.
 
 Cite hits in that round's decision ledger under `Decided / Asking / [AGENT-DECIDED]`. See `../SKILL.md` § Rules. Put a settled wiki decision under `Decided` as an EARS requirement and cite its wiki page ([`decision-ledger.md`](decision-ledger.md)). Do not reopen it as a new question. A hit that opens a new fork goes into that fork's basis.
 

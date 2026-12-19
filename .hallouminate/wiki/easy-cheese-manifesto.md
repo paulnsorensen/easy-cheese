@@ -181,8 +181,8 @@ Teaching should not add a quiz or a gate.
 | Stream promotion line | Full ceremony for a cold executor or a public contract | [deterministic-fanout-sizing-005](./adr/deterministic-fanout-sizing-005.md) |
 | Stream in-flight edit | Finish and queue; a change in direction cancels and resends | [deterministic-fanout-sizing-005](./adr/deterministic-fanout-sizing-005.md) |
 | Stream canvas role | Feedback only, for now | Tenet 12 |
-| Mold entry | Mold starts only when enough is known. Otherwise it names what is missing and returns the session to Culture with the notes kept. Mold's Explore mode goes away. Skill text pending | Owner, 2026-12-13; graded by the Mold chain suite |
-| Culture exits | Culture routes to Mold to write a spec, or to Cook's prototype mode for a prototype. Skill text pending | Owner, 2026-12-13; graded by the Culture chain suite |
+| Mold entry | Mold starts only when enough is known. Otherwise it names what is missing and returns the session to Culture with the notes kept. Mold's Explore mode goes away. Skill text: `skills/mold/references/modes.md` § Not enough known | Owner, 2026-12-13; graded by the Mold chain suite |
+| Culture exits | Culture routes to Mold to write a spec, or to Cook's prototype mode for a prototype. Skill text: `skills/culture/SKILL.md` § Handoff | Owner, 2026-12-13; graded by the Culture chain suite |
 | Gate vocabulary | Artifact schema, receipt, gate; no gate between phases | Tenet 6 |
 | Human altitude | A goal about human ownership, not a claim about model limits | Tenet 3 |
 | Sequencing | Make the ruled changes first, measure after, and correct course if a change proves wrong | This page |
