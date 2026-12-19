@@ -127,7 +127,8 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
    Group findings by severity (`## Blocker → ## High → ## Medium → ## Low`).
    Order findings by file within each severity group.
    Follow `references/fan-out.md` for verification and the deep-only gap sweep before writing.
-5. Write the report body to `.cheese/age/<slug>-body.md`.
+5. On re-review, preserve verified claims per `references/handoff-detail.md` before writing.
+   Write the report body to `.cheese/age/<slug>-body.md`.
    Include every row regardless of `--full`. Omit the preamble. Only the gated writer creates `.cheese/age/<slug>.md`.
    Run `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
    If this session has a pick, append `--prior "<pick>"`. Never reuse row numbers.
@@ -200,7 +201,7 @@ Read `references/handoff-detail.md`. Never recommend, ask about or dispatch `exc
 - **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the composite preselected.
 - **Otherwise** — Announce the selection. Do not ask for approval or tell the user to run `/cure`.
 
-Lock the selection per `references/handoff-detail.md` § Dispatch.
+Run `findings parse-selection --lock` on the final report per `references/handoff-detail.md` § Dispatch.
 For nonempty picks, dispatch now. Before any source or test edit, load `/cure` with the Skill tool. If unavailable, read `../cure/SKILL.md` relative to Age's installed directory.
 Dispatch in the reply that asks about held-out findings.
 

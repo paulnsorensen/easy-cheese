@@ -208,6 +208,41 @@ class TestAgeCurePick:
         _ = report_path.write_text(SAMPLE_REPORT)
         assert _lock(report_path, "all", "--prior", str(locked["pick"]))["excluded_ids"] == [3, 4, 5, 6]
 
+    def test_reworded_measurement_stays_out_but_new_facts_at_the_same_site_remain(self, report_path: Path) -> None:
+        row = "- **[complexity:medium]** `src/codec.py:30` — {}.\n  - recommendation: simplify the codec.\n"
+        original = row.format("Packet is 128 bytes and 2 layers wrapped")
+        _ = report_path.write_text(original)
+        prior = ("--prior", str(_lock(report_path, "none")["pick"]))
+        reworded = row.format("The 128-byte packet has two layers of wrapping")
+        _ = report_path.write_text(reworded)
+        rec = cast(dict[str, object], _bundled(report_path, "recommend", *prior))
+        assert rec["excluded_ids"] == [1] and rec["resolved_ids"] == [] and rec["ask"] == []
+        assert rec["next"] == "done" and rec["report_next"] == "cure"
+
+        new = [
+            "The decoder discards trailing bytes",
+            "The 128-byte packet has three layers of wrapping",
+            "The 256-byte packet has two layers of wrapping",
+            "The 128-byte packet does not have two layers of wrapping",
+            "The 128-byte packet has two layers of padding",
+            "The 128-byte header has two layers of wrapping",
+        ]
+        _ = report_path.write_text(reworded + "".join(row.format(claim) for claim in new))
+        rec = cast(dict[str, object], _bundled(report_path, "recommend", *prior))
+        assert rec["resolved_ids"] == list(range(2, 8)) and rec["excluded_ids"] == [1] and rec["next"] == "cure"
+        remaining = _lock(report_path, "all", *prior)
+        assert remaining["resolved_ids"] == rec["resolved_ids"]
+        brief = _bundled(report_path, "render-brief", "--selection", "2,3,4,5,6,7", "--pick", str(remaining["pick"]))
+        assert isinstance(brief, str) and all(claim in brief for claim in new) and "## Finding 1 " not in brief
+
+        _ = report_path.write_text(original + reworded)
+        _ = _bundled(report_path, "parse-selection", "--selection", "1", "--lock", error="ambiguous")
+        _ = _bundled(report_path, "recommend", *prior, error="ambiguous")
+
+    def test_case_sensitive_identifiers_survive_prose_normalization(self, report_path: Path, high_pick: str) -> None:
+        _ = report_path.write_text(_CHEAP_LOW_ONLY.replace("_helper", "_Helper"))
+        assert _lock(report_path, "all", "--prior", high_pick)["resolved_ids"] == [1]
+
     def test_ambiguous_identity_and_damaged_context_fail_closed(self, report_path: Path, high_pick: str) -> None:
         _ = report_path.write_text(_CHEAP_LOW_ONLY + _CHEAP_LOW_ONLY.replace("55-60", "83"))
         _ = _bundled(report_path, "parse-selection", "--selection", "1", "--lock", error="ambiguous")

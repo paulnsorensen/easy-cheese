@@ -66,7 +66,7 @@ Slash commands are host renderings, not the control model.
    ```
 
    Render the coder brief per `references/selection.md` § Coder brief.
-   For an Age handoff require `--pick "<pick>"` and the numeric `resolved_ids`. Halt on missing or mismatched input before dispatch or edits.
+   For Age, run `findings render-brief` with the numeric `resolved_ids` and `--pick "<pick>"`. Halt on missing or mismatched input before dispatch or edits.
 3. **Apply.** Fix one logical group at a time.
    Implement each `recommendation:` as the locked decision; rebut only under `### Deferred`.
    Confirm each anchor with a fresh bounded read.

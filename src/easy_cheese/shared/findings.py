@@ -466,11 +466,41 @@ def _digest(data: bytes) -> str:
     return hashlib.blake2s(data, digest_size=16).hexdigest()
 
 
+_COUNT_WORDS = (
+    "zero one two three four five six seven eight nine ten eleven twelve "
+    + "thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
+).split()
+_COUNTS = {word: str(n) for n, word in enumerate(_COUNT_WORDS)}
+_COUNT = rf"(?:[0-9]+|{'|'.join(_COUNTS)})"
+
+
+def _claim_identity(summary: str) -> str:
+    # Fold prose, not code identifiers. Keep the entire claim unless we can
+    # account for every part of a measured statement, including both counts.
+    folded = "`".join(part if i % 2 else part.casefold() for i, part in enumerate(summary.split("`")))
+    claim = " ".join(folded.split())
+    compound = re.fullmatch(rf"(?:the )?({_COUNT})-([a-z]+) (\S+) has ({_COUNT}) (.+)", claim)
+    if compound:
+        size, unit, subject, count, detail = compound.groups()
+    elif measured := re.fullmatch(rf"(?:the )?(\S+) is ({_COUNT}) ([a-z]+) and ({_COUNT}) (.+)", claim):
+        subject, size, unit, count, detail = measured.groups()
+    else:
+        return claim
+
+    size = _COUNTS.get(size, size)
+    count = _COUNTS.get(count, count)
+    if compound and size != "1":
+        unit += "s"  # "8-bit word" vs. "word is 8 bits"
+    # Restrict the participle/gerund rewrite to a whole depth expression.
+    detail = re.sub(r"^(levels?|layers?) of ([a-z]{3,})ing\.$", r"\1 \2ed.", detail)
+    return f"{subject} is {size} {unit} and {count} {detail}"
+
+
 def _finding_key(finding: Finding) -> str:
-    # Same identity as fanout.remediation: a claim can move or change grade.
+    # As in fanout.remediation a claim can move or change grade.
     source = re.sub(r":\d+(?:-\d+)?$", "", finding.location)
     path = PurePosixPath(source.replace("\\", "/"))
-    claim = " ".join(finding.summary.casefold().split())
+    claim = _claim_identity(finding.summary)
     return _digest(f"{finding.dimension}\n{path}\n{claim}".encode())
 
 

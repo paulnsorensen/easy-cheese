@@ -17,10 +17,15 @@ A clear pick answers whether to fix a heavy row. Ask only for decisions still mi
 An answer to keep current behavior or decide later defers the finding.
 
 A skip, deferral or omission from a pick lasts this session. Warn at most once, at the pick.
-On later reviews pass the latest `--prior "<pick>"` to `findings recommend`, `render-table` and `parse-selection`.
-Use `excluded_ids` from this review, matched by dimension, file and claim, not old ids.
+Before overwriting a report, compare the findings with earlier claims in this session.
+For the same verified defect, reuse its dimension and exact claim. Update line numbers, severity and `evidence:` separately.
+Never reuse a claim for changed facts, numbers, identifiers or negation, even at the same site with the same fix.
+If the match is ambiguous, stop. The CLI recognizes limited measurement rewrites, not arbitrary paraphrases.
+
+On re-review, pass the latest `--prior "<pick>"` to `findings recommend`, `render-table` and `parse-selection`.
+Use this review's `excluded_ids`, matched by dimension, file and claim, not old ids.
 List each once as `not selected (user's decision)`. Never recommend, ask about or dispatch it.
-Recommend and ask only about new findings. Use filtered `next` for dispatch, not the report's `next`.
+Recommend and ask only about new findings. Dispatch from filtered `next` and `resolved_ids`. Only the writer uses `report_next`.
 If nothing remains, print the path and stop.
 
 ## Selection gate (`--safe`)
