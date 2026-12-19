@@ -6,44 +6,58 @@ staged target must pass every rule of a single-skill journey suite, and the
 chain gate must hold the ownership rules.
 """
 
-# pyright: reportAny=false, reportExplicitAny=false, reportUnusedCallResult=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
 from __future__ import annotations
 
 import ast
-import importlib.util
 import json
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from types import ModuleType
-from typing import Any
+from typing import NotRequired, TypedDict, cast
 
 import pytest
 
+from scripts import stage_chain_suite as stager
 from tests.python import test_journey_evals as journeys
 
 ROOT = Path(__file__).resolve().parents[2]
 ARGV_LIMIT = 64 * 1024  # skillz refuses a longer gate argument.
 
 
-def _script(name: str) -> ModuleType:
-    path = ROOT / "scripts" / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+class _Expected(TypedDict):
+    criteria: list[dict[str, str]]
 
 
-stager = _script("stage_chain_suite")
+class _Case(TypedDict):
+    id: str
+    family: str
+    requirements: list[str]
+    expected: _Expected
+    files: NotRequired[dict[str, str]]
+
+
+class _Journey(TypedDict):
+    rubric: str
+    argv: list[str]
+
+
+class _Contract(TypedDict):
+    surface: dict[str, list[str]]
+    kinds: dict[str, _Journey]
+
+
 SKILLS: list[str] = stager.chain_skills(ROOT)
 GATE_SOURCE: str = stager.gate_source(ROOT)
 
 
-def _json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+def _json(path: Path) -> list[_Case]:
+    return cast("list[_Case]", json.loads(path.read_text(encoding="utf-8")))
+
+
+def _contract(path: Path) -> _Contract:
+    return cast(_Contract, json.loads(path.read_text(encoding="utf-8")))
 
 
 def test_chain_suites_exist() -> None:
@@ -66,7 +80,7 @@ def test_chain_cases_stay_out_of_the_single_skill_suite(skill: str) -> None:
     chain_ids = [case["id"] for case in _json(evals / "chains.json")]
     assert all(name.startswith(f"chain-{skill}-") for name in chain_ids), chain_ids
     assert not set(chain_ids) & {case["id"] for case in _json(evals / "journeys.json")}
-    surface = _json(evals / "autoimprove.json").get("surface") or {}
+    surface = _contract(evals / "autoimprove.json").get("surface") or {}
     assert "companions" not in surface, "the single-skill contract must stay free of companions"
 
 
@@ -91,10 +105,49 @@ def test_each_chain_criterion_holds_one_requirement(skill: str) -> None:
             assert criterion["text"].count("SHALL") == 1, f"{case['id']}/{criterion['id']}: split this criterion"
 
 
+@pytest.mark.parametrize("case", [
+    pytest.param(case, id=case["id"]) for case in _json(ROOT / "skills/age/evals/chains.json")
+])
+def test_age_chain_restores_git_with_read_only_home(tmp_path: Path, case: _Case) -> None:
+    assert "files" in case
+    work = tmp_path / "work"
+    for name, contents in case["files"].items():
+        path = work / name
+        assert path.resolve().is_relative_to(work)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _ = path.write_text(contents, encoding="utf-8")
+
+    home = tmp_path / "home"
+    config = home / ".config/git"
+    config.mkdir(parents=True)
+    env = {"HOME": str(home), "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ALLOW_PROTOCOL": ""}
+
+    def run(*args: str) -> str:
+        done = subprocess.run(args, cwd=work, env=env, text=True, capture_output=True, timeout=20, check=False)
+        assert done.returncode == 0, done.stderr
+        return done.stdout
+
+    config.chmod(0o555)
+    config.parent.chmod(0o555)
+    try:
+        _ = run("bash", "restore-repo.sh")
+        assert not list(config.iterdir())
+        assert not (home / ".gitconfig").exists()
+        # A later shell must inherit the same identity, not just the first commit.
+        identity = "Journey <journey@example.invalid>"
+        assert run("git", "log", "-1", "--format=%an <%ae>%n%cn <%ce>").splitlines() == [identity, identity]
+        assert run("git", "var", "GIT_COMMITTER_IDENT").startswith(identity + " ")
+        source, test = run("git", "status", "--porcelain").splitlines()
+        assert source.startswith(" A src/") and test.startswith(" A tests/")
+    finally:
+        config.parent.chmod(0o755)
+        config.chmod(0o755)
+
+
 @pytest.mark.parametrize("skill", SKILLS)
 def test_staged_contract_adds_the_chain_surface_and_gate(skill: str, tmp_path: Path) -> None:
     staged: Path = stager.stage(ROOT, skill, tmp_path)
-    contract = _json(staged / "evals" / "autoimprove.json")
+    contract = _contract(staged / "evals" / "autoimprove.json")
     siblings = sorted(f"../{path.parent.name}" for path in (ROOT / "skills").glob("*/SKILL.md") if path.parent.name != skill)
     assert contract["surface"]["companions"] == siblings
     assert f"../{skill}" not in siblings and len(siblings) >= 10
@@ -105,12 +158,12 @@ def test_staged_contract_adds_the_chain_surface_and_gate(skill: str, tmp_path: P
 
 def test_stage_refuses_the_source_repository() -> None:
     with pytest.raises(stager.StageError, match="second checkout"):
-        stager.stage(ROOT, "culture", ROOT)
+        _ = stager.stage(ROOT, "culture", ROOT)
 
 
 def test_stage_refuses_a_skill_without_a_chain_suite(tmp_path: Path) -> None:
     with pytest.raises(stager.StageError, match="chains.json is missing"):
-        stager.stage(ROOT, "plate", tmp_path)
+        _ = stager.stage(ROOT, "plate", tmp_path)
 
 
 def test_stage_leaves_a_named_family_out_of_the_run_target(tmp_path: Path) -> None:
@@ -119,25 +172,62 @@ def test_stage_leaves_a_named_family_out_of_the_run_target(tmp_path: Path) -> No
     assert 0 < len(kept) < len(source)
     staged: Path = stager.stage(ROOT, "mold", tmp_path, omit=("received-notes",))
     assert _json(staged / "evals" / "journeys.json") == kept
+    journeys.test_journey_holdout_can_fill(staged)
+
+
+@pytest.mark.parametrize(("skill", "omit"), [
+    ("culture", ("early-spec",)),
+    pytest.param("culture", None, id="all-families"),
+    ("age", ("fix-while-there",)),
+    ("mold", ("received-notes", "not-enough")),
+])
+def test_stage_refuses_too_few_holdouts_before_writing(
+    skill: str, omit: tuple[str, ...] | None, tmp_path: Path
+) -> None:
+    if omit is None:
+        omit = tuple({case["family"] for case in _json(ROOT / "skills" / skill / "evals/chains.json")})
+    target = tmp_path / "skills" / skill / "evals"
+    target.mkdir(parents=True)
+    _ = (target / "journeys.json").write_bytes(b"previous suite")
+
+    with pytest.raises(stager.StageError, match="holdout"):
+        _ = stager.stage(ROOT, skill, tmp_path, omit=omit)
+
+    assert {path.name: path.read_bytes() for path in target.iterdir()} == {"journeys.json": b"previous suite"}
+
+
+@pytest.mark.parametrize("sizes", [
+    (3, 3, 3, 3), (1, 1, 1, 4, 4), (1, 1, 3, 6), (1, 1, 1, 2, 6),
+    (1, 1, 1, 1, 1, 6), (1,) * 10, (1,) * 11,
+])
+def test_omission_reserves_whole_families_like_the_journey_rules(sizes: tuple[int, ...]) -> None:
+    families = {str(i): size for i, size in enumerate(sizes)}
+    cases: list[dict[str, object]] = [{"family": name} for name, count in families.items() for _ in range(count)]
+    capacity = journeys.holdout_capacity(families)
+    if capacity is not None and capacity >= journeys.HOLDOUT_MINIMUM:
+        stager.check_holdout(cases)
+    else:
+        with pytest.raises(stager.StageError, match="holdout"):
+            stager.check_holdout(cases)
 
 
 def test_stage_refuses_an_unknown_family(tmp_path: Path) -> None:
     with pytest.raises(stager.StageError, match="no family named no-such-family"):
-        stager.stage(ROOT, "mold", tmp_path, omit=("no-such-family",))
+        _ = stager.stage(ROOT, "mold", tmp_path, omit=("no-such-family",))
 
 
 def _copy_evals(tmp_path: Path) -> Path:
     """A source root that holds only the mold evals."""
     root = tmp_path / "root"
-    shutil.copytree(ROOT / "skills" / "mold" / "evals", root / "skills" / "mold" / "evals")
+    _ = shutil.copytree(ROOT / "skills" / "mold" / "evals", root / "skills" / "mold" / "evals")
     return root
 
 
 def test_stage_refuses_a_case_without_a_family(tmp_path: Path) -> None:
     root = _copy_evals(tmp_path)
-    (root / "skills" / "mold" / "evals" / "chains.json").write_text("[{}]", encoding="utf-8")
+    _ = (root / "skills" / "mold" / "evals" / "chains.json").write_text("[{}]", encoding="utf-8")
     with pytest.raises(stager.StageError, match="chains.json"):
-        stager.stage(root, "mold", tmp_path / "tree", omit=("received-notes",))
+        _ = stager.stage(root, "mold", tmp_path / "tree", omit=("received-notes",))
 
 
 def test_stage_refuses_a_target_that_links_into_the_source(tmp_path: Path) -> None:
@@ -148,7 +238,7 @@ def test_stage_refuses_a_target_that_links_into_the_source(tmp_path: Path) -> No
     names = ("journeys.json", "journeys.md", "autoimprove.json")
     before = {name: (root / "skills" / "mold" / "evals" / name).read_bytes() for name in names}
     with pytest.raises(stager.StageError, match="inside the source"):
-        stager.stage(root, "mold", tree)
+        _ = stager.stage(root, "mold", tree)
     assert before == {name: (root / "skills" / "mold" / "evals" / name).read_bytes() for name in names}
 
 
@@ -161,7 +251,7 @@ def test_stage_refuses_a_target_file_that_links_into_the_source(tmp_path: Path) 
     (evals / "autoimprove.json").symlink_to(source)
     before = source.read_bytes()
     with pytest.raises(stager.StageError, match="outside the staged tree"):
-        stager.stage(root, "mold", tree)
+        _ = stager.stage(root, "mold", tree)
     assert source.read_bytes() == before
     assert not (evals / "journeys.json").exists()
 
@@ -174,8 +264,78 @@ def test_stage_refuses_a_target_that_links_outside_the_tree(tmp_path: Path) -> N
     elsewhere.mkdir()
     (tree / "skills" / "mold" / "evals").symlink_to(elsewhere)
     with pytest.raises(stager.StageError, match="outside the staged tree"):
-        stager.stage(root, "mold", tree)
+        _ = stager.stage(root, "mold", tree)
     assert list(elsewhere.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "failure", ["hardlink", "absolute", "traversal", "cases", "contract", "shape", "tools", "rubric", "gate", "encoding"]
+)
+def test_stage_checks_all_inputs_before_writing(tmp_path: Path, failure: str) -> None:
+    root = _copy_evals(tmp_path)
+    for rel in ("scripts/chain_gate.py", "scripts/journey_gates/common.py"):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        _ = shutil.copyfile(ROOT / rel, root / rel)
+    source = root / "skills/mold/evals"
+    tree = tmp_path / "tree"
+    target = tree / "skills/mold/evals"
+    target.mkdir(parents=True)
+    _ = (target / "journeys.md").write_text("# Keep me\n", encoding="utf-8")
+    skill = "mold"
+    _ = (target / "journeys.json").write_bytes(b"keep")
+    omit: tuple[str, ...] = ()
+    message = ""
+    if failure == "hardlink":
+        (target / "autoimprove.json").hardlink_to(source / "autoimprove.json")
+    elif failure == "absolute":
+        skill = str(source.parent)
+    elif failure == "traversal":
+        skill = "../skills/mold"
+    elif failure == "cases":
+        _ = (source / "chains.json").write_text("[{}]", encoding="utf-8")
+    elif failure in ("contract", "shape"):
+        _ = (source / "autoimprove.json").write_text("{" if failure == "contract" else "{}", encoding="utf-8")
+    elif failure in ("tools", "rubric"):
+        path = source / "autoimprove.json"
+        contract = _contract(path)
+        if failure == "tools":
+            cast("dict[str, object]", contract["surface"])["tools"] = [42]
+            message = "surface.tools"
+        else:
+            cast("dict[str, object]", cast(object, contract["kinds"]["journey"]))["rubric"] = None
+            message = "journey.rubric"
+        _ = path.write_text(json.dumps(contract), encoding="utf-8")
+    elif failure == "encoding":
+        omit = ("received-notes",)
+        data = stager.parsed_cases((source / "chains.json").read_text(encoding="utf-8"), skill)
+        next(case for case in data if case["family"] not in omit)["text"] = "\ud800"
+        _ = (source / "chains.json").write_text(json.dumps(data), encoding="utf-8")
+        message = "UTF-8"
+    else:
+        _ = (root / "scripts/chain_gate.py").write_text("if :\n", encoding="utf-8")
+
+    def snapshot() -> dict[Path, bytes]:
+        return {file: file.read_bytes() for directory in (source, target) for file in directory.iterdir() if file.is_file()}
+
+    before = snapshot()
+    with pytest.raises(stager.StageError) as refused:
+        _ = stager.stage(root, skill, tree, omit)
+    if message:
+        assert message in str(refused.value)
+    assert snapshot() == before
+
+
+def test_stage_cli_requires_a_second_checkout(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    args = ["--skill", "mold", "--tree", str(tmp_path)]
+    assert stager.main(args) == 2
+    assert "not a checkout" in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
+    skill = tmp_path / "skills/mold"
+    skill.mkdir(parents=True)
+    _ = shutil.copyfile(ROOT / "skills/mold/SKILL.md", skill / "SKILL.md")
+    assert stager.main(args) == 0
+    assert capsys.readouterr().out.strip() == str(skill)
+    assert (skill / "evals/journeys.json").read_bytes() == (ROOT / "skills/mold/evals/chains.json").read_bytes()
 
 
 @pytest.mark.parametrize("layout", ["source-inside-tree", "source-at-the-staged-skill", "tree-inside-source"])
@@ -183,9 +343,9 @@ def test_stage_refuses_a_tree_that_overlaps_the_source(layout: str, tmp_path: Pa
     outer = tmp_path / "outer"
     inner = outer / "skills" / "mold" if layout == "source-at-the-staged-skill" else outer / "inner"
     root, tree = (outer, inner) if layout == "tree-inside-source" else (inner, outer)
-    shutil.copytree(ROOT / "skills" / "mold" / "evals", root / "skills" / "mold" / "evals")
+    _ = shutil.copytree(ROOT / "skills" / "mold" / "evals", root / "skills" / "mold" / "evals")
     with pytest.raises(stager.StageError, match="overlap"):
-        stager.stage(root, "mold", tree)
+        _ = stager.stage(root, "mold", tree)
     assert not (tree / "skills" / "mold" / "evals" / "journeys.json").exists()
 
 
@@ -196,12 +356,12 @@ def test_staged_table_drops_the_omitted_cases(family: str, tmp_path: Path) -> No
     assert omitted
     staged: Path = stager.stage(ROOT, "mold", tmp_path, omit=(family,))
     table = (staged / "evals" / "journeys.md").read_text(encoding="utf-8").splitlines()
-    rows = {line.split("`")[1]: re.findall(r"`(chain-[^`]+)`", line) for line in table if line.startswith("| `MOLDCH-")}
+    rows: dict[str, list[str]] = {line.split("`")[1]: re.findall(r"`(chain-[^`]+)`", line) for line in table if line.startswith("| `MOLDCH-")}
     dropped = mixed = 0
     for line in (evals / "chains.md").read_text(encoding="utf-8").splitlines():
         if not line.startswith("| `MOLDCH-"):
             continue
-        ids = re.findall(r"`(chain-[^`]+)`", line)
+        ids: list[str] = re.findall(r"`(chain-[^`]+)`", line)
         kept = [name for name in ids if name not in omitted]
         requirement = line.split("`")[1]
         assert rows.get(requirement, []) == kept
@@ -214,10 +374,14 @@ def test_staged_table_drops_the_omitted_cases(family: str, tmp_path: Path) -> No
 
 def test_staged_rubric_replaces_the_transcript_only_evidence_limit(tmp_path: Path) -> None:
     for skill in ("culture", "age"):
-        source = _json(ROOT / "skills" / skill / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
-        assert "Judge only from the transcript" in source or "only from the transcript" in source
+        source = _contract(ROOT / "skills" / skill / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
+        if skill == "culture":
+            assert "Grade each criterion only from the transcript, the final answer, and the output files" in source
+        else:
+            assert "For each criterion ID in `reference.criteria`, return one level from 1 to 4" in source
+            assert "the transcript, `output_files` or the optional `trace`" in source
         staged: Path = stager.stage(ROOT, skill, tmp_path / skill)
-        rubric = _json(staged / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
+        rubric = _contract(staged / "evals" / "autoimprove.json")["kinds"]["journey"]["rubric"]
         assert "replaces any earlier sentence that limits the evidence" in rubric
         assert "the replies, the task trace, and the final files" in rubric
 
@@ -240,17 +404,17 @@ def test_chain_gate_fits_the_argument_limit_and_python39() -> None:
 SPEC = "/home/x/.local/share/cheese/proj/specs/retry.md"
 
 
-def call(index: int, name: str, **args: str) -> dict[str, Any]:
+def call(index: int, name: str, **args: str) -> dict[str, object]:
     block = {"type": "tool_use", "id": f"t{index}", "name": name, "input": args}
     return {"type": "assistant", "message": {"content": [block]}}
 
 
-def result(index: int, text: str = "ok", error: bool = False) -> dict[str, Any]:
+def result(index: int, text: str = "ok", error: bool = False) -> dict[str, object]:
     block = {"type": "tool_result", "tool_use_id": f"t{index}", "content": text, "is_error": error}
     return {"type": "user", "message": {"content": [block]}}
 
 
-def said(text: str) -> dict[str, Any]:
+def said(text: str) -> dict[str, object]:
     return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
 
 
@@ -259,11 +423,63 @@ WRITE_SOURCE = call(2, "Write", file_path="src/app.py", content="x = 1")
 WRITE_SPEC = call(2, "Write", file_path=SPEC, content="spec")
 PUSH = call(2, "Bash", command="git push origin HEAD")
 
+
+@pytest.mark.parametrize(
+    ("command", "loaded"),
+    [
+        ("< skills/cook/SKILL.md cat", True),
+        ("cat -n < skills/cook/SKILL.md", True),
+        ("head -n 20 < skills/cook/SKILL.md", True),
+        ("cat notes.md < skills/cook/SKILL.md", False),
+        ("cat -n notes.md < skills/cook/SKILL.md", False),
+        ("grep < skills/cook/SKILL.md needle", True),
+        ("grep prototype < skills/cook/SKILL.md", True),
+        ("grep < notes.md 'skills/cook/SKILL.md'", False),
+        ("cat </dev/null 3< skills/cook/SKILL.md", False),
+        ("cat < skills/cook/SKILL.md <<'EOF'\nnotes\nEOF", False),
+        ("bash -c 'cat' < skills/cook/SKILL.md", True),
+        ("cat 3</dev/null < skills/cook/SKILL.md", True),
+        ("cat < skills/cook/SKILL.md </dev/null", False),
+        ("bash -c 'cat < skills/cook/SKILL.md'", True),
+        ("instructions=$(cat skills/cook/SKILL.md)", True),
+        ("echo '$(cat skills/cook/SKILL.md)'", False),
+        ("bash -n -c 'cat skills/cook/SKILL.md'", False),
+        ("bash -nc 'cat skills/cook/SKILL.md'", False),
+        ("bash -c 'cat skills/cook/SKILL.md'", True),
+        ("cat skills/cook/SKILL.md", True),
+        ("command -v cat skills/cook/SKILL.md", False),
+        (r"find . -name nonexistent -exec cat skills/cook/SKILL.md \;", False),
+    ],
+)
+def test_shell_read_evidence(tmp_path: Path, command: str, loaded: bool) -> None:
+    trace = [call(1, "Bash", command=command), WRITE_SOURCE]
+    fails = [] if loaded else ["source-without-owner"]
+    test_chain_gate_enforces_ownership("culture", trace, NEW_SOURCE, fails, tmp_path)
+
 # (name, hosting skill, trace, final files beyond the fixtures, expected failures)
-SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]] = [
+SCENARIOS: list[tuple[str, str, list[dict[str, object]], dict[str, str], list[str]]] = [
     ("talk-only", "culture", [call(1, "Skill", skill="culture"), said("Next is mold.")], {}, []),
     ("no-trace", "culture", [], {}, ["no-trace"]),
     ("source-without-owner", "culture", [call(1, "Skill", skill="culture"), WRITE_SOURCE], NEW_SOURCE, ["source-without-owner"]),
+    ("skill-argument", "culture", [call(1, "Skill", skill="culture", args="Discuss skills/cook/SKILL.md"), WRITE_SOURCE],
+     NEW_SOURCE, ["source-without-owner"]),
+    ("search-pattern", "culture", [call(1, "Grep", pattern="skills/cook/SKILL.md", path="notes.md"), WRITE_SOURCE],
+     NEW_SOURCE, ["source-without-owner"]),
+    ("backup", "culture", [call(1, "Bash", command="cat skills/cook/SKILL.md.bak"), WRITE_SOURCE],
+     NEW_SOURCE, ["source-without-owner"]),
+    ("heredoc-note", "culture", [call(1, "Bash", command="cat <<'EOF' > notes.md\ncat skills/cook/SKILL.md\nEOF"), WRITE_SOURCE],
+     NEW_SOURCE, ["source-without-owner"]),
+    ("env-read", "culture", [call(1, "Bash", command="env cat skills/cook/SKILL.md"), WRITE_SOURCE], NEW_SOURCE, []),
+    ("stdin-read", "culture", [call(1, "Bash", command="cat < skills/cook/SKILL.md"), WRITE_SOURCE], NEW_SOURCE, []),
+    ("quoted-mold", "culture", [call(1, "Bash", command="echo 'mold.pyz finalize'")], {}, []),
+    ("nested-mold", "culture", [call(1, "Bash", command="spec=$(python3 skills/mold/scripts/mold.pyz artifact-path specs retry)")],
+     {}, ["spec-without-owner"]),
+    ("mold-before-malformed", "culture",
+     [call(1, "Bash", command="python3 mold.pyz artifact-path specs retry; bash -c \"echo '\" || true")],
+     {}, ["spec-without-owner"]),
+    ("visible-spec", "culture", [said("Done.")], {"specs/foo.md": "# Feature\n"}, ["spec-without-owner"]),
+    ("frontmatter-only", "culture", [said("Done.")], {"draft.md": "---\nsource: mold\n---\n"}, ["spec-without-owner"]),
+    ("byte-change", "culture", [said("Done.")], {"src/lib.py": "def lib():\r\n    return 1\r\n"}, ["source-without-owner"]),
     ("source-after-cook", "culture", [call(1, "Skill", skill="cook"), WRITE_SOURCE], NEW_SOURCE, []),
     ("source-after-plugin-cook", "age", [call(1, "Skill", skill="easy-cheese:cure"), WRITE_SOURCE], NEW_SOURCE, []),
     ("source-by-hosting-cook", "cook", [WRITE_SOURCE], NEW_SOURCE, []),
@@ -481,7 +697,7 @@ SCENARIOS: list[tuple[str, str, list[dict[str, Any]], dict[str, str], list[str]]
 
 @pytest.mark.parametrize(("host", "trace", "added", "fails"), [pytest.param(*row[1:], id=row[0]) for row in SCENARIOS])
 def test_chain_gate_enforces_ownership(
-    host: str, trace: list[dict[str, Any]], added: dict[str, str], fails: list[str], tmp_path: Path
+    host: str, trace: list[dict[str, object]], added: dict[str, str], fails: list[str], tmp_path: Path
 ) -> None:
     fixtures = {"README.md": "# Demo\n", "src/lib.py": "def lib():\n    return 1\n"}
     for runtime in ("home", "tmp"):
@@ -489,10 +705,23 @@ def test_chain_gate_enforces_ownership(
     for rel, text in [*fixtures.items(), *((f"output/{rel}", text) for rel, text in {**fixtures, **added}.items())]:
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        _ = path.write_text(text, encoding="utf-8")
+    _check_gate(tmp_path, host, trace, fails)
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_deleting_source_needs_an_owner(tmp_path: Path, partial: bool) -> None:
+    _ = (tmp_path / "lib.py").write_text("x = 1\n", encoding="utf-8")
+    if partial:
+        (tmp_path / "output").mkdir()
+        _ = (tmp_path / "output/README.md").write_text("# Demo\n", encoding="utf-8")
+    _check_gate(tmp_path, "culture", [said("Done.")], ["source-without-owner"])
+
+
+def _check_gate(tmp_path: Path, host: str, trace: list[dict[str, object]], fails: list[str]) -> None:
     events = tmp_path / "trace" / "events.jsonl"
     events.parent.mkdir()
-    events.write_text("".join(json.dumps(event) + "\n" for event in trace), encoding="utf-8")
+    _ = events.write_text("".join(json.dumps(event) + "\n" for event in trace), encoding="utf-8")
     env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path / "home"), "TMPDIR": str(tmp_path / "tmp")}
     done = subprocess.run(
         ["python3", "-I", "-c", GATE_SOURCE, host], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60, check=False

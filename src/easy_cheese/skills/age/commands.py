@@ -107,8 +107,10 @@ def _read_handoff_slug(argv: list[str]) -> int:
 
 @bundle_command("findings")
 def _findings(argv: list[str]) -> int:
+    from easy_cheese.skills.age.recheck import recheck_cmd
+
     app = findings.build_app()
-    _ = app.command(findings.recheck_cmd, name="recheck")
+    _ = app.command(recheck_cmd, name="recheck")
     return app.run(argv)
 
 

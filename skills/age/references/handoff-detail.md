@@ -7,7 +7,7 @@ Read this before you hold out a finding, render the selection gate (`--safe`), o
 The user owns intent and trade-offs (manifesto § 3).
 These findings leave the automatic selection and wait for the user.
 
-- **A choice.** The code and its docstring, spec, or caller disagree, and either side could be the intended behavior. Ask which behavior the user wants. Change neither side and send nothing to `/cure` until the user answers.
+- **A choice.** The code and its docstring, spec, or caller disagree, and either side could be the intended behavior. Ask which behavior the user wants. Change neither side and withhold this finding from `/cure` until the user answers.
 - **A design change.** The fix changes a stored format, a public contract, or stored data. Say plainly that the fix is a design change that needs the user's decision, and name its cost, such as a migration of the stored records. Send it to `/cure` only after the user decides to fix it.
 - **An `ask` row.** Name the reason it is heavy and ask whether to fix it now.
 - **A conflict.** Two findings recommend opposite fixes. Ask which one wins.
@@ -17,10 +17,16 @@ A clear pick answers whether to fix a heavy row. Ask only for decisions still mi
 An answer to keep current behavior or decide later defers the finding.
 
 A skip, deferral or omission from a pick lasts this session. Warn at most once, at the pick.
+Apply these exclusions after expanding any selection, including a floor or **Plate it**.
 
 ## Re-review
 
-Before the writer overwrites the last **final report** (not its body), use its exact `pick`. For slug `api`:
+Use the full report for review only when the caller explicitly identifies a path where no Age pick was created:
+a phase-only Cook fan worker (not ordinary linear Age), an Affinage-owned review or a review from standalone unlocked Cure.
+Respect the caller's selected ids, exclusions and holds. Return the report to the caller for its dispatch and publication rules.
+Never infer this exception from a missing, broken, ambiguous or stale Age pick.
+
+For an Age-owned re-review, use the exact `pick` before the writer overwrites the last **final report** (not its body). For slug `api`:
 
 ```
 python3 skills/age/scripts/age.pyz findings recheck --previous .cheese/age/api.md --report .cheese/age/api-body.md --prior "<pick>" --json
@@ -36,7 +42,7 @@ Without a matching lock, on ambiguity or on error, stop before recommending. Nev
 List each `excluded_ids` row once as `not selected (user's decision)`. Never offer, ask about or dispatch it.
 Use filtered `next`, `resolved_ids` and `ask`. Only the writer uses `report_next`.
 Pass `--prior "<carry>"` from this result to `render-table` and `parse-selection --lock` on the final report.
-If nothing remains, lock `none`, print the path and stop.
+With no eligible ids, follow § Dispatch for an empty selection. Do not change the writer's `next`.
 
 ## Selection gate (`--safe`)
 
@@ -52,7 +58,7 @@ A clear pick answers the gate. Otherwise use the [shared gate](../../cheese/refe
 2. Ask which findings to cure.
 Lead with the action, then its selection verb. Keep this order:
 - **Fix mediums-and-above plus cheap lows** *(recommended)* — equivalent to `all-medium, cheap`.
-  See **Take the recommended set** in `SKILL.md § Handoff`. Fix cheap lows now to avoid higher costs later. Omit sprawling/structural lows.
+  See `SKILL.md` § Handoff. Fix cheap lows now to avoid higher costs later. Omit sprawling/structural lows.
 - **Fix everything** — use `all` for every finding, regardless of severity.
 - **Fix medium-severity and above** — use `all-medium`.
   This option uses the medium severity floor of the recommended composite.
@@ -83,12 +89,15 @@ python3 skills/age/scripts/age.pyz findings parse-selection --report .cheese/age
 ```
 
 For a user pick, use the verb directly (`all-high` for high and blockers only). Do not add `--defer`: every omission stays out.
-For automatic dispatch, pass the recommended ids minus holds as `--selection` and only user skips or deferrals as `--defer "<ids>"`.
+If a chosen row still needs a decision, lock the eligible subset with `--prior "<pick>" --selection "<ids>" --defer none`. Use `none` for an empty subset. This keeps omissions out without deferring unanswered questions.
+For automatic dispatch, including **Plate it**, pass only eligible ids after removing holds as `--selection` and only user skips or deferrals as `--defer "<ids>"`.
 Use comma-separated ids or `none` for each. Pass `--defer none` if no user deferrals exist. Unanswered holds are not deferrals.
-Record later deferrals against the same report with `--prior "<pick>" --selection none --defer "<ids>"`.
+If nothing is eligible, lock `--selection none`. Keep any explicit skips or deferrals in `--defer`; use `--defer none` for unanswered holds alone. Ask about new holds even without a dispatch.
+For a later answer on the same report, pass `--prior "<pick>"`. Lock the accepted ids with `--defer none` or record a deferral with `--selection none --defer "<ids>"`.
 Keep `carry` and each new `pick` verbatim in session context even for no action. Never show them or save them to files.
 Stop on missing context, ambiguity or error. Never guess or rebuild a pick.
 
+Pass only the final lock. After filtering holds, `selection` lists the same comma-separated ids as numeric `resolved_ids`. This lock takes precedence over the floor in auto mode and **Plate it**.
 For nonempty `resolved_ids`, load `/cure` with the Skill tool before any source or test edit.
 If unavailable, read the installed sibling `../cure/SKILL.md` relative to Age's skill directory.
 Dispatch `/cure <slug> [--safe] [--open-pr] [--hard]` immediately with the returned fields in context, not flags:
@@ -106,7 +115,7 @@ Never edit source or tests in Age. End Age after the report. Its step 1 lock rej
 Cure checks the report and numeric ids, not the verb, with `findings render-brief --pick` without another prompt.
 Cure owns the apply / validate / push loop.
 Leave locked recommendations and optional invariants in the report, not context.
-On Stop or empty ids, print the path and exit without dispatch.
+On Stop or empty ids, ask about any new holds, print the report path and exit without dispatch.
 Forward `--safe`, `--open-pr` and `--hard` when in scope. For `--auto`, use the floor and chain below.
 
 ## Within cook's own fan pathway
@@ -122,7 +131,7 @@ Follow the no-chain isolation directive:
   Do not invoke `/cure <slug> --auto --stake medium+` from inside the sub-agent.
 - Set `next:` from what you observe on this run.
   Do not infer it from the chain position.
-  Take `next` from `findings recommend`; the writer refuses any other value.
+  For this caller-owned review, use the full report route in step 5. Do not create a session pick.
   The rule is the same `all-medium, cheap` composite that `/cure --stake medium+` applies.
 - The fixed chain length of the fan pathway enforces the two-cure-pass cap.
   Age counts no passes. `## Auto mode` below states the same rule.
@@ -145,10 +154,10 @@ When the caller passes `--auto`, follow these rules.
   Age counts no cure passes and holds no pass state.
   `/cook`'s phase table owns the two-pass cap through its fixed chain length.
   See `../../cook/references/auto-mode.md`.
-- For a nonempty recommendation follow § Dispatch with `/cure <slug> --auto --stake medium+`.
+- For a nonempty eligible selection follow § Dispatch with `/cure <slug> --auto --stake medium+`.
   Forward `--open-pr` and `--hard` when they are in scope.
-- If the recommended set is empty, stop the chain.
-  Print a one-line "auto chain clean" note and the report path.
+- With no eligible ids, lock the empty selection per § Dispatch. Ask about new holds and print the report path before stopping the chain.
+  Say "auto chain clean" only when there are no findings.
 
 ### Auto mode inside the cook fan pathway
 

@@ -6,7 +6,8 @@ Apply it without a gate by default.
 
 Without a lock, render the gate for `--safe`, structural or wide fixes, or conflicts.
 Preselect the recommended composite, not an empty set.
-`/cook --auto` passes `--auto --stake <floor>` instead (see § Auto-mode selection).
+Only without a lock does `--auto --stake <floor>` replace the composite with a severity floor.
+`/cook --auto` passes this pair. See § Auto-mode selection.
 
 ## Handoff from /age
 
@@ -24,7 +25,16 @@ handoff_context:
 
 Require `selection` and `resolved_ids` in context, not a `--select` flag.
 Age must also supply its original `pick`. Keep it verbatim in session context only.
-Never reprompt or reselect. Verify the ids against the report per § Coder brief.
+The lock overrides the floor even for **Plate it**. Never reprompt or reselect. Verify the ids against the report per § Coder brief.
+
+## Review context
+
+Give Affinage this context with the scoped review command. Pass it to Age for `--safe` Review and both automatic passes.
+For an Age handoff, forward the latest session `pick` on each pass. Never save it to the report or reconstruct it.
+Halt if an expected pick is missing, broken, ambiguous or stale.
+For Affinage-owned review or standalone unlocked Cure, explicitly identify the caller and confirm no Age pick was created.
+Pass the caller's selected ids, exclusions and holds. Review the full report without changing those decisions or who publishes.
+Cook's phase-only workers return to the orchestrator without dispatch.
 
 ## Render the selection list
 
@@ -145,7 +155,7 @@ This floor matches the interactive `all-medium, cheap` selection.
 Do not support a separate `--stake cheap` value.
 Use an interactive composite to combine cheap findings with another floor.
 
-Apply blocker, high, medium, then inexpensive low findings.
+Apply only the selected findings, in order: blocker, high, medium, then low.
 Within one severity, group findings by file to reduce repeated reads.
 For each finding, follow `## After selection`.
 
@@ -154,10 +164,20 @@ Put it under `### Deferred` with the test name and failure summary.
 Continue with the remaining findings.
 
 When a finding no longer applies, put it under `### Skipped`.
-After all findings, invoke `/age <slug> --scope <touched-path> --auto` directly (no handoff gate).
+After all findings, invoke `/age <slug> --scope <touched-path> --auto` directly (no handoff gate), except for Cook's no-chain workers.
+Include § Review context.
 Repeat `--scope` once for each touched path.
-`/age --auto` enforces the pass cap.
-Cure continues to apply findings when Age calls it.
+In an Age-owned chain, continue when Age calls Cure. Keep Cook's phase-only workers on their separate no-chain path.
+
+For an Affinage-owned or standalone unlocked automatic review, the following exception to the cap wording in `auto-mode.md` applies.
+The caller of scoped Age continues the existing Cure chain in the parent context. Affinage waits and retains publication.
+The chain bounds the passes. The returned Age review neither starts nor counts them.
+
+- Only a returned `next: cure` after the first Cure pass permits a second, and only with eligible work.
+  Match findings to prior decisions, not renumbered ids. Keep selections, exclusions and holds. Apply the same floor only to unlocked rows.
+  Do not relock or start a new chain. With no eligible work, surface holds and stop.
+- At the two-pass cap, report unresolved work and holds. Never run a third pass or call unresolved work clean.
+- For `next: done`, follow the existing final publication rules in `auto-mode.md`.
 
 `--auto` is not an interactive verb.
 If `/cure --auto` lacks `--stake`, return one error line.
