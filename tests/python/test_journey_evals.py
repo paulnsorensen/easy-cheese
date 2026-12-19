@@ -269,8 +269,12 @@ def test_cook_journey_grades_named_evidence_with_or_without_a_trace() -> None:
         assert "does not see the tool trace" not in text
         assert "task trace" in text and "tool calls in order" in text
         assert "shortened or absent" in text
+        assert "what replies report about actions and their order" in text
+        assert "even without a trace" in text
     assert "only the evidence each criterion names" in rubric
-    assert "tool execution and order to the deterministic gate" in rubric
+    assert "trace-only checks of tool execution and order to the deterministic gate" in rubric
+    assert "leave checks of tool execution and order" not in rubric
+    assert "no criterion grades tool execution or order" not in guide
 
 
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)

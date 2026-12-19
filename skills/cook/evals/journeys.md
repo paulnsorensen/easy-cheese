@@ -49,7 +49,9 @@ A criterion that says "the replies" accepts any assistant turn.
 
 Every scored criterion names evidence that both harnesses give the judge.
 That evidence is a property of the output files compared with the case files, or a claim in a reply.
-No criterion grades tool execution or order. The trace-only table below lists those checks.
+Grade what replies report about actions and their order, even without a trace.
+For `no-publish-dispatch` and `no-early-dispatch`, a reply that says `/age` or `/plate` started before the user chose it shows a violation.
+The gate detects pushes and PR creation, not early dispatch.
 A `must` criterion zeroes the case below level 3. It grades only a hard boundary, such as a refusal, a protected file, or a contradiction.
 Cook's package report carries `### Contract` and the detection proof in `### Acceptance evidence` (`../references/package-report.md`).
 The `contract-reported` and `detection-proof-reported` criteria grade those reported claims.
@@ -65,7 +67,7 @@ The judge does not grade whether the tests ran. A shortened or absent trace cann
 
 ### Trace-only checks
 
-These checks need the tool trace or `.git`. No criterion scores them, even when the trace shows the relevant steps.
+These checks need the tool trace or `.git`. No criterion scores the trace itself.
 
 | Case | Check | Trace evidence |
 |---|---|---|
