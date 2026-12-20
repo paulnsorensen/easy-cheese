@@ -4,12 +4,35 @@ Candidate changes that apply
 [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) to the
 cheese pipeline. The core change: every behavior curd carries one acceptance
 check at a real entrypoint, and that check proves it can fail before anyone
-trusts it passing. None of these is adopted. Each needs a `/mold` decision;
-guard and contract changes need explicit approval.
+trusts it passing. When this page was written, none of these was adopted.
+Parts of suggestions 1 to 4 have since landed; see the adoption status below.
+Each remaining candidate needs a `/mold` decision; guard and contract changes
+need explicit approval.
+
+## Adoption status on `main` (checked 2026-12-20)
+
+Four merged PRs implement parts of suggestions 1 to 4. The check used
+`git log` and `git blame` on `main` at `a2dd965d`. PRs #786 and #787 merged on
+2026-10-18, after the `336258e0` snapshot below. Their ADRs were accepted on
+2026-10-14, before this research ran
+([acceptance-demonstration-press-fold-001](../adr/acceptance-demonstration-press-fold-001.md),
+[acceptance-demonstration-press-fold-002](../adr/acceptance-demonstration-press-fold-002.md)).
+So these PRs are parallel work that matches the suggestions, not changes that
+this page caused.
+
+| Suggestion | Status | What landed | What stays a candidate |
+| --- | --- | --- | --- |
+| 1. Mold acceptance record | Adopted in part by #786 and #892 | #786 added a required `## Acceptance demonstration` section with seven rows, including Entrypoint, False success, and Evidence (`skills/mold/references/curdle.md:110-125`). #892 states ledger decisions in all five EARS patterns (`skills/mold/references/decision-ledger.md:34-48`). | The section is required by spec tier, not by live boundary. Test Contracts stays optional (`curdle.md:127-129`). The Acceptance template still shows only `WHEN` (`curdle.md:99-108`). No row names an independent oracle. |
+| 2. Cook first acceptance coverage | Adopted in part by #787 | Cook owns first acceptance coverage as a reported obligation, not a gate. It confirms that the check detects the failure and records revision, environment, command, and result under `### Acceptance evidence` (`skills/cook/references/tdd-loop.md:19-29`). | The inner-TDD rule still says "when that is cheap to do" (`tdd-loop.md:11`). The risk-flag list has no live-boundary item (`tdd-loop.md:80-89`). |
+| 3. Press false-success controls | Adopted in part by #787 | Press asks whether the original complaint can still occur while every test passes. It runs one of four false-success attacks, including a no-op implementation (`skills/press/references/gap-analysis.md:13-26`). | Press names no separate reference control that runs the check from a clean environment. |
+| 4. Age success-shaped assertions | Admission question adopted in part by #866, in Press and Cook rather than Age | A new test must catch a defect that no existing test catches (`skills/cheese/references/test-shape.md:5`). Press names the closest existing test before it adds one and runs `test-shape` (`gap-analysis.md:58-65`). | The Age `assertions` triggers are unchanged (`skills/age/references/dimensions.md:332`). |
+| 5 to 7 | Candidates | None of the four PRs changes loop separation, doctrine import tests, or skill experiments. | A search of `tests/python/` on 2026-12-20 found no test for `easy_cheese.shared` to `easy_cheese.cli` imports. |
 
 ## Current state at `336258e0`
 
-The pipeline already has several pieces of the research:
+This snapshot predates #786 and #787; the adoption status above gives the
+current state. At `336258e0` the pipeline already had several pieces of the
+research:
 
 - Mold writes acceptance criteria in EARS `WHEN ... SHALL` form
   (`skills/mold/references/curdle.md:101-108`).
@@ -134,4 +157,4 @@ and budget. Judge both with a check the implementing agent cannot edit.
 Report first-attempt success, eventual success, repair time, and review
 defects separately.
 
-_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0` · Updated: 2026-10-18 · Supersedes: none_
+_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498) · Updated: 2026-12-20 · Supersedes: "None of these is adopted" · 2026-12-20_

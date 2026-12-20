@@ -3,10 +3,12 @@
 Promoted research report. It answers one question: when unit tests pass but
 the delivered behavior fails live, which checks, requirement formats, and
 loops close that gap? The answer is a small set of checks that reject
-plausible false successes at the real boundary, not more unit tests.
+plausible false successes at the real boundary, not more unit tests. A
+2026-12-20 refresh re-checked every living source and added new loop and
+spec-format evidence; the conclusions stand.
 
-This report holds candidate practices, not adopted skill changes. The
-easy-cheese application lives in
+This report holds candidate practices. Parts of its easy-cheese application
+were implemented later; the suggestions page records which, with PR numbers:
 [behavioral-acceptance-easy-cheese-suggestions](./behavioral-acceptance-easy-cheese-suggestions.md).
 The visual summary is
 [`artifacts/behavioral-acceptance-ears-loops/summary.html`](./artifacts/behavioral-acceptance-ears-loops/summary.html).
@@ -32,9 +34,13 @@ The visual summary is
   Self-correction works with reliable external feedback and can degrade
   without it ([survey](../sources/when-can-llms-correct-their-own-mistakes.md),
   [iclr](../sources/llms-cannot-self-correct-reasoning-yet.md)).
+- **Long loops need hard regression gates.** In the SWE-CI benchmark, most of
+  20 models keep a zero-regression rate below 0.25 across dozens of
+  continuous-integration rounds
+  ([swe-ci](../sources/swe-ci-continuous-integration-benchmark.md)).
 - **No inspected source shows that loops beat one-pass workflows for coding,
   or that hill climbs prevent tangled code.** Those claims need a local
-  comparison.
+  comparison. The 2026-12-20 refresh found no such comparison either.
 
 ## Behavioral checks that reject false success
 
@@ -57,7 +63,10 @@ experiments, keep three claims separate: the experiment runs, its artifact
 reproduces the candidate, and the candidate improves the target behavior. An
 inconclusive result is a valid outcome, not demonstrated improvement.
 
-## EARS with BDD examples
+## EARS with BDD examples: an adapted mapping to Gherkin
+
+This section maps EARS requirements to Gherkin BDD examples. The mapping is
+an authored adaptation: no inspected vendor or standard maps EARS to Gherkin.
 
 Use only the EARS patterns that the behavior needs: event (When), unwanted
 behavior (If/Then), state (While), optional feature (Where), and
@@ -70,6 +79,19 @@ EARS conditions map to Given, triggers to When, and responses to Then. This
 mapping is an adaptation, not a formal standard. A "While" requirement needs
 observations across the relevant transitions; one snapshot does not establish
 it. An eventual requirement needs a deadline, not a fixed sleep.
+
+Spec-driven coding tools pair requirement formats with tests in other ways.
+Kiro writes `requirements.md` in EARS (`WHEN ... THE SYSTEM SHALL ...`) and
+says each requirement can be translated into test cases
+([kiro feature specs](../sources/kiro-feature-specs.md)). Kiro then extracts
+properties from those EARS requirements and generates property-based tests.
+The tests run in the Kiro IDE only, and Kiro calls the result evidence of
+correctness, not proof
+([kiro correctness](../sources/kiro-correctness-property-based-tests.md)).
+GitHub Spec Kit's spec template writes Given/When/Then acceptance scenarios
+beside numbered "System MUST" requirements
+([spec kit template](../sources/spec-kit-spec-template.md)). No inspected
+vendor maps EARS to Gherkin, so the mapping above stays an adaptation.
 
 ```gherkin
 Feature: Deliver the evaluated candidate
@@ -132,6 +154,16 @@ observed feedback. An optimization loop compares candidates on a metric.
   uncertainty policy. A repeatedly consulted reserve becomes development
   evidence ([holdout](../sources/adaptive-data-analysis-holdout-reuse.md)).
 
+Both loop kinds need a hard regression gate on every round. SWE-CI
+(arXiv 2603.03823) runs agents through dozens of continuous-integration
+rounds on 100 real-repository tasks. Most of its 20 models keep a
+zero-regression rate below 0.25, and regression rate rises with iteration
+count for 12 of them
+([swe-ci](../sources/swe-ci-continuous-integration-benchmark.md)). So each
+round re-runs the regression suite, not only the acceptance check. SWE-CI has
+no one-pass arm, so it does not show whether loops beat one-pass work; that
+question stays open.
+
 ## Constraints, not a single score, against spaghetti
 
 A hill climb can optimize a proxy while making code harder to change. Retain a
@@ -143,6 +175,19 @@ constraint. Dependency and cycle rules can be executable tests
 interface counts are review signals; a universal LOC ratchet can reward
 compression or fragmentation.
 
+## Open questions on requirement formats and loop pilots
+
+The open questions after the 2026-12-20 refresh concern requirement formats
+and loop pilots. No inspected source settles them.
+
+- Should acceptance criteria that agents read stay in EARS with
+  Given/When/Then examples? The alternatives are Kiro's route from EARS to
+  properties and Spec Kit's route from MUST requirements to Given/When/Then
+  scenarios. (`speculating`)
+- Should a loop pilot compare one-pass work with a repair loop on matched
+  budgets? No inspected source makes that comparison. (`speculating`)
+- Which real failure and live-call budget should anchor that pilot?
+
 ## Provenance and limits
 
 - Researched 2026-10-17 in the dotfiles worktree `t3code/agentic-coding-improvements`
@@ -153,9 +198,21 @@ compression or fragmentation.
 - Budget compliance is not clean: 16 searches, 22 extracts against a
   20-extract plan, 7 failed calls. Two inaccessible Google posts are not
   evidence.
+- Refreshed 2026-12-20 from the dotfiles XDG research report
+  `behavioral-acceptance-ears-loops-refresh` by three parallel researchers:
+  18 searches against a 16-search plan, 20 extracts. All eight living sources
+  still support the claims drawn from them. Three details changed. Both
+  Anthropic articles redirect from `/engineering/` to `/research/` URLs; the
+  old URLs still resolve, so the canonical URLs stay. One sentence of the
+  evals article is absent from the new text, flagged on its source page. The
+  Hypothesis documentation moved from version 6.170.1 to 6.177.1. New
+  sources: SWE-CI, two Kiro documentation pages, and the Spec Kit spec
+  template.
+- The refresh leaves four claims out of this page: CodeHealth token cost and
+  TDD-Agent refinement (abstract-only preprints), Gherkin parser v43 releases
+  (release notes unread), and the METR research listing.
 - No product tests, live acceptance runs, or controlled comparisons ran.
   Confidence: certain on source definitions; speculating on their effect on
   this workflow.
-- Open: which real failure and live-call budget should anchor a pilot.
 
-_Source: dotfiles `.cheese/research/behavioral-acceptance-ears-loops/` report, sub-reports (ears, checks, loops), and verification record (ingest hash 6d02516f78fb5bc0), promoted for repository review · Updated: 2026-10-18 · Supersedes: none_
+_Source: dotfiles `.cheese/research/behavioral-acceptance-ears-loops/` report, sub-reports (ears, checks, loops), and verification record (ingest hash 6d02516f78fb5bc0); refresh report `behavioral-acceptance-ears-loops-refresh` with raw page text (ingest hash 6d421b1038840498) · Updated: 2026-12-20 · Supersedes: none_

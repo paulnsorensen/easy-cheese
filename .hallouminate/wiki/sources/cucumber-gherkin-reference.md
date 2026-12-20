@@ -1,6 +1,6 @@
 # Gherkin Reference
 
-Cucumber's official documentation page, last verified 2026-10-17, supports the claim that a Gherkin scenario maps context to Given, event to When, and an observable outcome to Then.
+Cucumber's official documentation page, last verified 2026-12-20, supports the claim that a Gherkin scenario maps context to Given, event to When, and an observable outcome to Then.
 Canonical source: [Gherkin Reference](https://cucumber.io/docs/gherkin/reference/)
 
 ## Gherkin scenario structure
@@ -21,4 +21,4 @@ Gherkin syntax does not make a Then step correct. The step implementation must e
 
 Used by: [behavioral-acceptance-ears-loops](../research/behavioral-acceptance-ears-loops.md).
 
-_Source: https://cucumber.io/docs/gherkin/reference/ · Updated: 2026-10-18_
+_Source: https://cucumber.io/docs/gherkin/reference/ · Updated: 2026-12-20_

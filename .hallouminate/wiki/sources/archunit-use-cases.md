@@ -1,6 +1,6 @@
 # ArchUnit Use Cases
 
-The ArchUnit project's official documentation page, last verified 2026-10-17, supports the claim that architecture rules for package dependencies, layers, and cycles can run as executable tests.
+The ArchUnit project's official documentation page, last verified 2026-12-20, supports the claim that architecture rules for package dependencies, layers, and cycles can run as executable tests.
 Canonical source: [ArchUnit Use Cases](https://www.archunit.org/use-cases)
 
 ## Executable architecture rules
@@ -34,4 +34,4 @@ ArchUnit is a Java example, not a stack recommendation. These are code excerpts,
 
 Used by: [behavioral-acceptance-ears-loops](../research/behavioral-acceptance-ears-loops.md).
 
-_Source: https://www.archunit.org/use-cases · Updated: 2026-10-18_
+_Source: https://www.archunit.org/use-cases · Updated: 2026-12-20_
