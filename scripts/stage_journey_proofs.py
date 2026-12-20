@@ -139,8 +139,6 @@ def snapshot(case: Row, sample: Row) -> Files:
     if any(base.get(p) == text for p, text in edits.items()):
         raise ValueError("output must contain only changes")
     final = {p: body for p, body in base.items() if p not in removed} | edits
-    if not final:
-        raise ValueError("empty final output trees are not supported")
     if any(str(parent) in final for path in final for parent in Path(path).parents):
         raise ValueError("file/directory conflict")
     return final
@@ -279,8 +277,10 @@ def stage(target: Path, runner: Path, seed: int, case_id: str, positive: str, ne
 
 
 def write_proof(proof: Path, files: Files, events: list[Row]) -> None:
+    output_dir = proof / "output"
+    output_dir.mkdir(parents=True, exist_ok=True)
     for path, text in files.items():
-        dest = proof / "output" / path
+        dest = output_dir / path
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open("xb") as output:
             _ = output.write(text.encode())

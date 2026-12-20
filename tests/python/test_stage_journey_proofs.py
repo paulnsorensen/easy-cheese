@@ -180,7 +180,8 @@ def test_deltas_keep_surviving_inputs_and_remove_only_deletions() -> None:
 
 @pytest.mark.parametrize("sample, reason", [
     ({}, "file map"),
-    ({"output": {}, "output_deleted": ["file"]}, "empty final"),
+    ({"output": None}, "file map"),
+    ({"output": {}, "output_deleted": ["file", "file"]}, "deletion"),
     ({"output": {}, "output_deleted": ["other"]}, "deletion"),
     ({"output": {"file": "edit"}, "output_deleted": ["file"]}, "deletion"),
     ({"output": {"file/nested": "edit"}}, "conflict"),
@@ -242,6 +243,30 @@ def write_samples(target: Path, event: Row, *, side: int = 1, **change: object) 
     ]
     rows[side].update(change)
     _ = (target / "evals/journey-gates.json").write_text(json.dumps(rows), encoding="utf-8")
+
+
+@pytest.mark.parametrize("files", [{}, {"file": "original"}], ids=["fileless", "delete-last"])
+def test_stages_empty_output_with_each_trace(tmp_path: Path, local_target: Path, files: dict[str, str]) -> None:
+    evals = local_target / "evals"
+    case: Row = {"id": CASE, "family": "route", "kind": "journey"}
+    if files:
+        case["files"] = files
+    _ = (evals / "journeys.json").write_text(json.dumps([case]), encoding="utf-8")
+    failure: Row = {"type": "assistant", "message": {"content": "wrong"}}
+    samples: list[Row] = [
+        dict(case=CASE, name=PASS, score=1, fails=[], trace=[CLAUDE], output={}),
+        dict(case=CASE, name=FAIL, score=0, fails=["wrong"], trace=[failure], output={}, output_deleted=list(files)),
+    ]
+    _ = (evals / "journey-gates.json").write_text(json.dumps(samples), encoding="utf-8")
+
+    done = stage(tmp_path, target=local_target)
+    assert done.returncode == 0, done.stderr
+    for side, event in (("pass", CLAUDE), ("fail", failure)):
+        proof = Path(done.stdout.strip()) / "cheese/evals/proofs" / side
+        output = proof / "output"
+        assert output.is_dir()
+        assert {p.name: p.read_text() for p in output.iterdir()} == (files if side == "pass" else {})
+        assert (proof / "trace/events.jsonl").read_text() == json.dumps(event) + "\n"
 
 
 @pytest.mark.parametrize("source", ["SKILL.md", "evals/autoimprove.json", "evals/journeys.json"])
