@@ -1,6 +1,6 @@
 # Easy-cheese manifesto
 
-Working copy — 2026-10-18, updated 2026-12-12.
+Working copy — 2026-10-18, updated 2026-12-20.
 This page is the one canonical copy of the tenets, and `AGENTS.md` links to it.
 These tenets preserve the owner's stated direction, with light edits for clarity.
 The [rulings](#rulings) section records what the owner decided.[^brief][^rulings]
@@ -61,16 +61,15 @@ The Wheypoint record links to Spec, Plan, and Review artifacts as first-class ci
 ## 5. Reviewability and comprehension debt
 
 We must actively manage comprehension debt.
-I want to keep Hard-cheese and make it more useful.
 
 By code review, the user should know the shape of the change, what to expect, and why we built it that way.
-That may include carefully stacked pull requests, active comments, and Mermaid diagrams.
+A review artifact carries all three through the work.
+It may include carefully stacked pull requests, active comments, and Mermaid diagrams.
 
 Reading code without context takes too much time.
 Easy-cheese should make understanding and integrating a change easier, not merely generate more code.
 
-Hard-cheese stays the quiz at publication.
-A separate review artifact carries the shape, the expectations, and the why through the work.
+Hard-cheese is the quiz at publication, and it is opt-in.
 
 ## 6. Predictable behavior
 
@@ -167,7 +166,7 @@ Even when we take the lead, users own the goal, the trade-offs, and acceptance.
 We still ask for required approvals.
 
 Keep routine answers short and go deeper on request.
-Teaching should not add a quiz or a gate.
+Teaching should not add a required quiz or a gate.
 
 ## Rulings
 
@@ -183,6 +182,7 @@ Teaching should not add a quiz or a gate.
 | Stream canvas role | Feedback only, for now | Tenet 12 |
 | Mold entry | Mold starts only when enough is known. Otherwise it names what is missing and returns the session to Culture with the notes kept. Mold's Explore mode goes away. Skill text: `skills/mold/references/modes.md` § Not enough known | Owner, 2026-12-13; graded by the Mold chain suite |
 | Culture exits | Culture routes to Mold to write a spec, or to Cook's prototype mode for a prototype. Skill text: `skills/culture/SKILL.md` § Handoff | Owner, 2026-12-13; graded by the Culture chain suite |
+| Quizzes | Hard-cheese is opt-in. Teaching may offer a quiz and never requires one | Owner, 2026-12-20; tenets 5 and 13 |
 | Gate vocabulary | Artifact schema, receipt, gate; no gate between phases | Tenet 6 |
 | Human altitude | A goal about human ownership, not a claim about model limits | Tenet 3 |
 | Sequencing | Make the ruled changes first, measure after, and correct course if a change proves wrong | This page |
@@ -202,4 +202,4 @@ The evidence bundle behind the rulings lives in `docs/research/manifesto-2026-10
 [^rulings]: Forks A, B, C, I, and J: owner rulings of 2026-10-18, recorded in Wheypoint `tenet-sweep-follow-ups@rev-607d0446c9b8` and #832. Other rows: owner rulings of 2026-10-19 to 2026-10-22, recorded in Wheypoint `tenet-reconciliation-rulings@rev-6ab03e394c3f`.
 [^teaching]: Owner's 2026-12-12 request to make learning from agent decisions a tenet of easy-cheese.
 
-_Source: owner's 2026-10-18 brief, 2026-10-18 to 2026-10-22 rulings, and 2026-12-12 teaching tenet · Updated: 2026-12-12._
+_Source: owner's 2026-10-18 brief, 2026-10-18 to 2026-10-22 rulings, 2026-12-12 teaching tenet, and 2026-12-20 quiz ruling · Updated: 2026-12-20._
