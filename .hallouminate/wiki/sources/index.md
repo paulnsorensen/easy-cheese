@@ -16,10 +16,14 @@ It gives the canonical URL, the date of the last check, and the claims that the 
 - [google-how-much-testing-is-enough](./google-how-much-testing-is-enough.md) — How Much Testing is Enough?
 - [google-industrial-mutation-testing](./google-industrial-mutation-testing.md) — An Industrial Application of Mutation Testing: Lessons, Challenges, and Research Directions
 - [hypothesis-stateful-tests](./hypothesis-stateful-tests.md) — Stateful tests
+- [kiro-correctness-property-based-tests](./kiro-correctness-property-based-tests.md) — Kiro Correctness with Property-based tests
+- [kiro-feature-specs](./kiro-feature-specs.md) — Kiro Feature Specs
 - [likec4-cli](./likec4-cli.md) — LikeC4 CLI
 - [llms-cannot-self-correct-reasoning-yet](./llms-cannot-self-correct-reasoning-yet.md) — Large Language Models Cannot Self-Correct Reasoning Yet
 - [mermaid-c4-diagrams](./mermaid-c4-diagrams.md) — Mermaid C4 diagram syntax
 - [self-refine-iterative-refinement](./self-refine-iterative-refinement.md) — Self-Refine: Iterative Refinement with Self-Feedback
+- [spec-kit-spec-template](./spec-kit-spec-template.md) — GitHub Spec Kit spec template
 - [structurizr-export](./structurizr-export.md) — Structurizr export command
+- [swe-ci-continuous-integration-benchmark](./swe-ci-continuous-integration-benchmark.md) — SWE-CI: Evaluating Agent Capabilities in Maintaining Codebases via Continuous Integration
 - [when-can-llms-correct-their-own-mistakes](./when-can-llms-correct-their-own-mistakes.md) — When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs
 <!-- HALLOUMINATE:INDEX-END -->

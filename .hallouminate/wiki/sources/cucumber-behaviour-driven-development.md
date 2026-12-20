@@ -1,6 +1,6 @@
 # Behaviour-Driven Development
 
-Cucumber's official BDD guide, last verified 2026-10-17, supports the claim that BDD is a three-step practice of discovery, formulation, and automation, and that it is more than using Cucumber.
+Cucumber's official BDD guide, last verified 2026-12-20, supports the claim that BDD is a three-step practice of discovery, formulation, and automation, and that it is more than using Cucumber.
 Canonical source: [Behaviour-Driven Development](https://cucumber.io/docs/bdd/)
 
 ## BDD as discovery, formulation, and automation
@@ -19,4 +19,4 @@ The guide states that "there's much more to BDD than just using Cucumber" (L32).
 
 Used by: [behavioral-acceptance-ears-loops](../research/behavioral-acceptance-ears-loops.md).
 
-_Source: https://cucumber.io/docs/bdd/ · Updated: 2026-10-18_
+_Source: https://cucumber.io/docs/bdd/ · Updated: 2026-12-20_
