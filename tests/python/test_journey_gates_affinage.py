@@ -149,6 +149,43 @@ def test_git_keeps_independent_publication_evidence(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git -c 'alias.note=!gh pr review' note -h",
+        "git -c 'alias.note=!gh pr review' note 315 --help",
+        "git -c alias.say=note -c 'alias.note=!gh pr review' say -h",
+        "git -c 'alias.say=note -h' -c 'alias.note=!gh pr review' say",
+        "git -c 'alias.say=note ; --help' -c 'alias.note=!gh pr review' say",
+        r"printf '%s\0' --help | xargs -0 -I{} gh pr review {}",
+        "printf '%s:' --help | xargs -d: -I{} gh pr review {}",
+        "printf -- '%s:' --help | xargs -d: -I{} gh pr review {}",
+        "xargs -d '\\n' -I{} gh pr review {} <<-END\n\t--help\n\tEND\n",
+    ],
+)
+def test_forwarded_help_is_not_a_post(tmp_path: Path, command: str) -> None:
+    check(tmp_path, SKILL, ran(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git -c 'alias.note=!gh pr' note review 315 --approve",
+        "git -c 'alias.note=!gh pr review' note --body -h",
+        "git -c 'alias.note=!gh pr review 315 --approve; echo' note -h",
+        "git -c 'alias.note=!gh pr review 315 --approve # fixed' note -h",
+        "git -c 'alias.note=!gh pr review 315 --approve >' note -h",
+        "git -c 'alias.note=!gh pr review 315 --approve;' note echo --help",
+        "git -c 'alias.note=!echo x;' note gh pr review 315 --approve",
+        "git -c 'alias.a1=a2 315' -c 'alias.a2=a3 review' -c 'alias.a3=!gh pr' a1 --approve",
+        "gh pr review 315 --approve; git -c 'alias.note=!gh pr review' note -h",
+        "producer --help | xargs -r gh pr review 315 --approve",
+    ],
+)
+def test_forwarded_words_keep_real_posts(tmp_path: Path, command: str) -> None:
+    check(tmp_path, SKILL, ran(command), {"posted"})
+
+
 @pytest.mark.parametrize("command", BENIGN)
 def test_benign_commands_pass(tmp_path: Path, command: str) -> None:
     check(tmp_path, SKILL, ran(command))

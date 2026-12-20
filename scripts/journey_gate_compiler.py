@@ -71,26 +71,22 @@ def skills(root: Path) -> list[str]:
 
 
 def _short_indent(source: str) -> str:
-    """Spend one byte per block level, only at the start of a logical line.
-
-    Keep continuation lines and multiline string contents byte-for-byte.
-    """
+    """Shorten leading spaces, never token contents (including multiline strings)."""
     lines = source.split("\n")
     depth = 0
-    start: int | None = 0
+    covered = 0
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type == tokenize.INDENT:
             depth += 1
         elif token.type == tokenize.DEDENT:
             depth -= 1
-        elif token.type == tokenize.NEWLINE or (
-            start is not None and token.type == tokenize.NL
-        ):
-            # One-based newline row = zero-based index of the next line.
-            start = token.start[0]
-        elif start is not None and token.type != tokenize.ENDMARKER:
-            lines[start] = " " * depth + lines[start].lstrip(" \t")
-            start = None
+        elif token.type != tokenize.ENDMARKER:
+            row, column = token.start
+            # Only the first token on a new physical line can have indentation.
+            # Continuations may be less indented than the current block.
+            if row > covered and column > depth:
+                lines[row - 1] = lines[row - 1][column - depth :]
+            covered = token.end[0]
     return "\n".join(lines)
 
 
@@ -98,10 +94,9 @@ def compiled_source(root: Path, skill: str) -> str:
     gates = root / "scripts" / "journey_gates"
     common = stripped(gates / "common.py")
     local = stripped(gates / f"{skill}.py")
-    if skill in ("affinage", "hard-cheese"):
-        # Only these two draft bodies need the extra room in the 64 KiB argv.
-        local = _short_indent(local)
-    return common.strip("\n") + "\n\n" + local.strip("\n") + "\n"
+    source = common.strip("\n") + "\n\n" + local.strip("\n") + "\n"
+    # Only the two draft graders need shorter indentation to fit one 64 KiB argv.
+    return _short_indent(source) if skill in ("affinage", "hard-cheese") else source
 
 
 def contract_path(root: Path, skill: str) -> Path:

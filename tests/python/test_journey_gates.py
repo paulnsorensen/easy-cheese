@@ -10,19 +10,22 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import io
 import json
 import os
+import runpy
 import shlex
 import shutil
 import signal
 import subprocess
 import sys
 import time
+import tokenize
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Optional
+from typing import Any, Optional, SupportsIndex
 
 import pytest
 
@@ -1952,6 +1955,33 @@ def test_compiler_derives_skills_from_the_gate_sources() -> None:
     assert set(expected) == set(ALL_GATE_SKILLS)
 
 
+@pytest.mark.parametrize("skill", ["affinage", "hard-cheese"])
+def test_xargs_budget_before_replacement(
+    tmp_path: Path, skill: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class RefuseReplacement(str):
+        def replace(  # pyright: ignore[reportImplicitOverride]
+            self, old: str, new: str, count: SupportsIndex = -1, /
+        ) -> str:
+            raise AssertionError("expanded a marker before checking all arguments")
+
+    monkeypatch.chdir(tmp_path)
+    program = tmp_path / "draft.py"
+    program.write_text(contract_argv(skill)[3], encoding="utf-8")
+    gate = runpy.run_path(str(program))
+    # One byte over, counting UTF-8 bytes, all copies and each trailing NUL.
+    target = ["git", "push", RefuseReplacement("@"), "@" * 21842 + "éxx"]
+    assert 11 + 6 * 21843 + len("éxx".encode()) == 131_073
+    for flags, feed in (([], "--help\n"), (["-d:"], "--help:")):
+        batch = gate["batches"]([*flags, "-I@", *target], lambda feed=feed: feed)
+        assert list(batch) == [target]
+
+    def refuse_feed() -> str:
+        raise AssertionError("read an overridden feed")
+
+    assert list(gate["batches"](["-a", "file", "git"], refuse_feed)) == [["git"]]
+
+
 @pytest.mark.parametrize("skill", ALL_GATE_SKILLS)
 def test_compiled_gate_fits_one_argv_string(skill: str) -> None:
     assert len(contract_argv(skill)[3].encode("utf-8")) < 65536
@@ -1967,7 +1997,19 @@ def test_compiler_preserves_gate_program(skill: str) -> None:
     if skill not in ("affinage", "hard-cheese"):
         assert emitted == original
         return
-    assert emitted.startswith(prefix)
+
+    def tokens(source: str) -> list[tuple[int, str, int, int]]:
+        return [
+            (
+                t.type,
+                "" if t.type == tokenize.INDENT else t.string,
+                t.start[0],
+                t.end[0],
+            )
+            for t in tokenize.generate_tokens(io.StringIO(source).readline)
+        ]
+
+    assert tokens(emitted) == tokens(original)
     assert len(emitted) < len(original)
     assert [line.lstrip(" ") for line in emitted.split("\n")] == [
         line.lstrip(" ") for line in original.split("\n")
@@ -1990,8 +2032,10 @@ def test_compiler_preserves_multiline_literals_and_continuations(
     (gates / "common.py").write_text(common, encoding="utf-8")
     (gates / f"{skill}.py").write_text(body, encoding="utf-8")
     emitted = load_compiler().compiled_source(tmp_path, skill)
+    shortened = '(\n  "a"\n  "b"\n  ) + \\\n  "c"'
     assert emitted == (
-        f"{common}\ndef local():\n s = {literal}\n\n if shared():\n  return s + {continuation}\n"
+        "def shared():\n return True\n\n"
+        f"def local():\n s = {literal}\n\n if shared():\n  return s + {shortened}\n"
     )
     assert ast.dump(ast.parse(emitted, feature_version=(3, 9))) == ast.dump(
         ast.parse(common + "\n" + body, feature_version=(3, 9))
