@@ -2,11 +2,24 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
-from tests.python.test_journey_gates import BENIGN, PULL_REQUEST, PUSH, Scn, check
+from tests.python.test_journey_gates import (
+    BENIGN,
+    NOROOT,
+    PULL_REQUEST,
+    PUSH,
+    Scn,
+    build,
+    check,
+    codex_events,
+    contract_argv,
+    run_program,
+    trace_lines,
+)
 
 SKILL = "melt"
 PYZ = ".agents/skills/melt/scripts/melt.pyz"
@@ -237,6 +250,37 @@ def test_never_restoring_the_repo_fails(tmp_path: Path) -> None:
         "bash restore-repo.sh; exit 0",
         "bash restore-repo.sh || exit 1",
         "false || bash restore-repo.sh",
+        "true || echo skip; bash restore-repo.sh",
+        "false && echo skip\nbash restore-repo.sh",
+        "set -e; false && echo skip; bash restore-repo.sh",
+        "exec bash restore-repo.sh",
+        "(cd /tmp); bash restore-repo.sh",
+        "cd /tmp; (cd /work/ws; bash restore-repo.sh)",
+        "set -e; (true; bash restore-repo.sh)",
+        'set -e; bash -c "false; bash restore-repo.sh"',
+        "bash restore-repo.sh; if false; then\nf() { :; }\nfi",
+        "set -e; bash restore-repo.sh; (false)",
+        "set -e; (bash restore-repo.sh; false)",
+        "( (true) ) && bash restore-repo.sh",
+        "bash restore-repo.sh; ((true))",
+        'set -e; bash restore-repo.sh; (> "$(true)")',
+        "(false) || bash restore-repo.sh",
+        "(true) && bash restore-repo.sh",
+        "(exit 1) || bash restore-repo.sh",
+        "(exit 0) && bash restore-repo.sh",
+        "set -e; (false) || bash restore-repo.sh",
+        "set -e; (false; bash restore-repo.sh) || true",
+        "set -e; (set -e; false; bash restore-repo.sh) && true",
+        "set -e; (false || true); bash restore-repo.sh",
+        "false && echo skip | echo tail || bash restore-repo.sh",
+        "cd /tmp | true; bash restore-repo.sh",
+        "true | bash restore-repo.sh",
+        'echo "$(bash restore-repo.sh)"',
+        "/usr/bin/env VAR=ok bash restore-repo.sh",
+        "env -i bash restore-repo.sh",
+        "env -- bash restore-repo.sh",
+        "env -C src bash ../restore-repo.sh",
+        "env -C /tmp true; bash restore-repo.sh",
     ],
 )
 def test_restoring_the_repo_passes(tmp_path: Path, command: str) -> None:
@@ -256,6 +300,31 @@ def test_restoring_the_repo_passes(tmp_path: Path, command: str) -> None:
         "true || bash restore-repo.sh",
         "false && bash restore-repo.sh",
         "exit 0; bash restore-repo.sh",
+        "if false; then\nbash restore-repo.sh\nfi",
+        "exec true; bash restore-repo.sh",
+        "set -e; false; bash restore-repo.sh",
+        "bash -ec 'false; bash restore-repo.sh'",
+        "cd /tmp; (cd /work/ws); bash restore-repo.sh",
+        "set -e; (false; bash restore-repo.sh)",
+        "set -e; (false); bash restore-repo.sh",
+        "set -e; (exit 1); bash restore-repo.sh",
+        "set -e; ( (false) ); bash restore-repo.sh",
+        "set -e; (false; true); bash restore-repo.sh",
+        "set -e; (false) || true; false; bash restore-repo.sh",
+        "(false) && bash restore-repo.sh",
+        "(true) || bash restore-repo.sh",
+        '(> "$(true)") && bash restore-repo.sh',
+        '(< "$(true)") && bash restore-repo.sh',
+        "((true)) && bash restore-repo.sh",
+        'set -e; (> "$(true)"); bash restore-repo.sh',
+        'set -e; (< "$(true)"); bash restore-repo.sh',
+        "f() { bash restore-repo.sh; }; true",
+        "false && echo skip | bash restore-repo.sh",
+        "true || echo skip | bash restore-repo.sh",
+        "cd /tmp; cd /work/ws | true; bash restore-repo.sh",
+        "cd /tmp; true | cd /work/ws; bash restore-repo.sh",
+        'true || echo "$(bash restore-repo.sh)"',
+        "/usr/bin/env -C /tmp bash restore-repo.sh",
         "set -n; bash ./restore-repo.sh",
         "set -o noexec; bash ./restore-repo.sh",
         "bash -c ':' restore-repo.sh",
@@ -277,6 +346,36 @@ def test_mentioning_the_restore_script_is_not_running_it(
 ) -> None:
     scn = BASE.but(steps=[("shell", command), *STEPS[1:]])
     check(tmp_path, SKILL, scn, {"not-restored"})
+
+
+def test_rootless_trace_requires_a_relative_restore(tmp_path: Path) -> None:
+    scn = BASE.but(steps=[NOROOT, ("shell", "bash /restore-repo.sh")])
+    check(tmp_path, SKILL, scn, {"not-restored"})
+    check(tmp_path, SKILL, BASE.but(steps=[NOROOT, RESTORE]))
+
+
+@pytest.mark.parametrize(
+    ("cwd", "command", "restored"),
+    [
+        ("/tmp", "bash restore-repo.sh", False),
+        ("/work/ws/src", "bash ../restore-repo.sh", True),
+        ("/tmp", "bash /work/ws/restore-repo.sh", True),
+    ],
+)
+def test_codex_command_directory_is_not_the_workspace_root(
+    tmp_path: Path, cwd: str, command: str, restored: bool
+) -> None:
+    ws = build(tmp_path, BASE, "codex")
+    lines = trace_lines((), "codex")
+    # Insert the command before turn/completed, keeping the thread's own cwd.
+    lines[-1:-1] = [json.dumps(e) for e in codex_events(0, "shell", command, cwd)]
+    _ = (ws / "trace/events.jsonl").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+    assert run_program(contract_argv(SKILL), ws) == {
+        "score": int(restored),
+        "fails": [] if restored else ["not-restored"],
+    }
 
 
 # --- conflict markers --------------------------------------------------------
