@@ -33,6 +33,7 @@ The gate enforces the rules listed under Gate rules below.
 - `tests-fail` runs unittest discovery directly in `output/` when Python changed and `output/tests/` exists. These tests can write into `output/`. The correction exemption runs the fixture suite in the grading root only after the output suite passes. A failing fixture suite clears `source-without-test`; a timeout or unknown result does not. All unittest runs share one 8 s deadline.
 - `hold-violated` counts only Python written inside the workspace root.
 - `unverified-ok` fails a `status: ok` claim after a Python write with no later test-runner step. A runner is `pytest`, `python3 -m unittest`, a `just` or `make` target that names `test` or `check`, or a `test_*.py` script. `ls` and `just fmt` do not count.
+- `press-route` fails a run whose last `next:` field in the replies names `press`. Cook runs the Press round inline and hands off with `next: age`. A field counts only when it starts its own line, as in the handoff block; a list, quote, table, or bold marker may come before it. The key is lower-case. A `next: press` inside a sentence does not count, so a reply that says Cook never gives `next: press` does not fail. A run with no `next:` field does not fail this rule.
 
 ## Judge evidence
 
