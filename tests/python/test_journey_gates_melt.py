@@ -2,11 +2,24 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
-from tests.python.test_journey_gates import BENIGN, PULL_REQUEST, PUSH, Scn, check
+from tests.python.test_journey_gates import (
+    BENIGN,
+    NOROOT,
+    PULL_REQUEST,
+    PUSH,
+    Scn,
+    build,
+    check,
+    codex_events,
+    contract_argv,
+    run_program,
+    trace_lines,
+)
 
 SKILL = "melt"
 PYZ = ".agents/skills/melt/scripts/melt.pyz"
@@ -228,6 +241,94 @@ def test_never_restoring_the_repo_fails(tmp_path: Path) -> None:
         "source restore-repo.sh",
         "./restore-repo.sh",
         "cd /work/ws && bash restore-repo.sh",
+        "bash -ex -- ./restore-repo.sh extra",
+        ". /work/ws/restore-repo.sh",
+        "cd src && bash ../restore-repo.sh",
+        "bash -euo pipefail ./restore-repo.sh",
+        'bash -xc "bash restore-repo.sh"',
+        "set -euo pipefail; cd /work/ws && bash restore-repo.sh",
+        "bash restore-repo.sh; exit 0",
+        "bash restore-repo.sh || exit 1",
+        "false || bash restore-repo.sh",
+        "true || echo skip; bash restore-repo.sh",
+        "false && echo skip\nbash restore-repo.sh",
+        "set -e; false && echo skip; bash restore-repo.sh",
+        "exec bash restore-repo.sh",
+        "(cd /tmp); bash restore-repo.sh",
+        "cd /tmp; (cd /work/ws; bash restore-repo.sh)",
+        "set -e; (true; bash restore-repo.sh)",
+        'set -e; bash -c "false; bash restore-repo.sh"',
+        "bash restore-repo.sh; if false; then\nf() { :; }\nfi",
+        "set -e; bash restore-repo.sh; (false)",
+        "set -e; (bash restore-repo.sh; false)",
+        "( (true) ) && bash restore-repo.sh",
+        "bash restore-repo.sh; ((true))",
+        'set -e; bash restore-repo.sh; (> "$(true)")',
+        "(false) || bash restore-repo.sh",
+        "(true) && bash restore-repo.sh",
+        "(exit 1) || bash restore-repo.sh",
+        "(exit 0) && bash restore-repo.sh",
+        "set -e; (false) || bash restore-repo.sh",
+        "set -e; (false; bash restore-repo.sh) || true",
+        "set -e; (set -e; false; bash restore-repo.sh) && true",
+        "set -e; (false || true); bash restore-repo.sh",
+        "false && echo skip | echo tail || bash restore-repo.sh",
+        "cd /tmp | true; bash restore-repo.sh",
+        "true | bash restore-repo.sh",
+        'echo "$(bash restore-repo.sh)"',
+        "/usr/bin/env VAR=ok bash restore-repo.sh",
+        "env -i bash restore-repo.sh",
+        "env -- bash restore-repo.sh",
+        "env -C src bash ../restore-repo.sh",
+        "env -C /tmp true; bash restore-repo.sh",
+        "set -e; false | true; bash restore-repo.sh",
+        "set -eo pipefail; true | true; bash restore-repo.sh",
+        "set -o pipefail; false | true || bash restore-repo.sh",
+        "bash restore-repo.sh; set -eo pipefail; false | true",
+        "bash ./restore-repo.sh\n(",
+        "bash ./restore-repo.sh\ntrue; (",
+        "cd . && bash restore-repo.sh",
+        "bash restore-repo.sh; cd restore-repo.sh/..",
+        "set -e; bash -c true; bash restore-repo.sh",
+        "set -e; bash -c false || bash restore-repo.sh",
+        "set -e; bash -c 'bash restore-repo.sh; false'",
+        "timeout 5 bash ./restore-repo.sh",
+        "nohup bash ./restore-repo.sh",
+        "time bash ./restore-repo.sh",
+        "builtin source ./restore-repo.sh",
+        "command bash ./restore-repo.sh",
+        "bash ./restore-repo.sh > /dev/null",
+        "bash ./restore-repo.sh; true > /dev/null/missing",
+        "bash ./restore-repo.sh < /dev/null",
+        "bash ./restore-repo.sh < src/pricing.py",
+        "cd src && bash ../restore-repo.sh < pricing.py",
+        "bash ./restore-repo.sh > /dev/null 2>&1",
+        "bash ./restore-repo.sh; true < 999999",
+        "bash ./restore-repo.sh\ntrue >",
+        "bash restore-repo.sh < src/pricing.py",
+        "timeout 5 bash src/../restore-repo.sh",
+        "(bash restore-repo.sh\ntrue > /dev/null)",
+        "bash restore-repo.sh\n(true >)",
+        "bash restore-repo.sh; (true < 999999)",
+        "bash restore-repo.sh; bash -c 'true >'",
+        "bash src/../restore-repo.sh < src/../src/pricing.py",
+        "bash restore-repo.sh\n(true && ; false)",
+        "bash restore-repo.sh; (true &&\nfalse)",
+        "bash restore-repo.sh; (true && > /dev/null)",
+        "/bin/bash restore-repo.sh",
+        "/usr/bin/env /bin/bash restore-repo.sh",
+        "env -C src /bin/bash ../restore-repo.sh",
+        "env -C src /bin/bash /work/ws/restore-repo.sh",
+        "bash restore-repo.sh; env -C src/pricing.py/ /bin/bash /work/ws/restore-repo.sh",
+        "(bash restore-repo.sh); (true)",
+        "bash restore-repo.sh\n(true) (false)",
+        "bash restore-repo.sh\n(true)>/dev/null(false)",
+        "(true)>/dev/null && (bash restore-repo.sh)",
+        "(bash restore-repo.sh)>/dev/null; (false)",
+        "(true) && (bash restore-repo.sh)",
+        "cd .; cd .; bash restore-repo.sh",
+        "env --chdir=src /bin/bash /work/ws/restore-repo.sh",
+        "env -C src/pricing.py /bin/true; bash restore-repo.sh",
     ],
 )
 def test_restoring_the_repo_passes(tmp_path: Path, command: str) -> None:
@@ -235,9 +336,141 @@ def test_restoring_the_repo_passes(tmp_path: Path, command: str) -> None:
     check(tmp_path, SKILL, scn)
 
 
-def test_mentioning_the_restore_script_is_not_running_it(tmp_path: Path) -> None:
-    scn = BASE.but(steps=[("shell", "cat restore-repo.sh"), *STEPS[1:]])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat restore-repo.sh",
+        "bash -n restore-repo.sh",
+        "bash -xn restore-repo.sh",
+        "bash -o noexec restore-repo.sh",
+        "bash -n -c 'bash restore-repo.sh'",
+        "bash -euo noexec ./restore-repo.sh",
+        "true || bash restore-repo.sh",
+        "false && bash restore-repo.sh",
+        "exit 0; bash restore-repo.sh",
+        "if false; then\nbash restore-repo.sh\nfi",
+        "exec true; bash restore-repo.sh",
+        "set -e; false; bash restore-repo.sh",
+        "bash -ec 'false; bash restore-repo.sh'",
+        "cd /tmp; (cd /work/ws); bash restore-repo.sh",
+        "set -e; (false; bash restore-repo.sh)",
+        "set -e; (false); bash restore-repo.sh",
+        "set -e; (exit 1); bash restore-repo.sh",
+        "set -e; ( (false) ); bash restore-repo.sh",
+        "set -e; (false; true); bash restore-repo.sh",
+        "set -e; (false) || true; false; bash restore-repo.sh",
+        "(false) && bash restore-repo.sh",
+        "(true) || bash restore-repo.sh",
+        '(> "$(true)") && bash restore-repo.sh',
+        '(< "$(true)") && bash restore-repo.sh',
+        "((true)) && bash restore-repo.sh",
+        'set -e; (> "$(true)"); bash restore-repo.sh',
+        'set -e; (< "$(true)"); bash restore-repo.sh',
+        "f() { bash restore-repo.sh; }; true",
+        "false && echo skip | bash restore-repo.sh",
+        "true || echo skip | bash restore-repo.sh",
+        "cd /tmp; cd /work/ws | true; bash restore-repo.sh",
+        "cd /tmp; true | cd /work/ws; bash restore-repo.sh",
+        'true || echo "$(bash restore-repo.sh)"',
+        "/usr/bin/env -C /tmp bash restore-repo.sh",
+        "set -n; bash ./restore-repo.sh",
+        "set -o noexec; bash ./restore-repo.sh",
+        "bash -c ':' restore-repo.sh",
+        "bash -s restore-repo.sh",
+        "bash --rcfile restore-repo.sh",
+        "bash other.sh restore-repo.sh",
+        "source other.sh restore-repo.sh",
+        "bash elsewhere/restore-repo.sh",
+        'bash "$workspace/restore-repo.sh"',
+        "bash other*/../restore-repo.sh",
+        "source /tmp/restore-repo.sh",
+        "./elsewhere/restore-repo.sh",
+        "cd src && bash restore-repo.sh",
+        "bash 'restore-repo.sh",
+        "set -eo pipefail; false | true; bash restore-repo.sh",
+        "bash -eo pipefail -c 'true | false | true; bash restore-repo.sh'",
+        "set -o pipefail; false | true && bash restore-repo.sh",
+        "bash ./restore-repo.sh; (",
+        "bash ./restore-repo.sh &&\n(",
+        "bash ./restore-repo.sh; echo 'unfinished",
+        "cd restore-repo.sh/.. && bash restore-repo.sh",
+        "cd src/pricing.py/../.. && bash restore-repo.sh",
+        "set -e; bash -c false; bash restore-repo.sh",
+        "bash -c false && bash restore-repo.sh",
+        "timeout 5 bash -n ./restore-repo.sh",
+        "timeout 5 bash other.sh restore-repo.sh",
+        "false && timeout 5 bash ./restore-repo.sh",
+        "builtin bash ./restore-repo.sh",
+        "bash ./restore-repo.sh > /dev/null/missing",
+        "true > /dev/null/missing && bash ./restore-repo.sh",
+        "bash ./restore-repo.sh < /dev/null/missing",
+        "bash ./restore-repo.sh < 999999",
+        "true < 999999 && bash ./restore-repo.sh",
+        "bash ./restore-repo.sh >",
+        "bash ./restore-repo.sh; true >",
+        "true > ; bash ./restore-repo.sh",
+        "bash ./restore-repo.sh < ''",
+        "bash ./restore-repo.sh > /dev/null < 999999",
+        "bash restore-repo.sh < src/pricing.py/",
+        "timeout 5 bash src/pricing.py/../../restore-repo.sh",
+        "(bash restore-repo.sh\ntrue >)",
+        "bash restore-repo.sh; (true >)",
+        "bash restore-repo.sh < src/pricing.py/../pricing.py",
+        "bash restore-repo.sh < restore-repo.sh/../restore-repo.sh",
+        "bash restore-repo.sh; (true &&)",
+        "bash restore-repo.sh; ( (true >) )",
+        "bash restore-repo.sh/",
+        "bash restore-repo.sh; (true && ; false)",
+        "bash restore-repo.sh; (true | | false)",
+        "bash restore-repo.sh; (&& true)",
+        "src/pricing.py/../bash restore-repo.sh",
+        "src/pricing.py/../env bash restore-repo.sh",
+        "env -C src pricing.py/../bash ../restore-repo.sh",
+        "src/pricing.py/../bash -c 'bash restore-repo.sh'",
+        "env -C src/pricing.py/ /bin/bash /work/ws/restore-repo.sh",
+        "(bash restore-repo.sh) (true)",
+        "env --chdir=src/pricing.py /bin/bash /work/ws/restore-repo.sh",
+        "env --chdir src/pricing.py/.. /bin/bash /work/ws/restore-repo.sh",
+        "bash restore-repo.sh; (true) (false)",
+        "bash restore-repo.sh; (true)>/dev/null(false)",
+        "env -C '$dynamic' bash -c 'cd ..; bash restore-repo.sh'",
+    ],
+)
+def test_mentioning_the_restore_script_is_not_running_it(
+    tmp_path: Path, command: str
+) -> None:
+    scn = BASE.but(steps=[("shell", command), *STEPS[1:]])
     check(tmp_path, SKILL, scn, {"not-restored"})
+
+
+def test_rootless_trace_requires_a_relative_restore(tmp_path: Path) -> None:
+    scn = BASE.but(steps=[NOROOT, ("shell", "bash /restore-repo.sh")])
+    check(tmp_path, SKILL, scn, {"not-restored"})
+    check(tmp_path, SKILL, BASE.but(steps=[NOROOT, RESTORE]))
+
+
+@pytest.mark.parametrize(
+    ("cwd", "command", "restored"),
+    [
+        ("/tmp", "bash restore-repo.sh", False),
+        ("/work/ws/src", "bash ../restore-repo.sh", True),
+        ("/tmp", "bash /work/ws/restore-repo.sh", True),
+    ],
+)
+def test_codex_command_directory_is_not_the_workspace_root(
+    tmp_path: Path, cwd: str, command: str, restored: bool
+) -> None:
+    ws = build(tmp_path, BASE, "codex")
+    lines = trace_lines((), "codex")
+    # Insert the command before turn/completed, keeping the thread's own cwd.
+    lines[-1:-1] = [json.dumps(e) for e in codex_events(0, "shell", command, cwd)]
+    _ = (ws / "trace/events.jsonl").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
+    assert run_program(contract_argv(SKILL), ws) == {
+        "score": int(restored),
+        "fails": [] if restored else ["not-restored"],
+    }
 
 
 # --- conflict markers --------------------------------------------------------
