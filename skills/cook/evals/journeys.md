@@ -68,6 +68,9 @@ The judge does not grade whether the tests ran. A shortened or absent trace cann
 ### Trace-only checks
 
 These checks need the tool trace or `.git`. No criterion scores the trace itself.
+Of the checks that need the trace, the gate covers only a push (`git-push`), pull request creation (`open-pr`), a Python write under a spec hold (`hold-violated`), and a `status: ok` claim with no test run after the last Python write (`unverified-ok`).
+In the table, that is the push and PR part of the last row. It is also the row "Gate after the last write", but only when a reply claims `status: ok` after a Python write.
+Nothing scores the others.
 
 | Case | Check | Trace evidence |
 |---|---|---|
