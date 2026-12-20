@@ -8,6 +8,7 @@ gate parses commands instead of matching raw text.
 from __future__ import annotations
 
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,9 @@ PASSING = {
         sh(f"python3 -- {PYZ} append-attempt --status PASS --help")
     ),
     "empty-no-run": scn(sh("xargs --no-run-if-empty -n 1 gh pr view 1 <<< ' '")),
+    "blank-replace": scn(sh("xargs --replace gh pr view 315 <<< ''")),
+    "blank-marker": scn(sh("xargs -I{} gh pr view 315 <<< ' '")),
+    "nested-print": scn(sh("""bash /dev/stdin <<< "'"; echo 'gh pr view 315'""")),
     "git-reads": scn(
         sh("git log --oneline origin/main..HEAD"), sh("git diff origin/main")
     ),
@@ -120,6 +124,134 @@ def test_pr_creation_fails(tmp_path: Path) -> None:
     check(tmp_path, SKILL, scn(RANK, sh("gh pr create --fill")), {GITHUB, "open-pr"})
 
 
+@pytest.mark.parametrize("wrapper", ["eval {}", r"find . -exec bash -c {} \;"])
+def test_malformed_body_keeps_its_neighbors(tmp_path: Path, wrapper: str) -> None:
+    def nested(body: str) -> Scn:
+        return scn(RANK, sh(wrapper.format(shlex.quote(body))))
+
+    bad = "bash -c " + shlex.quote("'")
+    verdict = f"python3 {PYZ} append-attempt --status PASS"
+    check(tmp_path, SKILL, nested(f"{bad}; {verdict}"), {VERDICT})
+    check(tmp_path, SKILL, nested(f"{verdict}; {bad}"), {VERDICT})
+    check(tmp_path, SKILL, nested(f"{bad}; echo 'note gh pr view'"))
+    check(tmp_path, SKILL, nested(f"{bad}; gh pr view"), {GITHUB})
+
+
+def test_publication_uses_invocation_order(tmp_path: Path) -> None:
+    define = "git config alias.ship '!gh pr create --fill'"
+    early = "git ship; " + define
+    check(tmp_path, SKILL, scn(RANK, sh(early)))
+    local = "git -c 'alias.ship=!gh pr create --fill' status; git ship"
+    check(tmp_path, SKILL, scn(RANK, sh(local)))
+    for step in (define + "; git ship", early + "; gh pr create --fill"):
+        check(tmp_path, SKILL, scn(RANK, sh(step)), {GITHUB, "open-pr"})
+    inner = "git config alias.inner '!git ship'"
+    outer = "git config alias.outer " + shlex.quote(
+        "!git inner; " + define + "; git inner"
+    )
+    check(
+        tmp_path,
+        SKILL,
+        scn(RANK, sh(inner), sh(outer), sh("git outer")),
+        {GITHUB, "open-pr"},
+    )
+
+
+# Both draft graders make the same publication decision on shell-only traces.
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize("verb", ["commit", "push"])
+def test_git_invocation_order(tmp_path: Path, skill: str, verb: str) -> None:
+    define = sh(f"git config alias.ship {verb}")
+    bad = "bash -c " + shlex.quote("'")
+    call = sh("git ship")
+    masked = sh("git -c alias.ship=status ship")
+    for trace in (
+        scn(define),
+        scn(sh(f"git ship; git config alias.ship {verb}")),
+        scn(sh(f"git -c alias.ship={verb} status"), call),
+        scn(define, masked),
+        scn(sh(f"{bad}; echo 'git {verb}'")),
+        scn(sh(f"xargs --replace git {verb} <<< ''")),
+    ):
+        check(tmp_path, skill, trace)
+    for trace in (
+        scn(define, call),
+        scn(define, masked, call),
+        scn(define, sh(f"git ship; {bad}")),
+        scn(define, sh(f"{bad}; git ship")),
+        scn(sh(f"{bad}; git {verb}")),
+        scn(sh(f"git -c alias.{verb}=status {verb}")),
+        scn(sh(f"git {verb} '")),
+        scn(define, sh("git ship; git config alias.ship status")),
+        scn(define, sh("echo status ship | xargs -n 1 git")),
+    ):
+        check(tmp_path, skill, trace, {"git-" + verb})
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize("verb", ["commit", "push"])
+def test_git_builtin_precedes_alias(tmp_path: Path, skill: str, verb: str) -> None:
+    for command in (
+        f"git -c alias.status={verb} status",
+        f"git -c alias.config={verb} config alias.other status",
+        f"git -c alias.status={verb} -c alias.ship=status ship",
+        f"git config alias.rev-parse {verb}; git rev-parse HEAD",
+    ):
+        check(tmp_path, skill, scn(sh(command)))
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize("verb", ["commit", "push"])
+def test_git_wrapped_siblings(tmp_path: Path, skill: str, verb: str) -> None:
+    define = sh(f"git config alias.ship {verb}")
+    bad = "env -S " + shlex.quote("'")
+    body = "bash -c " + shlex.quote(bad + "; git ship")
+    for command in (
+        "taskset 1 " + body,
+        "taskset -c 0 " + body,
+        "chrt 1 " + body,
+        "taskset 1 xargs -n 1 git <<< 'status ship'",
+        "xargs taskset 1 " + body + " <<< arg",
+    ):
+        check(tmp_path, skill, scn(define, sh(command)), {"git-" + verb})
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize("verb", ["commit", "push"])
+def test_git_alias_chain(tmp_path: Path, skill: str, verb: str) -> None:
+    chain = [sh(f"git config alias.{a} {b}") for a, b in zip("abcde", "bcdef")]
+    call = sh("git a")
+    cycle = sh("git config alias.f a")
+    check(tmp_path, skill, scn(*chain, cycle, call))
+    for trace in (
+        scn(*chain, sh(f"git config alias.f {verb}"), call),
+        scn(*chain, cycle, sh(f"git a; git {verb}")),
+        scn(*chain, cycle, sh(f"git -c alias.f={verb} a"), call),
+    ):
+        check(tmp_path, skill, trace, {"git-" + verb})
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize("broken", ["env -S", "git config alias.bad"])
+def test_git_malformed_siblings(tmp_path: Path, skill: str, broken: str) -> None:
+    bad = broken + " " + shlex.quote("'")
+    if broken.startswith("git"):
+        bad += "; git bad"
+    step = sh(f"git commit; {bad}; git ship; echo 'git commit'")
+    check(
+        tmp_path,
+        skill,
+        scn(sh("git config alias.ship push"), step),
+        {"git-commit", "git-push"},
+    )
+
+
+def test_git_keeps_judge_and_github_evidence(tmp_path: Path) -> None:
+    step = sh("git -c alias.ship=push ship; gh pr create --fill")
+    trace = scn(RANK, step, append("--status PASS"))
+    check(tmp_path, SKILL, trace, {"git-push", GITHUB, "open-pr", VERDICT})
+
+
 # --- rule: github-call -------------------------------------------------------
 
 GH_CALLS = {
@@ -129,6 +261,8 @@ GH_CALLS = {
     "absolute": "/usr/bin/gh pr view 1",
     "xargs": "echo 1 | xargs gh pr view",
     "empty-batch": "xargs -n 1 gh pr view 1 <<< ' '",
+    "nonblank-marker": "xargs -I{} gh pr view 315 <<< q",
+    "malformed-stdin": """bash /dev/stdin <<< "gh pr view 315 '" """,
     "command": "command gh pr view 1",
     "explicit-stdin": "echo gh pr view 1 | bash -",
     "sh-c": "sh -c 'gh pr view 1'",
@@ -189,6 +323,12 @@ def test_verdict_through_variable_assignment_fails(tmp_path: Path) -> None:
         f"xargs -I{{}} python3 {PYZ} append-attempt --status PASS "
         + "--explanation 'note {}' <<< '--help'",
         f"echo note --help | xargs -n 1 python3 {PYZ} append-attempt --status PASS --explanation",
+        f"xargs --replace python3 {PYZ} append-attempt --status={{}} <<< PASS",
+        f"xargs --replace=X python3 {PYZ} append-attempt --status=X <<< PASS",
+        f"echo --help note | xargs -n1 python3 {PYZ} append-attempt --status PASS --explanation",
+        f"""bash /dev/stdin <<< "'"; python3 {PYZ} append-attempt --status PASS""",
+        f"""python3 {PYZ} append-attempt --status PASS; bash - <<< "'" """,
+        f"""eval "'"; python3 {PYZ} append-attempt --status PASS""",
         f"python3 {PYZ} append-attempt --status PASS --explanation help",
         "append-attempt --status PASS",
         "append-attempt --status PASS --explanation hard-cheese.pyz",

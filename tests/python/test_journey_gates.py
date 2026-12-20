@@ -1957,8 +1957,51 @@ def test_compiled_gate_fits_one_argv_string(skill: str) -> None:
     assert len(contract_argv(skill)[3].encode("utf-8")) < 65536
 
 
+@pytest.mark.parametrize("skill", ALL_GATE_SKILLS)
+def test_compiler_preserves_gate_program(skill: str) -> None:
+    compiler = load_compiler()
+    gates = REPO_ROOT / "scripts" / "journey_gates"
+    prefix = compiler.stripped(gates / "common.py").strip("\n") + "\n\n"
+    original = prefix + compiler.stripped(gates / f"{skill}.py").strip("\n") + "\n"
+    emitted = contract_argv(skill)[3]
+    if skill not in ("affinage", "hard-cheese"):
+        assert emitted == original
+        return
+    assert emitted.startswith(prefix)
+    assert len(emitted) < len(original)
+    assert [line.lstrip(" ") for line in emitted.split("\n")] == [
+        line.lstrip(" ") for line in original.split("\n")
+    ]
+    assert ast.dump(ast.parse(emitted, feature_version=(3, 9))) == ast.dump(
+        ast.parse(original, feature_version=(3, 9))
+    )
+
+
+@pytest.mark.parametrize("skill", ["affinage", "hard-cheese"])
+def test_compiler_preserves_multiline_literals_and_continuations(
+    tmp_path: Path, skill: str
+) -> None:
+    gates = tmp_path / "scripts" / "journey_gates"
+    gates.mkdir(parents=True)
+    common = "def shared():\n    return True\n"
+    literal = '"""\n        # literal text\n    unindented next\nend\n    """'
+    continuation = '(\n        "a"\n        "b"\n    ) + \\\n        "c"'
+    body = f"def local():\n    s = {literal}\n\n    if shared():\n        return s + {continuation}\n"
+    (gates / "common.py").write_text(common, encoding="utf-8")
+    (gates / f"{skill}.py").write_text(body, encoding="utf-8")
+    emitted = load_compiler().compiled_source(tmp_path, skill)
+    assert emitted == (
+        f"{common}\ndef local():\n s = {literal}\n\n if shared():\n  return s + {continuation}\n"
+    )
+    assert ast.dump(ast.parse(emitted, feature_version=(3, 9))) == ast.dump(
+        ast.parse(common + "\n" + body, feature_version=(3, 9))
+    )
+
+
 def test_compiler_drops_comment_only_lines_but_keeps_hashes_in_code() -> None:
-    source = 'x = 1  # trailing\n    # alone\n# alone\ns = """\n# kept in a string\n"""\n'
+    source = (
+        'x = 1  # trailing\n    # alone\n# alone\ns = """\n# kept in a string\n"""\n'
+    )
     assert load_compiler().without_comment_lines(source) == (
         'x = 1  # trailing\ns = """\n# kept in a string\n"""\n'
     )

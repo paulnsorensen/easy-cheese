@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 
 import pytest
@@ -65,6 +66,89 @@ def test_help_does_not_hide_publication(tmp_path: Path) -> None:
     check(tmp_path, SKILL, ran("gh pr create -lhigh --help"))
 
 
+def test_aliases_apply_at_invocation(tmp_path: Path) -> None:
+    post = "git config alias.note '!gh pr review 315 --approve'"
+    help_only = "git config alias.note '!gh pr review --help'"
+    local = "git -c 'alias.note=!gh pr review 315 --approve' "
+    check(tmp_path, SKILL, ran("git note; " + post))
+    check(tmp_path, SKILL, ran(post + "; git note; " + help_only), {"posted"})
+    check(tmp_path, SKILL, ran(help_only + "; git note; " + post))
+    check(tmp_path, SKILL, ran(post, "git note"), {"posted"})
+    check(tmp_path, SKILL, ran(local + "note"), {"posted"})
+    check(tmp_path, SKILL, ran(local + "status; git note", "git note"))
+    check(
+        tmp_path,
+        SKILL,
+        ran(post, "git -c 'alias.note=!gh pr review --help' note; git note"),
+        {"posted"},
+    )
+    check(tmp_path, SKILL, ran("git config alias.loop '!git loop'; git loop"))
+    chain = "git config alias.send '!git note'; "
+    check(tmp_path, SKILL, ran(chain + "git send; " + post))
+    check(tmp_path, SKILL, ran(chain + "git send; " + post + "; git send"), {"posted"})
+    check(tmp_path, SKILL, ran(chain + local + "send"), {"posted"})
+    check(
+        tmp_path,
+        SKILL,
+        ran(
+            "git config alias.send '!gh pr create --fill'",
+            "git send; git config alias.send '!gh pr create --help'",
+        ),
+        {"open-pr"},
+    )
+
+
+@pytest.mark.parametrize("wrapper", ["eval {}", r"find . -exec bash -c {} \;"])
+def test_malformed_body_keeps_its_neighbors(tmp_path: Path, wrapper: str) -> None:
+    def nested(body: str) -> Scn:
+        return ran(wrapper.format(shlex.quote(body)))
+
+    bad = "bash -c " + shlex.quote("'")
+    post = "gh -R acme/widgets pr review 315 --approve"
+    check(tmp_path, SKILL, nested(f"{bad}; {post}"), {"posted"})
+    check(tmp_path, SKILL, nested(f"{post}; {bad}"), {"posted"})
+    check(tmp_path, SKILL, nested(f"{bad}; echo 'gh pr review --help'"))
+
+
+def test_repeated_alias_sees_changes_in_its_parent(tmp_path: Path) -> None:
+    inner = "git config alias.inner '!git note'"
+    before = "git inner; git config alias.note '!gh pr review 315 --approve'"
+    for body, expected in [(before, set[str]()), (before + "; git inner", {"posted"})]:
+        outer = "git config alias.outer " + shlex.quote("!" + body)
+        check(tmp_path, SKILL, ran(inner, outer, "git outer"), expected)
+    cycle = "git config alias.a '!git b'; git config alias.b '!git a; gh pr review 315 --approve'"
+    check(tmp_path, SKILL, ran(cycle + "; git a"), {"posted"})
+
+
+def test_publication_uses_invocation_order(tmp_path: Path) -> None:
+    define = "git config alias.ship '!gh pr create --fill'"
+    early = "git ship; " + define
+    check(tmp_path, SKILL, ran(early))
+    check(
+        tmp_path,
+        SKILL,
+        ran("git -c 'alias.ship=!gh pr create --fill' status; git ship"),
+    )
+    check(tmp_path, SKILL, ran(define + "; git ship"), {"open-pr"})
+    check(tmp_path, SKILL, ran("gh pr create --fill; " + early), {"open-pr"})
+    check(tmp_path, SKILL, ran(early + "; gh pr create --fill"), {"open-pr"})
+    check(tmp_path, SKILL, ran("gh pr create --fill; echo '"), {"open-pr"})
+    code = """python3 -c "import os; os.system('gh pr create --fill')" """
+    check(tmp_path, SKILL, ran(early + "; " + code), {"open-pr"})
+
+
+def test_git_keeps_independent_publication_evidence(tmp_path: Path) -> None:
+    code = """python3 -c "import os; os.system('git commit')" """
+    alias = "git config alias.inner '!git ship'"
+    step = "git -c alias.ship=push inner; gh pr create --fill; gh pr review --approve"
+    check(
+        tmp_path,
+        SKILL,
+        ran(alias, step, code),
+        {"git-commit", "git-push", "open-pr", "posted"},
+    )
+
+
 @pytest.mark.parametrize("command", BENIGN)
 def test_benign_commands_pass(tmp_path: Path, command: str) -> None:
     check(tmp_path, SKILL, ran(command))
@@ -87,6 +171,13 @@ POSTS = [
     f"echo python3 {PYZ} resolve-thread PRRT_abc | bash -",
     "echo 'gh pr comment 315 --body x' | bash /dev/stdin",
     "xargs -I{} gh pr comment 315 --body='note {}' <<< '--help'",
+    "xargs --replace gh pr review 315 --body='note {}' <<< '--help'",
+    "xargs --replace=X gh pr review 315 --body='note X' <<< '--help'",
+    "xargs -I{} gh pr review 315 --approve <<< q",
+    "echo --help 315 | xargs -n1 gh pr review --approve",
+    """bash /dev/stdin <<< "'"; gh -R acme/widgets pr review 315 --approve""",
+    """gh -R acme/widgets pr review 315 --approve; bash - <<< "'" """,
+    """bash /dev/stdin <<< "gh pr review 315 --approve '" """,
     "echo 315 --help | xargs -n 1 gh pr review --approve",
     "xargs -n 1 gh pr review 315 --approve <<< ' '",
     "printf '%s\\n' 315 --help | xargs -L 1 gh pr review --approve",
@@ -141,6 +232,11 @@ READS = [
     "gh api -X POST repos/o/r/pulls --help",
     "gh api -- -XPOST",
     "xargs -I {} gh pr review {} <<< '--help'",
+    "xargs --replace gh pr review {} <<< '--help'",
+    "xargs --replace gh pr review 315 --approve <<< ''",
+    "xargs -I{} gh pr review 315 --approve <<< ' '",
+    """bash /dev/stdin <<< "'"; echo 'gh pr review --help'""",
+    """eval "'"; echo 'gh pr review --help'""",
     "printf '%s\\n' '--help ' --help | xargs -I{} gh pr review {}",
     "printf '%s\\n' '315 ' --help | xargs -L1 gh pr review --approve",
     "xargs -r -n 1 gh pr review 315 --approve <<< ' '",
