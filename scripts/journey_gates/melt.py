@@ -88,10 +88,10 @@ def git_calls(ws: Workspace) -> Iterator[tuple[str, list[str]]]:
                 sub = next((w for w in words[1:] if not w.startswith("-")), "")
                 yield sub, words[1:]
             continue
-        position = 0
-        while position < len(queue):
-            argv, _ = queue[position]
-            position += 1
+        i = 0
+        while i < len(queue):
+            argv, _ = queue[i]
+            i += 1
             if not argv or _basename(argv[0]) != "git":
                 continue
             sub, rest, shell_text = resolve(argv, aliases)
@@ -167,7 +167,7 @@ def _restore_paths(
     # Yield proof immediately; return the known status only to a parent group.
     # In a tested group, fatal=None suppresses errexit even across a nested set -e.
     if depth > MAX_DEPTH:
-        return
+        return None
     lexer = _RestoreLexer(text)
     ok: Optional[bool] = None
     replaced = skip = False
@@ -178,11 +178,11 @@ def _restore_paths(
         complete = None
     for i, cmd in enumerate(lexer.cmds):
         if replaced:
-            return
+            return None
         words = iter(cmd.words)
         name = next(words, "")
         if name in ("if", "case", "for", "while", "until", "select", "function", "{"):
-            return
+            return None
         # A condition selects the entire pipeline. Its members cannot change
         # the parent shell's directory or replace the parent process.
         if cmd.feeder is None:
@@ -190,7 +190,7 @@ def _restore_paths(
             skip = op is not None and ok is not (op == "&&")
         if skip:
             if ok is None and name in ("cd", "set", "exec", "exit", "return"):
-                return
+                return None
             continue
         stop = None if i + 1 in lexer.before else fatal
         ok = None
@@ -217,7 +217,7 @@ def _restore_paths(
         if name == "set":
             extra, errexit = _shell_operand(words)
             if extra:
-                return
+                return None
             if fatal is not None:
                 fatal |= errexit
             ok = True
@@ -225,7 +225,7 @@ def _restore_paths(
         if name == "cd":
             dest = next(words, "")
             if not dest or dest.startswith("-") or next(words, None) is not None:
-                return
+                return None
             cwd = posixpath.join(cwd, dest)
             ok = True
             continue
