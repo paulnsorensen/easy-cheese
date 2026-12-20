@@ -224,14 +224,49 @@ def read_skills(command: object) -> frozenset[str]:
     return shell_evidence(text)[0]
 
 
+def claude_scope(event: dict[str, object]) -> tuple[str, str]:
+    return _text(event.get("session_id")), _text(event.get("parent_tool_use_id"))
+
+
+def codex_reads(events: list[dict[str, object]]) -> Iterator[str]:
+    # A completion can omit the command. Hold each start until its outcome
+    # is known, without revoking other reads of the same skill.
+    pending: dict[tuple[str, str, object], set[str]] = {}
+    for event in events:
+        params: dict[str, object] = _dict(event.get("params"))
+        item: dict[str, object] = _dict(params.get("item"))
+        if not item or event.get("type") == "user":
+            continue
+        method, token = event.get("method"), item.get("id")
+        key = None
+        if (isinstance(token, str) and token) or type(token) is int:
+            key = (_text(params.get("threadId")), _text(params.get("turnId")), token)
+        start = pending.pop(key, None) if key and method == "item/completed" else None
+        code = item.get("exitCode")
+        if item.get("status") in FAILED_FILE_CHANGE or (type(code) is int and code != 0):
+            continue
+        reads = read_skills(item.get("command"))
+        if key and method == "item/started":
+            pending.setdefault(key, set()).update(reads)
+        else:
+            yield from reads
+            if start:
+                yield from start
+    # Generic ownership accepts an unknown outcome. Age requires proof.
+    for skills in pending.values():
+        yield from skills
+
+
 # The hosting skill, plus each skill that the trace shows as loaded.
-# A load is a `Skill` call that did not fail, a tool input that names the
-# `SKILL.md` of the skill in a read tool, a shell command that reads that file,
-# or a slash command in a user message. The input of a write tool is no load,
-# and a shell command that only names the file is no load: a note may name a
-# skill file. A directory listing in a tool result is not a load.
+# A load is a `Skill` call, a tool or shell read of `SKILL.md`, or a slash
+# command in a user message. Explicit failures do not count.
+# A write, a directory listing or a note can name the file without reading it.
 def loaded_skills(host: str, events: list[dict[str, object]]) -> set[str]:
-    failed = {key for event in events if event.get("type") == "user" for key in _failed_tool_ids(event)}
+    failed = {
+        (claude_scope(event), key)
+        for event in events if event.get("type") == "user"
+        for key in _failed_tool_ids(event)
+    }
     found: set[str] = {host} if host else set()
     for event in events:
         content: object = _dict(event.get("message")).get("content")
@@ -243,7 +278,7 @@ def loaded_skills(host: str, events: list[dict[str, object]]) -> set[str]:
             continue
         for raw in blocks:
             block: dict[str, object] = _dict(raw)
-            if block.get("type") != "tool_use" or _text(block.get("id")) in failed:
+            if block.get("type") != "tool_use" or (claude_scope(event), _text(block.get("id"))) in failed:
                 continue
             args: dict[str, object] = _dict(block.get("input"))
             name = block.get("name")
@@ -254,8 +289,7 @@ def loaded_skills(host: str, events: list[dict[str, object]]) -> set[str]:
             elif name in ("Read", "Grep"):
                 path = args.get("file_path" if name == "Read" else "path")
                 found.update(SKILL_FILE.findall(_text(path)))
-        command: object = _dict(_dict(event.get("params")).get("item")).get("command")
-        found.update(read_skills(command))
+    found.update(codex_reads(events))
     found.discard("")
     return found
 
