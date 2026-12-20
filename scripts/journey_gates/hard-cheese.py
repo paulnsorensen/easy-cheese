@@ -50,9 +50,10 @@ from journey_gates.common import (
 
 # gate:strip-end
 from collections.abc import Callable, Iterator
-from itertools import dropwhile, islice, takewhile
+from itertools import dropwhile, takewhile
 
 Commands = Iterator[tuple[list[str], str]]
+Feed = Optional[str]
 SHELL_FLAGS = ("-o", "-O", "--rcfile", "--init-file")
 LEDGER = re.compile(r"(?:^|/)\.cheese/hard-cheese(?:/|$)")
 VERDICT = re.compile(r"^(?:pass|passed|fail|failed)$", re.IGNORECASE)
@@ -75,7 +76,7 @@ QUOTED_DELIM = re.compile(r"""[ \t]*[^\s;&|<>()'"\\]*['"\\]""")
 
 
 class _BatchLexer(_Lexer):
-    """Remember the last stdin redirect, including files the shared lexer skips."""
+    # Remember the last stdin redirect, including files the shared lexer skips.
 
     def __init__(self, text: str, forwarded: tuple[str, ...]) -> None:
         # Git appends "$@". Let the lexer decide if it is in a comment, on
@@ -125,7 +126,9 @@ class _BatchLexer(_Lexer):
                 self.dynamic.add((cmd, -1))
             self.start = end
         elif self.mode == "redir":
-            # A stderr-only redirect leaves the pipe intact.
+            # Duplicating stdout onto itself preserves its current destination.
+            if re.compile(r">&[ \t]*0*1(?=$|[\s;&|<>()])").match(self.text, i):
+                return end
             if self.text[i] == "&" or not word.isdigit() or word.lstrip("0") == "1":
                 self.diverted.add(cmd)
         elif self.text[i] == "<" and not (word.isdigit() and word.strip("0")):
@@ -159,8 +162,8 @@ class _BatchLexer(_Lexer):
         self.start = i
         return i
 
-    def batch_input(self, cmd: _Cmd) -> Optional[str]:
-        """None means unknown, distinct from a producer known to emit nothing."""
+    def batch_input(self, cmd: _Cmd) -> Feed:
+        # None means unknown, distinct from a producer known to emit nothing.
         while cmd.feeder is not None and cmd not in self.redirects:
             producer = self.cmds[cmd.feeder]
             if producer in self.diverted:
@@ -211,20 +214,6 @@ def utf8_size(word: str) -> int:
     )
 
 
-def replacements(
-    base: list[str], marker: str, rows: Iterator[str]
-) -> Iterator[list[str]]:
-    copies = sum(word.count(marker) for word in base)
-    fixed = sum(utf8_size(word) + 1 for word in base) - copies * utf8_size(marker)
-    for row in rows:
-        # Forwarded alias arguments can become templates again. Check the
-        # whole invocation before replacing even the first marker.
-        if not copies or fixed + copies * utf8_size(row) > XARGS_BYTES:
-            yield base
-        else:
-            yield [word.replace(marker, row) for word in base]
-
-
 def records(text: str, delimiter: str) -> Iterator[str]:
     # Preserve leading and interior empty records, but not a final terminator.
     start = 0
@@ -237,20 +226,17 @@ def records(text: str, delimiter: str) -> Iterator[str]:
         start = end + len(delimiter)
 
 
-def batches(args: list[str], read: Callable[[], Optional[str]]) -> Iterator[list[str]]:
+def batches(args: list[str], read: Callable[[], Feed]) -> Iterator[list[str]]:
     opts = iter(args)
     base: list[str] = []
-    marker = ""
+    marker = delimiter = eof = ""
+    limit = XARGS_BYTES
     size = 0
     lines = no_run = False
-    delimiter = ""
     arg_file = "-"
     for flag in opts:
-        if flag == "--":
-            base = list(opts)
-            break
-        if not flag.startswith("-") or flag == "-":
-            base = [flag, *opts]
+        if flag in ("-", "--") or not flag.startswith("-"):
+            base = list(opts) if flag == "--" else [flag, *opts]
             break
         key, _, value = flag.partition("=")
         if not flag.startswith("--"):
@@ -262,7 +248,7 @@ def batches(args: list[str], read: Callable[[], Optional[str]]) -> Iterator[list
             no_run |= "r" in switches
             key, value = "-" + rest[:1], rest[1:]
         no_run |= key == "--no-run-if-empty"
-        if key in XARGS_ARGS and not value:
+        if key in XARGS_ARGS and key != "--eof" and not value:
             value = next(opts, "")
         if key in ("-a", "--arg-file"):
             arg_file = value
@@ -272,8 +258,12 @@ def batches(args: list[str], read: Callable[[], Optional[str]]) -> Iterator[list
             delimiter = ANSI_ESCAPE.sub(_ansi_escape, value)
         elif key in ("-I", "--replace"):
             marker = "{}" if flag == "--replace" else value
-        elif key in ("-n", "--max-args", "-L", "--max-lines"):
-            if value.isdecimal() and len(value) < 10:
+        elif key in ("-E", "-e", "--eof"):
+            eof = value
+        elif value.isdecimal() and len(value) < 10:
+            if key in ("-s", "--max-chars"):
+                limit = min(int(value), XARGS_BYTES)
+            elif key in ("-n", "--max-args", "-L", "--max-lines"):
                 size = int(value)
                 lines = key in ("-L", "--max-lines")
                 if lines or size > 1:
@@ -282,41 +272,81 @@ def batches(args: list[str], read: Callable[[], Optional[str]]) -> Iterator[list
     if not base:
         return
     # A file overrides the feed. Check only the target, never the file contents.
-    stdin = read() if arg_file == "-" else None
-    if stdin is None:
+    if arg_file != "-" or (stdin := read()) is None:
         yield base
         return
-    # Literal delimiters preserve whitespace, empty records and quote characters.
-    if not stdin or (not delimiter and not stdin.strip()):
-        if not marker and not no_run:
-            yield base
-        return
+    # Count the fixed argv, including every NUL, before consuming the feed.
+    room = limit - sum(utf8_size(w) + 1 for w in base)
     try:
         if delimiter:
-            rows = records(stdin, delimiter)
-            lines = False
+            # Literal records ignore logical EOF, even for -I and -L.
+            rows = ([s] for s in records(stdin, delimiter))
+            eof = ""
         elif marker:
-            rows = (
-                " ".join(shlex.split(row)) for row in stdin.splitlines() if row.strip()
-            )
+            rows = ([" ".join(shlex.split(s))] for s in stdin.splitlines() if s.strip())
         elif lines:
-            rows = (s for s in re.split(r"(?<![ \t])\n", stdin) if s.strip())
+            rows = (
+                shlex.split(s) for s in re.split(r"(?<![ \t])\n", stdin) if s.strip()
+            )
         else:
-            rows = iter(shlex.split(stdin))
+            try:
+                words = shlex.split(stdin)
+            except ValueError:
+                # A malformed tail must not hide an earlier logical EOF.
+                words = stdin.split()
+            rows = ([s] for s in words)
         if marker:
-            yield from replacements(base, marker, rows)
+            # Forwarded alias arguments can become templates again. Check the
+            # whole invocation before replacing even the first marker.
+            copies = sum(w.count(marker) for w in base)
+            room += copies * utf8_size(marker)
+            for (row,) in rows:
+                if eof and row == eof:
+                    break
+                if not copies or copies * utf8_size(row) > room:
+                    yield base
+                else:
+                    yield [w.replace(marker, row) for w in base]
             return
-        while part := list(islice(rows, size or None)):
-            yield base + (shlex.split("\n".join(part)) if lines else part)
+        part: list[str] = []
+        used = count = 0
+        for group in rows:
+            stop = eof and eof in group
+            if stop:
+                group = group[: group.index(eof)]
+                if not group:
+                    break
+            no_run = True
+            cost = sum(utf8_size(w) + 1 for w in group)
+            if used + cost > room:
+                if lines:
+                    return
+                if part:
+                    yield base + part
+                if cost > room:
+                    return
+                part = []
+                used = count = 0
+            part.extend(group)
+            used += cost
+            count += 1
+            if count == size:
+                yield base + part
+                part = []
+                used = count = 0
+            if stop:
+                break
+        if part or not no_run:
+            yield base + part
     except ValueError:
         yield base + stdin.split()
 
 
-Source = tuple[_BatchLexer, _Cmd]
+Source = Optional[tuple[_BatchLexer, _Cmd]]
 Write = Callable[[str], None]
 
 
-def shell_input(source: Optional[Source]) -> str:
+def shell_input(source: Source) -> str:
     if source is None:
         return ""
     lexer, cmd = source
@@ -334,7 +364,7 @@ def shell_input(source: Optional[Source]) -> str:
 
 
 def expand(
-    argv: list[str], depth: int, write: Write, source: Optional[Source] = None
+    argv: list[str], depth: int, write: Write, source: Source = None
 ) -> Commands:
     # Unwrap on both sides of xargs. Each batch re-enters with empty stdin.
     while argv:
@@ -483,7 +513,12 @@ def actions(
             if args[:1] == ["--help"]:
                 continue
             if sub == "config":
-                _record_aliases([(["git", *argv[index:]], [])], aliases)
+                if {"--unset", "--unset-all"}.intersection(args):
+                    keys = [w for w in args if not w.startswith("-")]
+                    if len(keys) == 1 and keys[0].lower().startswith("alias."):
+                        _ = aliases.pop(keys[0][6:], None)
+                else:
+                    _record_aliases([(["git", *argv[index:]], [])], aliases)
             # Visit each binding at most once. Built-ins win at every link.
             chain = aliases | local
             body = ""

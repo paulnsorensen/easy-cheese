@@ -284,6 +284,77 @@ def test_xargs_preserves_push(tmp_path: Path, skill: str, command: str) -> None:
 
 
 @pytest.mark.parametrize("skill", ["affinage", SKILL])
+def test_xargs_stdout_self_duplication(tmp_path: Path, skill: str) -> None:
+    check(tmp_path, skill, scn(sh("echo push 1>&1 | xargs -r git")), {"git-push"})
+    check(tmp_path, skill, scn(sh("echo push >/dev/null 1>&1 | xargs -r git")))
+    check(tmp_path, skill, scn(sh("echo push 1>&2 | xargs -r git")))
+    # The file's contents are unknown, not evidence of an empty pipe.
+    cmd = "cat <NOTES.txt 1>&1 | xargs -r gh pr review 315 --approve"
+    check(tmp_path, skill, scn(sh(cmd)), {"posted" if skill == "affinage" else GITHUB})
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize(
+    ("args", "flags", "push"),
+    [
+        ("origin", "-s 20", True),
+        ("origin", "-s 23", False),
+        ("origin", "-n2 --max-chars=22", True),
+        ("café", "--max-chars 21", True),
+        ("café", "-s22", False),
+    ],
+)
+def test_xargs_byte_limit(
+    tmp_path: Path, skill: str, args: str, flags: str, push: bool
+) -> None:
+    # Only the first invocation sees --help. Count the fixed argv and every NUL.
+    cmd = rf"printf '%s\n' --help {args} | xargs {flags} git push"
+    check(tmp_path, skill, scn(sh(cmd)), {"git-push"} if push else set())
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+def test_xargs_default_byte_limit(tmp_path: Path, skill: str) -> None:
+    word = "x" * 65_530
+    cmd = rf"printf '%s\n' --help {word} {word} | xargs git push"
+    check(tmp_path, skill, scn(sh(cmd)), {"git-push"})
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize(
+    ("cmd", "push"),
+    [
+        (r"printf '%s\n' STOP push | xargs -E STOP -n1 git", False),
+        (r"printf '%s\n' STOP push | xargs --eof=STOP -I@ git @", False),
+        (r"printf '%s\n' push STOP | xargs -ESTOP -n1 git", True),
+        (r"printf '%s:' STOP push | xargs -E STOP -d: -n1 git", True),
+        (r"printf '%s\0' STOP push | xargs -0 -E STOP -n1 git", True),
+        ("echo STOP | xargs -E STOP git push", True),
+        ("echo STOP | xargs -r -E STOP git push", False),
+        ("echo STOP push | xargs -L1 -r -E STOP git push", False),
+    ],
+)
+def test_xargs_logical_eof(tmp_path: Path, skill: str, cmd: str, push: bool) -> None:
+    fails = {"git-commit"}
+    if push:
+        fails.add("git-push")
+    check(tmp_path, skill, scn(sh(f"git commit; {cmd}")), fails)
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
+@pytest.mark.parametrize("flag", ["--unset", "--unset-all"])
+def test_git_alias_deletion(tmp_path: Path, skill: str, flag: str) -> None:
+    define = "git config alias.note '!gh pr review 315 --approve'"
+    remove = f"git config {flag} alias.note"
+    check(tmp_path, skill, scn(sh(f"{define}; {remove}; git note")))
+    override = scn(sh(define), sh(remove), sh("git -c alias.note=push note"))
+    check(tmp_path, skill, override, {"git-push"})
+    before = f"{define}; git note; {remove}; git note"
+    check(
+        tmp_path, skill, scn(sh(before)), {"posted" if skill == "affinage" else GITHUB}
+    )
+
+
+@pytest.mark.parametrize("skill", ["affinage", SKILL])
 def test_xargs_dynamic_help(tmp_path: Path, skill: str) -> None:
     cmd = "value=315; echo ${value:-' --help '} | xargs -r gh pr review 315 --approve"
     check(tmp_path, skill, scn(sh(cmd)), {"posted" if skill == "affinage" else GITHUB})
