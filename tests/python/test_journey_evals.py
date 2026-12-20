@@ -126,7 +126,8 @@ def test_journey_cases_follow_the_runner_rules(skill: Path) -> None:
         # skillz reads a missing journey `files` as `{}` (`_cases.py`); only task
         # cases need fixture files (`_validate.py`).
         files = _text_map(case.get("files", {}), f"{name} files")
-        for file_name in files:
+        for file_name, content in files.items():
+            assert content.strip(), f"{name}: {file_name} must be nonempty text"
             path = PurePosixPath(file_name)
             parts = path.parts
             assert parts and not path.is_absolute() and ".." not in parts, f"{name}: bad path {file_name}"
@@ -169,6 +170,18 @@ def test_journey_holdout_can_fill(skill: Path) -> None:
     )
 
 
+def _unquoted_shalls(text: str) -> int:
+    # Match Skillz: deleting the span could join two words across it.
+    unquoted = re.sub(r"`[^`]*`", '""', text)
+    return len(re.findall(r"\bSHALL\b", unquoted))
+
+
+def test_quoted_spans_preserve_word_boundaries() -> None:
+    assert _unquoted_shalls("THE assistant SHALL render `x`SHALL`y`z.") == 2
+    assert _unquoted_shalls("THE assistant SHALL render `SHALL`.") == 1
+    assert _unquoted_shalls("THE assistant SHALL render ``SHALL``.") == 2
+
+
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)
 def test_journey_criteria_are_ears_and_trace_to_the_reference(skill: Path) -> None:
     """skillz intake stops a judged case without valid `expected.criteria`."""
@@ -186,7 +199,9 @@ def test_journey_criteria_are_ears_and_trace_to_the_reference(skill: Path) -> No
             label = f"{name}/{_text(item, 'id')}"
             assert not set(item) - CRITERION_FIELDS, f"{label}: unknown fields"
             assert CRITERION_ID.match(_text(item, "id")), f"{label}: bad id"
-            assert EARS.match(_text(item, "text")), f"{label}: not one EARS statement"
+            text = _text(item, "text")
+            assert EARS.match(text), f"{label}: not one EARS statement"
+            assert _unquoted_shalls(text) == 1, f"{label}: expected one unquoted SHALL"
             assert item.get("must", False) in (True, False), f"{label}: must is a boolean"
             source = SOURCE_ITEM.match(_text(item, "from"))
             if source:
@@ -232,6 +247,34 @@ def test_journey_contract_pairs_the_journey_grader(skill: Path) -> None:
         for entry in _objects(document, f"{skill.name} evals.json"):
             if entry.get("kind", "task") == "task":
                 assert _text(entry, "family").strip(), f"evals.json task entry {_text(entry, 'name')} has no family"
+
+
+@pytest.mark.parametrize("skill", ("age", "cure", "plate", "wheypoint"))
+def test_journey_rubric_requests_criterion_levels_not_a_case_score(skill: str) -> None:
+    journey = _kinds(_contract(SKILLS_DIR / skill))["journey"]
+    rubric = _text(journey, "rubric").lower()
+    assert not re.search(r"score (?:0|zero)\b|round\(100|percent", rubric)
+    assert "each criterion" in rubric and "reference.criteria" in rubric
+    assert "level from 1 to 4" in rubric and "one-line reason" in rubric
+    assert "transcript" in rubric and "output_files" in rubric
+    assert "trace" in rubric and "omit" in rubric
+
+
+def test_cook_journey_grades_named_evidence_with_or_without_a_trace() -> None:
+    skill = SKILLS_DIR / "cook"
+    rubric = _text(_kinds(_contract(skill))["journey"], "rubric").lower()
+    guide = (skill / "evals" / "journeys.md").read_text(encoding="utf-8").lower()
+    for text in (rubric, guide):
+        assert "do not see tool calls" not in text
+        assert "does not see the tool trace" not in text
+        assert "task trace" in text and "tool calls in order" in text
+        assert "shortened or absent" in text
+        assert "what replies report about actions and their order" in text
+        assert "even without a trace" in text
+    assert "only the evidence each criterion names" in rubric
+    assert "trace-only checks of tool execution and order to the deterministic gate" in rubric
+    assert "leave checks of tool execution and order" not in rubric
+    assert "no criterion grades tool execution or order" not in guide
 
 
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)

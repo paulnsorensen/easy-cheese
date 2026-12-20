@@ -1,6 +1,6 @@
 # Easy Approach to Requirements Syntax (EARS)
 
-Alistair Mavin, Philip Wilkinson, Adrian Harwood, and Mark Novak's conference paper (IEEE RE'09, 2009), last verified 2026-10-17, supports the claim that EARS gives five basic requirement patterns that separate precondition, trigger, system, and response.
+Alistair Mavin, Philip Wilkinson, Adrian Harwood, and Mark Novak's conference paper (IEEE RE'09, 2009), last verified 2026-12-20 against the author's EARS guide at <https://alistairmavin.com/ears/>, supports the claim that EARS gives five basic requirement patterns that separate precondition, trigger, system, and response.
 Canonical source: [Easy Approach to Requirements Syntax (EARS)](https://www.researchgate.net/profile/Alistair_Mavin/publication/224079416_Easy_approach_to_requirements_syntax_EARS/links/568ce3bf08aeb488ea311990/Easy-approach-to-requirements-syntax-EARS.pdf)
 
 ## EARS patterns used by easy-cheese research
@@ -25,4 +25,4 @@ EARS syntax does not establish that a requirement set is complete. It also does 
 
 Used by: [behavioral-acceptance-ears-loops](../research/behavioral-acceptance-ears-loops.md).
 
-_Source: https://www.researchgate.net/profile/Alistair_Mavin/publication/224079416_Easy_approach_to_requirements_syntax_EARS/links/568ce3bf08aeb488ea311990/Easy-approach-to-requirements-syntax-EARS.pdf · Updated: 2026-10-18_
+_Source: https://www.researchgate.net/profile/Alistair_Mavin/publication/224079416_Easy_approach_to_requirements_syntax_EARS/links/568ce3bf08aeb488ea311990/Easy-approach-to-requirements-syntax-EARS.pdf · Updated: 2026-12-20_

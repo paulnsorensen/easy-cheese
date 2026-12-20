@@ -1,6 +1,6 @@
 # Myths about BDD
 
-Cucumber's official documentation page, last verified 2026-10-17, supports the claim that using Cucumber is neither necessary nor sufficient for BDD, and that scenarios written after implementation are test automation, not BDD.
+Cucumber's official documentation page, last verified 2026-12-20, supports the claim that using Cucumber is neither necessary nor sufficient for BDD, and that scenarios written after implementation are test automation, not BDD.
 Canonical source: [Myths about BDD](https://cucumber.io/docs/bdd/myths/)
 
 ## BDD myths relevant to acceptance checks
@@ -17,4 +17,4 @@ The page argues for collaborative discovery. It does not say which test framewor
 
 Used by: [behavioral-acceptance-ears-loops](../research/behavioral-acceptance-ears-loops.md).
 
-_Source: https://cucumber.io/docs/bdd/myths/ · Updated: 2026-10-18_
+_Source: https://cucumber.io/docs/bdd/myths/ · Updated: 2026-12-20_

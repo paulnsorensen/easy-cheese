@@ -22,7 +22,7 @@ A `prototype` intent also bypasses the clarity check, because its loop settles t
 | --- | --- | --- |
 | clarify | one host-routed question | re-enter `/cheese` |
 | research | — | `/briesearch` |
-| rubber-duck | — | `/culture` (only when the user explicitly opted out of writes) |
+| rubber-duck | — | `/culture` (no-writes opt-out, think-it-through ask, or a vague idea with no settled part) |
 | mold | optional `/briesearch` | `/mold` → `/cook` |
 | cook | — | `/cook --auto` (default — runs Cook's Press loop, then propagates through `/age → /cure`) |
 | prototype | — | `/cook --prototype` (steered loop; stabilize resumes the normal chain) |
@@ -63,7 +63,7 @@ Defer to `/briesearch` even when the user did not say "research" — the router'
 
 ### rubber-duck (`/culture`)
 
-The user has explicitly requested discussion without production writes, code, or pull requests, or has asked to think through a problem before fixing it.
+The user has explicitly requested discussion without production writes, code, or pull requests, has asked to think through a problem before fixing it, or brings a vague idea with no settled part.
 A request to fix or diagnose does not enter this path.
 For all other cases, `/culture` runs silently during step 1 of `/cheese`.
 
@@ -72,8 +72,13 @@ For all other cases, `/culture` runs silently during step 1 of `/cheese`.
 | "no writes" / "just thinking" / "rubber duck this" / "let's just talk about X" | "let's rubber-duck whether to split this slice — don't write anything" |
 | Explicit "discuss only" framing | "I want to think about this with you before we touch code" |
 | Asks to think through a problem | "these bugs feel connected", "help me think through this problem", "I want to understand before fixing" |
+| A vague idea: the user cannot yet say what should change | "the month-end file needs a rethink; I am not sure yet what should change" |
 
 If the user dropped a debug or implementation signal *and* asked for discussion only, the rubber-duck signal wins — they opted out of writes. A request to fix or diagnose ("fix these", a stack trace, a failing test) stays on `/pasteurize`. If the conversation later reveals real work, `/culture` itself recommends `/mold` or `/cook`.
+
+A vague idea goes to `/culture` even when a leverage trigger fires, because Mold starts only when enough is known.
+While the user has not said that a part is settled, the route and the dispatch do not offer or start a written spec or a mini-spec.
+Once a part is settled, `/culture` hands it to `/cook`, or to `/mold` when a shape is still open.
 
 `/culture` is otherwise the agent's internal-thinking skill — invoked silently by `/cheese` (and other workflow skills) to model the problem before dispatching. Route to it as a user-facing target only when a rubber-duck signal is present.
 
@@ -191,7 +196,7 @@ When two intents are plausible, apply in order:
 
 1. **Explicit verb wins.** "Review" → `age`. "Fix" → `cook` or `cure`. "Design" → `mold`. "Prototype" or "spike" → `prototype`. "Commit", "publish", or "stack PRs" → `plate`. "Respond to comments" or "fix the build" on a pull request → `affinage`.
 2. **Strongest signal wins.** A spec path beats free text. A stack trace beats a feature description. A PR URL beats a path glob.
-3. **Lowest leverage wins.** Prefer `cook` over `mold` unless a leverage trigger fires. Missing acceptance criteria is a mini-spec, not a mold. Only prefer `culture` over `mold` when the user has explicitly opted out of writes.
+3. **Lowest leverage wins.** Prefer `cook` over `mold` unless a leverage trigger fires. Missing acceptance criteria is a mini-spec, not a mold. Prefer `culture` over `mold` only when the user opted out of writes or no part of the idea is settled yet.
 4. **If still tied, clarify.** Ask one question; do not guess.
 
 ## Confidence cues
@@ -220,6 +225,7 @@ When two intents are plausible, apply in order:
 | `what's the best rate limiter library for fastify` | research | external library question |
 | `help me think about splitting orders into a sub-slice — don't write anything yet` | rubber-duck | explicit no-writes opt-out |
 | `help me think about splitting orders into a sub-slice` | mold | `new-slice` fires; agent thinks via `/culture` internally, then routes to `/mold` |
+| `the month-end sales file needs a rethink; I am not sure yet what should change` | rubber-duck | vague idea, no settled part; Mold needs a known goal |
 | `commit this but do not push` | plate | commit-only transaction |
 | `open a PR` | plate | publication request; plate resolves topology from explicit choice and review shape |
 | `/cheese` | clarify | empty input; ask what they want |
