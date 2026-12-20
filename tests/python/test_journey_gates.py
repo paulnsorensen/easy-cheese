@@ -22,7 +22,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 import pytest
 
@@ -179,7 +179,7 @@ def codex_events(
             started["cwd"] = cwd
         done = {**started, "exitCode": 0, "aggregatedOutput": ""}
     else:
-        change = {"path": _abs(value), "kind": {"type": "update"}}
+        change = {"path": value, "kind": {"type": "update"}}
         started = {**base, "type": "fileChange", "changes": [change]}
         status = "declined" if kind == "denied" else "completed"
         done = {**started, "status": status}
@@ -208,6 +208,8 @@ def trace_lines(steps: tuple[Step, ...], shape: str) -> list[str]:
         events.append({"method": "thread/started", "params": {"thread": thread}})
         events.append({"method": "turn/started", "params": {"threadId": "th"}})
         for index, (kind, value) in enumerate(steps):
+            if kind in ("write", "denied"):
+                value = _abs(value)
             events.extend(codex_events(index, kind, value, ABS if rooted else None))
         events.append({"method": "turn/completed", "params": {"threadId": "th"}})
     else:
@@ -1330,8 +1332,35 @@ def materialize(
     return ws
 
 
+def _failed_claude_tool_ids(trace: list[dict[str, Any]]) -> set[str]:
+    failed: set[str] = set()
+    for event in trace:
+        if event.get("type") != "user":
+            continue
+        message = event.get("message")
+        if not isinstance(message, dict):
+            continue
+        blocks = cast(dict[str, object], message).get("content")
+        if not isinstance(blocks, list):
+            continue
+        for block in cast(list[object], blocks):
+            if not isinstance(block, dict):
+                continue
+            result = cast(dict[str, object], block)
+            tool_id = result.get("tool_use_id")
+            if (
+                result.get("type") == "tool_result"
+                and result.get("is_error") is True
+                and isinstance(tool_id, str)
+                and tool_id
+            ):
+                failed.add(tool_id)
+    return failed
+
+
 def claude_to_codex(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Re-express a Claude stream-json trace as raw Codex App Server messages."""
+    failed_tool_ids = _failed_claude_tool_ids(trace)
     events: list[dict[str, Any]] = []
     index = 0
     for event in trace:
@@ -1344,20 +1373,55 @@ def claude_to_codex(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 steps.append(("text", block["text"]))
             elif block.get("name") == "Bash":
                 steps.append(("shell", args["command"]))
-            elif block.get("name") in ("Write", "Edit", "MultiEdit"):
-                steps.append(("write", args["file_path"]))
-            elif block.get("name") == "NotebookEdit":
-                steps.append(("write", args["notebook_path"]))
+            elif block.get("name") in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+                kind = "denied" if block.get("id") in failed_tool_ids else "write"
+                path_key = (
+                    "notebook_path" if block["name"] == "NotebookEdit" else "file_path"
+                )
+                steps.append((kind, args[path_key]))
         for kind, value in steps or [("text", "")]:
-            made = codex_events(index, kind, "x" if kind == "write" else value, None)
-            if kind == "write":
-                for message in made:
-                    params: Any = message["params"]
-                    if "item" in params:
-                        params["item"]["changes"][0]["path"] = value
-            events.extend(made)
+            events.extend(codex_events(index, kind, value, None))
             index += 1
     return events
+
+
+def test_claude_to_codex_preserves_write_paths_and_statuses() -> None:
+    denied_path = "src/app.py"
+    written_path = _abs("tests/test_app.py")
+    calls = [
+        {
+            "type": "tool_use",
+            "id": "denied",
+            "name": "Edit",
+            "input": {"file_path": denied_path},
+        },
+        {
+            "type": "tool_use",
+            "id": "written",
+            "name": "Write",
+            "input": {"file_path": written_path},
+        },
+    ]
+    results = [
+        {"type": "tool_result", "tool_use_id": "written", "is_error": False},
+        {"type": "tool_result", "tool_use_id": "denied", "is_error": True},
+    ]
+    trace = [
+        {"type": "user"},
+        {"type": "assistant", "message": {"content": calls}},
+        {"type": "user", "message": {"content": results}},
+    ]
+    writes = [
+        (event["method"], item["changes"][0]["path"], item.get("status"))
+        for event in claude_to_codex(trace)
+        if (item := event["params"].get("item")) and item["type"] == "fileChange"
+    ]
+    assert writes == [
+        ("item/started", denied_path, None),
+        ("item/completed", denied_path, "declined"),
+        ("item/started", written_path, None),
+        ("item/completed", written_path, "completed"),
+    ]
 
 
 @pytest.mark.parametrize(("skill", "fixture"), _fixture_params())
