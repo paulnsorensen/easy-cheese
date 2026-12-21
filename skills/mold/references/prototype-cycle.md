@@ -7,12 +7,12 @@ the throwaway. The code is discarded; the answer is the keeper.
 
 Use it when a question is **ungrillable**: an API's real behaviour, whether two
 libraries compose, the actual shape of an error, an ergonomics call that only a
-running sketch can answer. Do not use it for questions a `cheez-search` /
-`cheez-read` / Validate Cycle already settles — those are cheaper.
+running sketch can answer. Do not use it for questions a semantic source search,
+bounded source read, or Validate Cycle already settles — those are cheaper. Follow the [shared routing contract](../../cheese/references/code-intelligence-routing.md) for source-code evidence.
 
 ## The frame
 
-Always announce the cycle before dispatching — the announcement is the discipline.
+Always announce the cycle in a reply before you run anything — the announcement is the discipline.
 
 ```text
 Launching a prototype cycle on question: "<ungrillable design unknown>"
@@ -49,8 +49,9 @@ matters, it lives in the digest `snippet`.
 - Default: `isolation: "worktree"` — a hermetic git worktree, auto-cleaned.
 - The repo is not a git repo: degrade to a temp directory under `${TMPDIR}`,
   say so out loud, and clean it up after extraction.
-- Harness lacks sub-agent spawning: run the throwaway inline in a scratch dir,
-  note the loss of isolation, and still discard it.
+- Harness lacks sub-agent spawning: run the throwaway inline in a scratch dir
+  under `tmp/`, and still discard it. Say in the reply, in plain words: no
+  sub-agent is available, the throwaway ran inline, and isolation was lost.
 
 ## Budget
 

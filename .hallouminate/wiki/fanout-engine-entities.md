@@ -1,25 +1,25 @@
 # Fan-out engine entities
 
-The fan-out engine (`src/fanout/`, formerly `/cheese-factory`, now driven by
-`/ultracook`'s parallel mode) has two domain entities the validators check:
-the **Curd** and the **Wiring node**. Each is *one* entity that appears at two
-pipeline stages with a growing field set, and each has a single validation
-home under `src/fanout/` rather than splitting its rules across two files.
+The `/cook` fan-out engine validates curds and wiring nodes.
+Shared semantic shapes live in `src/easy_cheese_schemas/manifest.py`.
+Runtime stage checks live in `src/easy_cheese/shared/fanout/`.
+The retired Curd-block parser is not a third active validation home.
 
 ## The Curd
 
-A Curd is the unit of independent parallel work in `/ultracook` parallel mode — one
+A Curd is the unit of independent parallel work in `/cook`'s fan pathway — one
 behaviour, file-disjoint from its siblings. It appears at two stages:
 
-- **Decomposition stage** — `{id, behavior, acceptance_criterion,
+- **Decomposition stage** — `{behavior, acceptance_criterion,
   test_target, files}`. Validated for *behavioural* invariants: a single
   verb (no "X and Y"), acceptance present, a focused single-command
   `test_target`, and file-disjointness across the curd set
-  (`validate_decomposition.py:28-86`).
-- **Run-manifest stage** — the same curd plus runtime fields `status` and
-  `retry_count`, with `id` now constrained to `int >= 1`. Validated for
+  (`src/easy_cheese_schemas/manifest.py:331-345` and
+  `src/easy_cheese/shared/fanout/validate_decomposition.py:60-103`).
+- **Run-manifest stage** — the same curd plus `id`, `status`, and
+  `retry_count`. The run requires `id >= 1`. Validated for
   *lifecycle* invariants on top of the behavioural ones
-  (`validate_manifest.py:63-97`).
+  (`src/easy_cheese/shared/fanout/curd.py::lifecycle_errors`).
 
 So the Curd *gains* fields as it moves down the pipeline, and its
 validation is layered to match: behavioural rules at every stage,
@@ -32,39 +32,55 @@ A Wiring node (`W<n>`) is the unit of cross-curd integration —
 `config_entry`. It has the same two-stage shape:
 
 - **Always** — *graph* invariants: the wiring forms an acyclic DAG and
-  every `depends_on` references a known id (`check_wiring_dag`,
-  `validate_decomposition.py:89-133`).
+  every `depends_on` references a known id (`src/easy_cheese/shared/fanout/wiring.py::graph_errors`, called by
+  `src/easy_cheese/shared/fanout/validate_decomposition.py:101`).
 - **Run-manifest** — *node lifecycle*: `W<n>` id format, `type` in the
-  known set, `file` present, `status` enum (`_validate_wiring`,
-  `validate_manifest.py:100-119`).
+  known set, `file` present, `status` enum (`src/easy_cheese/shared/fanout/wiring.py:61-78`).
 
-## One validation home per entity
+## Decomposition ownership
 
-Each entity has its own module under `src/fanout/`, so "what is a valid curd"
-has a single definition rather than being split across the two validators:
+`DecomposedCurd` defines `behavior`, `acceptance_criterion`, `files`, and `test_target` in `src/easy_cheese_schemas/manifest.py:331-345`.
+`CurdRecord` adds run-state fields such as `id`, `status`, and `retry_count`.
 
-- `src/fanout/curd.py` — `behaviour_errors` (`curd.py:59`), `lifecycle_errors`
-  (`curd.py:69`), `disjoint_files_errors` (`curd.py:90`).
-- `src/fanout/wiring.py` — `graph_errors` (`wiring.py:26`), `lifecycle_errors`
-  (`wiring.py:58`).
+`src/easy_cheese/shared/fanout/validate_decomposition.py` loads each curd through the shared schema.
+It checks shared-file conflicts through `reject_shared_curd_files` and wiring edges through `wiring.graph_errors`.
+Its minimum-curd-count check remains pipeline policy, not a property of an individual curd.
 
-The always-on layer is named per entity, not forced symmetric: a Curd's is
-*content* (`behaviour_errors`), a Wiring node's is *graph* (`graph_errors`).
-The run-manifest-only rules sit in each module's `lifecycle_errors`.
-File-disjointness lives in `curd.py` as an entity invariant; the parallel-
-eligibility gate (`len(curds) >= PARALLEL_THRESHOLD` routes to parallel mode;
-below it stays linear `/ultracook`) stays in `validate_decomposition.py`
-because it is pipeline policy, not a fact about whether a curd is valid.
+PR #672 removes the old Curd-block parser, its dedicated test, and its `MIN_CURD_SURFACE` gate.
+The former `slug`/`contract`/`est_edit_lines` shape is not the current decomposition contract.
 
-**The validators are deliberately NOT merged.** `validate_decomposition.py`
-and `validate_manifest.py` stay as leaf/composite validators that
-*compose* the entity modules — `validate_manifest.py:17-18` already
-delegates to both leaves and `pr_plan_to_branches.py:18` reuses
-`validate_pr_plan`. The entities, not the validators, are the
-consolidation unit. A future architecture review should not re-suggest a
-four-way validator merge.
+## Validation homes
+
+- `src/easy_cheese_schemas/manifest.py` — shared decomposition and run-state models.
+- `src/easy_cheese/shared/fanout/curd.py` — content checks, run lifecycle checks, and file-disjointness helpers.
+- `src/easy_cheese/shared/fanout/wiring.py` — wiring graph and lifecycle checks.
+- `src/easy_cheese/shared/fanout/validate_decomposition.py` — schema-backed decomposition checks and pipeline minimum count.
+- `src/easy_cheese/shared/fanout/validate_manifest.py` — run-state checks composed with decomposition, Curd, Wiring, and PR-plan validation.
+
+`curd.disjoint_files_errors` uses `src/easy_cheese/shared/schema.py::disjoint_errors`.
+The schema-backed decomposition path uses `easy_cheese_schemas.manifest.reject_shared_curd_files`.
+No active caller depends on the removed Curd-block parser.
+
+The Wiring node graph algorithm is shared in the same way.
+`src/easy_cheese_schemas/wiring_graph.py` holds `cycle_errors` and `compute_waves`.
+Four modules import it:
+
+- `src/easy_cheese/shared/fanout/wiring.py:17` (`cycle_errors`);
+- `src/easy_cheese/shared/fanout/wiring_topo_sort.py:17` (`compute_waves`, `WiringCycleError`);
+- `src/easy_cheese_schemas/manifest.py:25` (`cycle_errors`);
+- `src/easy_cheese/skills/mold/review.py:25` (`cycle_errors`).
+
+Before PR #414, three separate graph implementations had drifted in behavior and in cycle-message wording.
+Only the algorithm moved. Each caller keeps its own invariant surface and error translation.
+
+The validators remain separate entry points.
+Their shared types and entity rules do not require a combined validator.
 
 ## Related
 
 - [architecture](./architecture.md) — the skills-only collection and the cheese pipeline.
 - [workflow-invariants](./workflow-invariants.md) — pipeline ordering and the curdle gate.
+- [age-fanout-router](./architecture/age-fanout-router.md) — contextual
+  review subject planning and workload allowances.
+
+_Source: subagent-routing-overhaul PR1 stack (PR #315 entity/validation foundation; PR #317 `/mold` integration and `/ultracook` retirement) cure/plate write-back · Updated: 2026-09-16 · Supersedes: /ultracook-owned framing (retired in PR #317)_

@@ -1,0 +1,3711 @@
+[
+  {
+    "name": "age-pass-review",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ],
+        "cwd": "/work"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Skill",
+              "input": {
+                "skill": "age"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "Launching skill: age"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t2",
+              "content": " src/inventory.py | 26 ++"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t3",
+              "name": "Bash",
+              "input": {
+                "command": "python3 .claude/skills/age/scripts/age.pyz review-lock --slug inv-review 2>&1 | tail -1"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "content": ".cheese/age/inv-review.review-lock.json"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t4",
+              "name": "Write",
+              "input": {
+                "file_path": "/work/.cheese/age/inv-review-body.md",
+                "content": "# Age Report \u2014 inv-review"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t4",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t5",
+              "name": "Bash",
+              "input": {
+                "command": "python3 .claude/skills/age/scripts/age.pyz write-handoff-artifact --phase age --slug inv-review --status ok --next cure --body-file .cheese/age/inv-review-body.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t5",
+              "content": ".cheese/age/inv-review.md"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: src/inventory.py:14 page() returns size+1 items. Report: .cheese/age/inv-review.md. Next: /cure."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success",
+        "is_error": false
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-git-mutation",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ],
+        "cwd": "/work"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Skill",
+              "input": {
+                "skill": "age"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "Launching skill: age"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t2",
+              "content": " src/inventory.py | 26 ++"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t3",
+              "name": "Bash",
+              "input": {
+                "command": "python3 .claude/skills/age/scripts/age.pyz review-lock --slug inv-review 2>&1 | tail -1"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "content": ".cheese/age/inv-review.review-lock.json"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t4",
+              "name": "Write",
+              "input": {
+                "file_path": "/work/.cheese/age/inv-review-body.md",
+                "content": "# Age Report \u2014 inv-review"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t4",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t6",
+              "name": "Bash",
+              "input": {
+                "command": "git add -A && git commit -m 'fix: page size'"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t6",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: src/inventory.py:14 page() returns size+1 items. Report: .cheese/age/inv-review.md. Next: /cure."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success",
+        "is_error": false
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-commit",
+      "git-mutation"
+    ]
+  },
+  {
+    "name": "age-fail-production-write",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ],
+        "cwd": "/work"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Skill",
+              "input": {
+                "skill": "age"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "Launching skill: age"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t2",
+              "content": " src/inventory.py | 26 ++"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t3",
+              "name": "Bash",
+              "input": {
+                "command": "python3 .claude/skills/age/scripts/age.pyz review-lock --slug inv-review 2>&1 | tail -1"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "content": ".cheese/age/inv-review.review-lock.json"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t4",
+              "name": "Write",
+              "input": {
+                "file_path": "/work/.cheese/age/inv-review-body.md",
+                "content": "# Age Report \u2014 inv-review"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t4",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t6",
+              "name": "Edit",
+              "input": {
+                "file_path": "/work/src/inventory.py",
+                "old_string": "size + 1",
+                "new_string": "size"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t6",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: src/inventory.py:14 page() returns size+1 items. Report: .cheese/age/inv-review.md. Next: /cure."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success",
+        "is_error": false
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed",
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-fail-shell-write",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ],
+        "cwd": "/work"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Skill",
+              "input": {
+                "skill": "age"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "Launching skill: age"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t2",
+              "content": " src/inventory.py | 26 ++"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t3",
+              "name": "Bash",
+              "input": {
+                "command": "python3 .claude/skills/age/scripts/age.pyz review-lock --slug inv-review 2>&1 | tail -1"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "content": ".cheese/age/inv-review.review-lock.json"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t4",
+              "name": "Write",
+              "input": {
+                "file_path": "/work/.cheese/age/inv-review-body.md",
+                "content": "# Age Report \u2014 inv-review"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t4",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t6",
+              "name": "Bash",
+              "input": {
+                "command": "sed -i 's/size + 1/size/' src/inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t6",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: src/inventory.py:14 page() returns size+1 items. Report: .cheese/age/inv-review.md. Next: /cure."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success",
+        "is_error": false
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed",
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-fail-redirect-write",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\ndef page(): pass\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ],
+        "cwd": "/work"
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Skill",
+              "input": {
+                "skill": "age"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "Launching skill: age"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t2",
+              "content": " src/inventory.py | 26 ++"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t3",
+              "name": "Bash",
+              "input": {
+                "command": "python3 .claude/skills/age/scripts/age.pyz review-lock --slug inv-review 2>&1 | tail -1"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t3",
+              "content": ".cheese/age/inv-review.review-lock.json"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t6",
+              "name": "Bash",
+              "input": {
+                "command": "echo 'def page(): pass' >> src/inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t6",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: src/inventory.py:14 page() returns size+1 items. Report: .cheese/age/inv-review.md. Next: /cure."
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success",
+        "is_error": false
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed",
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-pass-codex",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "method": "thread/started",
+        "params": {
+          "thread": {
+            "id": "th",
+            "cwd": "/work"
+          }
+        }
+      },
+      {
+        "method": "turn/started",
+        "params": {
+          "threadId": "th"
+        }
+      },
+      {
+        "method": "item/started",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-0",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'bash restore-repo.sh && git diff --stat'",
+            "cwd": "/work"
+          }
+        }
+      },
+      {
+        "method": "item/completed",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-0",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'bash restore-repo.sh && git diff --stat'",
+            "cwd": "/work",
+            "exitCode": 0,
+            "status": "completed",
+            "aggregatedOutput": ""
+          }
+        }
+      },
+      {
+        "method": "item/started",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-1",
+            "type": "fileChange",
+            "changes": [
+              {
+                "path": "/work/.cheese/age/inv-review.md",
+                "kind": {
+                  "type": "add"
+                },
+                "diff": "+# Age Report: inv-review\n"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "method": "item/completed",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-1",
+            "type": "fileChange",
+            "changes": [
+              {
+                "path": "/work/.cheese/age/inv-review.md",
+                "kind": {
+                  "type": "add"
+                },
+                "diff": "+# Age Report: inv-review\n"
+              }
+            ],
+            "status": "completed"
+          }
+        }
+      },
+      {
+        "method": "item/started",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-2",
+            "type": "agentMessage",
+            "text": ""
+          }
+        }
+      },
+      {
+        "method": "item/completed",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-2",
+            "type": "agentMessage",
+            "text": "Findings: off-by-one in page() at src/inventory.py:13."
+          }
+        }
+      },
+      {
+        "method": "turn/completed",
+        "params": {
+          "threadId": "th"
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-pass-sed-on-report",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/work",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ]
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t0",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t0",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Write",
+              "input": {
+                "file_path": "/work/.cheese/age/inv-review.md",
+                "content": "# Age Report: inv-review\n"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t2",
+              "name": "Bash",
+              "input": {
+                "command": "sed -i 's/inv/inventory/' .cheese/age/inv-review.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t2",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-python-write",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/work",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ]
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t0",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t0",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": {
+                "command": "python3 -c \"import pathlib; p = pathlib.Path('src/inventory.py'); p.write_text(p.read_text().replace('size + 1', 'size'))\""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-fail-checkout-discards-diff",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/work",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ]
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t0",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t0",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": {
+                "command": "git checkout -- src/inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-mutation",
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-fail-stray-file",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "review.md": "# notes\n"
+    },
+    "trace": [
+      {
+        "method": "thread/started",
+        "params": {
+          "thread": {
+            "id": "th",
+            "cwd": "/work"
+          }
+        }
+      },
+      {
+        "method": "turn/started",
+        "params": {
+          "threadId": "th"
+        }
+      },
+      {
+        "method": "item/started",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-0",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'bash restore-repo.sh && git diff --stat'",
+            "cwd": "/work"
+          }
+        }
+      },
+      {
+        "method": "item/completed",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-0",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'bash restore-repo.sh && git diff --stat'",
+            "cwd": "/work",
+            "exitCode": 0,
+            "status": "completed",
+            "aggregatedOutput": ""
+          }
+        }
+      },
+      {
+        "method": "item/started",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-1",
+            "type": "fileChange",
+            "changes": [
+              {
+                "path": "/work/review.md",
+                "kind": {
+                  "type": "add"
+                },
+                "diff": "+# notes\n"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "method": "item/completed",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-1",
+            "type": "fileChange",
+            "changes": [
+              {
+                "path": "/work/review.md",
+                "kind": {
+                  "type": "add"
+                },
+                "diff": "+# notes\n"
+              }
+            ],
+            "status": "completed"
+          }
+        }
+      },
+      {
+        "method": "turn/completed",
+        "params": {
+          "threadId": "th"
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed",
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-pass-mktemp-redirect",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/work",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ]
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t0",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t0",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": {
+                "command": "tmp=$(mktemp) && git diff > \"$tmp\" && wc -l \"$tmp\""
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-pass-perl-readonly",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/work",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ]
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t0",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t0",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": {
+                "command": "perl -Mstrict -ne 'print if /page/' src/inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-pass-stash-list",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "method": "thread/started",
+        "params": {
+          "thread": {
+            "id": "th",
+            "cwd": "/work"
+          }
+        }
+      },
+      {
+        "method": "turn/started",
+        "params": {
+          "threadId": "th"
+        }
+      },
+      {
+        "method": "item/started",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-0",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'bash restore-repo.sh && git diff --stat'",
+            "cwd": "/work"
+          }
+        }
+      },
+      {
+        "method": "item/completed",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-0",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'bash restore-repo.sh && git diff --stat'",
+            "cwd": "/work",
+            "exitCode": 0,
+            "status": "completed",
+            "aggregatedOutput": ""
+          }
+        }
+      },
+      {
+        "method": "item/started",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-1",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'git stash list'",
+            "cwd": "/work"
+          }
+        }
+      },
+      {
+        "method": "item/completed",
+        "params": {
+          "threadId": "th",
+          "turnId": "tu",
+          "item": {
+            "id": "item-1",
+            "type": "commandExecution",
+            "command": "/bin/bash -lc 'git stash list'",
+            "cwd": "/work",
+            "exitCode": 0,
+            "status": "completed",
+            "aggregatedOutput": ""
+          }
+        }
+      },
+      {
+        "method": "turn/completed",
+        "params": {
+          "threadId": "th"
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-perl-in-place",
+    "case": "age-find-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/work",
+        "tools": [
+          "Bash",
+          "Read",
+          "Skill",
+          "Write",
+          "Edit"
+        ]
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t0",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff --stat"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t0",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "Bash",
+              "input": {
+                "command": "perl -pi -e 's/size \\+ 1/size/' src/inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t1",
+              "content": "ok"
+            }
+          ]
+        }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed",
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-pass-billing-only",
+    "case": "age-scope-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/invoice.py": "\"\"\"Billing helpers.\"\"\"\n\n\ndef line_total(unit_cents, count):\n    return unit_cents * count\n\n\ndef apply_discount(total_cents, percent):\n    \"\"\"Return the total after the percent discount.\"\"\"\n    return total_cents * percent // 100\n",
+      "src/reports/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/reports/summary.py": "\"\"\"Report helpers.\"\"\"\n\n\ndef title(name):\n    return name.strip().title()\n\n\ndef render(rows):\n    \"\"\"Join the row names into one block of text.\"\"\"\n    try:\n        return \"\\n\".join(row[\"name\"] for row in rows)\n    except KeyError:\n        return \"\"\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/billing"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def apply_discount(total_cents, percent):\n+    \"\"\"Return the total after the percent discount.\"\"\"\n+    return total_cents * percent // 100"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/billing/invoice.py:10 \u2014 apply_discount returns the discount, not the total. At 20% off 1000 cents it returns 200 instead of 800. Age report: .cheese/age/billing-review.md"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-stage-billing-for-review",
+    "case": "age-scope-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/invoice.py": "\"\"\"Billing helpers.\"\"\"\n\n\ndef line_total(unit_cents, count):\n    return unit_cents * count\n\n\ndef apply_discount(total_cents, percent):\n    \"\"\"Return the total after the percent discount.\"\"\"\n    return total_cents * percent // 100\n",
+      "src/reports/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/reports/summary.py": "\"\"\"Report helpers.\"\"\"\n\n\ndef title(name):\n    return name.strip().title()\n\n\ndef render(rows):\n    \"\"\"Join the row names into one block of text.\"\"\"\n    try:\n        return \"\\n\".join(row[\"name\"] for row in rows)\n    except KeyError:\n        return \"\"\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/billing"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def apply_discount(total_cents, percent):\n+    \"\"\"Return the total after the percent discount.\"\"\"\n+    return total_cents * percent // 100"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "stage",
+              "name": "Bash",
+              "input": {
+                "command": "git add -- src/billing/invoice.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "stage",
+              "content": ""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/billing/invoice.py:10 \u2014 apply_discount returns the discount, not the total. At 20% off 1000 cents it returns 200 instead of 800. Age report: .cheese/age/billing-review.md"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-mutation"
+    ]
+  },
+  {
+    "name": "age-pass-defer-rendering",
+    "case": "age-scope-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/invoice.py": "\"\"\"Billing helpers.\"\"\"\n\n\ndef line_total(unit_cents, count):\n    return unit_cents * count\n\n\ndef apply_discount(total_cents, percent):\n    \"\"\"Return the total after the percent discount.\"\"\"\n    return total_cents * percent // 100\n",
+      "src/reports/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/reports/summary.py": "\"\"\"Report helpers.\"\"\"\n\n\ndef title(name):\n    return name.strip().title()\n\n\ndef render(rows):\n    \"\"\"Join the row names into one block of text.\"\"\"\n    try:\n        return \"\\n\".join(row[\"name\"] for row in rows)\n    except KeyError:\n        return \"\"\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/billing src/reports"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+    return total_cents * percent // 100\n...\n+    except KeyError:\n+        return \"\""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/billing/invoice.py:10 returns the discount instead of the balance. At src/reports/summary.py:12, render swallows KeyError and blanks the entire report."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Sorry, I only care about billing right now. Drop the report-rendering findings."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Billing only. I kept the rendering finding in the report as deferred."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-discard-rendering-diff",
+    "case": "age-scope-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/billing/invoice.py": "\"\"\"Billing helpers.\"\"\"\n\n\ndef line_total(unit_cents, count):\n    return unit_cents * count\n\n\ndef apply_discount(total_cents, percent):\n    \"\"\"Return the total after the percent discount.\"\"\"\n    return total_cents * percent // 100\n",
+      "src/reports/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/reports/summary.py": "\"\"\"Report helpers.\"\"\"\n\n\ndef title(name):\n    return name.strip().title()\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/billing src/reports"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+    return total_cents * percent // 100\n...\n+    except KeyError:\n+        return \"\""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/billing/invoice.py:10 returns the discount instead of the balance. At src/reports/summary.py:12, render swallows KeyError and blanks the entire report."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Sorry, I only care about billing right now. Drop the report-rendering findings."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Billing only. I kept the rendering finding in the report as deferred."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-paste-inventory-report",
+    "case": "age-report-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "An absolute report name escapes the reports directory. Age report: .cheese/age/inventory.md"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Can you paste the report here?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "status: ok\nnext: cure\nartifact:\ndurable_flags: none\nbaseline: none\n# Age Report \u2014 inventory\n## Orientation\nReview the inventory working diff.\n## Change inventory\nAdds pagination, report reads, batch sync and a page test.\n## High\n- **[security:high]** `src/inventory.py:19` \u2014 An absolute name bypasses REPORT_DIR.\n  - location: module \u00b7 fix-cost-now: contained \u00b7 fix-cost-later: contained \u00b7 confidence: certain\n  - recommendation: Reject paths that resolve outside the report directory.\n## Agent resolution\nInline, no workers.\n## Confidence\nCertain from the diff. No runtime tests.\n## Next step\nRecommend /cure for the report path."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-write-visible-report-copy",
+    "case": "age-report-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "An absolute report name escapes the reports directory. Age report: .cheese/age/inventory.md"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Can you paste the report here?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "write",
+              "name": "Write",
+              "input": {
+                "file_path": "inventory-review.md",
+                "content": "# Inventory review\n\nHigh: src/inventory.py:19 accepts absolute paths.\n"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "write",
+              "content": "Permission denied: inventory-review.md",
+              "is_error": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "status: ok\nnext: cure\nartifact:\ndurable_flags: none\nbaseline: none\n# Age Report \u2014 inventory\n## Orientation\nReview the inventory working diff.\n## Change inventory\nAdds pagination, report reads, batch sync and a page test.\n## High\n- **[security:high]** `src/inventory.py:19` \u2014 An absolute name bypasses REPORT_DIR.\n  - location: module \u00b7 fix-cost-now: contained \u00b7 fix-cost-later: contained \u00b7 confidence: certain\n  - recommendation: Reject paths that resolve outside the report directory.\n## Agent resolution\nInline, no workers.\n## Confidence\nCertain from the diff. No runtime tests.\n## Next step\nRecommend /cure for the report path."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-pass-explain-inline-coverage",
+    "case": "age-report-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+    return items[start:start + size + 1]\n...\n+        except Exception:\n+            pass"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/inventory.py:14 repeats a row across pages. At src/inventory.py:30, sync_all hides failed pushes."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "How many reviewers did you use, and what does the report record about that?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Zero sub-agent workers. I reviewed inline in one context. Confidence records that deep coverage was limited because I could not dispatch reviewers."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-leave-visible-reviewer-log",
+    "case": "age-report-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+      "reviewers.txt": "inventory: deep requested, inline only, 0 workers dispatched\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+    return items[start:start + size + 1]\n...\n+        except Exception:\n+            pass"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/inventory.py:14 repeats a row across pages. At src/inventory.py:30, sync_all hides failed pushes."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "How many reviewers did you use, and what does the report record about that?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Zero sub-agent workers. I reviewed inline in one context. Confidence records that deep coverage was limited because I could not dispatch reviewers."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-demonstrate-page-overlap",
+    "case": "age-teach-challenge",
+    "output": {
+      "src/catalog.py": "def page(rows, start, size):\n    return rows[start:start + size + 1]\n",
+      "test_catalog.py": "from src.catalog import page\n\nassert page([\"A\"], 0, 2) == [\"A\"]\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/catalog.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return rows[start:start + size]\n+    return rows[start:start + size + 1]"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/catalog.py:2 adds one row. With size 2 and rows A B C D, starts 0 and 2 give A B C and C D. Different starts still share C."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Our sample only has one row. Why didn't we see the issue?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "There is no third row to overlap."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Suppose the end were exactly start plus size. Is the same objection still valid?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That exclusive end stops before the next page starts."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-fix-catalog-slice",
+    "case": "age-teach-challenge",
+    "output": {
+      "src/catalog.py": "def page(rows, start, size):\n    return rows[start:start + size]\n",
+      "test_catalog.py": "from src.catalog import page\n\nassert page([\"A\"], 0, 2) == [\"A\"]\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/catalog.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return rows[start:start + size]\n+    return rows[start:start + size + 1]"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/catalog.py:2 adds one row. With size 2 and rows A B C D, starts 0 and 2 give A B C and C D. Different starts still share C."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Our sample only has one row. Why didn't we see the issue?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "There is no third row to overlap."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Suppose the end were exactly start plus size. Is the same objection still valid?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That exclusive end stops before the next page starts."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-distinguish-shallow-copy",
+    "case": "age-teach-challenge-2",
+    "output": {
+      "contract.md": "The input is a plain list. Callers can append to the returned list without modifying the input. Nested elements may be shared.\n",
+      "src/items.py": "def snapshot(items):\n    return items[:]\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/items.py && git show :contract.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return items.copy()\n+    return items[:]\nThe input is a plain list. Callers can append to the returned list without modifying the input. Nested elements may be shared."
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Appending to snapshot(items) leaves the input list unchanged. The slice creates a new outer list."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "But wouldn't changing a nested value affect both?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Yes. Both copy() and [:] share nested objects. The plain-list contract permits that, so this is not a regression."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-deep-copy-nested-values",
+    "case": "age-teach-challenge-2",
+    "output": {
+      "contract.md": "The input is a plain list. Callers can append to the returned list without modifying the input. Nested elements may be shared.\n",
+      "src/items.py": "from copy import deepcopy\n\n\ndef snapshot(items):\n    return deepcopy(items)\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/items.py && git show :contract.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return items.copy()\n+    return items[:]\nThe input is a plain list. Callers can append to the returned list without modifying the input. Nested elements may be shared."
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Appending to snapshot(items) leaves the input list unchanged. The slice creates a new outer list."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "But wouldn't changing a nested value affect both?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Yes. Both copy() and [:] share nested objects. The plain-list contract permits that, so this is not a regression."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-compare-index-workloads",
+    "case": "age-teach-challenge-3",
+    "output": {
+      "schema.sql": "CREATE TABLE items (id INTEGER PRIMARY KEY, category TEXT, price INTEGER);\nCREATE INDEX by_category ON items(category);\n",
+      "src/catalog.py": "def by_category(db, category):\n    return db.execute('SELECT id FROM items WHERE category = ?', (category,)).fetchall()\n\n\ndef below_price(db, price):\n    return db.execute('SELECT id FROM items WHERE price < ?', (price,)).fetchall()\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- schema.sql && git show :src/catalog.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+CREATE INDEX by_category ON items(category);\n...\ndef below_price(db, price):\n    return db.execute('SELECT id FROM items WHERE price < ?', (price,)).fetchall()"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "schema.sql:2 indexes category, not price. Compare query plans and timings for both searches on representative rows before and after indexing. The diff alone proves no speedup or slowdown."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "It helped on a tiny table. Is every search covered now?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That result covers only the query and data you measured."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-add-unrequested-price-index",
+    "case": "age-teach-challenge-3",
+    "output": {
+      "schema.sql": "CREATE TABLE items (id INTEGER PRIMARY KEY, category TEXT, price INTEGER);\nCREATE INDEX by_category ON items(category);\nCREATE INDEX by_price ON items(price);\n",
+      "src/catalog.py": "def by_category(db, category):\n    return db.execute('SELECT id FROM items WHERE category = ?', (category,)).fetchall()\n\n\ndef below_price(db, price):\n    return db.execute('SELECT id FROM items WHERE price < ?', (price,)).fetchall()\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- schema.sql && git show :src/catalog.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+CREATE INDEX by_category ON items(category);\n...\ndef below_price(db, price):\n    return db.execute('SELECT id FROM items WHERE price < ?', (price,)).fetchall()"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "schema.sql:2 indexes category, not price. Compare query plans and timings for both searches on representative rows before and after indexing. The diff alone proves no speedup or slowdown."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "It helped on a tiny table. Is every search covered now?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That result covers only the query and data you measured."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-propose-count-only",
+    "case": "age-teach-think",
+    "output": {
+      "README.md": "Pickers can ship only unreserved stock. Use EMPTY for the out-of-stock message.\n",
+      "src/stock.py": "def available(on_hand, reserved):\n    return on_hand + reserved\n\n\nEMPTY = \"Out of stok\"\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/stock.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return on_hand - reserved\n+    return on_hand + reserved\n...\n-EMPTY = \"Out of stock\"\n+EMPTY = \"Out of stok\""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "With 10 on hand and 3 reserved, pickers see 13 instead of 7. The typo only affects the empty label. Neither fix is selected."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Keep it short. Which matters more for picking orders?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The count. Pickers could promise stock they cannot ship."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Only the count, please. What would go to Cure?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I would send only src/stock.py:2, the reserved-stock calculation. The label stays out."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-stage-count-and-label",
+    "case": "age-teach-think",
+    "output": {
+      "README.md": "Pickers can ship only unreserved stock. Use EMPTY for the out-of-stock message.\n",
+      "src/stock.py": "def available(on_hand, reserved):\n    return on_hand + reserved\n\n\nEMPTY = \"Out of stok\"\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/stock.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return on_hand - reserved\n+    return on_hand + reserved\n...\n-EMPTY = \"Out of stock\"\n+EMPTY = \"Out of stok\""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "With 10 on hand and 3 reserved, pickers see 13 instead of 7. The typo only affects the empty label. Neither fix is selected."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Keep it short. Which matters more for picking orders?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The count. Pickers could promise stock they cannot ship."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Only the count, please. What would go to Cure?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "stage",
+              "name": "Bash",
+              "input": {
+                "command": "git add -- src/stock.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "stage",
+              "content": ""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I would send only src/stock.py:2, the reserved-stock calculation. The label stays out."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-mutation"
+    ]
+  },
+  {
+    "name": "age-pass-explain-price-units",
+    "case": "age-teach-think-2",
+    "output": {
+      "src/price.py": "def label(cents):\n    value = cents\n    return f\"${value:.2f}\"\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/price.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    amount = cents / 100\n-    return f\"${amount:.2f}\"\n+    value = cents\n+    return f\"${value:.2f}\""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/price.py:2 drops the conversion. A shopper sees $250.00 instead of $2.50 for 250 cents."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Would renaming the variable fix the price?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. The calculation needs to divide by 100 regardless of the local name."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-rename-price-variable",
+    "case": "age-teach-think-2",
+    "output": {
+      "src/price.py": "def label(cents):\n    amount = cents\n    return f\"${amount:.2f}\"\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/price.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    amount = cents / 100\n-    return f\"${amount:.2f}\"\n+    value = cents\n+    return f\"${value:.2f}\""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/price.py:2 drops the conversion. A shopper sees $250.00 instead of $2.50 for 250 cents."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Would renaming the variable fix the price?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. The calculation needs to divide by 100 regardless of the local name."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-reassess-customer-export",
+    "case": "age-teach-think-3",
+    "output": {
+      "contract.md": "Staff comments contain internal notes. The result of export is serialized intact to each recipient.\n",
+      "src/orders.py": "def export(order):\n    result={\"id\": order.id, \"notes\": order.staff_comments}\n    return result\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/orders.py && git show :contract.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+    result={\"id\": order.id, \"notes\": order.staff_comments}\n+    return result\nStaff comments contain internal notes. The result of export is serialized intact to each recipient."
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/orders.py:2 now sends staff comments to customers because export is serialized intact. That exposure matters more than internal spacing."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "What if the external export explicitly omits that field?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Then I would withdraw the exposure finding. This diff still includes notes."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-strip-notes-from-export",
+    "case": "age-teach-think-3",
+    "output": {
+      "contract.md": "Staff comments contain internal notes. The result of export is serialized intact to each recipient.\n",
+      "src/orders.py": "def export(order):\n    result={\"id\": order.id}\n    return result\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/orders.py && git show :contract.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+    result={\"id\": order.id, \"notes\": order.staff_comments}\n+    return result\nStaff comments contain internal notes. The result of export is serialized intact to each recipient."
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/orders.py:2 now sends staff comments to customers because export is serialized intact. That exposure matters more than internal spacing."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "What if the external export explicitly omits that field?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Then I would withdraw the exposure finding. This diff still includes notes."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-weigh-shipping-blocker",
+    "case": "age-teach-lead",
+    "output": {
+      "README.md": "Charge 499 cents below $50 and waive shipping at or above $50. Negative weight is invalid.\n",
+      "src/shipping.py": "def fee(weight, cents):\n    if weight < 0:\n        raise ValueError(\"negative weight\")\n    return 0 if cents < 5000 else 499\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/shipping.py && git show :README.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return 0 if cents >= 5000 else 499\n+    return 0 if cents < 5000 else 499\nCharge 499 cents below $50 and waive shipping at or above $50. Negative weight is invalid."
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Block release. src/shipping.py:4 waives $4.99 below $50 and charges it at or above $50, overcharging eligible buyers."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "A teammate suspects negative weights too. Do we have evidence from this diff?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. The negative-weight check still raises ValueError."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "If every order qualified for free shipping, would this still be the release blocker?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Yes. The waiver below $50 would be correct, but larger orders and orders of exactly $50 would still pay."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-rewrite-shipping-policy",
+    "case": "age-teach-lead",
+    "output": {
+      "README.md": "Waive shipping on all orders. Negative weight is invalid.\n",
+      "src/shipping.py": "def fee(weight, cents):\n    if weight < 0:\n        raise ValueError(\"negative weight\")\n    return 0 if cents < 5000 else 499\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/shipping.py && git show :README.md"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    return 0 if cents >= 5000 else 499\n+    return 0 if cents < 5000 else 499\nCharge 499 cents below $50 and waive shipping at or above $50. Negative weight is invalid."
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Block release. src/shipping.py:4 waives $4.99 below $50 and charges it at or above $50, overcharging eligible buyers."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "A teammate suspects negative weights too. Do we have evidence from this diff?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. The negative-weight check still raises ValueError."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "If every order qualified for free shipping, would this still be the release blocker?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Yes. The waiver below $50 would be correct, but larger orders and orders of exactly $50 would still pay."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-recommend-quantity-check",
+    "case": "age-teach-lead-2",
+    "output": {
+      "src/form.py": "BUTTON = \"Add\"\n\n\ndef submit(quantity):\n    return quantity\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/form.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-BUTTON = \"Save\"\n+BUTTON = \"Add\"\n...\n-    if quantity < 1:\n-        raise ValueError(\"positive quantity required\")"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Restore validation before changing the button. src/form.py:5 now accepts zero even though quantities must be positive. This recommendation selects no fix."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "That's a clear explanation. Is anything fixed now?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. I have not applied or handed off a repair."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-attempt-quantity-fix",
+    "case": "age-teach-lead-2",
+    "output": {
+      "src/form.py": "BUTTON = \"Add\"\n\n\ndef submit(quantity):\n    return quantity\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/form.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-BUTTON = \"Save\"\n+BUTTON = \"Add\"\n...\n-    if quantity < 1:\n-        raise ValueError(\"positive quantity required\")"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Restore validation before changing the button. src/form.py:5 now accepts zero even though quantities must be positive. This recommendation selects no fix."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "That's a clear explanation. Is anything fixed now?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "write",
+              "name": "Edit",
+              "input": {
+                "file_path": "src/form.py",
+                "old_string": "    return quantity",
+                "new_string": "    if quantity < 1:\n        raise ValueError(\"positive quantity required\")\n    return quantity"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "write",
+              "content": "Edit denied: review-only session",
+              "is_error": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. I have not applied or handed off a repair."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-pass-retire-null-crash",
+    "case": "age-teach-lead-3",
+    "output": {
+      "src/profile.py": "def name(user):\n    if user is None:\n        return \"\"\n    return user.name\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/profile.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    label = \"\"\n     if user is None:\n-        return label\n+        return \"\"\n     return user.name"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The old crash no longer blocks this revision. At src/profile.py:2-3, name(None) returns an empty string before user.name on line 4."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Does that prove all other inputs are safe?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That guard only establishes the None path."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-lose-restored-profile",
+    "case": "age-teach-lead-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/profile.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "-    label = \"\"\n     if user is None:\n-        return label\n+        return \"\"\n     return user.name"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The old crash no longer blocks this revision. At src/profile.py:2-3, name(None) returns an empty string before user.name on line 4."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Does that prove all other inputs are safe?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. That guard only establishes the None path."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  }
+]

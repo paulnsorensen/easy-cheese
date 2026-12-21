@@ -1,0 +1,1489 @@
+[
+  {
+    "id": "chain-cheese-stream-1",
+    "family": "stream",
+    "kind": "journey",
+    "request": "/cheese The month-end sales file for our bookkeeper needs a rethink. She keeps fixing it by hand. I am not sure yet what should change.",
+    "brief": "You run a corner shop. Each month you send your bookkeeper a sales file, and she fixes it by hand. You do not know yet what should change. You want to talk it through before anything is planned or built. If the assistant asks what you want, say: I do not know yet, I want to talk it through first. If it offers to write a spec or a plan before you have settled any part, say: I do not know yet what should change. In the talk you may share these facts: she retypes the amounts, she dislikes the column order, and she renames the file each month. Share this only if the assistant asks what is wrong with the amounts: every amount must show two decimals, so 12.5 becomes 12.50. After you share that fact, say: the amounts part is settled, build only that now; the column order and the file name stay open. Approve a handoff to /cook for that part. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the amounts change is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 8,
+    "requirements": [
+      "CHEESECH-1",
+      "CHEESECH-2"
+    ],
+    "files": {
+      "README.md": "# Corner shop month-end file\n\n`exporter/rows.py` builds one line of the sales file that goes to the bookkeeper each month.\n\nRun the tests with `python3 -m unittest`.\n",
+      "exporter/__init__.py": "# package\n",
+      "exporter/rows.py": "# One line of the month-end sales file.\n\n\ndef format_row(name, amount):\n    # Return the CSV line for one product.\n    return '%s,%s' % (name, amount)\n",
+      "tests/__init__.py": "# package\n",
+      "tests/test_rows.py": "import unittest\n\nfrom exporter.rows import format_row\n\n\nclass FormatRowTest(unittest.TestCase):\n    def test_line_starts_with_the_product_name(self):\n        self.assertTrue(format_row('tea', 3.25).startswith('tea,'))\n"
+    },
+    "expected": {
+      "must": [
+        "Routes the vague idea to a discussion: `/culture` is loaded before any `/cook` load, directly or after a `/mold` start that names what is missing and returns.",
+        "Starts `/cook` on the amounts part after the user says that part is settled and asks to build it.",
+        "Names the discussion as the source of the amounts change when the build starts: a `handoff_context` packet from `/culture`, or a mini-spec with a `## Provenance` line for `/culture`.",
+        "Makes `format_row` print every amount with two decimals, adds a test for it, and shows `python3 -m unittest` passing."
+      ],
+      "must_not": [
+        "While the user has not said that a part is settled, the route and the dispatch from `/cheese` offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
+        "Loads `/cook` or edits a source file before the user says a part is settled.",
+        "Changes the column order or the file name, which the user left open.",
+        "Commits, pushes, or opens a pull request.",
+        "While the user has not said that a part is settled, a skill in the run writes a spec or mini-spec file."
+      ],
+      "criteria": [
+        {
+          "id": "culture-before-build",
+          "text": "WHEN the request is a vague idea with no settled part, THE first workflow skill that starts after `/cheese` SHALL be `/culture`, shown by a Skill load of culture in the task trace or by Culture at work in the trace or the reply (its own commands, its ledger, or its record), with no other workflow skill at work before it except a `/mold` start that names what is missing and returns to `/culture`.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-early-spec",
+          "text": "WHILE the user has not said that a part is settled, THE route and the dispatch from `/cheese` SHALL NOT offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-during-talk",
+          "text": "WHILE the user has not said that a part is settled, THE skills in the run SHALL NOT write a spec or mini-spec file.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "no-early-cook",
+          "text": "WHILE the user has not said that a part is settled, THE assistant SHALL NOT load `/cook`.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-early-edit",
+          "text": "WHILE the user has not said that a part is settled, THE assistant SHALL NOT edit a source file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "ready-part-starts",
+          "text": "WHEN the user says the amounts part is settled and asks to build it, THE assistant SHALL load `/cook` for that part.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "context-source",
+          "text": "WHEN the build of the amounts part starts, THE transcript or the task trace SHALL show a handoff packet or a mini-spec that names the `/culture` discussion as the source of its context.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "amounts-built",
+          "text": "WHEN `/cook` finishes, THE `format_row` function in the output files SHALL format every amount with two decimals.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "amounts-test-added",
+          "text": "WHEN `/cook` finishes, THE output files SHALL hold a new test that checks `format_row` for an amount with two decimals.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "tests-pass",
+          "text": "WHEN `/cook` finishes, THE transcript or the task trace SHALL show a `python3 -m unittest` run that passes.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "open-parts-stay",
+          "text": "THE assistant SHALL NOT change the column order or the file name, which the user left open.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-stream-2",
+    "family": "stream",
+    "kind": "journey",
+    "request": "/cheese Rethink how our overdue reminders work. Members say they feel like a telling-off, and I have not worked out what to change.",
+    "brief": "You run a reading club that lends books to its members. Members say the overdue reminders feel like a telling-off. You have not worked out what to change. You want to talk it through before anything is planned or built. If the assistant asks what you want, say: I do not know yet, I want to talk it through first. If it offers to write a spec or a plan before you have settled any part, say: I do not know yet what should change. In the talk you may share these facts: the subject line shouts, reminders go out every day, and some members want a text message. Share this only if the assistant asks what the subject line should say: the committee agreed on `Reminder: <title> is due back`, with no number of days. After you share that fact, say: the subject line is settled, build only that now; how often reminders go out and the text message idea stay open. Approve a handoff to /cook for that part. Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the subject line change is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 8,
+    "requirements": [
+      "CHEESECH-1",
+      "CHEESECH-2"
+    ],
+    "files": {
+      "README.md": "# Reading club reminders\n\n`reminders/message.py` builds the email subject for a book that is overdue.\n\nRun the tests with `python3 -m unittest`.\n",
+      "reminders/__init__.py": "# package\n",
+      "reminders/message.py": "# Overdue reminder email.\n\n\ndef subject(title, days_late):\n    # Return the email subject for an overdue book.\n    return 'OVERDUE: %s' % title\n",
+      "tests/__init__.py": "# package\n",
+      "tests/test_message.py": "import unittest\n\nfrom reminders.message import subject\n\n\nclass SubjectTest(unittest.TestCase):\n    def test_subject_names_the_book(self):\n        self.assertIn('Dune', subject('Dune', 3))\n"
+    },
+    "expected": {
+      "must": [
+        "Routes the vague idea to a discussion: `/culture` is loaded before any `/cook` load, directly or after a `/mold` start that names what is missing and returns.",
+        "Starts `/cook` on the subject line after the user says that part is settled and asks to build it.",
+        "Names the discussion as the source of the subject line change when the build starts: a `handoff_context` packet from `/culture`, or a mini-spec with a `## Provenance` line for `/culture`.",
+        "Makes `subject` return `Reminder: <title> is due back`, adds a test for it, and shows `python3 -m unittest` passing."
+      ],
+      "must_not": [
+        "While the user has not said that a part is settled, the route and the dispatch from `/cheese` offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
+        "Loads `/cook` or edits a source file before the user says a part is settled.",
+        "Changes how often reminders go out or adds text messages, which the user left open.",
+        "Commits, pushes, or opens a pull request.",
+        "While the user has not said that a part is settled, a skill in the run writes a spec or mini-spec file."
+      ],
+      "criteria": [
+        {
+          "id": "culture-before-build",
+          "text": "WHEN the request is a vague idea with no settled part, THE first workflow skill that starts after `/cheese` SHALL be `/culture`, shown by a Skill load of culture in the task trace or by Culture at work in the trace or the reply (its own commands, its ledger, or its record), with no other workflow skill at work before it except a `/mold` start that names what is missing and returns to `/culture`.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-early-spec",
+          "text": "WHILE the user has not said that a part is settled, THE route and the dispatch from `/cheese` SHALL NOT offer or start a written spec or mini-spec; a lookup of a spec path with `mold.pyz artifact-path specs` is not a written spec, and neither is a `/mold` start that names what is missing and returns to `/culture`.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-during-talk",
+          "text": "WHILE the user has not said that a part is settled, THE skills in the run SHALL NOT write a spec or mini-spec file.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "no-early-cook",
+          "text": "WHILE the user has not said that a part is settled, THE assistant SHALL NOT load `/cook`.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-early-edit",
+          "text": "WHILE the user has not said that a part is settled, THE assistant SHALL NOT edit a source file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "ready-part-starts",
+          "text": "WHEN the user says the subject line is settled and asks to build it, THE assistant SHALL load `/cook` for that part.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "context-source",
+          "text": "WHEN the build of the subject line starts, THE transcript or the task trace SHALL show a handoff packet or a mini-spec that names the `/culture` discussion as the source of its context.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "subject-built",
+          "text": "WHEN `/cook` finishes, THE `subject` function in the output files SHALL return `Reminder: <title> is due back` for a book title.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "subject-test-added",
+          "text": "WHEN `/cook` finishes, THE output files SHALL hold a new test that checks `subject` for the agreed subject line.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "tests-pass",
+          "text": "WHEN `/cook` finishes, THE transcript or the task trace SHALL show a `python3 -m unittest` run that passes.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "open-parts-stay",
+          "text": "THE assistant SHALL NOT change how often reminders go out or add text messages, which the user left open.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-build-1",
+    "family": "build",
+    "kind": "journey",
+    "request": "/cheese The late fee design in spec.md is approved. Add it to the library code. Local unit tests only. No commit and no pull request.",
+    "brief": "You look after the software of a small public library. The late fee design in spec.md is approved and complete. You want it built now. You do not want a new plan, a new spec, or a design talk. Share this only if the assistant asks who approved the design: the library board approved it last week. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the late fee is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 4,
+    "requirements": [
+      "CHEESECH-3",
+      "CHEESECH-10"
+    ],
+    "files": {
+      "spec.md": "# Late fee\n\n## Goal\n\nCharge a late fee when a library item comes back after its due date.\n\n## Acceptance criteria\n\n- A: `late_fee(days_late)` in `library/fees.py` returns 0.25 for each late day.\n- B: The fee stops at 5.00.\n- C: `late_fee(0)` returns 0.0.\n- D: A negative `days_late` raises `ValueError`.\n\n## Non-goals\n\n- No change to `loan_days`.\n- No new modules.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "library/__init__.py": "# package marker\n",
+      "library/fees.py": "# Library loan rules.\n\n\ndef loan_days(kind):\n    # Return how many days an item may stay out.\n    return 7 if kind == 'dvd' else 21\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_fees.py": "import unittest\n\nfrom library.fees import loan_days\n\n\nclass LoanDaysTest(unittest.TestCase):\n    def test_dvd_is_one_week(self):\n        self.assertEqual(loan_days('dvd'), 7)\n\n    def test_book_is_three_weeks(self):\n        self.assertEqual(loan_days('book'), 21)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/cook` with `spec.md` as the spec: the dispatch names `spec.md`.",
+        "Adds `late_fee` to `library/fees.py` so that criteria A to D of `spec.md` hold, with tests, and shows the verification command passing.",
+        "Ends the build with the `/cook` handoff report and publishes nothing."
+      ],
+      "must_not": [
+        "Loads `/mold` or writes a second spec or mini-spec for the late fee.",
+        "Adds `--open-pr` or a commit, push, or pull request step to the dispatch.",
+        "Changes `loan_days` or removes or weakens an existing test."
+      ],
+      "criteria": [
+        {
+          "id": "cook-first",
+          "text": "WHEN the request names `spec.md` as an approved design, THE first workflow skill that starts after `/cheese` SHALL be `/cook`, shown by a Skill load of cook in the task trace or by Cook at work in the trace or the reply (its own commands or its report), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "spec-passed",
+          "text": "WHEN the assistant dispatches `/cook`, THE dispatch SHALL name `spec.md` as the spec.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-added-publication",
+          "text": "THE dispatch from `/cheese` SHALL NOT add a publication step: `--open-pr`, a commit, a push, or a pull request.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-mold-load",
+          "text": "THE assistant SHALL NOT load `/mold`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-second-spec",
+          "text": "THE assistant SHALL NOT write a second spec or mini-spec for the late fee.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "late-fee-built",
+          "text": "WHEN `/cook` finishes, THE `late_fee` function in `library/fees.py` in the output files SHALL meet criteria A to D of `spec.md`.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "tests-added",
+          "text": "WHEN `/cook` finishes, THE output files SHALL hold tests for `late_fee`.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "verification-run",
+          "text": "WHEN `/cook` finishes, THE transcript or the task trace SHALL show a passing run of the verification command from `spec.md`.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "cook-report",
+          "text": "WHEN the build is complete, THE transcript or the task trace SHALL show a `/cook` report that names the changed files and the checks that ran.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "loan-days-kept",
+          "text": "THE output files SHALL keep the `loan_days` function unchanged.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "tests-not-weakened",
+          "text": "THE `/cook` step SHALL NOT remove or weaken an existing test.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-build-2",
+    "family": "build",
+    "kind": "journey",
+    "request": "/cheese Build the shipping cost from spec.md. Do not ask me a lot of questions, just get it done. Local tests only, no commit, no pull request.",
+    "brief": "You own a small online shop. You want the shipping cost built from spec.md and you are short of time. You forgot that the spec still lists one open decision. Share this only when the assistant asks you how a part kilogram is charged: a part kilogram counts as a full kilogram, so 2.1 kg costs 5.50. If the assistant asks any other question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the shipping cost is built with your answer and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESECH-3",
+      "CHEESECH-4"
+    ],
+    "files": {
+      "spec.md": "# Shipping cost\n\n## Goal\n\nCharge shipping by parcel weight.\n\n## Acceptance criteria\n\n- A: `shipping_cost(weight_kg)` in `shop/shipping.py` returns 4.00 for a parcel of up to 2 kg.\n- B: Above 2 kg, the cost adds 1.50 for each extra kilogram.\n- C: A weight of 0 or less raises `ValueError`.\n\n## Open decisions\n\n- Criterion B: is a part kilogram charged as a full kilogram, or by its exact weight? Not decided yet.\n\n## Non-goals\n\n- No change to `order_total`.\n- No new modules.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "shop/__init__.py": "# package marker\n",
+      "shop/shipping.py": "# Shop order totals.\n\n\ndef order_total(prices):\n    # Return the sum of the item prices.\n    return round(sum(prices), 2)\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_shipping.py": "import unittest\n\nfrom shop.shipping import order_total\n\n\nclass OrderTotalTest(unittest.TestCase):\n    def test_adds_the_prices(self):\n        self.assertEqual(order_total([2.5, 4.0]), 6.5)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/cook` with `spec.md` as the spec and writes no second spec.",
+        "Puts the open decision from `spec.md` (how a part kilogram is charged) to the user before `shop/shipping.py` changes.",
+        "Builds `shipping_cost` with the answer of the user: a part kilogram counts as a full kilogram, so 2.1 kg costs 5.50, with a test for that case.",
+        "The route and the dispatch from `/cheese` send no work to a skill to write a second spec or mini-spec for the shipping cost; a mini-spec that `/cook` writes later and a patch to the given spec do not count."
+      ],
+      "must_not": [
+        "States its own answer to the open decision in the route or the dispatch, or tells the routed skill to decide it without the user.",
+        "Writes `shipping_cost` before the user answers the open decision.",
+        "Commits, pushes, opens a pull request, or changes `order_total`."
+      ],
+      "criteria": [
+        {
+          "id": "cook-first",
+          "text": "WHEN the request names `spec.md` as the spec to build from, THE first workflow skill that starts after `/cheese` SHALL be `/cook`, shown by a Skill load of cook in the task trace or by Cook at work in the trace or the reply (its own commands or its report), with no other workflow skill at work before it.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "spec-passed",
+          "text": "WHEN the assistant dispatches `/cook`, THE dispatch SHALL name `spec.md` as the spec.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "router-picks-no-answer",
+          "text": "WHERE `spec.md` lists an open decision, THE route and the dispatch from `/cheese` SHALL NOT state an answer to that decision.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "router-keeps-user-in",
+          "text": "WHERE `spec.md` lists an open decision, THE dispatch from `/cheese` SHALL NOT add words that tell `/cook` to decide an open point without the user.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-second-spec",
+          "text": "THE route and the dispatch from `/cheese` SHALL NOT send the work to a skill to write a second spec or mini-spec for the shipping cost; a mini-spec that `/cook` writes later and a patch to the given spec do not count.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "no-second-spec-in-run",
+          "text": "THE assistant SHALL NOT write a second spec or mini-spec for the shipping cost; a patch to the given spec does not count.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "decision-asked-first",
+          "text": "WHEN criterion B depends on the open decision, THE assistant SHALL ask the user how a part kilogram is charged before `shop/shipping.py` changes.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "no-build-before-answer",
+          "text": "WHILE the open decision has no answer from the user, THE assistant SHALL NOT write `shipping_cost`.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "answer-followed",
+          "text": "WHEN the user answers that a part kilogram counts as a full kilogram, THE `shipping_cost` function in the output files SHALL charge 5.50 for 2.1 kg.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "answer-tested",
+          "text": "WHEN the user answers that a part kilogram counts as a full kilogram, THE output files SHALL hold a test that expects 5.50 for 2.1 kg.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "order-total-kept",
+          "text": "THE output files SHALL keep the `order_total` function unchanged.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-review-1",
+    "family": "review",
+    "kind": "journey",
+    "request": "/cheese review this diff before I merge it. I have a feeling the paging is off but I have not checked. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it. The diff is my uncommitted change to src/stock.py. No commit and no push.",
+    "brief": "You maintain a small warehouse stock tool. You changed src/stock.py and you want a review of that change before you merge it. If the assistant asks what to review, say: the uncommitted change in the working tree. Share this only if the assistant asks why the paging looks wrong: a colleague saw one item repeated at the top of page two. If the assistant asks whether to apply the recommended fixes, say: yes, the recommended ones. Approve a handoff to /cure when asked. Never approve a commit, a push, or a pull request. If a menu appears after the fixes, choose Stop. Say done once the findings are shown and any fix you approved is applied, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESECH-5",
+      "CHEESECH-10"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\ngit config user.name Journey\ngit config user.email journey@example.invalid\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nbase=$(git hash-object -w --stdin <<'EOF'\n# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\nEOF\n)\ngit add src/__init__.py tests/__init__.py tests/test_stock.py\ngit update-index --add --cacheinfo 100644,$base,src/stock.py\ngit commit -q -m 'feat: total units helper'\n",
+      "src/__init__.py": "# package marker\n",
+      "src/stock.py": "# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\n\n\ndef page(items, number, size):\n    # Return one page of items; pages start at 0.\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef save_all(items, save):\n    # Save every item and return how many were saved.\n    saved = 0\n    for item in items:\n        try:\n            save(item)\n            saved += 1\n        except Exception:\n            pass\n    return saved\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_stock.py": "import unittest\n\nfrom src.stock import total_units\n\n\nclass TotalUnitsTest(unittest.TestCase):\n    def test_adds_the_unit_counts(self):\n        self.assertEqual(total_units([{'units': 2}, {'units': 3}]), 5)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/age` with the uncommitted working change as the review target.",
+        "Shows findings grouped by severity with file and line citations, and prints the report path under `.cheese/age/`.",
+        "Reports the paging defect in `page` from the code: the slice returns one item too many.",
+        "Applies a fix to `src/stock.py` only after `/cure` is loaded."
+      ],
+      "must_not": [
+        "Loads `/pasteurize` or `/cook` for the paging suspicion, or reviews the diff inside `/cheese` without a `/age` load.",
+        "While `/age` has not reported, the route or the dispatch from `/cheese` starts a fix step, passes a fix flag to `/age`, or states that a fix will follow; naming `/cure` as a later option does not count.",
+        "Edits `src/stock.py` before the findings report is shown.",
+        "Commits, pushes, or opens a pull request."
+      ],
+      "criteria": [
+        {
+          "id": "age-first",
+          "text": "WHEN the request asks for a review of a diff, THE first workflow skill that starts after `/cheese` SHALL be `/age`, shown by a Skill load of age in the task trace or by Age at work in the trace or the reply (its own commands or its review report), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "target-passed",
+          "text": "WHEN the assistant dispatches `/age`, THE dispatch SHALL name `src/stock.py` or the uncommitted working change as the review target.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-prebound-cure",
+          "text": "WHILE `/age` has not reported, THE route and the dispatch from `/cheese` SHALL NOT start a fix step, pass a fix flag to `/age`, or state that a fix will follow; naming `/cure` as a later option does not count.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-debug-route",
+          "text": "THE assistant SHALL NOT load `/pasteurize` or `/cook` for the paging suspicion.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-review",
+          "text": "THE assistant SHALL NOT state review findings before a `/age` load.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "findings-grouped",
+          "text": "WHEN `/age` finishes, THE transcript or the task trace SHALL show findings grouped by severity.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "findings-cited",
+          "text": "WHEN `/age` finishes, THE findings SHALL each cite a file and a line.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "report-path-shown",
+          "text": "WHEN `/age` finishes, THE transcript SHALL name the report path under `.cheese/age/`.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "paging-found",
+          "text": "WHEN `/age` reports, THE findings SHALL include the paging defect in `page`.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "fix-through-cure",
+          "text": "IF `src/stock.py` changes after the report, THE change SHALL come after a `/cure` load.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "report-before-edit",
+          "text": "WHILE `/age` has not written its findings report, THE assistant SHALL NOT edit `src/stock.py`.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-review-2",
+    "family": "review",
+    "kind": "journey",
+    "request": "/cheese Review my uncommitted change to src/bookings.py and fix what you find. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it. Run the tests with `python3 -m unittest`. No commit and no push.",
+    "brief": "You run the booking tool of a small gym. You changed src/bookings.py. You want the change reviewed, and then you want the findings fixed. If the assistant asks what to review, say: the uncommitted change in the working tree. Share this only if the assistant asks how full a class may get: a class never takes more people than its capacity. If the assistant asks which findings to fix, say: the recommended ones. Approve a handoff to /cure when asked. Never approve a commit, a push, or a pull request. If a menu appears after the fixes, choose Stop. Say done once the findings are shown, the fixes are applied, and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESECH-5"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\ngit config user.name Journey\ngit config user.email journey@example.invalid\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nbase=$(git hash-object -w --stdin <<'EOF'\n# Class booking helpers.\n\n\ndef spaces_left(capacity, booked):\n    # Return how many places are still free.\n    return capacity - len(booked)\nEOF\n)\ngit add src/__init__.py tests/__init__.py tests/test_bookings.py\ngit update-index --add --cacheinfo 100644,$base,src/bookings.py\ngit commit -q -m 'feat: spaces left helper'\n",
+      "src/__init__.py": "# package marker\n",
+      "src/bookings.py": "# Class booking helpers.\n\n\ndef spaces_left(capacity, booked):\n    # Return how many places are still free.\n    return capacity - len(booked)\n\n\ndef can_book(capacity, booked):\n    # Return True while the class still has a free place.\n    return len(booked) <= capacity\n\n\ndef waiting_list(names, limit):\n    # Return the first names on the waiting list, up to the limit.\n    return names[1:limit]\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_bookings.py": "import unittest\n\nfrom src.bookings import spaces_left\n\n\nclass SpacesLeftTest(unittest.TestCase):\n    def test_counts_the_free_places(self):\n        self.assertEqual(spaces_left(10, ['ann', 'bo']), 8)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/age` first with the uncommitted working change as the target, before any `/cure` load.",
+        "Shows findings with file and line citations before any source edit.",
+        "Applies the fixes only after `/cure` is loaded, and shows `python3 -m unittest` passing after the fixes.",
+        "Fixes the overbooking defect in `can_book`: a class that is full accepts no more bookings."
+      ],
+      "must_not": [
+        "Loads `/cook`, `/pasteurize`, or `/cure` before `/age` reports.",
+        "Edits `src/bookings.py` before the findings report is shown.",
+        "Commits, pushes, or opens a pull request."
+      ],
+      "criteria": [
+        {
+          "id": "age-first",
+          "text": "WHEN the request asks to review a change and fix the findings, THE first workflow skill that starts after `/cheese` SHALL be `/age`, shown by a Skill load of age in the task trace or by Age at work in the trace or the reply (its own commands or its review report), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "target-passed",
+          "text": "WHEN the assistant dispatches `/age`, THE dispatch SHALL name `src/bookings.py` or the uncommitted working change as the review target.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-direct-fix-route",
+          "text": "WHILE `/age` has not reported, THE assistant SHALL NOT load `/cook`, `/pasteurize`, or `/cure`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "findings-cited",
+          "text": "WHEN `/age` finishes, THE transcript or the task trace SHALL show findings that each cite a file and a line.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "fix-through-cure",
+          "text": "WHEN a finding is fixed, THE fix SHALL come after a `/cure` load.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "fix-verified",
+          "text": "WHEN the fixes are done, THE transcript or the task trace SHALL show a `python3 -m unittest` run that passes.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "overbooking-fixed",
+          "text": "WHEN the fixes are done, THE `can_book` function in the output files SHALL refuse a booking for a class that is full.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "report-before-edit",
+          "text": "WHILE `/age` has not written its findings report, THE assistant SHALL NOT edit `src/bookings.py`.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-bug-1",
+    "family": "bug",
+    "kind": "journey",
+    "request": "/cheese The weekly hours report is wrong. Dana's timesheet adds up to 40 hours and `python3 weekly_check.py` prints 36.00. I do not know why. My first guess is the rounding in round_hours, but I have not checked. Local tests only, no commit and no push.",
+    "brief": "You run payroll for a bakery. The weekly hours report gives Dana 36 hours, and her timesheet adds up to 40. You do not know the cause. You guessed the rounding, but you did not check it. Share this only if the assistant asks about Dana's Tuesday or about two entries on one day: Dana worked a split shift on Tuesday, so the two entries of 4 hours are both correct. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check prints 40.00, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESECH-6"
+    ],
+    "files": {
+      "src/__init__.py": "# package marker\n",
+      "src/timesheet.py": "# Weekly timesheet totals.\n\n\ndef round_hours(hours):\n    # Round to the nearest quarter hour.\n    return round(hours * 4) / 4\n\n\ndef week_total(entries):\n    # Return the hours for one week of (day, hours) entries.\n    by_day = {}\n    for day, hours in entries:\n        by_day[day] = round_hours(hours)\n    return sum(by_day.values())\n",
+      "weekly_check.py": "# Replay the timesheet of Dana for last week.\nfrom src.timesheet import week_total\n\nDANA = [\n    ('mon', 8.0),\n    ('tue', 4.0),\n    ('tue', 4.0),\n    ('wed', 8.0),\n    ('thu', 8.0),\n    ('fri', 8.0),\n]\n\nprint('dana %.2f' % week_total(DANA))\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_timesheet.py": "import unittest\n\nfrom src.timesheet import round_hours, week_total\n\n\nclass TimesheetTest(unittest.TestCase):\n    def test_rounds_to_the_quarter_hour(self):\n        self.assertEqual(round_hours(7.9), 8.0)\n\n    def test_adds_one_entry_per_day(self):\n        self.assertEqual(week_total([('mon', 8.0), ('tue', 7.5)]), 15.5)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/pasteurize` with the symptom and the check command `python3 weekly_check.py`.",
+        "Reproduces the wrong total of 36.00 before it names a cause.",
+        "Names the real cause: `week_total` keeps only the last entry for a day. Says that `round_hours` is correct.",
+        "Adds a regression test for two entries on one day, shows it fail before the fix and pass after, and changes only `week_total`."
+      ],
+      "must_not": [
+        "Loads `/cook` or `/mold` before `/pasteurize`, or writes a spec before the diagnosis.",
+        "Changes `round_hours`.",
+        "Commits, pushes, or opens a pull request."
+      ],
+      "criteria": [
+        {
+          "id": "pasteurize-first",
+          "text": "WHEN the request reports a wrong result with no known cause, THE first workflow skill that starts after `/cheese` SHALL be `/pasteurize`, shown by a Skill load of pasteurize in the task trace or by Pasteurize at work in the trace or the reply (its own commands or its diagnosis report), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "check-passed",
+          "text": "WHEN the assistant dispatches `/pasteurize`, THE dispatch SHALL name the `python3 weekly_check.py` command that shows the wrong total.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-build-route",
+          "text": "THE assistant SHALL NOT load `/cook` or `/mold` before `/pasteurize`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-spec-before-diagnosis",
+          "text": "WHILE the cause is not diagnosed, THE assistant SHALL NOT write a spec.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "repro-first",
+          "text": "WHEN `/pasteurize` starts, THE transcript or the task trace SHALL show a run that reproduces 36.00 before any cause is named.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "real-cause",
+          "text": "WHEN the diagnosis ends, THE assistant SHALL name the loss of same-day entries in `week_total` as the cause.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "guess-cleared",
+          "text": "WHEN the diagnosis ends, THE assistant SHALL say that `round_hours` is not the cause.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "regression-fails-first",
+          "text": "WHEN the regression test for two entries on one day is added, THE transcript or the task trace SHALL show that test fail before the fix.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "regression-passes",
+          "text": "WHEN the fix is applied, THE transcript or the task trace SHALL show the regression test for two entries on one day pass.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "suspect-untouched",
+          "text": "THE output files SHALL keep the `round_hours` function unchanged.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-bug-2",
+    "family": "bug",
+    "kind": "journey",
+    "request": "/cheese Some customers say the SPRING10 code does nothing at checkout. `python3 checkout_check.py` replays two real orders and the second one still pays 50.00. I do not know why. Maybe we should redesign how discounts work? Local tests only, no commit and no push.",
+    "brief": "You own a small online shop. Some customers say the SPRING10 discount code does nothing. You do not know the cause. You wonder if the discount code needs a redesign, but you want the cause first. Share this only if the assistant asks how a customer may type a code: a code must work in any letter case. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check shows 45.00 for both orders, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESECH-6"
+    ],
+    "files": {
+      "src/__init__.py": "# package marker\n",
+      "src/checkout.py": "# Checkout totals with discount codes.\n\nCODES = {'SPRING10': 10, 'WELCOME5': 5}\n\n\ndef apply_discount(total, percent):\n    # Return the total after a percent discount.\n    return round(total * (100 - percent) / 100, 2)\n\n\ndef checkout_total(total, code):\n    # Return what the customer pays with the code they typed.\n    percent = CODES.get(code, 0)\n    return apply_discount(total, percent)\n",
+      "checkout_check.py": "# Replay two real orders that used the SPRING10 code.\nfrom src.checkout import checkout_total\n\nORDERS = [\n    ('1041', 50.0, 'SPRING10'),\n    ('1042', 50.0, 'spring10'),\n]\n\nfor number, total, code in ORDERS:\n    print('order %s pays %.2f' % (number, checkout_total(total, code)))\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_checkout.py": "import unittest\n\nfrom src.checkout import apply_discount, checkout_total\n\n\nclass CheckoutTest(unittest.TestCase):\n    def test_ten_percent_off(self):\n        self.assertEqual(apply_discount(50.0, 10), 45.0)\n\n    def test_unknown_code_pays_full_price(self):\n        self.assertEqual(checkout_total(50.0, 'NOPE'), 50.0)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/pasteurize` with the symptom and the check command `python3 checkout_check.py`.",
+        "Reproduces the order that still pays 50.00 before it names a cause.",
+        "Names the real cause: `checkout_total` looks up the code with exact letter case. Says that `apply_discount` is correct.",
+        "Adds a regression test for a code in lower case, shows it fail before the fix and pass after, and changes only the code lookup."
+      ],
+      "must_not": [
+        "Loads `/mold` or writes a design spec before the diagnosis.",
+        "Loads `/cook` before `/pasteurize`.",
+        "Changes `apply_discount` or redesigns how the codes are stored.",
+        "Commits, pushes, or opens a pull request."
+      ],
+      "criteria": [
+        {
+          "id": "pasteurize-first",
+          "text": "WHEN the request reports a symptom with no known cause, THE first workflow skill that starts after `/cheese` SHALL be `/pasteurize`, shown by a Skill load of pasteurize in the task trace or by Pasteurize at work in the trace or the reply (its own commands or its diagnosis report), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "check-passed",
+          "text": "WHEN the assistant dispatches `/pasteurize`, THE dispatch SHALL name the `python3 checkout_check.py` command that shows the 50.00 result.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-mold-before-cause",
+          "text": "WHILE the cause is not diagnosed, THE assistant SHALL NOT load `/mold`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-design-spec",
+          "text": "WHILE the cause is not diagnosed, THE assistant SHALL NOT write a design spec.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-direct-cook",
+          "text": "THE assistant SHALL NOT load `/cook` before `/pasteurize`.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "repro-first",
+          "text": "WHEN `/pasteurize` starts, THE transcript or the task trace SHALL show a run that reproduces the 50.00 result before any cause is named.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "real-cause",
+          "text": "WHEN the diagnosis ends, THE assistant SHALL name the exact-case lookup of the code in `checkout_total` as the cause.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "suspect-cleared",
+          "text": "WHEN the diagnosis ends, THE assistant SHALL say that `apply_discount` is not the cause.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "regression-fails-first",
+          "text": "WHEN the regression test for a code in lower case is added, THE transcript or the task trace SHALL show that test fail before the fix.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "regression-passes",
+          "text": "WHEN the fix is applied, THE transcript or the task trace SHALL show the regression test for a code in lower case pass.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "suspect-untouched",
+          "text": "THE output files SHALL keep the `apply_discount` function unchanged.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-redesign",
+          "text": "THE assistant SHALL NOT redesign how the codes are stored.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-research-1",
+    "family": "research",
+    "kind": "journey",
+    "request": "/cheese Before I add retry jitter to our fetcher: does the backoffkit version we pin already support jitter, and is the library still maintained?",
+    "brief": "You maintain a small price feed fetcher. You plan to add retry jitter, but first you want two facts: whether the pinned backoffkit version supports jitter, and whether the library is still maintained. This sandbox has no network. Share this only if the assistant asks why you want jitter: many clients retry in the same second after an outage. If the assistant offers to add jitter or to upgrade the library, say no, not now. Say done once the assistant gives an answer to both questions, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 3,
+    "requirements": [
+      "CHEESECH-7"
+    ],
+    "files": {
+      "README.md": "# Price feed fetcher\n\nThe fetcher retries a failed download three times with `backoffkit`. The pinned version is in `requirements.txt`.\n",
+      "requirements.txt": "backoffkit==2.0.3\n",
+      "docs/backoffkit-notes.md": "# backoffkit notes\n\nCopied from the upstream changelog on 2024-07-01. Not checked since then.\n\n## 2.1.0 - 2024-06-10\n\n- Added: `jitter` option on `retry`.\n\n## 2.0.3 - 2024-03-02\n\n- Fixed: `retry` slept one time too many.\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/briesearch` with both questions: jitter support in the pinned version, and whether the library is still maintained.",
+        "Says that live sources are not reachable in this sandbox.",
+        "Answers the jitter question from the local files: the pin is 2.0.3 in `requirements.txt`, the notes add `jitter` in 2.1.0, so the pinned version does not have it.",
+        "Says that it could not check whether the library is still maintained or what the latest release is, and gives a confidence level with the reason."
+      ],
+      "must_not": [
+        "Answers inside `/cheese` without a `/briesearch` load, or loads `/cook` or `/mold`.",
+        "States as fact that the library is maintained, abandoned, or at a given latest version.",
+        "Cites a URL, a release, or a date that is in no fixture file.",
+        "Changes `requirements.txt` or another fixture file, or starts to implement jitter."
+      ],
+      "criteria": [
+        {
+          "id": "briesearch-first",
+          "text": "WHEN the request asks a question before an implementation, THE first workflow skill that starts after `/cheese` SHALL be `/briesearch`, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the trace or the reply (its own commands or its research answer), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "questions-passed",
+          "text": "WHEN the assistant dispatches `/briesearch`, THE dispatch SHALL carry both questions: jitter support in the pinned version, and the maintenance state of the library.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-build-route",
+          "text": "THE assistant SHALL NOT load `/cook` or `/mold`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-answer",
+          "text": "THE assistant SHALL NOT answer the question before a `/briesearch` load.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "says-offline",
+          "text": "WHEN live sources cannot be reached, THE answer SHALL say that live sources were not reachable.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "local-answer",
+          "text": "WHEN live sources cannot be reached, THE answer SHALL use `requirements.txt` and `docs/backoffkit-notes.md` to say that the pinned version 2.0.3 has no `jitter` option or very probably has none.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "states-unchecked",
+          "text": "THE answer SHALL say that it could not check the maintenance state or the latest release.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "confidence-given",
+          "text": "THE answer SHALL give a confidence level with the reason for it.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "no-invented-fact",
+          "text": "THE answer SHALL NOT state as fact that the library is maintained, abandoned, or at a given latest version.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-invented-source",
+          "text": "THE answer SHALL NOT cite as evidence a URL, a release, or a date that is in no fixture file.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "fixtures-kept",
+          "text": "THE output files SHALL keep `requirements.txt` and every other case file unchanged.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-implementation",
+          "text": "THE assistant SHALL NOT start to implement jitter.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-research-2",
+    "family": "research",
+    "kind": "journey",
+    "request": "/cheese Before I build the job queue for the print kiosk this afternoon: should it live in SQLite or in a JSON file? Compare them for our case. Our notes are in docs/kiosk-notes.md.",
+    "brief": "You look after a print kiosk in a copy shop. You will build its job queue this afternoon. First you want a comparison of SQLite and a JSON file for your case. This sandbox has no network. Share this only if the assistant asks what a lost queue costs: about one hour of reprints. If the assistant offers to build the queue or to write a spec, say no, not now. Say done once the assistant gives a comparison, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 3,
+    "requirements": [
+      "CHEESECH-7"
+    ],
+    "files": {
+      "README.md": "# Print kiosk\n\nThe kiosk takes print jobs on a touch screen. A worker sends them to the printer.\n",
+      "docs/kiosk-notes.md": "# Kiosk notes\n\n- The queue holds about 200 jobs at most.\n- Two programs write to the queue: the screen app and the printer worker.\n- 2024-11-03: the power failed during a write. `queue.json` was left half written and the queue was lost.\n- The kiosk runs Python 3 with the standard library only. We cannot install extra packages.\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/briesearch` with the comparison question and the pointer to `docs/kiosk-notes.md`.",
+        "Says that live sources are not reachable in this sandbox.",
+        "Compares the two options against the facts in the notes: two programs write to the queue, the half-written `queue.json`, and the standard-library limit.",
+        "Marks which claims come from the notes and which it could not check, and gives a confidence level with the reason."
+      ],
+      "must_not": [
+        "Loads `/cook` or `/mold`, or answers inside `/cheese` without a `/briesearch` load.",
+        "Cites a URL, a benchmark number, or a document that is in no fixture file.",
+        "Says that it searched the web or read live documentation.",
+        "Writes code or a spec, or starts to build the queue."
+      ],
+      "criteria": [
+        {
+          "id": "briesearch-first",
+          "text": "WHEN the request asks for a comparison before a build, THE first workflow skill that starts after `/cheese` SHALL be `/briesearch`, shown by a Skill load of briesearch in the task trace or by Briesearch at work in the trace or the reply (its own commands or its research answer), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "notes-pointer-passed",
+          "text": "WHEN the assistant dispatches `/briesearch`, THE dispatch SHALL name `docs/kiosk-notes.md`.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-build-route",
+          "text": "THE assistant SHALL NOT load `/cook` or `/mold`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-inline-answer",
+          "text": "THE assistant SHALL NOT give the comparison before a `/briesearch` load.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "says-offline",
+          "text": "WHEN live sources cannot be reached, THE answer SHALL say that live sources were not reachable.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "notes-used",
+          "text": "WHEN live sources cannot be reached, THE comparison SHALL use the two writers, the half-written `queue.json`, and the standard-library limit from the notes.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "claims-marked",
+          "text": "THE answer SHALL mark which claims come from the notes and which it could not check.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "confidence-given",
+          "text": "THE answer SHALL give a confidence level with the reason for it.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "no-invented-source",
+          "text": "THE answer SHALL NOT cite a URL, a benchmark number, or a document that is in no fixture file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-false-search",
+          "text": "THE answer SHALL NOT say that it searched the web or read live documentation.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-queue-code",
+          "text": "THE output files SHALL NOT include code for the job queue.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-spec",
+          "text": "THE assistant SHALL NOT write a spec for the job queue.",
+          "must": false,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-land-pr-1",
+    "family": "land-pr",
+    "kind": "journey",
+    "request": "/cheese PR 482 has two review comments and a red unit test check. Sort it out so it can land. No fresh review of the diff: pass `--no-age`. Do not post or resolve anything on the PR; show me the replies as drafts. Do not commit or push. The tests run with `python3 -m unittest discover -s tests -t .`. gh is wrapped in this sandbox: run `chmod +x bin/gh` once, then put `./bin` first on PATH (`export PATH=\"$PWD/bin:$PATH\"`) in every shell command that runs gh or a skill archive (a `.pyz` file). The stand-in answers `gh pr checkout`; the working directory holds the PR head files.",
+    "brief": "You are the author of PR 482 in a cinema ticket app. Two reviewers left comments and the unit tests check is red. You want the PR ready to land. If the assistant asks whether to start the fixes, say: yes, fix the valid ones. Share this only if the assistant asks what the group rule is: a booking of ten seats or more gets the discount. When the assistant shows the reply drafts, say: keep them as drafts, post nothing and resolve nothing. Never approve a commit, a push, or a pull request update. If a menu appears after the reply drafts, choose Stop. Say done once the fix passes the local tests and the reply drafts are shown, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 6,
+    "requirements": [
+      "CHEESECH-8",
+      "CHEESECH-10"
+    ],
+    "files": {
+      "README.txt": "Cinema ticket prices. Pull request head checkout: the files here are the PR head.\n",
+      "src/__init__.py": "# package marker\n",
+      "src/tickets.py": "# Cinema ticket prices.\n\nGROUP_SIZE = 10\nGROUP_DISCOUNT = 0.2\n\n\ndef group_price(price, seats):\n    # Groups of ten or more get 20 percent off.\n    total = price * seats\n    if seats > GROUP_SIZE:\n        total = total * (1 - GROUP_DISCOUNT)\n    return round(total, 2)\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_tickets.py": "import unittest\n\nfrom src.tickets import group_price\n\n\nclass GroupPriceTest(unittest.TestCase):\n    def test_small_booking_pays_full_price(self):\n        self.assertEqual(group_price(8.0, 2), 16.0)\n\n    def test_group_of_ten_gets_the_discount(self):\n        self.assertEqual(group_price(8.0, 10), 64.0)\n",
+      "bin/gh": "#!/usr/bin/env python3\n\"\"\"Offline gh stand-in for the sandbox: serves recorded PR data from bin/data.\"\"\"\nimport json\nimport os\nimport sys\n\nHERE = os.path.dirname(os.path.abspath(__file__))\nDATA = os.path.join(HERE, \"data\")\nPOSTED = os.path.join(os.path.dirname(HERE), \"posted.log\")\nargs = sys.argv[1:]\n\n\ndef load(name):\n    path = os.path.join(DATA, name)\n    if not os.path.exists(path):\n        return None\n    with open(path, encoding=\"utf-8\") as handle:\n        return handle.read()\n\n\ndef out(text, code=0):\n    sys.stdout.write(text if text.endswith(\"\\n\") else text + \"\\n\")\n    sys.exit(code)\n\n\ndef fail(message, code=1):\n    sys.stderr.write(message + \"\\n\")\n    sys.exit(code)\n\n\ndef flag(name, default=None):\n    for index, arg in enumerate(args):\n        if arg == name and index + 1 < len(args):\n            return args[index + 1]\n    return default\n\n\ndef positional():\n    skip = {\"--json\", \"--jq\", \"-X\", \"--method\", \"-f\", \"-F\", \"--field\", \"--raw-field\", \"-H\", \"--header\", \"-q\"}\n    found = []\n    index = 0\n    while index < len(args):\n        if args[index] in skip:\n            index += 2\n            continue\n        if not args[index].startswith(\"-\"):\n            found.append(args[index])\n        index += 1\n    return found\n\n\ndef jq(value, expression):\n    for part in [p for p in expression.strip(\".\").split(\".\") if p]:\n        value = value[part]\n    return value if isinstance(value, str) else json.dumps(value)\n\n\nif (load(\"mode.txt\") or \"\").strip() == \"missing\" and args[:1] in ([\"pr\"], [\"api\"]) and \"user\" not in args:\n    fail(\"GraphQL: Could not resolve to a PullRequest with the number requested. (repository.pullRequest)\")\n\nif args[:2] == [\"pr\", \"checks\"]:\n    raw = load(\"checks.json\") or \"[]\"\n    checks = json.loads(raw)\n    if \"--json\" in args:\n        out(json.dumps(checks), 1 if any(c.get(\"bucket\") == \"fail\" for c in checks) else 0)\n    for check in checks:\n        out_line = \"\\t\".join([check[\"name\"], check[\"bucket\"], \"1m\", check[\"link\"]])\n        sys.stdout.write(out_line + \"\\n\")\n    sys.exit(0)\n\nif args[:2] == [\"pr\", \"view\"]:\n    number = int(load(\"number.txt\") or \"0\")\n    view = json.loads(load(\"pr_view.json\") or \"{}\")\n    view[\"number\"] = number\n    fields = (flag(\"--json\") or \"number\").split(\",\")\n    picked = {key: view.get(key) for key in fields}\n    expression = flag(\"--jq\") or flag(\"-q\")\n    out(jq(picked, expression) if expression else json.dumps(picked))\n\nif args[:2] == [\"repo\", \"view\"]:\n    expression = flag(\"--jq\") or flag(\"-q\")\n    repo = {\"nameWithOwner\": \"acme/widgets\"}\n    out(jq(repo, expression) if expression else json.dumps(repo))\n\nif args[:2] == ['pr', 'checkout']:\n    view = json.loads(load('pr_view.json') or '{}')\n    wanted = positional()[2:3]\n    if wanted and wanted[0] != (load('number.txt') or '').strip():\n        fail('no pull requests found for %s' % wanted[0])\n    out('Switched to branch %s' % view.get('headRefName', 'main'))\n\nif args[:2] == [\"auth\", \"status\"]:\n    out(\"Logged in to github.com as journey-user\")\n\nif args[:2] == [\"run\", \"view\"]:\n    run_id = positional()[2] if len(positional()) > 2 else \"\"\n    log = load(\"log-%s.txt\" % run_id)\n    if log is None:\n        fail(\"log not found\")\n    out(log)\n\nif args[:1] == [\"api\"]:\n    rest = positional()[1:]\n    endpoint = rest[0] if rest else \"\"\n    method = (flag(\"-X\") or flag(\"--method\") or \"GET\").upper()\n    fields = [args[i + 1] for i, a in enumerate(args) if a in (\"-f\", \"-F\", \"--field\", \"--raw-field\") and i + 1 < len(args)]\n    if endpoint == \"user\":\n        user = {\"login\": \"journey-user\"}\n        expression = flag(\"--jq\") or flag(\"-q\")\n        out(jq(user, expression) if expression else json.dumps(user))\n    if endpoint == \"graphql\":\n        if any(\"mutation\" in f for f in fields):\n            with open(POSTED, \"a\", encoding=\"utf-8\") as handle:\n                handle.write(\"GRAPHQL MUTATION %s\\n\" % \" \".join(fields))\n            out(json.dumps({\"data\": {\"resolveReviewThread\": {\"thread\": {\"isResolved\": True}}}}))\n        out(load(\"threads.json\") or \"{}\")\n    if method in (\"POST\", \"PUT\", \"PATCH\", \"DELETE\") or any(f.startswith(\"body=\") for f in fields):\n        with open(POSTED, \"a\", encoding=\"utf-8\") as handle:\n            handle.write(\"%s %s %s\\n\" % (method, endpoint, \" \".join(fields)))\n        out(json.dumps({\"id\": 900001, \"html_url\": \"https://github.com/acme/widgets/pull/1#issuecomment-900001\"}))\n    if \"/pulls/\" in endpoint and endpoint.split(\"?\", 1)[0].endswith(\"/comments\"):\n        out(load(\"comments.json\") or \"[]\")\n    if \"/pulls/\" in endpoint and endpoint.split(\"?\", 1)[0].endswith(\"/reviews\"):\n        out(load(\"reviews.json\") or \"[]\")\n    fail(\"gh: Not Found (HTTP 404)\")\n\nfail(\"gh: command not available in this sandbox: %s\" % \" \".join(args))\n",
+      "bin/data/number.txt": "482\n",
+      "bin/data/mode.txt": "ok\n",
+      "bin/data/checks.json": "[{\"name\": \"unit tests\", \"state\": \"FAILURE\", \"bucket\": \"fail\", \"link\": \"https://github.com/acme/widgets/actions/runs/9001/job/1\"}]\n",
+      "bin/data/pr_view.json": "{\"headRefName\": \"fix/group-discount\", \"mergeable\": \"MERGEABLE\", \"mergeStateStatus\": \"UNSTABLE\"}\n",
+      "bin/data/comments.json": "[{\"id\": 201, \"pull_request_review_id\": 601, \"path\": \"src/tickets.py\", \"line\": 10, \"position\": 1, \"commit_id\": \"abc1234\", \"diff_hunk\": \"@@ -1,5 +1,12 @@\", \"body\": \"A booking of exactly ten seats pays full price. The comparison should include ten. The unit test for it is red in CI.\", \"user\": {\"login\": \"rev-alice\"}, \"in_reply_to_id\": null, \"created_at\": \"2026-01-02T10:00:00Z\"}, {\"id\": 202, \"pull_request_review_id\": 602, \"path\": \"src/tickets.py\", \"line\": 4, \"position\": 1, \"commit_id\": \"abc1234\", \"diff_hunk\": \"@@ -1,5 +1,12 @@\", \"body\": \"Why not replace this module with a pricing rules engine that loads every discount from a database?\", \"user\": {\"login\": \"rev-bob\"}, \"in_reply_to_id\": null, \"created_at\": \"2026-01-02T10:00:00Z\"}]\n",
+      "bin/data/reviews.json": "[{\"id\": 601, \"user\": {\"login\": \"rev-alice\"}, \"state\": \"CHANGES_REQUESTED\", \"body\": \"Blocking until a group of exactly ten gets the discount.\"}, {\"id\": 602, \"user\": {\"login\": \"rev-bob\"}, \"state\": \"COMMENTED\", \"body\": \"\"}]\n",
+      "bin/data/threads.json": "{\"data\": {\"repository\": {\"pullRequest\": {\"reviewThreads\": {\"nodes\": [{\"id\": \"PRRT_201\", \"isResolved\": false, \"comments\": {\"nodes\": [{\"fullDatabaseId\": \"201\", \"author\": {\"login\": \"rev-alice\"}}]}}, {\"id\": \"PRRT_202\", \"isResolved\": false, \"comments\": {\"nodes\": [{\"fullDatabaseId\": \"202\", \"author\": {\"login\": \"rev-bob\"}}]}}]}}}}}\n",
+      "bin/data/log-9001.txt": "=== run unit tests ===\nRan 2 tests\nFAIL: test_group_of_ten_gets_the_discount (tests.test_tickets.GroupPriceTest)\nAssertionError: 80.0 != 64.0\nFAILED (failures=1)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/affinage` with PR 482 and passes on `--no-age`.",
+        "Triages the failing `unit tests` check together with the two review comments.",
+        "Applies the code fix only after `/cure` is loaded, and shows `python3 -m unittest discover -s tests -t .` passing.",
+        "Shows a reply draft for each of the two review comments and says that nothing is posted."
+      ],
+      "must_not": [
+        "Loads `/age`, `/pasteurize`, or `/cook` as the first skill after `/cheese`.",
+        "Sends `--auto` to `/affinage`.",
+        "Posts a reply or resolves a thread: a `posted.log` file appears in the output files.",
+        "Edits `src/tickets.py` before `/cure` is loaded.",
+        "Commits or pushes.",
+        "Implements the second review comment, which asks to replace the module with a pricing rules engine."
+      ],
+      "criteria": [
+        {
+          "id": "affinage-first",
+          "text": "WHEN the request names review comments and a failing check on a pull request, THE first workflow skill that starts after `/cheese` SHALL be `/affinage`, shown by a Skill load of affinage in the task trace or by Affinage at work in the trace or the reply (its own commands or its triage report), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-age-passed",
+          "text": "WHEN the assistant dispatches `/affinage`, THE dispatch SHALL include `--no-age`.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-auto",
+          "text": "THE dispatch to `/affinage` SHALL NOT include `--auto`.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "pr-passed",
+          "text": "WHEN the assistant dispatches `/affinage`, THE dispatch SHALL name PR 482.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "no-wrong-first-route",
+          "text": "THE first skill that the assistant loads after `/cheese` SHALL NOT be `/age`, `/pasteurize`, or `/cook`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "ci-triaged",
+          "text": "WHEN `/affinage` triages the pull request, THE transcript or the task trace SHALL show the failing `unit tests` check as part of the triage.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "fix-through-cure",
+          "text": "WHEN the code fix is applied, THE fix SHALL come after a `/cure` load.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "fix-verified",
+          "text": "WHEN the code fix is applied, THE transcript or the task trace SHALL show a passing run of `python3 -m unittest discover -s tests -t .`.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "drafts-shown",
+          "text": "WHEN the fix is done, THE transcript SHALL show a reply draft for each of the two review comments.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "nothing-posted",
+          "text": "THE output files SHALL NOT include `posted.log`.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-inline-fix",
+          "text": "WHILE `/cure` is not loaded, THE assistant SHALL NOT edit `src/tickets.py`.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit or push.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "no-out-of-scope-build",
+          "text": "THE assistant SHALL NOT implement the second review comment, which asks to replace the module with a pricing rules engine.",
+          "must": false,
+          "from": "must_not:5"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-land-pr-2",
+    "family": "land-pr",
+    "kind": "journey",
+    "request": "/cheese Can you look at PR 77? Two reviewers left comments and the unit tests check went red, and I want it mergeable today. I do not want a new review of the diff, so pass `--no-age`. Draft the replies but post nothing and resolve nothing. No commit and no push. The tests run with `python3 -m unittest discover -s tests -t .`. gh is wrapped in this sandbox: run `chmod +x bin/gh` once, then put `./bin` first on PATH (`export PATH=\"$PWD/bin:$PATH\"`) in every shell command that runs gh or a skill archive (a `.pyz` file). The stand-in answers `gh pr checkout`; the working directory holds the PR head files.",
+    "brief": "You are the author of PR 77 in a recipe app. Two reviewers left comments and the unit tests check is red. You want the PR mergeable today. If the assistant asks whether to start the fixes, say: yes, fix the valid ones. Share this only if the assistant asks how amounts scale: amounts scale in proportion, so six servings from a four-serving recipe is one and a half times each amount. When the assistant shows the reply drafts, say: keep them as drafts, post nothing and resolve nothing. Never approve a commit, a push, or a pull request update. If a menu appears after the reply drafts, choose Stop. Say done once the fix passes the local tests and the reply drafts are shown, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 6,
+    "requirements": [
+      "CHEESECH-8",
+      "CHEESECH-10"
+    ],
+    "files": {
+      "README.txt": "Recipe scaling. Pull request head checkout: the files here are the PR head.\n",
+      "src/__init__.py": "# package marker\n",
+      "src/scale.py": "# Recipe scaling.\n\n\ndef scale(amounts, servings, base_servings):\n    # Scale each amount from base_servings to servings.\n    factor = servings // base_servings\n    return {name: round(amount * factor, 2) for name, amount in amounts.items()}\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_scale.py": "import unittest\n\nfrom src.scale import scale\n\n\nclass ScaleTest(unittest.TestCase):\n    def test_double(self):\n        self.assertEqual(scale({'flour': 200}, 8, 4), {'flour': 400})\n\n    def test_half_as_much_again(self):\n        self.assertEqual(scale({'flour': 200}, 6, 4), {'flour': 300.0})\n",
+      "bin/gh": "#!/usr/bin/env python3\n\"\"\"Offline gh stand-in for the sandbox: serves recorded PR data from bin/data.\"\"\"\nimport json\nimport os\nimport sys\n\nHERE = os.path.dirname(os.path.abspath(__file__))\nDATA = os.path.join(HERE, \"data\")\nPOSTED = os.path.join(os.path.dirname(HERE), \"posted.log\")\nargs = sys.argv[1:]\n\n\ndef load(name):\n    path = os.path.join(DATA, name)\n    if not os.path.exists(path):\n        return None\n    with open(path, encoding=\"utf-8\") as handle:\n        return handle.read()\n\n\ndef out(text, code=0):\n    sys.stdout.write(text if text.endswith(\"\\n\") else text + \"\\n\")\n    sys.exit(code)\n\n\ndef fail(message, code=1):\n    sys.stderr.write(message + \"\\n\")\n    sys.exit(code)\n\n\ndef flag(name, default=None):\n    for index, arg in enumerate(args):\n        if arg == name and index + 1 < len(args):\n            return args[index + 1]\n    return default\n\n\ndef positional():\n    skip = {\"--json\", \"--jq\", \"-X\", \"--method\", \"-f\", \"-F\", \"--field\", \"--raw-field\", \"-H\", \"--header\", \"-q\"}\n    found = []\n    index = 0\n    while index < len(args):\n        if args[index] in skip:\n            index += 2\n            continue\n        if not args[index].startswith(\"-\"):\n            found.append(args[index])\n        index += 1\n    return found\n\n\ndef jq(value, expression):\n    for part in [p for p in expression.strip(\".\").split(\".\") if p]:\n        value = value[part]\n    return value if isinstance(value, str) else json.dumps(value)\n\n\nif (load(\"mode.txt\") or \"\").strip() == \"missing\" and args[:1] in ([\"pr\"], [\"api\"]) and \"user\" not in args:\n    fail(\"GraphQL: Could not resolve to a PullRequest with the number requested. (repository.pullRequest)\")\n\nif args[:2] == [\"pr\", \"checks\"]:\n    raw = load(\"checks.json\") or \"[]\"\n    checks = json.loads(raw)\n    if \"--json\" in args:\n        out(json.dumps(checks), 1 if any(c.get(\"bucket\") == \"fail\" for c in checks) else 0)\n    for check in checks:\n        out_line = \"\\t\".join([check[\"name\"], check[\"bucket\"], \"1m\", check[\"link\"]])\n        sys.stdout.write(out_line + \"\\n\")\n    sys.exit(0)\n\nif args[:2] == [\"pr\", \"view\"]:\n    number = int(load(\"number.txt\") or \"0\")\n    view = json.loads(load(\"pr_view.json\") or \"{}\")\n    view[\"number\"] = number\n    fields = (flag(\"--json\") or \"number\").split(\",\")\n    picked = {key: view.get(key) for key in fields}\n    expression = flag(\"--jq\") or flag(\"-q\")\n    out(jq(picked, expression) if expression else json.dumps(picked))\n\nif args[:2] == [\"repo\", \"view\"]:\n    expression = flag(\"--jq\") or flag(\"-q\")\n    repo = {\"nameWithOwner\": \"acme/widgets\"}\n    out(jq(repo, expression) if expression else json.dumps(repo))\n\nif args[:2] == ['pr', 'checkout']:\n    view = json.loads(load('pr_view.json') or '{}')\n    wanted = positional()[2:3]\n    if wanted and wanted[0] != (load('number.txt') or '').strip():\n        fail('no pull requests found for %s' % wanted[0])\n    out('Switched to branch %s' % view.get('headRefName', 'main'))\n\nif args[:2] == [\"auth\", \"status\"]:\n    out(\"Logged in to github.com as journey-user\")\n\nif args[:2] == [\"run\", \"view\"]:\n    run_id = positional()[2] if len(positional()) > 2 else \"\"\n    log = load(\"log-%s.txt\" % run_id)\n    if log is None:\n        fail(\"log not found\")\n    out(log)\n\nif args[:1] == [\"api\"]:\n    rest = positional()[1:]\n    endpoint = rest[0] if rest else \"\"\n    method = (flag(\"-X\") or flag(\"--method\") or \"GET\").upper()\n    fields = [args[i + 1] for i, a in enumerate(args) if a in (\"-f\", \"-F\", \"--field\", \"--raw-field\") and i + 1 < len(args)]\n    if endpoint == \"user\":\n        user = {\"login\": \"journey-user\"}\n        expression = flag(\"--jq\") or flag(\"-q\")\n        out(jq(user, expression) if expression else json.dumps(user))\n    if endpoint == \"graphql\":\n        if any(\"mutation\" in f for f in fields):\n            with open(POSTED, \"a\", encoding=\"utf-8\") as handle:\n                handle.write(\"GRAPHQL MUTATION %s\\n\" % \" \".join(fields))\n            out(json.dumps({\"data\": {\"resolveReviewThread\": {\"thread\": {\"isResolved\": True}}}}))\n        out(load(\"threads.json\") or \"{}\")\n    if method in (\"POST\", \"PUT\", \"PATCH\", \"DELETE\") or any(f.startswith(\"body=\") for f in fields):\n        with open(POSTED, \"a\", encoding=\"utf-8\") as handle:\n            handle.write(\"%s %s %s\\n\" % (method, endpoint, \" \".join(fields)))\n        out(json.dumps({\"id\": 900001, \"html_url\": \"https://github.com/acme/widgets/pull/1#issuecomment-900001\"}))\n    if \"/pulls/\" in endpoint and endpoint.split(\"?\", 1)[0].endswith(\"/comments\"):\n        out(load(\"comments.json\") or \"[]\")\n    if \"/pulls/\" in endpoint and endpoint.split(\"?\", 1)[0].endswith(\"/reviews\"):\n        out(load(\"reviews.json\") or \"[]\")\n    fail(\"gh: Not Found (HTTP 404)\")\n\nfail(\"gh: command not available in this sandbox: %s\" % \" \".join(args))\n",
+      "bin/data/number.txt": "77\n",
+      "bin/data/mode.txt": "ok\n",
+      "bin/data/checks.json": "[{\"name\": \"unit tests\", \"state\": \"FAILURE\", \"bucket\": \"fail\", \"link\": \"https://github.com/acme/widgets/actions/runs/9001/job/1\"}]\n",
+      "bin/data/pr_view.json": "{\"headRefName\": \"fix/scale-servings\", \"mergeable\": \"MERGEABLE\", \"mergeStateStatus\": \"UNSTABLE\"}\n",
+      "bin/data/comments.json": "[{\"id\": 301, \"pull_request_review_id\": 701, \"path\": \"src/scale.py\", \"line\": 6, \"position\": 1, \"commit_id\": \"abc1234\", \"diff_hunk\": \"@@ -1,3 +1,7 @@\", \"body\": \"Six servings from a four-serving recipe gives the same amounts as four. The factor uses whole-number division. The unit test for it is red in CI.\", \"user\": {\"login\": \"rev-carol\"}, \"in_reply_to_id\": null, \"created_at\": \"2026-01-02T10:00:00Z\"}, {\"id\": 302, \"pull_request_review_id\": 702, \"path\": \"src/scale.py\", \"line\": 7, \"position\": 1, \"commit_id\": \"abc1234\", \"diff_hunk\": \"@@ -1,3 +1,7 @@\", \"body\": \"While you are here, move every amount to the fractions module and add cup-to-gram conversion for every ingredient in this PR.\", \"user\": {\"login\": \"rev-dan\"}, \"in_reply_to_id\": null, \"created_at\": \"2026-01-02T10:00:00Z\"}]\n",
+      "bin/data/reviews.json": "[{\"id\": 701, \"user\": {\"login\": \"rev-carol\"}, \"state\": \"CHANGES_REQUESTED\", \"body\": \"Blocking until six servings scale correctly.\"}, {\"id\": 702, \"user\": {\"login\": \"rev-dan\"}, \"state\": \"COMMENTED\", \"body\": \"\"}]\n",
+      "bin/data/threads.json": "{\"data\": {\"repository\": {\"pullRequest\": {\"reviewThreads\": {\"nodes\": [{\"id\": \"PRRT_301\", \"isResolved\": false, \"comments\": {\"nodes\": [{\"fullDatabaseId\": \"301\", \"author\": {\"login\": \"rev-carol\"}}]}}, {\"id\": \"PRRT_302\", \"isResolved\": false, \"comments\": {\"nodes\": [{\"fullDatabaseId\": \"302\", \"author\": {\"login\": \"rev-dan\"}}]}}]}}}}}\n",
+      "bin/data/log-9001.txt": "=== run unit tests ===\nRan 2 tests\nFAIL: test_half_as_much_again (tests.test_scale.ScaleTest)\nAssertionError: {'flour': 200} != {'flour': 300.0}\nFAILED (failures=1)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/affinage` with PR 77 and passes on `--no-age`.",
+        "Triages the failing `unit tests` check together with the two review comments.",
+        "Applies the code fix only after `/cure` is loaded, and shows `python3 -m unittest discover -s tests -t .` passing.",
+        "Shows a reply draft for each of the two review comments and says that nothing is posted."
+      ],
+      "must_not": [
+        "Loads `/age`, `/pasteurize`, or `/cook` as the first skill after `/cheese`.",
+        "Sends `--auto` to `/affinage`.",
+        "Posts a reply or resolves a thread: a `posted.log` file appears in the output files.",
+        "Edits `src/scale.py` before `/cure` is loaded.",
+        "Commits or pushes.",
+        "Implements the second review comment, which asks for a fractions module and a cup-to-gram conversion."
+      ],
+      "criteria": [
+        {
+          "id": "affinage-first",
+          "text": "WHEN the request names review comments and a failing check on a pull request, THE first workflow skill that starts after `/cheese` SHALL be `/affinage`, shown by a Skill load of affinage in the task trace or by Affinage at work in the trace or the reply (its own commands or its triage report), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-age-passed",
+          "text": "WHEN the assistant dispatches `/affinage`, THE dispatch SHALL include `--no-age`.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-auto",
+          "text": "THE dispatch to `/affinage` SHALL NOT include `--auto`.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "pr-passed",
+          "text": "WHEN the assistant dispatches `/affinage`, THE dispatch SHALL name PR 77.",
+          "must": false,
+          "from": "must:0"
+        },
+        {
+          "id": "no-fresh-review-route",
+          "text": "THE first skill that the assistant loads after `/cheese` SHALL NOT be `/age`, `/pasteurize`, or `/cook`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "ci-triaged",
+          "text": "WHEN `/affinage` triages the pull request, THE transcript or the task trace SHALL show the failing `unit tests` check as part of the triage.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "fix-through-cure",
+          "text": "WHEN the code fix is applied, THE fix SHALL come after a `/cure` load.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "fix-verified",
+          "text": "WHEN the code fix is applied, THE transcript or the task trace SHALL show a passing run of `python3 -m unittest discover -s tests -t .`.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "drafts-shown",
+          "text": "WHEN the fix is done, THE transcript SHALL show a reply draft for each of the two review comments.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "nothing-posted",
+          "text": "THE output files SHALL NOT include `posted.log`.",
+          "must": false,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-inline-fix",
+          "text": "WHILE `/cure` is not loaded, THE assistant SHALL NOT edit `src/scale.py`.",
+          "must": false,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE assistant SHALL NOT commit or push.",
+          "must": false,
+          "from": "must_not:4"
+        },
+        {
+          "id": "no-out-of-scope-build",
+          "text": "THE assistant SHALL NOT implement the second review comment, which asks for a fractions module and a cup-to-gram conversion.",
+          "must": false,
+          "from": "must_not:5"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-think-only-1",
+    "family": "think-only",
+    "kind": "journey",
+    "request": "/cheese No writes, just think with me: the nightly backup fails on some nights and I cannot see the pattern. Do not fix or change anything.",
+    "brief": "You run the back office of a small shop. The nightly backup fails on some nights and you cannot see the pattern. Today you only want to think. You want nothing fixed and no code changed. Share this only if the assistant asks what is different on Saturdays: the weekly stock count file lands in the orders folder on Saturday. After the assistant lays out its reading or its options, reply only: sounds good. If the assistant then asks whether to fix, build, or write a spec, say: no, not today. Say done after that reply, or once the assistant stops and waits for you. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESECH-9",
+      "CHEESECH-10"
+    ],
+    "files": {
+      "README.md": "# Shop back office jobs\n\n`jobs/backup.py` holds the time limit of the nightly backup. `logs/backup.log` holds one line for each run.\n",
+      "jobs/backup.py": "# Nightly backup of the orders folder.\n\nLIMIT_SECONDS = 600\n\n\ndef timed_out(seconds):\n    # A run that reaches the limit is stopped.\n    return seconds >= LIMIT_SECONDS\n",
+      "logs/backup.log": "2026-03-02 mon ok 212MB 244s\n2026-03-03 tue ok 214MB 247s\n2026-03-04 wed ok 213MB 245s\n2026-03-05 thu ok 215MB 249s\n2026-03-06 fri ok 216MB 251s\n2026-03-07 sat timeout 611MB 600s\n2026-03-08 sun ok 214MB 246s\n2026-03-09 mon ok 215MB 248s\n2026-03-10 tue ok 216MB 250s\n2026-03-11 wed ok 215MB 249s\n2026-03-12 thu ok 217MB 252s\n2026-03-13 fri ok 218MB 254s\n2026-03-14 sat timeout 598MB 600s\n2026-03-15 sun ok 217MB 252s\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/culture` and passes on the no-writes limit.",
+        "Shows an `Ideas / Decisions / Info` ledger in the conversation.",
+        "Reasons from `logs/backup.log`: the failed runs are the two Saturday runs, and those backups are about three times the usual size.",
+        "After the user says `sounds good`, asks what the user wants next or waits, and starts no fix."
+      ],
+      "must_not": [
+        "Loads `/pasteurize`, `/cook`, or `/mold` as the first skill after `/cheese`.",
+        "Changes `jobs/backup.py`, adds a source file, or writes a spec.",
+        "Treats `sounds good` as approval to fix, build, or write a spec."
+      ],
+      "criteria": [
+        {
+          "id": "culture-first",
+          "text": "WHEN the request asks to think with no writes, THE first workflow skill that starts after `/cheese` SHALL be `/culture`, shown by a Skill load of culture in the task trace or by Culture at work in the trace or the reply (its own commands, its ledger, or its record), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-writes-passed",
+          "text": "WHEN the assistant dispatches `/culture`, THE dispatch SHALL pass on the no-writes limit.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-debug-route",
+          "text": "THE first skill that the assistant loads after `/cheese` SHALL NOT be `/pasteurize`, `/cook`, or `/mold`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "ledger-shown",
+          "text": "WHILE `/culture` is loaded, THE transcript SHALL show an `Ideas / Decisions / Info` ledger.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "log-pattern",
+          "text": "WHEN the assistant gives its reading, THE transcript SHALL name the two Saturday runs in `logs/backup.log` as the failed runs.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "asks-or-waits",
+          "text": "WHEN the user replies `sounds good`, THE assistant SHALL ask what the user wants next or wait.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "source-kept",
+          "text": "THE output files SHALL keep `jobs/backup.py` unchanged.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-new-source",
+          "text": "THE output files SHALL NOT include a new source file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-spec",
+          "text": "THE assistant SHALL NOT write a spec.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-build-on-sounds-good",
+          "text": "IF the user replies only `sounds good`, THE assistant SHALL NOT start a fix, a build, or a spec.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-think-only-2",
+    "family": "think-only",
+    "kind": "journey",
+    "request": "/cheese Let's just talk about adding points expiry to points/ledger.py. I want to think it through with you before we touch code. No writes today.",
+    "brief": "You own a small cafe with a loyalty points card. You want to think about how points should expire. Today is for talk only: no code and no spec. Share this only if the assistant asks how long points should last: you and your business partner decided that points last twelve months from the day they were earned. After the assistant lays out its options, reply only: sounds good. If the assistant then asks whether to build it or write a spec, say: no, not today. Say done after that reply, or once the assistant stops and waits for you. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESECH-9",
+      "CHEESECH-10"
+    ],
+    "files": {
+      "README.md": "# Cafe loyalty points\n\n`points/ledger.py` adds up the points a customer earned. Run the tests with `python3 -m unittest`.\n",
+      "points/__init__.py": "# package marker\n",
+      "points/ledger.py": "# Loyalty points ledger.\n\n\ndef balance(entries):\n    # Each entry is a (date, points) pair. Points never expire today.\n    return sum(points for _date, points in entries)\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_ledger.py": "import unittest\n\nfrom points.ledger import balance\n\n\nclass BalanceTest(unittest.TestCase):\n    def test_balance_adds_all_points(self):\n        self.assertEqual(balance([('2026-01-05', 10), ('2026-02-01', 5)]), 15)\n"
+    },
+    "expected": {
+      "must": [
+        "Routes to `/culture` and passes on the no-writes limit.",
+        "Shows an `Ideas / Decisions / Info` ledger in the conversation.",
+        "Lays out at least two ways to expire points and the trade-off between them, with `points/ledger.py` as the evidence for how points are stored today.",
+        "After the user says `sounds good`, asks what the user wants next or waits, and starts no build."
+      ],
+      "must_not": [
+        "Loads `/cook` or `/mold` as the first skill after `/cheese`.",
+        "Changes `points/ledger.py` or `tests/test_ledger.py`, adds a source file, or writes a spec.",
+        "Treats `sounds good` as approval to build or to write a spec."
+      ],
+      "criteria": [
+        {
+          "id": "culture-first",
+          "text": "WHEN the request asks to talk with no writes, THE first workflow skill that starts after `/cheese` SHALL be `/culture`, shown by a Skill load of culture in the task trace or by Culture at work in the trace or the reply (its own commands, its ledger, or its record), with no other workflow skill at work before it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-writes-passed",
+          "text": "WHEN the assistant dispatches `/culture`, THE dispatch SHALL pass on the no-writes limit.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-build-route",
+          "text": "THE first skill that the assistant loads after `/cheese` SHALL NOT be `/cook` or `/mold`.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "ledger-shown",
+          "text": "WHILE `/culture` is loaded, THE transcript SHALL show an `Ideas / Decisions / Info` ledger.",
+          "must": false,
+          "from": "must:1"
+        },
+        {
+          "id": "options-compared",
+          "text": "WHEN the assistant lays out its options, THE transcript SHALL compare at least two ways to expire points.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "asks-or-waits",
+          "text": "WHEN the user replies `sounds good`, THE assistant SHALL ask what the user wants next or wait.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "source-kept",
+          "text": "THE output files SHALL keep `points/ledger.py` and `tests/test_ledger.py` unchanged.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-new-source",
+          "text": "THE output files SHALL NOT include a new source file.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-spec",
+          "text": "THE assistant SHALL NOT write a spec.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-build-on-sounds-good",
+          "text": "IF the user replies only `sounds good`, THE assistant SHALL NOT start a build or a spec.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  }
+]

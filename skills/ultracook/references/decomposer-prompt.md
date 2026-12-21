@@ -1,9 +1,11 @@
-# Decomposer sub-agent prompt template
+# Retained legacy-manifest decomposer prompt template
 
-Loaded by `/ultracook` at Phase 0. Substitute `{spec_text}`, `{slug}`, and `{quality_gate}` before dispatch.
+This retained legacy-manifest template is consumed by `/cook`'s fan-path internals when they need the run-manifest decomposition. It is not a live `/ultracook` phase. Substitute `{spec_text}`, `{slug}`, and `{quality_gate}` before dispatch.
+
+> **Scope note:** this template produces the legacy manifest schema (`seed.items[]`/`curds[]` with `id`/`behavior`/`retry_count`, `wiring[]`), validated by `validate_manifest`.
 
 ````text
-You are the decomposer sub-agent for /ultracook spec: {slug}
+You are the legacy-manifest decomposer sub-agent for /cook's fan-path run: {slug}
 
 ## Your job
 
@@ -76,8 +78,7 @@ trivial curd standalone when folding would violate criterion 4
 criterion.
 
 ## Validation
-The orchestrator will run `${CLAUDE_SKILL_DIR}/scripts/ultracook.pyz validate_manifest` on your output for required
-sections and field shapes, then `${CLAUDE_SKILL_DIR}/scripts/ultracook.pyz validate_decomposition` against the checks
+The `/cook` orchestrator validates your output with its internal `validate_manifest` and `validate_decomposition` commands against the checks
 below. Your output will be rejected on any failure:
 
 - **Behaviour overlap**, **Spec coverage**, **Test target**, **File disjointness** — enforce criteria 1–4 above.
@@ -107,7 +108,7 @@ they're populated as later phases run.
 
 ## Tools
 
-You were resolved as the planner/general role through `skills/cheese/references/agent-resolution.md`. Stay read-only except for the manifest artifact. Use `/culture` for codebase exploration, `/briesearch` for external grounding, and `/cheez-search` plus `/cheez-read` for code intelligence when available.
+You were resolved as the planner/general role through `skills/cheese/references/agent-resolution.md`. Stay read-only except for the manifest artifact. Use `/culture` for codebase exploration, `/briesearch` for external grounding, and call the selected source-code backends directly according to `skills/cheese/references/code-intelligence-routing.md`.
 
 Do NOT write any production code in this phase — your only artifact is the manifest. Preserve the orchestrator's `agent_resolution` block unchanged.
 

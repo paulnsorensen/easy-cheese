@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import re
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +26,21 @@ def _read(path: Path) -> str:
 
 def _skill(name: str) -> str:
     return _read(SKILLS_DIR / name / "SKILL.md")
+
+
+def _skill_corpus(name: str) -> str:
+    """SKILL.md body plus every skills/<name>/references/*.md file, concatenated.
+
+    Sub-protocol prose that moved out of SKILL.md during the token-budget
+    trim still lives in the routed reference files; tests asserting on that
+    prose must search the corpus, not just the trimmed body.
+    """
+    body = _skill(name)
+    refs_dir = SKILLS_DIR / name / "references"
+    if refs_dir.is_dir():
+        for ref_path in sorted(refs_dir.glob("*.md")):
+            body += "\n" + _read(ref_path)
+    return body
 
 
 HANDOFF_SCHEMA_FIELDS = ("status:", "next:", "artifact:")
@@ -55,80 +71,123 @@ class TestUltracookSkillExists:
         assert "fresh" in body.lower() and "context" in body.lower()
 
 
+class TestUltracookResolvesToCook:
+    """PR1 acceptance criterion (subagent-routing-overhaul.md): '/ultracook
+    invocation resolves to /cook'. Locks the literal redirect claim in both
+    the retirement stub and /cheese's routing table — a future edit could
+    silently drop either half without any other test noticing."""
+
+    def test_frontmatter_description_states_the_redirect(self) -> None:
+        body = _skill("ultracook")
+        assert "Any /ultracook invocation resolves to /cook" in body
+
+    def test_redirect_section_documents_flag_passthrough(self) -> None:
+        body = _skill("ultracook")
+        redirect_idx = body.find("## Redirect")
+        assert redirect_idx != -1, "ultracook must document a `## Redirect` section"
+        redirect_section = body[redirect_idx:]
+        assert (
+            "Any `/ultracook <spec> [flags]` invocation resolves to `/cook <spec> [flags]`"
+            in redirect_section
+        )
+        for flag in ("--open-pr", "--resume <slug>", "--auto"):
+            assert flag in redirect_section, (
+                f"redirect section missing `{flag}` passthrough"
+            )
+
+    def test_cheese_routing_table_mirrors_the_redirect(self) -> None:
+        body = _skill("cheese")
+        assert "`/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`" in body
+
+    def test_retained_legacy_manifest_template_belongs_to_cook_internals(self) -> None:
+        stub = _skill("ultracook")
+        prompt = _read(SKILLS_DIR / "ultracook" / "references" / "decomposer-prompt.md")
+
+        assert "remains as compatibility material" in stub
+        assert "remain in place, untouched" not in stub
+        assert "retained legacy-manifest template" in prompt
+        assert "consumed by `/cook`'s fan-path internals" in prompt
+        assert "Loaded by `/ultracook` at Phase 0" not in prompt
+        assert "decomposer sub-agent for /ultracook" not in prompt
+
+
 class TestUltracookPhaseChain:
-    # The canonical seven spawns, in chain order. Every assertion in this
-    # class anchors to these literal invocations rather than bare substrings
-    # so unrelated prose mentions of "cook"/"age"/etc. cannot satisfy or
-    # break the contract checks.
-    CHAIN_INVOCATIONS = (
-        "/cook <slug> --auto",
-        "/press <slug> --auto",
-        "/age <slug> --auto",
-        "/cure <slug> --auto",
-        "/age <slug> --auto",
-        "/cure <slug> --auto",
-        "/age <slug> --auto",
-    )
-    TABLE_HEADER = "## Phases and slug paths"
+    """/ultracook's linear-mode mechanics (single, un-decomposed spec) now
+    live in /cook's own `## Auto mode` chain; its parallel-mode mechanics
+    (decomposed spec) live in /cook's `## Fan pathway` two-table topology.
+    There is no longer one literal 7-spawn table — the topology genuinely
+    changed shape when ultracook retired — so these assertions anchor to
+    /cook's actual chain descriptions instead of forcing the old table
+    format to reappear."""
 
     def test_lists_seven_phases_in_order(self) -> None:
-        body = _skill("ultracook")
-        # Anchor to the chain-table section so reordering unrelated prose
-        # cannot satisfy or break the ordering check. The seventh spawn
-        # (age₃) is the cap-enforcing terminal phase that writes
-        # `next: done` after two cure passes complete.
-        idx_table = body.find(self.TABLE_HEADER)
-        assert idx_table != -1, (
-            f"ultracook must have a `{self.TABLE_HEADER}` section to anchor "
-            "the chain-table contract check"
-        )
-        table_section = body[idx_table:]
+        body = _skill_corpus("cook")
+        # Single-coder auto chain: age -> cure -> scoped re-verify age after
+        # Cook's own Press loop, capped at two cure passes, terminal next: done.
+        auto_idx = body.find("## Auto mode")
+        assert auto_idx != -1, "cook must document `## Auto mode`"
+        auto_section = body[auto_idx:]
         cursor = 0
-        for invocation in self.CHAIN_INVOCATIONS:
-            next_idx = table_section.find(invocation, cursor)
+        for invocation in (
+            "/age <slug> --auto",
+            "/cure <slug> --auto --stake medium+",
+            "/age <slug> --scope <touched-paths> --auto",
+        ):
+            next_idx = auto_section.find(invocation, cursor)
             assert next_idx != -1, (
-                f"ultracook chain table missing `{invocation}` after position "
-                f"{cursor} (expected order: {self.CHAIN_INVOCATIONS})"
+                f"cook's Auto mode chain missing `{invocation}` after position {cursor}"
             )
-            # Advance past this match so repeated invocations (age₁/₂/₃,
-            # cure₁/₂) walk forward through the table rather than re-matching
-            # the same row.
             cursor = next_idx + 1
+        assert "two cure passes" in auto_section.lower()
+        # Fan pathway: the two-table wave-fan topology (per-curd, post-merge).
+        fan_idx = body.find("## Fan pathway")
+        assert fan_idx != -1, "cook must document `## Fan pathway`"
+        fan_section = " ".join(body[fan_idx:].split())
+        assert "plan" in fan_section
+        assert "cook(CurdPlan) → reviewer(age)" in fan_section
+        assert "Each curd's Cook loop runs its own Press loop." in fan_section
+        assert "No global post-merge Press runs." in fan_section
 
     def test_propagates_auto_through_every_phase(self) -> None:
-        body = _skill("ultracook")
-        # Every phase invocation in the chain must carry --auto adjacent.
-        # Use the canonical `/<phase> <slug> --auto` form so a regression
-        # cannot silently drop --auto or reorder it relative to the slug.
-        for invocation in set(self.CHAIN_INVOCATIONS):
-            assert invocation in body, f"missing `{invocation}` in ultracook chain"
+        body = _skill_corpus("cook")
+        for invocation in (
+            "/age <slug> --auto",
+            "/cure <slug> --auto --stake medium+",
+        ):
+            assert invocation in body, f"missing `{invocation}` in cook's auto chain"
+        assert "/press <slug> --auto" not in body
         # Cure floor must be medium+ to match /cook --auto's contract.
         assert "medium+" in body
-        # Spawn count: the chain table should mention --auto at least once
-        # per spawn (7 spawns) plus the contract prose. A drop below this
-        # floor signals a phase silently lost its --auto suffix.
+        # --auto propagates throughout both the single-coder chain and the
+        # fan pathway's own dispatches — a broad floor, not a spawn-count.
         assert body.count("--auto") >= 7, (
-            f"expected --auto >=7 occurrences (1 per chain spawn); got {body.count('--auto')}"
+            f"expected --auto >=7 occurrences across cook's chains; got {body.count('--auto')}"
         )
 
 
 class TestUltracookTypedAgentContract:
+    """Typed-role resolution now lives in /cook's own Resolution-provenance
+    section (its Fan pathway absorbed /ultracook's mechanics)."""
+
     def test_assigns_specialists_by_phase(self) -> None:
-        body = _skill("ultracook").lower()
+        body = _skill("cook").lower()
         for role in ("planner", "coder", "reviewer"):
             assert role in body
         assert "harvest" in body and "parent" in body
         assert "plate" in body and "parent" in body
 
     def test_uses_shared_resolver(self) -> None:
-        body = _skill("ultracook")
+        body = _skill("cook")
         assert "../cheese/references/agent-resolution.md" in body
         assert "minimum power" in body.lower()
 
 
 class TestUltracookHandoffSchema:
+    """The handoff-slug schema (status/next/artifact/orientation) now lives
+    in /cook's own `## Handoff slug` section for the fan pathway."""
+
     def test_documents_five_line_slug_shape(self) -> None:
-        body = _skill("ultracook")
+        body = _skill("cook")
         for field in HANDOFF_SCHEMA_FIELDS:
             assert field in body, f"handoff schema missing `{field}` field"
         # Both halt and ok terminal states must be reachable.
@@ -136,7 +195,7 @@ class TestUltracookHandoffSchema:
         assert "next:" in body and "done" in body
 
     def test_paths_are_under_dot_cheese_phase_slug(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         # Each phase's handoff lives at a predictable path; the orchestrator
         # has to know where to read after spawning.
         for phase in ("cook", "press", "age", "cure"):
@@ -146,9 +205,12 @@ class TestUltracookHandoffSchema:
 
 
 class TestUltracookExistingHandoffsGuard:
+    """The re-entry guard (refuse to wipe existing handoffs) now lives in
+    /cook's Fan pathway, under its own `### Existing handoffs guard`."""
+
     def test_refuses_to_wipe_existing_handoffs(self) -> None:
-        body = _skill("ultracook")
-        # If handoffs already exist for the slug, ultracook stops and points
+        body = _skill_corpus("cook")
+        # If handoffs already exist for the slug, cook stops and points
         # the user at /cheese --continue or a manual rm. No flag-driven wipe.
         assert "/cheese --continue" in body
         # Spell out the manual reset path — `rm` is an explicit instruction.
@@ -227,69 +289,75 @@ class TestCultureNotesHandoff:
 # ---------------------------------------------------------------------------
 
 
+def _mold_high_blast_handoff_menu() -> str:
+    """The option list under mold's non-decomposable high-blast-radius handoff
+    branch, sliced the same way as `_mold_low_medium_handoff_menu` so
+    assertions target this branch's own text, not unrelated prose elsewhere
+    in the skill that happens to mention "fresh" and "context" separately.
+    """
+    body = _skill_corpus("mold")
+    start = body.index("**Non-decomposable, high-blast-radius specs")
+    end = body.index("**Non-decomposable, low- or medium-blast-radius specs", start)
+    return body[start:end]
+
+
 class TestMoldHighBlastHandoff:
-    def test_offers_ultracook(self) -> None:
-        body = _skill("mold")
-        assert "/ultracook" in body, (
-            "mold's handoff must offer /ultracook for high-blast-radius specs"
-        )
+    def test_routes_high_blast_by_work_type(self) -> None:
+        body = _skill_corpus("mold")
+        menu = _mold_high_blast_handoff_menu()
+        assert '/cook --auto --spec "$SPEC"' in body
+        assert "fresh-context isolation" in menu.lower()
+        assert "Behavior work continues" in menu
+        assert "non-behavior work skips Press" in menu
+        assert "disposition" not in menu.lower()
 
     def test_offers_continue_flow(self) -> None:
-        body = _skill("mold")
+        body = _skill_corpus("mold")
         assert "/cheese --continue" in body, (
             "mold's handoff must offer the /cheese --continue compaction path"
         )
 
 
 # ---------------------------------------------------------------------------
-# /mold — low/medium-blast-radius handoff offers a non-recommended /ultracook
+# /mold — low/medium-blast-radius handoff follows gate disposition
 # ---------------------------------------------------------------------------
 
 
 def _mold_low_medium_handoff_menu() -> str:
     """The option list under mold's non-decomposable low/medium handoff branch.
 
-    Sliced from the branch header to the section's closing rationale paragraph
-    so assertions target the menu options themselves, not the surrounding
-    prose (which also references /ultracook and /cook --auto).
+    Sliced from the branch header to the section's closing mode paragraph so
+    assertions target the menu options rather than surrounding route prose.
     """
-    body = _skill("mold")
+    body = _skill_corpus("mold")
     start = body.index("**Non-decomposable, low- or medium-blast-radius specs")
-    end = body.index("`/cook --auto` is omitted", start)
+    end = body.index("`mode: parallel|linear`", start)
     return body[start:end]
 
 
 class TestMoldLowMediumHandoff:
-    def test_offers_ultracook_option(self) -> None:
-        # /ultracook already appears in the high-blast-radius branch, so the
-        # body-wide TestMoldHighBlastHandoff guard cannot catch removal of this
-        # low/medium menu option — assert it on the branch's own option list.
+    def test_routes_low_medium_without_disposition(self) -> None:
+        body = _skill_corpus("mold")
         menu = _mold_low_medium_handoff_menu()
-        assert "/ultracook <spec-path>" in menu, (
-            "mold's low/medium handoff menu must offer the /ultracook option"
-        )
+        assert "use the auto command" in body
+        assert "disposition-selected" not in body
+        assert "**Implement the spec**" in menu
+        assert "**Implement and auto-review**" in menu
 
-    def test_states_fast_path_cost(self) -> None:
-        # Acceptance: the option states the 1-curd fast-path (linear chain, no
-        # decomposer spawn) so users are not deterred by parallel-mode overhead.
-        menu = _mold_low_medium_handoff_menu()
-        assert "fast-path" in menu and "decomposer" in menu, (
-            "the /ultracook option must state the fast-path with no decomposer spawn"
-        )
+    # test_states_fast_path_cost removed: the fast-path-cost description was
+    # specific to a standalone /ultracook menu option that no longer exists —
+    # it merged into /cook --auto. The fast-path concept itself now lives in
+    # /cook's own `### Mode selection` section (see TestUltracookModeGate),
+    # not in mold's menu prose.
 
-    def test_cook_keeps_recommended_slot(self) -> None:
-        # Menu-addition, not recommendation-flip: /cook stays recommended
-        # (the flip was the explicitly rejected direction).
+    def test_manual_implementation_keeps_recommended_slot(self) -> None:
         menu = _mold_low_medium_handoff_menu()
         recommended = [ln for ln in menu.splitlines() if "*(recommended)*" in ln]
         assert len(recommended) == 1, (
             "the low/medium menu must mark exactly one recommended option"
         )
-        assert "/cook <spec-path>" in recommended[0], (
-            "/cook must remain the recommended low/medium option"
-        )
-        assert "/ultracook" not in recommended[0], (
-            "the /ultracook option must stay non-recommended"
+        assert "**Implement the spec**" in recommended[0], (
+            "manual implementation must remain the recommended low/medium option"
         )
 
 
@@ -312,7 +380,7 @@ class TestCheeseContinueFlag:
         assert ".cheese/" in body and "<slug>" in body
 
     def test_parallel_mode_dispatches_multiple_tasks(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         assert "mode: parallel" in body, (
             "cheese --continue must document the parallel continuation mode"
@@ -328,14 +396,16 @@ class TestCheeseContinueFlag:
         )
 
     def test_parallel_write_tasks_require_checkout_isolation(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         assert "worktree_strategy" in body, (
             "parallel continuation must define how write tasks get separate checkouts"
         )
-        assert "existing" in body_lower and "create" in body_lower and "harness" in body_lower, (
-            "parallel continuation must support existing, create, and harness isolation"
-        )
+        assert (
+            "existing" in body_lower
+            and "create" in body_lower
+            and "harness" in body_lower
+        ), "parallel continuation must support existing, create, and harness isolation"
         assert "distinct" in body_lower and "worktree" in body_lower, (
             "parallel write tasks must require distinct worktrees"
         )
@@ -348,8 +418,10 @@ class TestCheeseContinueFlag:
 
 
 class TestWheypointParallelHandoff:
+    # `checkpoint` now routes the common path.
+    # This corpus includes the body and all routed references.
     def test_documents_parallel_continuation_schema(self) -> None:
-        body = _skill("wheypoint")
+        body = _skill_corpus("wheypoint")
         assert "mode: single" in body, (
             "wheypoint must document the default single-dispatch mode"
         )
@@ -361,7 +433,7 @@ class TestWheypointParallelHandoff:
         )
 
     def test_documents_parallel_worktree_strategies(self) -> None:
-        body = _skill("wheypoint")
+        body = _skill_corpus("wheypoint")
         body_lower = body.lower()
         assert "worktree_strategy" in body, (
             "wheypoint must document portable worktree isolation strategy"
@@ -371,7 +443,7 @@ class TestWheypointParallelHandoff:
                 f"wheypoint must document `{strategy}` parallel isolation"
             )
         assert "worktree_root" in body, (
-            "created worktrees need a documented root directory"
+            "wheypoint must document the root directory for created worktrees"
         )
         assert "branch:" in body and "branch_from" in body, (
             "parallel handoff examples must include branch metadata"
@@ -392,16 +464,22 @@ class TestWheypointParallelHandoff:
 
 def _handoff_schema_fence() -> list[str]:
     """Return the canonical ordered field list — the header-schema block under
-    `## Handoff slug`, from its `status: ok | gated:` line through the
+    `## Handoff slug`, from its `status: <canonical status field>` line through the
     orientation placeholder — as its individual lines. Sliced by anchor rather
     than by fence so it is insensitive to the surrounding code-fence syntax."""
     lines = _skill("wheypoint").splitlines()
     start = next(
-        (i for i, ln in enumerate(lines) if ln.startswith("status: ok | gated:")),
+        (
+            i
+            for i, ln in enumerate(lines)
+            if ln.startswith("status: <canonical status field>")
+        ),
         None,
     )
     if start is None:
-        raise AssertionError("wheypoint must carry the `status: ok | gated:` header schema")
+        raise AssertionError(
+            "wheypoint must carry the `status: <canonical status field>` header schema"
+        )
     end = next(
         (
             i
@@ -411,64 +489,70 @@ def _handoff_schema_fence() -> list[str]:
         None,
     )
     if end is None:
-        raise AssertionError("wheypoint header schema must end with the orientation line")
+        raise AssertionError(
+            "wheypoint header schema must end with the orientation line"
+        )
     return lines[start : end + 1]
 
 
 class TestWheypointProvenance:
-    PROVENANCE_KEYS = ("session:", "git:", "created:", "parents:")
+    PROVENANCE_KEYS: tuple[str, str, str, str] = (
+        "session:",
+        "git:",
+        "created:",
+        "parents:",
+    )
 
-    def test_schema_lists_all_provenance_fields(self) -> None:
-        fence = "\n".join(_handoff_schema_fence())
+    def test_legacy_section_documents_every_provenance_field(self) -> None:
+        # The canonical projection carries the Wheypoint pins after the
+        # orientation and no provenance keys at all; `checkpoint` refuses
+        # them. Provenance survives only in the handwritten legacy note that
+        # `resolve` still reads, so the doc must name every key there.
+        # `tests/wheypoint/python/test_legacy.py` proves the parser itself
+        # accepts them between `artifact:` and the orientation.
+        body = _skill_corpus("wheypoint")
+        section = re.split(
+            r"^#{2,3} Handwritten legacy notes$", body, maxsplit=1, flags=re.M
+        )
+        assert len(section) == 2, (
+            "wheypoint must keep a `Handwritten legacy notes` section (SKILL.md or a reference)"
+        )
+        legacy = section[1]
         for key in self.PROVENANCE_KEYS:
-            assert key in fence, (
-                f"wheypoint header schema must document the provenance field `{key}`"
+            assert f"`{key}`" in legacy, (
+                f"the legacy-note section must document the provenance field `{key}`"
             )
+        assert "between `artifact:` and the orientation" in legacy, (
+            "the legacy-note section must state where the provenance keys sit"
+        )
 
-    def test_provenance_fields_sit_between_artifact_and_orientation(self) -> None:
-        # The backward-compat linchpin: orientation stays the first non-key
-        # line, so every provenance field must appear after `artifact:` and
-        # before the orientation placeholder. A reorder pushing a provenance
-        # key below orientation would break /cheese --continue's key-based
-        # parse and silently consume a wrong orientation.
-        lines = _skill("wheypoint").splitlines()
-        orient_i = next(
-            (
-                i
-                for i, ln in enumerate(lines)
-                if ln.lstrip().startswith("<one-line orientation")
-            ),
-            None,
+    def test_canonical_schema_keeps_the_orientation_first(self) -> None:
+        # The backward-compat linchpin: the orientation stays the first
+        # non-key line, so the canonical fence documents exactly the three
+        # shared preamble keys above it and every pin below it.
+        fence = _handoff_schema_fence()
+        head = [ln for ln in fence[:-1] if ln.strip()]
+        assert [ln.split(":", 1)[0] for ln in head] == ["status", "next", "artifact"], (
+            f"canonical preamble must be status/next/artifact, got {head}"
         )
-        assert orient_i is not None, (
-            "wheypoint schema must keep the `<one-line orientation` placeholder"
-        )
-        artifact_positions = [
-            i for i, ln in enumerate(lines[:orient_i]) if ln.startswith("artifact:")
-        ]
-        assert artifact_positions, (
-            "wheypoint schema must document `artifact:` above the orientation line"
-        )
-        artifact_i = max(artifact_positions)
         for key in self.PROVENANCE_KEYS:
-            positions = [i for i, ln in enumerate(lines) if ln.startswith(key)]
-            assert any(artifact_i < i < orient_i for i in positions), (
-                f"provenance field `{key}` must sit between artifact: and the "
-                f"orientation line (orientation stays the first non-key line)"
+            assert not any(ln.startswith(key) for ln in fence), (
+                f"the canonical schema must not document `{key}`; "
+                "the checkpoint command refuses it"
             )
 
     def test_provenance_documented_optional_and_backward_compatible(self) -> None:
-        body = _skill("wheypoint").lower()
-        # Scope the optionality check to the `### Provenance fields` block so
-        # it cannot be satisfied by an unrelated "optional" elsewhere in the
-        # file (the word appears many times outside the provenance section).
-        start = body.find("### provenance fields")
-        assert start != -1, "wheypoint must carry a `### Provenance fields` section"
-        end = body.find("\n### ", start + 1)
+        # The header schema keeps every provenance key (asserted above); the
+        # prose describing them lives in `references/provenance-fields.md`.
+        body = _skill_corpus("wheypoint").lower()
+        # Limit the check to the `## Provenance fields` block.
+        # This scope prevents an unrelated "optional" from satisfying the check.
+        start = body.find("## provenance fields")
+        assert start != -1, "wheypoint must carry a `## Provenance fields` section"
+        end = body.find("\n## ", start + 1)
         section = body[start:end] if end != -1 else body[start:]
         assert "optional" in section, (
-            "provenance fields must be documented as optional in the "
-            "`### Provenance fields` section"
+            "the `## Provenance fields` section must document optional fields"
         )
         assert "pre-provenance" in body, (
             "wheypoint must state pre-provenance notes (none of the new keys) stay valid"
@@ -477,36 +561,23 @@ class TestWheypointProvenance:
 
 class TestWheypointJoinSplitVerbs:
     def test_join_documented_with_both_parent_slugs(self) -> None:
-        body = _skill("wheypoint")
+        body = _skill_corpus("wheypoint")
         assert "--join" in body, "wheypoint must document the --join verb"
         assert "parents: [<slugA>, <slugB>]" in body or "parents: [A, B]" in body, (
             "--join must write one note whose parents lists both source slugs"
         )
 
     def test_split_documented_with_current_slug_as_parent(self) -> None:
-        body = _skill("wheypoint")
+        body = _skill_corpus("wheypoint")
         assert "--split" in body, "wheypoint must document the --split verb"
-        assert (
-            "parents: [<current-slug>]" in body or "parents: [<current>]" in body
-        ), "--split children must each be parented on the current slug"
+        assert "parents: [<current-slug>]" in body or "parents: [<current>]" in body, (
+            "--split children must each be parented on the current slug"
+        )
 
 
 # ---------------------------------------------------------------------------
-# Wiring: install fallback list and README skill table
+# Wiring: README skill table
 # ---------------------------------------------------------------------------
-
-
-class TestInstallFallbackList:
-    def test_includes_ultracook(self) -> None:
-        install_sh = _read(REPO_ROOT / "scripts" / "install.sh")
-        line = next(
-            line
-            for line in install_sh.splitlines()
-            if line.startswith("EC_FALLBACK_SKILLS=")
-        )
-        assert "ultracook" in line, (
-            "EC_FALLBACK_SKILLS must include ultracook so offline installs ship it"
-        )
 
 
 class TestReadmeMentionsUltracook:
@@ -514,6 +585,21 @@ class TestReadmeMentionsUltracook:
         readme = _read(REPO_ROOT / "README.md")
         assert "skills/ultracook/SKILL.md" in readme
         assert "/ultracook" in readme
+
+    def test_public_docs_name_cook_as_the_orchestrator(self) -> None:
+        readme = _read(REPO_ROOT / "README.md")
+        agents = _read(REPO_ROOT / "AGENTS.md")
+
+        assert "`/cook` is the single implementation orchestrator" in readme
+        assert "Compatibility redirect to `/cook`" in readme
+        assert (
+            "milknado (MCP) | Mikado task-graph backend for `/cook`'s fan-path"
+            in readme
+        )
+        assert "Single implementation orchestrator" in agents
+        assert (
+            "milknado (mikado task-graph backend for `/cook`'s fan pathway)" in agents
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -543,14 +629,14 @@ def test_phase_reports_name_status_and_next(skill_name: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("skill_name", ["age", "press", "cook", "cure", "ultracook"])
+@pytest.mark.parametrize("skill_name", ["age", "press", "cook", "cure"])
 def test_phase_handoff_documents_artifact_field(skill_name: str) -> None:
     """The spec's minimum handoff schema is four lines: status, next,
     artifact, orientation. The first parametrized test covers status+next;
     this one locks down `artifact:` so a future edit cannot silently shrink
     the schema and break the orchestrator's halt-and-surface contract.
     """
-    body = _skill(skill_name)
+    body = _skill_corpus(skill_name)
     assert "artifact:" in body, (
         f"{skill_name} handoff schema must document the `artifact:` field"
     )
@@ -563,16 +649,18 @@ class TestUltracookReadsSlugFile:
     """
 
     def test_rule_present_in_skill_md(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         # Acceptable phrasings: "read the file", "read each phase's
         # handoff slug", or any explicit instruction not to infer from
         # stdout. Match on the substantive prohibition.
         body_lower = body.lower()
-        assert "read the file" in body_lower or "read the slug" in body_lower or (
-            "read each phase" in body_lower and "handoff" in body_lower
-        ), "ultracook must instruct the orchestrator to read the slug file"
+        assert (
+            "read the file" in body_lower
+            or "read the slug" in body_lower
+            or ("read each phase" in body_lower and "handoff" in body_lower)
+        ), "cook must instruct the fan pathway to read the slug file"
         assert "stdout" in body_lower or "last line" in body_lower, (
-            "ultracook must explicitly forbid inferring success from sub-agent stdout"
+            "cook must explicitly forbid inferring success from sub-agent stdout"
         )
 
 
@@ -598,17 +686,21 @@ class TestUltracookExistingHandoffsScansAllPhases:
 
     @pytest.mark.parametrize("phase", ["cook", "press", "age", "cure"])
     def test_each_phase_path_is_named_in_existing_guard(self, phase: str) -> None:
-        body = _skill("ultracook")
-        # The existing-handoffs section must mention every phase's handoff
-        # path. Each phase appears in the chain table too, so we assert on
-        # the dedicated guard section by requiring the path twice (table
-        # row + guard description) — dropping it from one site would still
-        # break the boundary contract.
+        body = _skill_corpus("cook")
+        # Slice to the existing-handoffs guard section only (cut at the next
+        # top-level `## ` heading) so an unrelated third mention elsewhere in
+        # the skill (e.g. the Handoff-slug schema) can't pad the count and
+        # mask a shrink within the guard itself.
+        start = body.index("## Existing handoffs guard")
+        end = body.index("\n## Mode selection", start)
+        guard_section = body[start:end]
+        # The existing-handoffs guard must mention every phase's handoff
+        # path at least twice (prose + the printed listing) — dropping it
+        # from one site would still break the boundary contract.
         path = f".cheese/{phase}/"
-        assert body.count(path) >= 2, (
-            f"ultracook must reference {path}<slug>.md in both the chain "
-            f"table and the existing-handoffs guard (count<2 means one site "
-            f"silently shrank)"
+        assert guard_section.count(path) >= 2, (
+            f"cook must reference {path}<slug>.md at least twice in its "
+            f"existing-handoffs guard (count<2 means one site silently shrank)"
         )
 
 
@@ -645,7 +737,7 @@ class TestCheeseContinueScansNotes:
     that resumption path."""
 
     def test_notes_slug_in_scan(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         # The scan-paths phrase must include `notes` alongside the four
         # implementation phases. Either an explicit list or a brace
         # expansion is acceptable.
@@ -675,22 +767,24 @@ class TestUltracookNoChainDirective:
     fresh-context-per-phase property is silently broken."""
 
     def test_prompt_template_disables_chaining(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         # The override must be visible in the Agent() prompt template.
         # Acceptable phrasings: "do not chain forward", "this phase only",
         # "stop" + "do not invoke the next phase", or the equivalent.
-        assert "do not chain forward" in body_lower or "this phase only" in body_lower, (
-            "ultracook's spawn prompt must explicitly direct the sub-agent "
+        assert (
+            "do not chain forward" in body_lower or "this phase only" in body_lower
+        ), (
+            "cook's spawn prompt must explicitly direct the sub-agent "
             "not to chain forward to the next phase"
         )
 
     def test_dedicated_no_chain_section_present(self) -> None:
-        body = _skill("ultracook")
+        body = _skill("cook")
         # The contract is load-bearing enough to deserve its own section
         # so future contributors can find it from the table of contents.
         assert "no-chain" in body.lower() or "isolation directive" in body.lower(), (
-            "ultracook must dedicate a section to the no-chain isolation "
+            "cook must dedicate a section to the no-chain isolation "
             "directive — without it the per-phase isolation guarantee is "
             "easy to remove silently"
         )
@@ -701,7 +795,7 @@ def test_phase_documents_ultracook_no_chain_override(phase: str) -> None:
     """Every phase ultracook spawns must explicitly document that, when
     invoked from ultracook with the no-chain directive, it writes its
     handoff slug and stops instead of chaining forward."""
-    body = _skill(phase)
+    body = _skill_corpus(phase)
     assert "/ultracook" in body, (
         f"{phase} must mention /ultracook so the no-chain override is documented"
     )
@@ -709,8 +803,10 @@ def test_phase_documents_ultracook_no_chain_override(phase: str) -> None:
     # Either an explicit section header, or the no-chain phrasing inline,
     # is acceptable. The point is that a contributor reading the auto-mode
     # contract sees the override.
-    assert "from /ultracook" in body_lower or "no-chain" in body_lower or (
-        "do not chain forward" in body_lower
+    assert (
+        "from /ultracook" in body_lower
+        or "no-chain" in body_lower
+        or ("do not chain forward" in body_lower)
     ), f"{phase}'s auto-mode section must document the ultracook no-chain override"
 
 
@@ -722,50 +818,53 @@ class TestUltracookChainTerminatesInAge:
     age can write the cap-enforcing handoff."""
 
     def test_chain_table_mentions_age3(self) -> None:
-        body = _skill("ultracook")
-        # The chain table or the surrounding prose must reference age₃ /
-        # spawn #7 / a third age invocation, plus the spawn must write
-        # `next: done` to terminate the chain.
-        assert "age₃" in body or "spawn #7" in body or "third age" in body.lower() or (
-            "seven spawns" in body.lower()
-        ), "ultracook chain must include a terminating third age (age₃)"
-        # The terminal age must write `next: done` so the orchestrator
-        # stops rather than expecting a phantom eighth spawn.
+        # /ultracook's literal 7-spawn table (3 full, un-scoped age
+        # invocations) retired along with it. /cook's own single-coder auto
+        # chain uses a different, valid design: one initial full age, then
+        # up to two SCOPED re-verification ages (`/age --scope <path> --auto`)
+        # capped at two cure passes — same terminal-in-age guarantee, a
+        # different literal shape. Assert on cook's actual chain instead of
+        # forcing the old table format to reappear.
+        body = _skill_corpus("cook")
         assert "next: done" in body
-        # Counting `/age <slug> --auto` occurrences gives a structural
-        # check independent of section wording: 3 ages in the chain table.
-        assert body.count("/age <slug> --auto") >= 3, (
-            "ultracook chain table must list at least three /age <slug> --auto "
-            f"spawns; found {body.count('/age <slug> --auto')}"
+        assert "/age <slug> --auto" in body, (
+            "cook's chain must include the initial full age"
         )
+        assert "/age --scope <touched-paths> --auto" in body, (
+            "cook's chain must include the scoped re-verification age that "
+            "runs after each cure pass"
+        )
+        assert "two cure passes" in body.lower()
 
 
 class TestUltracookCapEnforcedByChainLength:
-    """Mechanism-B contract: the two-cure-pass cap is enforced by
-    ultracook's fixed chain length, not by age tracking the pass count or
-    by age₃ writing a special `next: done`. Fresh-context age cannot count
-    prior cure passes — any contract requiring it to "see the cap reached"
-    is non-functional. These tests lock the chosen mechanism in so a
-    future edit cannot silently revert to the broken hybrid contract."""
+    """Mechanism-B contract: the two-cure-pass cap is enforced by the fan
+    pathway's/auto-chain's fixed chain length, not by age tracking the pass
+    count or writing a special cap-enforcing `next: done`. Fresh-context age
+    cannot count prior cure passes — any contract requiring it to "see the
+    cap reached" is non-functional. These tests lock the chosen mechanism in
+    so a future edit cannot silently revert to the broken hybrid contract."""
 
     def test_ultracook_says_chain_length_enforces_cap(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
-        # Mechanism-B signal: somewhere in ultracook's body, the cap must
-        # be attributed to chain length / table length, not to age.
-        assert "chain length" in body_lower or "table length" in body_lower or (
-            "fixed chain" in body_lower
-        ), "ultracook must declare that chain length (not age) enforces the cap"
+        # Mechanism-B signal: somewhere in cook's body, the cap must be
+        # attributed to chain length / table length, not to age.
+        assert (
+            "chain length" in body_lower
+            or "table length" in body_lower
+            or ("fixed chain" in body_lower)
+        ), "cook must declare that chain length (not age) enforces the cap"
 
     def test_ultracook_says_age_next_is_informational(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         # Under mechanism B, age's `next:` is descriptive: it reports what
         # age observed, but doesn't drive cap enforcement. The contract
         # must spell that out so a future edit doesn't restore the
-        # contradictory "age₃ writes the cap-enforcing next: done" claim.
+        # contradictory "age writes the cap-enforcing next: done" claim.
         assert "informational" in body_lower or "informative" in body_lower, (
-            "ultracook must spell out that age's next: field is informational, "
+            "cook must spell out that age's next: field is informational, "
             "not load-bearing for cap enforcement"
         )
 
@@ -790,7 +889,7 @@ class TestMoldHighBlastIsHighOnly:
     in-session `/cook --auto` chain."""
 
     def test_high_branch_says_high_only(self) -> None:
-        body = _skill("mold")
+        body = _skill_corpus("mold")
         body_lower = body.lower()
         # The high-blast-radius branch heading or surrounding prose must
         # carry the "high only" qualifier so the scope is unambiguous.
@@ -800,7 +899,7 @@ class TestMoldHighBlastIsHighOnly:
         )
 
     def test_medium_keeps_standard_handoff(self) -> None:
-        body = _skill("mold")
+        body = _skill_corpus("mold")
         # The low-branch heading must include `medium` so it's visible
         # that medium-verdict specs route through standard /cook handoff.
         # Either "low or medium" or "low and medium" is acceptable.
@@ -826,16 +925,19 @@ class TestMoldHighBlastIsHighOnly:
 
 
 class TestWheypointGatedStatus:
-    """`status:` must gain a third value, `gated:`, distinct from `ok` and
-    `halt:`. It means work is fine but the next step is blocked on a human
-    decision — the value that produces the stop-and-ask-direction path the
-    audit found was missing."""
+    """`status:` carries `gated:` distinct from `ok` and `halt:` — work is fine
+    but the next step is blocked on a human decision. The vocabulary itself is
+    canonical in the handback contract; wheypoint defers to it and still names
+    the gated path in prose."""
 
     def test_status_enum_lists_gated(self) -> None:
         body = _skill("wheypoint")
-        # The header schema line must show all three status values.
-        assert "status: ok | gated:" in body and "halt:" in body, (
-            "wheypoint status: enum must read `ok | gated: <...> | halt: <...>`"
+        assert (
+            "status: <canonical status field>" in body
+            and "handback-contract.md" in body
+        ), "wheypoint status: line must defer to the canonical handback contract"
+        assert "gated" in body, (
+            "wheypoint must still document the gated stop-and-ask path"
         )
 
     def test_gated_means_decision_not_auto_dispatch(self) -> None:
@@ -855,18 +957,20 @@ class TestCheeseGatedRouting:
     presumed `decide`)."""
 
     def test_gated_branch_present(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         assert "gated:" in body, (
             "cheese --continue must document a gated: routing branch"
         )
         # The three directions the reader must offer.
-        assert "research" in body_lower and "decide" in body_lower and "build" in body_lower, (
-            "gated: branch must ask the user which direction: research / decide / build"
-        )
+        assert (
+            "research" in body_lower
+            and "decide" in body_lower
+            and "build" in body_lower
+        ), "gated: branch must ask the user which direction: research / decide / build"
 
     def test_gated_does_not_auto_dispatch(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         # The clause must forbid auto-dispatch and the presumptive popup.
         assert (
@@ -899,7 +1003,7 @@ class TestCheeseReadonlyAutoDispatch:
     when `status: ok` — frictionless research kickoff, not gated."""
 
     def test_readonly_kickoff_branch_present(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         for value in ("briesearch", "culture"):
             assert value in body, (
@@ -945,12 +1049,14 @@ class TestCheeseHoldAndMissingNext:
         body_lower = body.lower()
         assert "hold" in body, "cheese --continue must route next: hold"
         # hold surfaces orientation and stops without dispatching.
-        assert "without dispatching" in body_lower or "stop without dispatch" in body_lower or (
-            "hold" in body_lower and "wait" in body_lower
+        assert (
+            "without dispatching" in body_lower
+            or "stop without dispatch" in body_lower
+            or ("hold" in body_lower and "wait" in body_lower)
         ), "next: hold must surface orientation and stop without dispatching"
 
     def test_missing_next_flagged_not_guessed(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         assert "malformed handoff: next: required" in body, (
             "cheese --continue must flag a missing next: with the exact message"
@@ -966,11 +1072,13 @@ class TestWheypointNextListForm:
     several read-only follow-ups from one handoff. Restricted to read-only
     skills; parallel writes still need the heavy mode: parallel + tasks:."""
 
+    # `references/parallel-handoffs.md` now contains the list form.
+    # This corpus includes the body and all routed references.
     def test_list_form_documented(self) -> None:
-        body = _skill("wheypoint")
+        body = _skill_corpus("wheypoint")
         # The bracketed list shape and the required order: key.
         assert "next: [" in body, (
-            "wheypoint must document the inline next: list form `next: [<skill> \"<arg>\", ...]`"
+            'wheypoint must document the inline next: list form `next: [<skill> "<arg>", ...]`'
         )
         assert "order:" in body, "next: list form must document the order: key"
         assert "order: parallel" in body and "order: sequential" in body, (
@@ -978,14 +1086,14 @@ class TestWheypointNextListForm:
         )
 
     def test_order_required_for_list(self) -> None:
-        body = _skill("wheypoint")
+        body = _skill_corpus("wheypoint")
         body_lower = body.lower()
         assert "required" in body_lower and "order:" in body, (
             "order: must be documented as required when next: is a list"
         )
 
     def test_list_restricted_to_readonly(self) -> None:
-        body = _skill("wheypoint")
+        body = _skill_corpus("wheypoint")
         body_lower = body.lower()
         # The inline list must be restricted to read-only skills, with the
         # heavy tasks: block named as the path for parallel writes.
@@ -1011,7 +1119,7 @@ class TestCheeseNextListRouting:
         assert "order:" in body, "list branch must parse the order: key"
 
     def test_order_required_else_stop(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         # order: missing -> stop and ask for a corrected handoff.
         assert "order:" in body and "required" in body_lower, (
@@ -1019,7 +1127,7 @@ class TestCheeseNextListRouting:
         )
 
     def test_parallel_and_sequential_dispatch(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         assert "order: parallel" in body and "order: sequential" in body, (
             "list branch must handle both order: parallel and order: sequential"
@@ -1030,13 +1138,11 @@ class TestCheeseNextListRouting:
         )
 
     def test_rejects_write_skills_in_inline_list(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         body_lower = body.lower()
         # A write/pipeline skill in the inline list must be rejected and
         # routed to the heavy tasks: block (which carries write isolation).
-        assert "reject" in body_lower, (
-            "inline list must reject write/pipeline skills"
-        )
+        assert "reject" in body_lower, "inline list must reject write/pipeline skills"
         assert "tasks:" in body, (
             "rejection must point at the heavyweight mode: parallel + tasks: block"
         )
@@ -1053,8 +1159,8 @@ class TestWheypointDeriveNextFromBlockers:
         body = _skill("wheypoint")
         body_lower = body.lower()
         # Must instruct reading the blockers section before authoring next:.
-        assert "open questions and blockers" in body_lower or "blockers" in body_lower, (
-            "wheypoint must tell the author to read the Open-questions/blockers section"
+        assert "open questions" in body_lower, (
+            "wheypoint must tell the author to read the open questions"
         )
         # The derive-from-blockers-not-optimism rule.
         assert "optimism" in body_lower or "derive" in body_lower, (
@@ -1074,8 +1180,8 @@ class TestWheypointDeriveNextFromBlockers:
         "state_value",
         [
             "briesearch",  # research wanted
-            "gated:",      # decision pending
-            "hold",        # compacting / no action
+            "gated:",  # decision pending
+            "hold",  # compacting / no action
         ],
     )
     def test_suggested_skills_map_includes_new_values(self, state_value: str) -> None:
@@ -1091,7 +1197,7 @@ class TestNextContractV2BackwardCompatible:
     + tasks: slug must both still route exactly as before."""
 
     def test_status_ok_pipeline_phase_still_routes(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         # The original status: ok + pipeline-phase branch must survive,
         # listing the canonical pipeline phases.
         assert "status:" in body and "is `ok`" in body, (
@@ -1103,7 +1209,7 @@ class TestNextContractV2BackwardCompatible:
             )
 
     def test_mode_parallel_tasks_still_documented(self) -> None:
-        body = _skill("cheese")
+        body = _skill_corpus("cheese")
         # The heavyweight write-isolation path must be untouched.
         assert "mode: parallel" in body and "tasks:" in body, (
             "the heavyweight mode: parallel + tasks: path must remain documented"
@@ -1113,24 +1219,26 @@ class TestNextContractV2BackwardCompatible:
         )
 
 
-class TestUltracookDeterministicPhaseLoop:
-    """The phase loop must invoke the deterministic helpers — read_handoff_slug
-    for slug parsing and phase_decision for the next-action verdict — so the
-    orchestrator never judges phase transitions by eye."""
+class TestCookCanonicalPhaseLoop:
+    """The live fan loop must use the typed workflow boundary, not legacy phase state."""
 
-    def test_read_handoff_slug_referenced(self) -> None:
-        body = _skill("ultracook")
-        assert "read_handoff_slug" in body, (
-            "ultracook must reference read_handoff_slug in the phase loop so "
-            "slug parsing is deterministic, not eyeballed"
-        )
+    def test_canonical_workflow_helpers_referenced(self) -> None:
+        body = _skill_corpus("cook")
+        for helper in (
+            "plan",
+            "validate_curd_plan",
+            "cook",
+            "cure",
+            "bind_diagnosis",
+            "resolve_artifact",
+            "normalize_agent_output",
+        ):
+            assert helper in body, f"cook must name canonical helper {helper}"
 
-    def test_phase_decision_referenced(self) -> None:
-        body = _skill("ultracook")
-        assert "phase_decision" in body, (
-            "ultracook must reference phase_decision in the phase loop so "
-            "the next-action verdict is deterministic"
-        )
+    def test_legacy_phase_execution_is_not_referenced(self) -> None:
+        body = _skill_corpus("cook")
+        for legacy in ("preflight_contracts", "phase_decision", "manifest_update"):
+            assert legacy not in body, f"cook must not execute legacy helper {legacy}"
 
 
 # ---------------------------------------------------------------------------
@@ -1148,37 +1256,37 @@ class TestUltracookModeGate:
     PARALLEL_THRESHOLD (2) picks linear vs parallel."""
 
     def test_mode_selection_section_present(self) -> None:
-        body = _skill("ultracook")
-        assert "Mode selection" in body, (
-            "ultracook must document a mode-selection gate"
-        )
+        body = _skill_corpus("cook")
+        assert "Mode selection" in body, "cook must document a mode-selection gate"
         assert "decomposer" in body.lower(), "the decomposer is the mode gate"
 
     def test_mode_selector_and_threshold_referenced(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         assert "PARALLEL_THRESHOLD" in body, (
-            "ultracook must name the canonical PARALLEL_THRESHOLD constant"
+            "cook must name the canonical PARALLEL_THRESHOLD constant"
         )
         # The mode subcommand picks linear|parallel deterministically.
-        assert "ultracook.pyz mode" in body or "pyz mode --count" in body, (
-            "ultracook must invoke the deterministic mode selector"
+        assert "scripts/cook.pyz mode" in body, (
+            "cook must invoke the deterministic mode selector"
         )
 
     def test_two_or_more_curds_is_parallel(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         assert "2 or more" in body_lower or "2+" in body, (
-            "ultracook must state 2+ curds routes to parallel mode"
+            "cook must state 2+ curds routes to parallel mode"
         )
         assert "1-curd spec runs" in body and "linear mode" in body_lower, (
-            "ultracook must state a 1-curd spec stays linear"
+            "cook must state a 1-curd spec stays linear"
         )
 
-    def test_fast_path_skips_decomposer_for_single_low_or_medium_blast_curd(self) -> None:
-        body = _skill("ultracook")
+    def test_fast_path_skips_decomposer_for_single_low_or_medium_blast_curd(
+        self,
+    ) -> None:
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         assert "fast-path" in body_lower, (
-            "ultracook must document a deterministic fast-path before the decompose step"
+            "cook must document a deterministic fast-path before the decompose step"
         )
         assert "hint = 1" in body, (
             "fast-path must gate on a curd-count hint of exactly 1"
@@ -1194,29 +1302,25 @@ class TestUltracookModeGate:
         )
 
 
-class TestUltracookParallelTopology:
-    """Parallel mode uses typed fresh-context phase agents in one curd worktree,
-    then repeats review and final age over the merged diff."""
+class TestCookTypedTopology:
+    """Wave-fan mechanics execute typed plan waves and preserve final reviews."""
 
-    def test_parallel_mode_section_present(self) -> None:
-        body = _skill("ultracook")
-        assert "## Parallel mode" in body
+    def test_fan_path_section_present(self) -> None:
+        body = _skill("cook")
+        assert "## Fan pathway" in body
 
     def test_per_curd_pipeline_documented(self) -> None:
-        body = _skill("ultracook")
-        # Per-curd pipeline uses the parallel-curd phase table.
-        assert "parallel-curd" in body, (
-            "parallel mode must run each curd on the parallel-curd phase table"
-        )
+        body = _skill_corpus("cook")
+        assert "cook(CurdPlan)" in body
+        assert "confirmed diagnosis" in body.lower()
+        assert "CureDiagnosisBinding" in body
 
     def test_post_merge_final_age_documented(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
-        assert "parallel-postmerge" in body, (
-            "parallel mode must use the parallel-postmerge table"
-        )
-        assert "reviewer(final age)" in body_lower
-        assert "post-merge" in body_lower or "merged diff" in body_lower
+        assert "post-merge" in body_lower
+        assert "integrated acceptance check → age ↔ cure → age" in body
+        assert "terminal age" in body_lower
 
 
 class TestUltracookWorktreeLifecycle:
@@ -1224,17 +1328,23 @@ class TestUltracookWorktreeLifecycle:
     worktree + branch down afterward — no leaks (acceptance #5)."""
 
     def test_harvest_no_fetch(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
-        assert "worktree harvest" in body, "parallel mode must harvest curd branches"
-        assert "no `git fetch`" in body or "no git fetch" in body_lower or (
-            "shared" in body_lower and "object store" in body_lower
+        assert "worktree harvest" in body_lower, (
+            "the fan pathway must harvest curd branches"
+        )
+        assert (
+            "no `git fetch`" in body
+            or "no git fetch" in body_lower
+            or ("shared" in body_lower and "object store" in body_lower)
         ), "harvest must state it needs no git fetch (shared object store)"
 
     def test_teardown_leaves_no_leak(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
-        assert "worktree teardown" in body, "parallel mode must tear worktrees down"
+        assert "worktree teardown" in body_lower, (
+            "the fan pathway must tear worktrees down"
+        )
         assert "leak" in body_lower, (
             "the teardown contract must state no worktree/branch leaks"
         )
@@ -1244,29 +1354,29 @@ class TestUltracookWorktreeLifecycle:
 
 
 class TestUltracookMilknadoSeam:
-    """milknado.probe() returns engine/tracker/none; parallel mode runs with
+    """milknado.probe() returns engine/tracker/none; the fan pathway runs with
     milknado absent (native fan-out), and the self-verify vs verify-until-green
     parity is stated (acceptance #4)."""
 
     def test_three_probe_roles_documented(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         assert "engine" in body_lower and "tracker" in body_lower, (
             "the milknado seam must name the engine and tracker roles"
         )
-        assert "ultracook.pyz milknado" in body, (
-            "ultracook must invoke the deterministic milknado probe"
+        assert "scripts/cook.pyz milknado" in body, (
+            "cook must invoke the deterministic milknado probe"
         )
 
     def test_native_path_runs_without_milknado(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         assert "native fan-out" in body_lower, (
-            "parallel mode must document the native fan-out path when milknado is absent"
+            "the fan pathway must document the native fan-out path when milknado is absent"
         )
 
     def test_parity_difference_stated(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         # The intentional parity difference must be explicit.
         assert "self-verify" in body_lower, (
@@ -1278,46 +1388,46 @@ class TestUltracookMilknadoSeam:
 
 
 class TestUltracookAgentResolution:
-    """Ultracook resolves typed roles through the shared minimum-power protocol."""
+    """/cook resolves typed roles through the shared minimum-power protocol
+    (retired /ultracook's own copy of this contract)."""
 
     def test_shared_resolution_protocol_documented(self) -> None:
-        body = _skill("ultracook").lower()
+        body = _skill("cook").lower()
         assert "agent-resolution.md" in body
-        assert "minimum capable power" in body
+        # The shared reference (`../cheese/references/agent-resolution.md`)
+        # and cook itself both say "minimum power", not the old ultracook
+        # spec's "minimum capable power" — a consistent codebase convention.
+        assert "minimum power" in body
         assert "agent_resolution" in body
 
     def test_typed_phase_roles_documented(self) -> None:
-        body = _skill("ultracook").lower()
-        assert "planner/general" in body
-        assert "coder(cook)" in body
-        assert "reviewer(age)" in body
-        assert "parent ownership for harvest and plate" in body
+        body = _skill_corpus("cook").lower()
+        assert "plan the spec" in body
+        assert "cook, press, cure" in body
+        assert "every age pass" in body
+        assert "harvest and plate" in body
 
     def test_terminal_age_gate_documented(self) -> None:
-        body = _skill("ultracook").lower()
+        body = _skill("cook").lower()
         assert "publishable only with `next: done`" in body
-        assert "`next: cure` or missing `next` halts" in body
+        assert "`next: cure` or a missing `next` halts" in body
 
 
-class TestUltracookRecoveryPaths:
-    """Parallel mode surfaces a worker-exhaustion recovery path and an
-    aggregate-gate failure path (issue #194, acceptance #7)."""
+class TestCookRecoveryPaths:
+    """The typed fan pathway preserves worker-exhaustion and aggregate gates."""
 
     def test_worker_exhaustion_recovery(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
-        assert "#194" in body or "194" in body, (
-            "ultracook must cite issue #194 for the recovery paths"
-        )
         assert "exhaust" in body_lower and "retry" in body_lower, (
-            "parallel mode must document worker-exhaustion recovery (retry once)"
+            "the fan pathway must document worker-exhaustion recovery (retry once)"
         )
 
     def test_aggregate_gate_failure_distinguishes_conflict_from_drift(self) -> None:
-        body = _skill("ultracook")
+        body = _skill_corpus("cook")
         body_lower = body.lower()
         assert "aggregate" in body_lower, (
-            "parallel mode must document the aggregate-gate failure path"
+            "the fan pathway must document the aggregate-gate failure path"
         )
         assert "cross-curd conflict" in body_lower or "cross-curd" in body_lower, (
             "aggregate-gate handling must distinguish a real cross-curd conflict"
@@ -1327,20 +1437,18 @@ class TestUltracookRecoveryPaths:
         )
 
 
-class TestUltracookOutputContract:
-    """Behavioural output stays stable while resolution provenance exposes topology."""
+class TestCookOutputContract:
+    """Typed output preserves provenance and final-summary visibility."""
 
     def test_output_contract_accounts_for_resolution_provenance(self) -> None:
-        body = _skill("ultracook").lower()
-        assert "behavioral output" in body
+        body = _skill_corpus("cook").lower()
+        assert "typed" in body
         assert "resolution provenance" in body
         assert "topology" in body
 
 
-class TestUltracookResume:
-    """--resume brings ultracook up to spec with the retired cheese-factory:
-    the Inputs list advertises it, the Topology advances the manifest at every
-    phase boundary, and a dedicated section drives the resume flow."""
+class TestCookResume:
+    """--resume reloads typed planner evidence rather than legacy phase state."""
 
     def test_inputs_list_resume_flag(self) -> None:
         body = _skill("ultracook")
@@ -1348,66 +1456,40 @@ class TestUltracookResume:
             "Inputs must advertise the --resume <slug> flag"
         )
 
-    def test_topology_advances_manifest_at_phase_boundaries(self) -> None:
-        body = _skill("ultracook")
-        # Every schema phase past the decomposer scaffold must be emitted by a
-        # manifest_update set-phase call threaded into the topology prose.
-        for phase in (
-            "seed_complete",
-            "curds_complete",
-            "merge_complete",
-            "wiring_complete",
-            "final_merge_complete",
-            "post_review_complete",
-            "pr_publish_complete",
+    def test_typed_handoff_is_revalidated(self) -> None:
+        body = _skill_corpus("cook")
+        assert "## --resume <slug>" in body
+        assert "PlannerResult" in body and "CurdPlan" in body
+        assert "resolve_artifact" in body
+        assert "validate_curd_plan" in body
+
+    def test_legacy_phase_state_is_not_live_authority(self) -> None:
+        body = _skill_corpus("cook")
+        assert "manifest_update" not in body
+        assert "phase_decision" not in body
+
+
+class TestCureCanonicalPathway:
+    """The installed Cure route consumes Cook's typed outputs directly."""
+
+    def test_cure_uses_canonical_contracts(self) -> None:
+        body = _skill_corpus("cure")
+        for helper in (
+            # `PlannerResult` is Cook's and Mold's planning artifact. Cure
+            # receives the validated `CurdPlan` itself, so it never names the
+            # wrapper. See the `cure -> schemas` row in hub-schemas.md.
+            "CurdPlan",
+            "validate_curd_plan",
+            "resolve_artifact",
+            "normalize_agent_output",
+            "CurdResult",
+            "DiagnosisResult",
+            "bind_diagnosis",
+            "CureDiagnosisBinding",
         ):
-            assert f"set-phase --manifest <path> --phase {phase}" in body or (
-                f"--phase {phase}" in body and "manifest_update set-phase" in body
-            ), f"topology must advance the manifest to {phase}"
-        assert "manifest_update set-curd-status" in body, (
-            "per-curd status must be recorded via set-curd-status"
-        )
-        assert "manifest_update set-wiring-status" in body, (
-            "per-wiring status must be recorded via set-wiring-status"
-        )
+            assert helper in body, f"cure must name canonical contract {helper}"
 
-    def test_resume_section_present(self) -> None:
-        body = _skill("ultracook")
-        assert "## --resume <slug>" in body, "a dedicated --resume section must exist"
-        assert "git cat-file -e" in body, (
-            "resume must verify recorded commit SHAs still exist (rebase guard)"
-        )
-        assert "phase_summary" in body and "carry_forward" in body, (
-            "resume must read phase_summary/carry_forward for cross-seam continuity"
-        )
-
-    def test_phase_strings_agree_across_writer_reader_and_schema(self) -> None:
-        # The whole point of --resume: a phase string written by the Topology
-        # writer prose must round-trip through the reader section and the
-        # schema enum. Drift in any one of the three (edit one place, forget
-        # the others) silently breaks resume and validate_skills won't catch it.
-        import json
-        import re
-
-        body = _skill("ultracook")
-        schema_path = SKILLS_DIR / "ultracook" / "references" / "manifest-schema.json"
-        schema_enum = json.loads(_read(schema_path))["properties"]["phase"]["enum"]
-
-        # Reader: the ordered arrow-joined enum inside the `## --resume` section.
-        resume_section = body.split("\n## --resume <slug>", 1)[1]
-        arrow_span = re.search(r"`([a-z_]+(?: → [a-z_]+)+)`", resume_section)
-        assert arrow_span, "resume section must list the ordered phase enum"
-        reader_enum = [p.strip() for p in arrow_span.group(1).split("→")]
-
-        # Writer: every `--phase <X>` the Topology prose (before the reader
-        # section) tells the orchestrator to set.
-        topology = body.split("\n## --resume <slug>", 1)[0]
-        writer_phases = set(re.findall(r"--phase ([a-z_]+)", topology))
-
-        assert reader_enum == schema_enum, (
-            "reader arrow-list must match the schema phase enum exactly (order + members)"
-        )
-        assert writer_phases == set(schema_enum) - {"gate_approved"}, (
-            "Topology must write every schema phase past the decomposer scaffold "
-            f"(gate_approved); writer={sorted(writer_phases)} schema={schema_enum}"
-        )
+    def test_cure_rejects_legacy_phase_state(self) -> None:
+        body = _skill_corpus("cure")
+        assert "phase manifest" not in body
+        assert "manifest_update" not in body
