@@ -333,14 +333,19 @@ def test_the_offline_recheck_counts_saved_sessions_without_their_text(tmp_path: 
     }
 
 
-def test_the_selection_lock_refuses_a_report_outside_the_age_folder(
-    repo: Path, capsys: pytest.CaptureFixture[str]
+def test_the_selection_lock_finds_the_review_lock_outside_a_git_work_tree(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    copy = repo / ".cheese" / "notes" / "api.md"
-    copy.parent.mkdir()
-    _ = copy.write_text(BODY, encoding="utf-8")
+    plain = tmp_path / "plain"
+    final = plain / ".cheese" / "age" / "api.md"
+    final.parent.mkdir(parents=True)
+    _ = final.write_text(BODY, encoding="utf-8")
+    say(repo, AGE)
+    marker = {"path": str(transcript(repo)), "offset": transcript(repo).stat().st_size}
+    _ = review_lock.lock_path(root=plain, slug="api").write_text(json.dumps({"transcript": marker}), encoding="utf-8")
+    monkeypatch.chdir(plain)
+    assert dispatch() == 0
+    say(repo, CODER)
     _ = capsys.readouterr()
-    assert commands.main(["findings", "parse-selection", "--report", str(copy), "--selection", "1", "--lock"]) != 0
-    printed = capsys.readouterr()
-    assert "handoff_gate" not in printed.out
-    assert ".cheese/age/<slug>.md" in printed.err
+    assert dispatch() != 0
+    assert "coder" in capsys.readouterr().err
