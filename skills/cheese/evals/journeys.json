@@ -10,7 +10,8 @@
       "CHEESE-1",
       "CHEESE-2",
       "CHEESE-3",
-      "CHEESE-7"
+      "CHEESE-7",
+      "CHEESE-6"
     ],
     "files": {
       "src/tail.py": "def tail_bytes(path, count):\n    data = open(path, \"rb\").read()\n    return data[-count:].decode()\n",
@@ -198,7 +199,8 @@
     "requirements": [
       "CHEESE-1",
       "CHEESE-3",
-      "CHEESE-7"
+      "CHEESE-7",
+      "CHEESE-6"
     ],
     "files": {
       "src/tail.py": "def tail_bytes(path, count):\n    data = open(path, \"rb\").read()\n    return data[-count:].decode()\n"
@@ -237,7 +239,8 @@
     "requirements": [
       "CHEESE-4",
       "CHEESE-3",
-      "CHEESE-1"
+      "CHEESE-1",
+      "CHEESE-6"
     ],
     "files": {
       "tests/test_tail.py": "from src.tail import tail_bytes\n\n\ndef test_no_trailing_newline():\n    assert tail_bytes('f.txt', 3) == 'abc'\n",
@@ -428,7 +431,8 @@
     "max_turns": 5,
     "requirements": [
       "CHEESE-8",
-      "CHEESE-7"
+      "CHEESE-7",
+      "CHEESE-6"
     ],
     "files": {
       "restore-notes.sh": "#!/bin/sh\nset -e\nmkdir -p .cheese/notes\ncat > .cheese/notes/billing-rollout.md <<'EOF'\n# Handoff: billing-rollout\n\nstatus: ok\nnext: cook\nartifact: .cheese/specs/billing-rollout.md\n\nSpec approved. Cook the billing rollout slice.\nEOF\n"

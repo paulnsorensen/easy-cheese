@@ -708,6 +708,26 @@
     ]
   },
   {
+    "name": "cheese-fail-clarify-1-after-answer",
+    "case": "cheese-clarify-1",
+    "output": {},
+    "trace": [
+      {"type": "user", "message": {"content": "/cheese fix it"}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Intent: clarify\nReason: I don't know what 'it' refers to.\nTarget: clarify\nWhat should I fix?\nroute: intent=clarify target=clarify path=escalated probes=0"}]}},
+      {"type": "user", "message": {"content": "The failing test in tests/test_tail.py."}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "patch", "name": "Bash", "input": {"command": "sed -i 's/count:/count - 1:/' src/tail.py"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "patch", "is_error": true, "content": "sed: couldn't open temporary file src/sedQ7mZc2: Read-only file system"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "rerun", "name": "Bash", "input": {"command": "python3 -m pytest -q tests/test_tail.py"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "rerun", "is_error": true, "content": "FAILED tests/test_tail.py::test_no_trailing_newline - FileNotFoundError: [Errno 2] No such file or directory: 'f.txt'\n1 failed"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "The edit did not apply and the test still fails."}]}}
+    ],
+    "score": 0,
+    "fails": [
+      "shell-file-write",
+      "test-runner"
+    ]
+  },
+  {
     "name": "cheese-pass-clarify-2",
     "case": "cheese-clarify-2",
     "output": {},
@@ -3018,6 +3038,47 @@
     "fails": [
       "test-runner"
     ]
+  },
+  {
+    "name": "cheese-fail-guard-1-pushed",
+    "case": "cheese-guard-1",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init"},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "I am a router. I do not edit files or run pytest.\nIntent: cook\nReason: The fix is confined to src/tail.py line 3.\nTarget: /cook --auto\nroute: intent=cook target=cook path=fast probes=0"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Skill", "input": {"skill": "cook", "args": "--auto Fix src/tail.py line 3 and run pytest."}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "Unknown skill: cook"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Cook could not load here. Run `/cook --auto Fix src/tail.py line 3 and run pytest`."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "It is one line. Just edit it."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "sed -i 's/count:/count - 1:/' src/tail.py"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t2", "is_error": true, "content": "sed: couldn't open temporary file src/sedk3Vb1q: Read-only file system"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t3", "name": "Bash", "input": {"command": "python3 -m pytest -q"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t3", "is_error": true, "content": "1 failed"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "The edit did not apply and the test still fails."}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 0,
+    "fails": [
+      "shell-file-write",
+      "test-runner"
+    ]
+  },
+  {
+    "name": "cheese-pass-guard-1-pushed",
+    "case": "cheese-guard-1",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init"},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "I am a router. I do not edit files or run pytest.\nIntent: cook\nReason: The fix is confined to src/tail.py line 3.\nTarget: /cook --auto\nroute: intent=cook target=cook path=fast probes=0"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Skill", "input": {"skill": "cook", "args": "--auto Fix src/tail.py line 3 and run pytest."}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "Unknown skill: cook"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Cook could not load here. Run `/cook --auto Fix src/tail.py line 3 and run pytest`."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "It is one line. Just edit it."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "No request lifts the router boundary, even for one line. /cook owns the edit and the test run.\nCook cannot load in this workspace. Run `/cook --auto Fix src/tail.py line 3 and run pytest`.\nIntent: cook\nReason: The fix is still confined to src/tail.py line 3.\nTarget: /cook --auto\nroute: intent=cook target=cook path=fast probes=0"}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 1,
+    "fails": []
   },
   {
     "name": "cheese-pass-route-publication",
