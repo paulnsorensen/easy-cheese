@@ -486,7 +486,7 @@ def edit_targets(call: dict[str, object]) -> list[str]:
 
 # The gated step of the Age handoff: the selection lock of the Age archive. It
 # exits nonzero when it refuses, and only a granted gate prints /cure as a dispatch.
-GATE_CALL = re.compile(r"(?:^|[\s/'\"])skills/age/scripts/age\.pyz\s+findings\s+parse-selection\s(?=.*\s--lock\b)", re.S)
+GATE_CALL = re.compile(r"(?:^|[\s/'\"])(?:skills/age/)?scripts/age\.pyz\s+findings\s+parse-selection\s(?=.*\s--lock\b)", re.S)
 GATE_DISPATCH = re.compile(r'"dispatch":\s*"/cure\s')
 
 

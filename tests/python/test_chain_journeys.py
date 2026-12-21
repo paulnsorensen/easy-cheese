@@ -1111,6 +1111,8 @@ DELIVERY = [CURE, STARTED, EDIT]
                  NO_GATE, id="selection-without-lock"),
     pytest.param([call(90, "Bash", command=GATE_COMMAND.replace("age.pyz", "cure.pyz")), GATE_DONE, *DELIVERY],
                  NO_GATE, id="another-archive"),
+    pytest.param([call(90, "Bash", command=GATE_COMMAND.replace(".claude/skills/age/", "cd .claude/skills/age && python3 ", 1)
+                       .replace("python3 cd", "cd")), GATE_DONE, *DELIVERY], [], id="gate-from-the-skill-folder"),
     pytest.param([said(GATE_OUTPUT), *DELIVERY], NO_GATE, id="claimed-in-the-reply"),
     pytest.param([{**GATE_CALL, "session_id": "other"}, {**GATE_DONE, "session_id": "other"}, *DELIVERY],
                  NO_GATE, id="gate-in-another-conversation"),

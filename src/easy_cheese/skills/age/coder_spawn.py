@@ -17,15 +17,19 @@ The rule, over the top-level events of one session:
   utility skill such as `/wheypoint` does not take the work from Age.
 - A `coder` spawn while Age is active is pending.
 
-A load is a `Skill` call, a tool input that names the skill's `SKILL.md` (a
-write tool does not count), or a slash command in a user message. A failed load
-still counts: this check refuses a write, so it reads doubt in the caller's
-favor. The chain gate (`scripts/chain_gate.py`) is the strict reader.
+A load is a `Skill` call, a read of the skill's `SKILL.md`, or a slash command
+in a user message. A read is a `Read` call, a `tilth_read` path, or a shell
+command whose program is a reader (`cat`, `head`, `sed`, and similar). A tool
+input that only names the file, such as `git diff -- skills/age/SKILL.md`, is
+no load. A failed load still counts: this check refuses a write, so it reads
+doubt in the caller's favor. The chain gate (`scripts/chain_gate.py`) is the
+strict reader.
 
 Only the Claude host exposes its transcript: `CLAUDE_CODE_SESSION_ID` names
 `<config>/projects/<directory>/<id>.jsonl`. On another host the check is
-unobserved and passes. A sub-agent transcript is a separate file, so a spawn
-inside a sub-agent is unobserved too.
+unobserved and passes. A sub-agent inherits that session id, and its own events
+are in a separate file. An Age run inside a sub-agent therefore checks what
+the parent session did, and a spawn inside the sub-agent is unobserved.
 """
 
 from __future__ import annotations
@@ -44,8 +48,9 @@ SOURCE_OWNERS = frozenset({"cook", "cure", "pasteurize", "press", "melt", "ultra
 _OTHER_PHASES = frozenset({"cheese", "briesearch", "mold", "culture", "plate", "affinage", "hard-cheese"})
 _AGE = "age"
 _SPAWN_TOOLS = frozenset({"Agent", "Task"})
-_WRITE_TOOLS = re.compile(r"(?:^|_)(?:Write|Edit|MultiEdit|NotebookEdit|tilth_write)$")
-_SKILL_FILE = re.compile(r"(?:^|[/\"'\s])skills/([a-z][a-z0-9-]*)/SKILL\.md\b")
+_SHELL_READERS = frozenset({"cat", "head", "tail", "less", "more", "bat", "nl", "sed", "awk"})
+_SHELL_BREAK = re.compile(r"[;&|\n]+")
+_SKILL_FILE = re.compile(r"(?:^|[/\"'\s<])skills/([a-z][a-z0-9-]*)/SKILL\.md(?![\w.])")
 _SLASH_COMMAND = re.compile(r"<command-name>/?(?:[\w-]+:)?([a-z][a-z0-9-]*)</command-name>")
 
 
@@ -68,6 +73,22 @@ def _record(value: object) -> dict[str, object]:
 def _name(value: object) -> str:
     """The bare skill or agent name: `easy-cheese:cure` and `/cure` are `cure`."""
     return value.rsplit(":", 1)[-1].lstrip("/") if isinstance(value, str) else ""
+
+
+def _reads(tool: str, args: dict[str, object]) -> Iterable[str]:
+    """Each text of one tool call that names a file the call reads."""
+    if tool == "Read":
+        yield str(args.get("file_path", ""))
+    elif tool.endswith("tilth_read"):
+        paths = args.get("paths")
+        for path in cast("list[object]", paths) if isinstance(paths, list) else []:
+            yield str(path).partition("#")[0]
+    elif tool == "Bash":
+        command = args.get("command")
+        for part in _SHELL_BREAK.split(command) if isinstance(command, str) else []:
+            words = part.split()
+            if words and words[0].rsplit("/", 1)[-1] in _SHELL_READERS:
+                yield part
 
 
 def _steps(event: dict[str, object]) -> Iterable[tuple[str, str]]:
@@ -94,9 +115,10 @@ def _steps(event: dict[str, object]) -> Iterable[tuple[str, str]]:
             yield "load", _name(args.get("skill"))
         elif tool in _SPAWN_TOOLS:
             yield "spawn", _name(args.get("subagent_type"))
-        elif not _WRITE_TOOLS.search(tool):
-            for skill in cast("list[str]", _SKILL_FILE.findall(json.dumps(args))):
-                yield "load", skill
+        else:
+            for text in _reads(tool, args):
+                for skill in cast("list[str]", _SKILL_FILE.findall(text)):
+                    yield "load", skill
 
 
 def scan(lines: Iterable[bytes], offset: int = 0) -> Scan:

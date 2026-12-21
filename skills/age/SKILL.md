@@ -198,7 +198,7 @@ Hold choices, design changes, conflicts and `ask` rows until decided. Ask only o
 - **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the eligible composite preselected.
 - **Otherwise** — Announce the selection. Don't ask approval or suggest running `/cure`.
 
-Lock per `references/handoff-detail.md` § Dispatch; the lock is the handoff gate. Start only its `dispatch`, in the reply asking about holds.
+Lock per `references/handoff-detail.md` § Dispatch; the lock is the handoff gate. Start only its `dispatch`, plus forwarded flags, in the reply asking about holds.
 Before source or test edits, load `/cure` via Skill or read installed `../cure/SKILL.md` if unavailable.
 
 `--auto` floors never override picks.

@@ -17,6 +17,8 @@ import functools
 from pathlib import Path
 from typing import cast
 
+import fromargs
+
 from easy_cheese.shared import findings
 from easy_cheese.skills.age import review_lock
 
@@ -67,6 +69,10 @@ def gated_parse_selection(
     locked = findings.parse_selection_cmd(report=report, selection=selection, lock=lock, prior=prior, defer=defer)
     if not isinstance(locked, dict):
         return locked
+    # The final report is `<root>/.cheese/age/<slug>.md`. Another path has no
+    # review lock, so its dispatch would pass unchecked.
     path = Path(report).resolve()
-    review_lock.verify_no_coder_spawn(root=path.parent, slug=path.stem)
+    if (path.parent.name, path.parent.parent.name) != (review_lock.PHASE, review_lock.SCRATCH_DIR):
+        raise fromargs.CliError(f"--lock needs the final report .cheese/age/<slug>.md, not {report}")
+    review_lock.verify_no_coder_spawn(root=path.parents[2], slug=path.stem)
     return {**locked, "handoff_gate": gate_record(slug=path.stem, report=report, locked=locked)}

@@ -708,9 +708,10 @@ def verify_no_coder_spawn(*, root: Path, slug: str) -> None:
     count = coder_spawn.pending_spawns(_transcript_marker(target))
     if count:
         raise fromargs.CliError(
-            f"/age started {count} coder sub-agent(s) after {slug!r}'s review lock: /age does "
-            + "not apply fixes. Load /cure (the Skill tool, or read its SKILL.md) and let it "
-            + "own the repair; that load clears this refusal. If the coder did work outside "
+            f"this session started {count} coder sub-agent(s) under /age after {slug!r}'s "
+            + "review lock. Stop: /age does not apply fixes, and this run cannot write its "
+            + "report or start a dispatch. Tell the user. The repair belongs to /cure, and "
+            + "the refusal ends when the session loads /cure. If the coder did work outside "
             + f"this review, delete {target} and run `{_LOCK_COMMAND} {slug}` again."
         )
 

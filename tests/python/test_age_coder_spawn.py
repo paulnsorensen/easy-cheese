@@ -63,6 +63,15 @@ def lines(*events: dict[str, object]) -> list[bytes]:
     pytest.param([{"type": "user", "message": {"content": "<command-name>/age</command-name>"}}, CODER], 1, 1, id="slash-age"),
     pytest.param([AGE, {"type": "user", "message": {"content": [{"type": "text", "text": "<command-name>/cure</command-name>"}]}},
                   CODER], 0, 0, id="slash-cure"),
+    pytest.param([AGE, CURE, use("Bash", command="git diff -- skills/age/SKILL.md"), CODER, AGE], 0, 0,
+                 id="a-mention-of-the-age-file-is-no-load"),
+    pytest.param([AGE, use("Bash", command="git diff origin/main...HEAD -- skills/cure/SKILL.md"), CODER], 1, 1,
+                 id="a-mention-of-the-cure-file-is-no-load"),
+    pytest.param([AGE, use("Grep", pattern="x", path="skills/cure/SKILL.md"), CODER], 1, 1, id="search-is-no-load"),
+    pytest.param([AGE, use("mcp__tilth__tilth_read", paths=["skills/cure/SKILL.md#1-40"], cwd="/w"), CODER], 0, 0,
+                 id="cure-tilth-read"),
+    pytest.param([AGE, use("Bash", command="cd /w && /usr/bin/head -n 40 .agents/skills/cure/SKILL.md"), CODER], 0, 0,
+                 id="cure-shell-read-after-cd"),
     pytest.param([AGE, {**CODER, "isSidechain": True}], 0, 0, id="sidechain"),
     pytest.param([AGE, {**CODER, "parent_tool_use_id": "t9"}], 0, 0, id="nested-stream-event"),
     pytest.param([AGE, use("Task", subagent_type="easy-cheese:coder")], 1, 1, id="task-tool-plugin-name"),
@@ -322,3 +331,16 @@ def test_the_offline_recheck_counts_saved_sessions_without_their_text(tmp_path: 
         "sessions_refused_at_end": 1,
         "pending_spawns_at_end": 2,
     }
+
+
+def test_the_selection_lock_refuses_a_report_outside_the_age_folder(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    copy = repo / ".cheese" / "notes" / "api.md"
+    copy.parent.mkdir()
+    _ = copy.write_text(BODY, encoding="utf-8")
+    _ = capsys.readouterr()
+    assert commands.main(["findings", "parse-selection", "--report", str(copy), "--selection", "1", "--lock"]) != 0
+    printed = capsys.readouterr()
+    assert "handoff_gate" not in printed.out
+    assert ".cheese/age/<slug>.md" in printed.err
