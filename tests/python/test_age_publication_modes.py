@@ -16,25 +16,44 @@ BOUNDARY = REPO_ROOT / ".hallouminate" / "wiki" / "adr" / "plate-publication-bou
 FLAG_PAIR = "[--post-report | --post-inline]"
 
 
+def _publication() -> str:
+    """Return the reference with line wraps collapsed, so a reflow breaks no test."""
+    return " ".join(PUBLICATION_PATH.read_text(encoding="utf-8").split())
+
+
 def test_age_advertises_both_publication_modes() -> None:
-    assert "--post-report" in AGE
-    assert "--post-inline" in AGE
     assert "`--post-report` and `--post-inline` are mutually exclusive" in AGE
 
 
 def test_publication_reference_preserves_local_only_default() -> None:
     assert PUBLICATION_PATH.is_file()
-    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+    publication = _publication()
 
     assert "The default remains local-only" in publication
-    assert "existing pull request" in publication
+    assert "existing open pull request" in publication
+    assert "With no open PR, stop before step 1." in publication
     assert "write the canonical local report first" in publication.lower()
     assert "exact committed `base...head` diff" in publication
-    assert "Exclude index and working-tree" in publication
+
+
+def test_publication_needs_a_clean_checkout_of_the_pull_request_head() -> None:
+    publication = _publication()
+
+    assert "Before step 1, resolve and fetch the PR's base and head SHAs." in publication
+    assert "Stop unless local `HEAD` equals the PR head" in publication
+    assert "the index and working tree are clean" in publication
+    assert "stop if its base or head changed" in publication
+
+
+def test_publication_posts_every_row_of_the_report() -> None:
+    publication = _publication()
+
+    assert "Publish every finding row of the canonical report." in publication
+    assert "Suppressed lows" not in publication
 
 
 def test_full_report_mode_is_one_idempotent_conversation_comment() -> None:
-    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+    publication = _publication()
 
     assert "one top-level PR conversation comment" in publication
     assert "<!-- easy-cheese:age:report slug=<slug> -->" in publication
@@ -42,25 +61,27 @@ def test_full_report_mode_is_one_idempotent_conversation_comment() -> None:
 
 
 def test_inline_mode_is_lossless_and_idempotent() -> None:
-    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+    publication = _publication()
 
     assert "one inline thread per anchorable finding" in publication
     assert "<!-- easy-cheese:age:finding slug=<slug> key=<finding-key> -->" in publication
     assert "unanchorable findings" in publication
     assert "top-level summary comment" in publication
     assert "update the existing inline comment" in publication
+    assert "The finding key is `<dimension>:<repository-path>`, with no hash." in publication
     assert "Do not include line numbers, severity," in publication
     assert "semantically reconcile same-slug Age comments" in publication
     assert "Partition the canonical findings into anchorable and unanchorable" in publication
+    assert "current or outdated, whose marker is unmatched" in publication
     assert "whose finding is now unanchorable" in publication
     assert "while preserving its marker" in publication
     assert "resolve the thread" in publication
 
 
 def test_publication_never_changes_review_state_or_propagates() -> None:
-    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+    publication = _publication()
 
-    assert "COMMENT" in publication
+    assert "`COMMENT` event" in publication
     assert "never `APPROVE` or `REQUEST_CHANGES`" in publication
     assert "Do not propagate either publication flag" in publication
     assert all(target in publication for target in ("`/cure`", "`/plate`", "`/age --auto`"))
@@ -71,23 +92,24 @@ def test_both_usage_forms_offer_the_two_flags_as_alternatives() -> None:
 
     assert len(usage) == 2
     assert all(line.endswith(FLAG_PAIR) for line in usage)
-    assert "read `references/publication.md` first" in AGE
+    assert "read `references/publication.md` before step 1" in AGE
 
 
 def test_publication_runs_after_the_gated_write_and_before_the_handoff() -> None:
-    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+    publication = _publication()
 
     assert "after the gated writer of step 5" in publication
     assert "before `## Handoff`" in publication
     assert "stop before `/cure`" in publication
+    assert "Lock no selection and dispatch nothing." in publication
     assert "Stop on both flags" in publication
 
 
 def test_publication_is_refused_where_age_returns_rows_to_a_caller() -> None:
-    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+    publication = _publication()
 
-    assert "Reject both flags under `/cook`'s fan pathway" in publication
-    assert "explicit\n    caller-owned review" in publication
+    assert "Reject either flag under `/cook`'s fan pathway" in publication
+    assert "explicit caller-owned review" in publication
     assert "Never publish through a browser session" in publication
     assert "ultracook" not in publication
 

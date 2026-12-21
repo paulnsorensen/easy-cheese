@@ -71,7 +71,7 @@ The HTML groups findings by severity into the shared HTML shell.
 The output is offline and uses no CDN or JS.
 
 `--post-report` and `--post-inline` are mutually exclusive.
-Each posts the step 5 report to an existing PR; read `references/publication.md` first.
+Both post the step 5 report to an open PR; read `references/publication.md` before step 1.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
 Prefer the bundled or repo-local helper.

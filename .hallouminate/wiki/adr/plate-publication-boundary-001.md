@@ -92,7 +92,7 @@ With a flag, `/age` may do exactly this, and only on the pull request whose comm
   request.
 - Edit, resolve, or delete a comment or thread that does not carry its own marker for
   the same slug.
-- Write a durable artifact other than its own `.cheese/age/<slug>.md` report.
+- Write any file other than its own `.cheese/age/<slug>*` outputs.
 - Pass a publication flag on to `/cure`, `/plate`, or a nested `/age` run.
 
 All of the first three items stay with `/plate`, together with final artifact writes
@@ -102,6 +102,7 @@ and project validation before publication. `--open-pr` still propagates to termi
 The alternative was to route the comment through `/plate`. It was rejected because
 `/plate` publishes code for review; it does not write review output, and a comment
 changes no branch.
+
 Related: [[architecture]], [[workflow-invariants]].
 
 [^1]: skills/plate/SKILL.md:93-147,172-202
