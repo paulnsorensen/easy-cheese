@@ -272,9 +272,34 @@ def test_cook_journey_grades_named_evidence_with_or_without_a_trace() -> None:
         assert "what replies report about actions and their order" in text
         assert "even without a trace" in text
     assert "only the evidence each criterion names" in rubric
-    assert "trace-only checks of tool execution and order to the deterministic gate" in rubric
+    assert "do not grade trace-only checks of tool execution and order" in rubric
+    assert "nothing scores the others" in rubric
+    assert "order to the deterministic gate" not in rubric
     assert "leave checks of tool execution and order" not in rubric
     assert "no criterion grades tool execution or order" not in guide
+
+
+def test_cook_rubric_names_only_checks_the_gate_covers() -> None:
+    skill = SKILLS_DIR / "cook"
+    rubric = _text(_kinds(_contract(skill))["journey"], "rubric")
+    guide = (skill / "evals" / "journeys.md").read_text(encoding="utf-8")
+
+    def rule_names(text: str) -> set[str]:
+        return {name for name in cast(list[str], re.findall(r"`([^`\s]+)`", text)) if "-" in name}
+
+    gate_sentences = [sentence for sentence in rubric.split(". ") if "gate" in sentence.lower()]
+    assert gate_sentences, "the rubric must say what the gate covers"
+    for sentence in gate_sentences:
+        assert rule_names(sentence), f"a rubric sentence credits the gate without naming a rule: {sentence}"
+    named = set[str]().union(*(rule_names(sentence) for sentence in gate_sentences))
+    scenarios = _objects(_load(skill / "evals" / "journey-gates.json"), "journey-gates.json")
+    emitted = {name for scenario in scenarios for name in cast(list[str], scenario.get("fails", []))}
+    assert named <= emitted, "a named rule has no recorded failing example"
+    rules_section = guide.split("## Gate rules", 1)[1].split("\n## ", 1)[0]
+    assert named <= rule_names(rules_section), "a named rule is not declared under Gate rules"
+    trace_section = guide.split("### Trace-only checks", 1)[1].split("\n## ", 1)[0]
+    credited = next(line for line in trace_section.splitlines() if "the gate covers only" in line)
+    assert rule_names(credited) == named, "the guide and the rubric credit different gate rules"
 
 
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)
