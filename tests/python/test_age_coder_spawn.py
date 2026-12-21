@@ -148,19 +148,29 @@ def report(repo: Path) -> Path:
     return repo / ".cheese" / "age" / "api.md"
 
 
+def passed(code: int) -> None:
+    """Check a command's exit code outside an assert, so `python -O` still runs the command."""
+    if code != 0:
+        pytest.fail(f"command exited {code}, expected 0")
+
+
+def refused(code: int) -> None:
+    if code == 0:
+        pytest.fail("command exited 0, expected a refusal")
+
 def test_the_report_lands_when_age_spawned_only_reviewers(repo: Path) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
+    passed(lock(repo))
     say(repo, REVIEWER)
-    assert write(repo) == 0
+    passed(write(repo))
     assert report(repo).is_file()
 
 
 def test_the_report_is_refused_after_age_spawned_a_coder(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
+    passed(lock(repo))
     say(repo, CODER)
-    assert write(repo) != 0
+    refused(write(repo))
     assert not report(repo).exists()
     assert "coder" in capsys.readouterr().err
 
@@ -169,15 +179,15 @@ def test_a_second_lock_does_not_hide_a_coder_that_ran_between_two_reviews(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
-    assert write(repo) == 0
+    passed(lock(repo))
+    passed(write(repo))
     first = report(repo).read_bytes()
     say(repo, CODER)
-    assert lock(repo) == 0
+    passed(lock(repo))
     # The caller context removes the recheck refusal, so only the spawn check can refuse.
     monkeypatch.setenv("EASY_CHEESE_AGE_CALLER", "unlocked-cure")
     _ = capsys.readouterr()
-    assert write(repo) != 0
+    refused(write(repo))
     assert "coder" in capsys.readouterr().err
     assert report(repo).read_bytes() == first
 
@@ -186,40 +196,40 @@ def test_a_coder_that_cure_started_does_not_block_the_next_review(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
-    assert write(repo) == 0
+    passed(lock(repo))
+    passed(write(repo))
     revision = re.search(r"revision_id=(\S+)", capsys.readouterr().err)
     assert revision is not None
     before = report(repo).stat().st_mtime_ns
     say(repo, CURE, CODER, AGE)
-    assert lock(repo) == 0
+    passed(lock(repo))
     monkeypatch.setenv("EASY_CHEESE_AGE_CALLER", "unlocked-cure")
-    assert write(repo, "--base", revision[1]) == 0
+    passed(write(repo, "--base", revision[1]))
     assert report(repo).stat().st_mtime_ns > before
 
 
 def test_a_coder_from_before_the_first_lock_is_outside_the_review(repo: Path) -> None:
     say(repo, AGE, CODER)
-    assert lock(repo) == 0
-    assert write(repo) == 0
+    passed(lock(repo))
+    passed(write(repo))
 
 
 def test_a_host_without_a_transcript_is_unobserved_and_passes(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
+    passed(lock(repo))
     say(repo, CODER)
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
-    assert write(repo) == 0
+    passed(write(repo))
 
 
 def test_another_session_does_not_inherit_the_refusal(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
+    passed(lock(repo))
     say(repo, CODER)
     other = "99999999-2222-3333-4444-555555555555"
     _ = transcript(repo).with_name(f"{other}.jsonl").write_bytes(b"".join(lines(AGE)))
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", other)
-    assert write(repo) == 0
+    passed(write(repo))
 
 
 def gate(capsys: pytest.CaptureFixture[str]) -> dict[str, object]:
@@ -235,10 +245,10 @@ def test_the_selection_lock_returns_the_cure_dispatch_as_a_handoff_gate(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
-    assert write(repo) == 0
+    passed(lock(repo))
+    passed(write(repo))
     _ = capsys.readouterr()
-    assert dispatch() == 0
+    passed(dispatch())
     printed = cast("dict[str, object]", json.loads(capsys.readouterr().out))
     record = cast("dict[str, object]", printed["handoff_gate"])
     assert (record["source_skill"], record["recommended"], record["multi"]) == ("/age", "cure", False)
@@ -256,10 +266,10 @@ def test_the_selection_lock_returns_the_cure_dispatch_as_a_handoff_gate(
 
 def test_an_empty_selection_has_no_cure_option(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
-    assert write(repo) == 0
+    passed(lock(repo))
+    passed(write(repo))
     _ = capsys.readouterr()
-    assert dispatch("none") == 0
+    passed(dispatch("none"))
     record = gate(capsys)
     assert record["recommended"] == "stop"
     assert list(options(record)) == ["stop"]
@@ -269,11 +279,11 @@ def test_the_selection_lock_refuses_the_dispatch_after_age_spawned_a_coder(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
-    assert write(repo) == 0
+    passed(lock(repo))
+    passed(write(repo))
     say(repo, CODER)
     _ = capsys.readouterr()
-    assert dispatch() != 0
+    refused(dispatch())
     printed = capsys.readouterr()
     assert "handoff_gate" not in printed.out
     assert "coder" in printed.err
@@ -281,29 +291,29 @@ def test_the_selection_lock_refuses_the_dispatch_after_age_spawned_a_coder(
 
 def test_a_later_answer_can_dispatch_while_cure_runs_its_coder(repo: Path) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
-    assert write(repo) == 0
-    assert dispatch() == 0
+    passed(lock(repo))
+    passed(write(repo))
+    passed(dispatch())
     say(repo, CURE, CODER)
     _ = (repo / "app.py").write_text("def add(a, b):\n    return (a or 0) + b\n", encoding="utf-8")
-    assert dispatch() == 0
+    passed(dispatch())
 
 
 def test_an_unlocked_selection_stays_a_plain_id_list(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert lock(repo) == 0
-    assert write(repo) == 0
+    passed(lock(repo))
+    passed(write(repo))
     _ = capsys.readouterr()
-    assert commands.main(["findings", "parse-selection", "--report", ".cheese/age/api.md", "--selection", "all", "--json"]) == 0
+    passed(commands.main(["findings", "parse-selection", "--report", ".cheese/age/api.md", "--selection", "all", "--json"]))
     assert json.loads(capsys.readouterr().out) == [1]
 
 
 def test_the_lock_file_keeps_the_first_position_of_the_session(repo: Path) -> None:
     say(repo, AGE)
-    assert lock(repo) == 0
+    passed(lock(repo))
     target = review_lock.lock_path(root=repo, slug="api")
     first = cast("dict[str, object]", json.loads(target.read_text(encoding="utf-8")))["transcript"]
     say(repo, REVIEWER)
-    assert lock(repo) == 0
+    passed(lock(repo))
     assert cast("dict[str, object]", json.loads(target.read_text(encoding="utf-8")))["transcript"] == first
 
 
@@ -344,8 +354,8 @@ def test_the_selection_lock_finds_the_review_lock_outside_a_git_work_tree(
     marker = {"path": str(transcript(repo)), "offset": transcript(repo).stat().st_size}
     _ = review_lock.lock_path(root=plain, slug="api").write_text(json.dumps({"transcript": marker}), encoding="utf-8")
     monkeypatch.chdir(plain)
-    assert dispatch() == 0
+    passed(dispatch())
     say(repo, CODER)
     _ = capsys.readouterr()
-    assert dispatch() != 0
+    refused(dispatch())
     assert "coder" in capsys.readouterr().err
