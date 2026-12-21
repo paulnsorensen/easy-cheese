@@ -269,7 +269,7 @@ function Requirements({requirements, questions, settledForkIds, states}) {
   return (
     <section className="mc-requirements ec-panel" aria-label="Requirements">
       <h2>Requirements</h2>
-      <div className="mc-requirements-scroll">
+      <div className="mc-requirements-list">
         {draftsFirst.map(requirement => (
           <article className="mc-requirement" key={requirement.id}>
             <div className="mc-requirement-head"><strong>{requirement.id}</strong><span className={`mc-requirement-status mc-requirement-status--${requirement.status}`}>{requirement.status}</span></div>
@@ -487,7 +487,7 @@ function App() {
                 {agentStatus || 'feedback autosaves'}{pins.length ? ` · ${pins.length} queued` : ''}
               </p>
             </div>
-            <div className="mc-convo-scroll" onFocusCapture={keepConversationFocusVisible}>
+            <div className="mc-convo-body" onFocusCapture={keepConversationFocusVisible}>
               {doc.summary && <p className="mc-summary"><Inline text={doc.summary} /></p>}
               {trail.filter(item => item.position !== 'after').map(item => <TrailRow key={item.label} item={item} />)}
               {questions.map(question => (

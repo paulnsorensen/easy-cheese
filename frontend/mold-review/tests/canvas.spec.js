@@ -382,7 +382,7 @@ test('declared settlement does not unlock an open prerequisite', async ({page}) 
 test('narrow requirements and conversation never overlap, even with a long list', async ({page}) => {
   const requirements = Array.from({length: 24}, (_, index) => ({
     id: `R-${index + 1}`,
-    text: `WHEN event ${index + 1} occurs THE SYSTEM SHALL keep its full requirement text visible in the scrollable list.`,
+    text: `WHEN event ${index + 1} occurs THE SYSTEM SHALL keep its full requirement text visible in the page flow.`,
     status: index % 2 ? 'draft' : 'settled',
   }));
   const s = await serveDocument({requirements, questions: [{id: 'F-1', prompt: 'Choose one', options: [{id: 'a', label: 'A'}]}]});
@@ -433,16 +433,6 @@ test('short phone keeps a requirement and a whole question card usable under a l
     const shapes = page.locator('section.mc-shapes');
     const conversation = page.getByRole('complementary', {name: 'Conversation'});
     await expect(conversation.getByRole('group', {name: 'Which shape does the public interface take?'})).toBeAttached();
-    const fit = await page.evaluate(() => {
-      const scroll = document.querySelector('.mc-requirements-scroll');
-      const convo = document.querySelector('.mc-convo-scroll');
-      return {
-        requirement: scroll.clientHeight - scroll.querySelector('.mc-requirement').offsetHeight,
-        question: convo.clientHeight - convo.querySelector('.mc-question').offsetHeight,
-      };
-    });
-    expect(fit.requirement).toBeGreaterThanOrEqual(0);
-    expect(fit.question).toBeGreaterThanOrEqual(0);
     const [paneBox, shapesBox, conversationBox] = await Promise.all([pane.boundingBox(), shapes.boundingBox(), conversation.boundingBox()]);
     expect(paneBox.y + paneBox.height).toBeLessThanOrEqual(shapesBox.y);
     expect(shapesBox.y + shapesBox.height).toBeLessThanOrEqual(conversationBox.y);
@@ -584,11 +574,16 @@ function denseDocument({requirements = true, artifacts = true} = {}) {
 }
 
 // The page is the only vertical scroller: no layout pane clips its content behind an inner scroll bar.
+// Only content widgets (diagrams, embeds, code, tables, terminals) and text fields may scroll by design.
 async function nestedScrollPanes(page) {
-  return page.evaluate(() => ['.mc-requirements-scroll', '.mc-shapes > .mc-stack', '.mc-convo-scroll', '.mc-convo']
-    .flatMap(selector => [...document.querySelectorAll(selector)])
-    .filter(node => node.scrollHeight > node.clientHeight + 1)
-    .map(node => `${node.className} ${node.clientHeight}/${node.scrollHeight}`));
+  return page.evaluate(() => {
+    const allowed = '.ec-diagram, .ec-embed, .ec-callout pre, .ec-term, .ec-code, .ec-table-wrap, .ec-dist, pre, textarea';
+    return [...document.querySelectorAll('.mc-shell, .mc-shell *')]
+      .filter(node => getComputedStyle(node).overflowY !== 'visible')
+      .filter(node => node.scrollHeight > node.clientHeight + 1)
+      .filter(node => !node.closest(allowed))
+      .map(node => `${node.className} ${node.clientHeight}/${node.scrollHeight}`);
+  });
 }
 
 // Scroll the page (never an inner pane) to each target and require the whole target inside the viewport.
@@ -624,8 +619,8 @@ for (const viewport of [{width: 1280, height: 640}, {width: 1440, height: 900}])
       await expectReachableByPageScroll(page, page.getByRole('textbox', {name: 'Message the agent'}));
       // One whole fork card fits the viewport height or the page scrolls past it, so no fork hides behind a short pane.
       const fork = conversation.locator('.mc-question').first();
-      await fork.evaluate(node => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY));
-      expect(await fork.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(viewport.height);
+      await fork.evaluate(node => window.scrollTo(0, node.getBoundingClientRect().bottom + window.scrollY - window.innerHeight));
+      expect(await fork.evaluate(node => node.getBoundingClientRect().bottom), 'fork card bottom reachable in the viewport').toBeLessThanOrEqual(viewport.height + 1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     } finally {
       s.child.kill();
@@ -710,8 +705,14 @@ test('fork cards read at body size with separate ids, an inset legend, and gains
       expect(chars).toBeGreaterThanOrEqual(45);
       expect(chars).toBeLessThanOrEqual(75);
     }
-    const points = fork.locator('label.ec-option', {hasText: 'Column on jobs'}).locator('li');
+    const points = fork.locator('label.ec-option', {hasText: 'Column on jobs'}).getByRole('listitem');
     await expect(points).toHaveText([/^✔\s*gain:\s*The count survives a worker crash\.$/, /^✘\s*cost:\s*One schema migration\.$/, /^⚠\s*risk:\s*Old dashboards read the old field until they move\.$/]);
+    // The label holds phrasing content only; the radio is named by its head and described by the points.
+    expect(await fork.locator('label.ec-option').locator('ul, ol, p, div').count()).toBe(0);
+    const radio = fork.getByRole('radio', {name: 'Column on jobs attempts', exact: true});
+    await expect(radio).toHaveAccessibleName('Column on jobs attempts');
+    await expect(radio).toHaveAccessibleDescription(/gain: The count survives a worker crash\. .*cost: One schema migration\. .*risk: Old dashboards read the old field until they move\./);
+    expect(await radio.evaluate(node => node.getAttribute('aria-describedby').split(' ').every(id => document.getElementById(id)))).toBe(true);
   } finally {
     s.child.kill();
   }
