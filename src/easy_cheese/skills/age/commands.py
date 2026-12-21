@@ -107,9 +107,10 @@ def _read_handoff_slug(argv: list[str]) -> int:
 
 @bundle_command("findings")
 def _findings(argv: list[str]) -> int:
+    from easy_cheese.skills.age.handoff_gate import gated_parse_selection
     from easy_cheese.skills.age.recheck import recheck_cmd
 
-    app = findings.build_app()
+    app = findings.build_app(parse_selection=gated_parse_selection)
     _ = app.command(recheck_cmd, name="recheck")
     return app.run(argv)
 
