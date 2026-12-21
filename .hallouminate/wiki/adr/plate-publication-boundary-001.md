@@ -1,6 +1,6 @@
 # ADR: plate owns the commit-to-PR publication boundary
 
-**Status:** accepted (2026-07-14); amended 2026-09-28; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
+**Status:** accepted (2026-07-14); amended 2026-09-28 and 2026-12-21; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
 
 The publishing boundary previously spanned an external `/commit` skill, an external
 `/pr-stack` skill, and raw `/gh` handoffs. That split left no single phase responsible
@@ -64,6 +64,44 @@ stays outside `/plate`. Agents do that work with the `gh` CLI directly. `/affina
 on pull request feedback and CI failures, and `/age` owns review.[^7] The historical
 text above keeps its `/gh` references as a record of the original decision.
 
+## Amendment (2026-12-21): `/age` may post its report as pull request comments
+
+`/age` stays local-only by default. Two opt-in flags, `--post-report` and
+`--post-inline`, let one Age run post its finished report to a pull request that
+already exists.[^8] The two flags are mutually exclusive. The boundary above does not
+move: a review comment is review work, which this record already keeps outside `/plate`.
+
+With a flag, `/age` may do exactly this, and only on the pull request whose committed
+`base...head` diff it reviewed:
+
+- `--post-report`: create or update one top-level conversation comment that holds the
+  reader-facing report.
+- `--post-inline`: create or update one inline review thread per finding that anchors
+  to the diff, submit new threads in one review with the `COMMENT` event, resolve or
+  reopen its own marked threads, and create or update one top-level summary comment.
+- Read the pull request, its comments, and its review threads to find its own
+  earlier output by marker.
+
+`/age` never does any of the following, with or without a flag:
+
+- Stage, commit, or push.
+- Open a pull request, or edit a pull request's title, body, base, labels, reviewers,
+  or draft state.
+- Create, sync, restack, or submit a stack.
+- Submit an `APPROVE` or `REQUEST_CHANGES` review, merge, close, or queue a pull
+  request.
+- Edit, resolve, or delete a comment or thread that does not carry its own marker for
+  the same slug.
+- Write a durable artifact other than its own `.cheese/age/<slug>.md` report.
+- Pass a publication flag on to `/cure`, `/plate`, or a nested `/age` run.
+
+All of the first three items stay with `/plate`, together with final artifact writes
+and project validation before publication. `--open-pr` still propagates to terminal
+`/plate`; it does not give Age a pull request to post to.
+
+The alternative was to route the comment through `/plate`. It was rejected because
+`/plate` publishes code for review; it does not write review output, and a comment
+changes no branch.
 Related: [[architecture]], [[workflow-invariants]].
 
 [^1]: skills/plate/SKILL.md:93-147,172-202
@@ -73,3 +111,4 @@ Related: [[architecture]], [[workflow-invariants]].
 [^5]: skills/plate/SKILL.md:128-147
 [^6]: skills/plate/SKILL.md § Repair-worktree topology; skills/cook/references/quality-gates.md § Repair pathway, Merge-time topology.
 [^7]: skills/plate/SKILL.md § Routing guard; skills/plate/references/ordinary-pr.md § Metadata and lifecycle.
+[^8]: skills/age/SKILL.md § Inputs; skills/age/references/publication.md.

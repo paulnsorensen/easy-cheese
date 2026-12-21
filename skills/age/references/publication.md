@@ -4,6 +4,22 @@ Use this reference only when `/age` receives `--post-report` or `--post-inline`.
 The default remains local-only: without either flag, write the canonical Age
 artifact and perform no GitHub write.
 
+`--post-report` and `--post-inline` are mutually exclusive. Stop on both flags
+before the review starts. Each flag authorizes comments on one existing pull
+request and nothing else. `/plate` owns staging, commits, pushes, pull request
+creation, pull request titles and bodies, and stacks (decision record
+`plate-publication-boundary-001`).
+
+## Position in the flow
+
+Publish after the gated writer of step 5 creates `.cheese/age/<slug>.md` and
+before `## Handoff`. Publication reads the report and changes no file, so the
+step 1 review lock stays valid.
+
+On success, print the PR URL and the counts of created and updated comments,
+then continue to `## Handoff`. On failure, leave the local report intact, report
+the partial counts, and stop before `/cure`.
+
 ## Shared contract
 
 Apply these rules to both modes:
@@ -23,17 +39,19 @@ Apply these rules to both modes:
    posting. Use the markers below to update prior Age output instead of
    duplicating it.
 6. Use the host GitHub primitive when available, with `gh` as fallback. Halt
-   when neither exists.
+   when neither exists. Never publish through a browser session.
 7. Submit review comments with the `COMMENT` event. Comment-only publication
    must never `APPROVE` or `REQUEST_CHANGES`.
 8. Publish only findings visible in the canonical report. Suppressed lows stay
    unpublished until the user reruns with `--full`.
-9. Do not publish from dimension workers or review-context sub-agents.
-10. Do not propagate either publication flag to `/cure`, `/plate`, or nested
-   `/age --auto` invocations.
-
-Leave the local report intact on any publication failure. Report how many
-comments were created or updated, then stop before the Handoff.
+9. Only the parent Age invocation publishes. Do not publish from dimension
+   workers or review-context sub-agents.
+10. Reject both flags under `/cook`'s fan pathway and in an explicit
+    caller-owned review. Those runs return rows to their caller and do not
+    publish.
+11. Do not propagate either publication flag to `/cure`, `/plate`, or nested
+    `/age --auto` invocations. A re-review after `/cure` publishes only when
+    the user passes the flag again.
 
 ## Full-report mode
 

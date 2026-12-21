@@ -12,6 +12,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 AGE = (REPO_ROOT / "skills" / "age" / "SKILL.md").read_text(encoding="utf-8")
 PUBLICATION_PATH = REPO_ROOT / "skills" / "age" / "references" / "publication.md"
+BOUNDARY = REPO_ROOT / ".hallouminate" / "wiki" / "adr" / "plate-publication-boundary-001.md"
+FLAG_PAIR = "[--post-report | --post-inline]"
 
 
 def test_age_advertises_both_publication_modes() -> None:
@@ -62,3 +64,44 @@ def test_publication_never_changes_review_state_or_propagates() -> None:
     assert "never `APPROVE` or `REQUEST_CHANGES`" in publication
     assert "Do not propagate either publication flag" in publication
     assert all(target in publication for target in ("`/cure`", "`/plate`", "`/age --auto`"))
+
+
+def test_both_usage_forms_offer_the_two_flags_as_alternatives() -> None:
+    usage = [line for line in AGE.splitlines() if line.startswith("/age ")]
+
+    assert len(usage) == 2
+    assert all(line.endswith(FLAG_PAIR) for line in usage)
+    assert "read `references/publication.md` first" in AGE
+
+
+def test_publication_runs_after_the_gated_write_and_before_the_handoff() -> None:
+    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+
+    assert "after the gated writer of step 5" in publication
+    assert "before `## Handoff`" in publication
+    assert "stop before `/cure`" in publication
+    assert "Stop on both flags" in publication
+
+
+def test_publication_is_refused_where_age_returns_rows_to_a_caller() -> None:
+    publication = PUBLICATION_PATH.read_text(encoding="utf-8")
+
+    assert "Reject both flags under `/cook`'s fan pathway" in publication
+    assert "explicit\n    caller-owned review" in publication
+    assert "Never publish through a browser session" in publication
+    assert "ultracook" not in publication
+
+
+def test_boundary_record_names_what_age_may_post_and_what_plate_keeps() -> None:
+    record = BOUNDARY.read_text(encoding="utf-8")
+    amendment = record.split("## Amendment (2026-12-21)", 1)[1]
+
+    assert all(flag in amendment for flag in ("`--post-report`", "`--post-inline`"))
+    assert "mutually exclusive" in amendment
+    assert "one top-level conversation comment" in amendment
+    assert "one inline review thread per finding" in amendment
+    assert "`COMMENT` event" in amendment
+    assert "Stage, commit, or push." in amendment
+    assert "Open a pull request" in amendment
+    assert "`APPROVE` or `REQUEST_CHANGES`" in amendment
+    assert "stay with `/plate`" in amendment

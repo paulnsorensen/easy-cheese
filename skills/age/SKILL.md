@@ -27,8 +27,8 @@ Keep its `record.revision_id` as `<base>` ([§ Base revision](../cheese/referenc
 ## Inputs
 
 ```text
-/age [<ref-or-range>] [--scope <path>]... [--slug <slug>] [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html]
-/age <slug> [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html]
+/age [<ref-or-range>] [--scope <path>]... [--slug <slug>] [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html] [--post-report | --post-inline]
+/age <slug> [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html] [--post-report | --post-inline]
 ```
 
 Repeat `--scope <path>` for each reviewed path.
@@ -69,6 +69,9 @@ Then run `python3 skills/age/scripts/age.pyz html-report --report .cheese/age/<s
 Print the returned path.
 The HTML groups findings by severity into the shared HTML shell.
 The output is offline and uses no CDN or JS.
+
+`--post-report` and `--post-inline` are mutually exclusive.
+Each posts the step 5 report to an existing PR; read `references/publication.md` first.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
 Prefer the bundled or repo-local helper.
