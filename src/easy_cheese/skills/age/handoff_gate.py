@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import functools
 from pathlib import Path
+from typing import cast
 
 from easy_cheese.shared import findings
 from easy_cheese.skills.age import review_lock
@@ -22,7 +23,7 @@ from easy_cheese.skills.age import review_lock
 
 def gate_record(*, slug: str, report: str, locked: dict[str, object]) -> dict[str, object]:
     """The `handoff_gate` record for one locked selection."""
-    ids = locked["resolved_ids"]
+    ids = cast("list[int]", locked["resolved_ids"])
     options: list[dict[str, object]] = []
     if ids:
         options.append(
@@ -34,7 +35,7 @@ def gate_record(*, slug: str, report: str, locked: dict[str, object]) -> dict[st
                 "context": {
                     "source_skill": "/age",
                     "source_report": report,
-                    "selection": ",".join(map(str, ids)) if isinstance(ids, list) else "",
+                    "selection": ",".join(map(str, ids)),
                     "resolved_ids": ids,
                     "pick": locked["pick"],
                 },

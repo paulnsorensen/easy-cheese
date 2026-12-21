@@ -490,7 +490,7 @@ GATE_CALL = re.compile(r"(?:^|[\s/'\"])skills/age/scripts/age\.pyz\s+findings\s+
 GATE_DISPATCH = re.compile(r'"dispatch":\s*"/cure\s')
 
 
-def cure_gate(ws: Workspace, call: dict[str, object], result: dict[str, object]) -> bool:
+def cure_gate(_ws: Workspace, call: dict[str, object], result: dict[str, object]) -> bool:
     if call.get("type") == "tool_use":
         granted = call.get("name") == "Bash" and result.get("is_error", False) is False
         command, output = _dict(call.get("input")).get("command"), result_text(result.get("content"))
@@ -498,7 +498,8 @@ def cure_gate(ws: Workspace, call: dict[str, object], result: dict[str, object])
         code = result.get("exitCode")
         granted = result.get("status", "completed") == "completed" and type(code) is int and code == 0
         command, output = call.get("command"), _text(result.get("aggregatedOutput"))
-    text = command if isinstance(command, str) else shlex.join([_text(word) for word in _list(command)])
+    words: list[object] = _list(command)
+    text = command if isinstance(command, str) else shlex.join([_text(word) for word in words])
     return granted and bool(GATE_CALL.search(text)) and bool(GATE_DISPATCH.search(output or ""))
 
 

@@ -22,11 +22,11 @@ from easy_cheese.skills.age import coder_spawn  # noqa: E402
 
 def count(projects: Path) -> dict[str, int]:
     """Counts over every `<projects>/<directory>/<session>.jsonl` file."""
-    totals = dict.fromkeys(
-        ("sessions", "unreadable", "age_sessions", "age_loads", "sessions_with_coder_under_age",
-         "coder_spawns_under_age", "sessions_refused_at_end", "pending_spawns_at_end"),
-        0,
+    names: tuple[str, ...] = (
+        "sessions", "unreadable", "age_sessions", "age_loads", "sessions_with_coder_under_age",
+        "coder_spawns_under_age", "sessions_refused_at_end", "pending_spawns_at_end",
     )  # fmt: skip
+    totals: dict[str, int] = dict.fromkeys(names, 0)
     for path in sorted(projects.glob("*/*.jsonl")):
         totals["sessions"] += 1
         found = coder_spawn.scan_file(path)
