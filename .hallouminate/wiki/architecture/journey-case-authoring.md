@@ -103,7 +103,7 @@ For criteria: skillz `validate` checks criteria only when you pass `--draft`.[^v
 
 Melt can grow by 2 bytes. The compiler already removes `gate:strip` blocks and lines that hold only a comment. For Affinage and Hard-cheese only, it also shortens leading indentation.[^compiler]
 
-When a gate is near the limit, write notes as comments, not docstrings. A docstring stays in the compiled string, and a comment line does not. Code added to `common.py` costs every gate, because every gate includes all of it. Keep code in `<skill>.py` unless many gates need it. Adding a skill to the shortened-indentation list changes its contract. It needs a compiler change (`scripts/journey_gate_compiler.py:99`) and a matching test change (`tests/python/test_journey_gates.py:2132`).
+When a gate is near the limit, write notes as comments, not docstrings. A docstring stays in the compiled string, and a comment line does not. Code added to `common.py` costs every gate, because every gate includes all of it. Keep code in `<skill>.py` unless many gates need it. Adding a skill to the shortened-indentation list changes its contract. It needs a compiler change (`scripts/journey_gate_compiler.py:99`) and a matching test change (`tests/python/test_journey_gates.py:2217`).
 
 ## 8. Add a gate for a new skill
 
@@ -139,7 +139,7 @@ These checks test the case format, the compiled grader, and the recorded example
 [^pair]: `scripts/stage_journey_proofs.py:213-224,257-264`
 [^isolate]: Pull request #949 and #950 bodies, "Non-obvious changes" and "What changed"
 [^dev]: `scripts/stage_journey_proofs.py:92-113`; pull request #940 body ("At seed `20261006`")
-[^nopair]: `tests/python/test_journey_evals.py:281-287` requires only that the file holds a score 0 and a score 1 and that each `case` exists; `scripts/stage_journey_proofs.py:85-89,253-256`; pull request #950 body ("staging the first case stopped at the missing `mold-forks-1-pass` example")
+[^nopair]: `tests/python/test_journey_evals.py:306-312` requires only that the file holds a score 0 and a score 1 and that each `case` exists; `scripts/stage_journey_proofs.py:85-89,253-256`; pull request #950 body ("staging the first case stopped at the missing `mold-forks-1-pass` example")
 [^compiler]: `scripts/journey_gate_compiler.py:23-25,33-60,73-114`
 [^emit]: `scripts/journey_gates/common.py:1198-1199`; `tests/python/test_journey_gates.py:352-366`
 [^check]: `scripts/journey_gate_compiler.py:117-147`; `tests/python/test_journey_gates.py:369`; `tests/python/test_journey_gates_core_loop.py:172-179`
@@ -153,8 +153,8 @@ These checks test the case format, the compiled grader, and the recorded example
 [^approved]: skillz `skills/skillz/references/development-test.md:13-14`; skillz `packages/skillz/src/skillz_experiments/_validate.py:57-58`; `scripts/stage_journey_proofs.py:243-244`
 [^draft]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`
 [^validate]: skillz `packages/skillz/src/skillz_experiments/_validate.py:210-212` (`if draft is not None:` guards the criteria check)
-[^size]: `tests/python/test_journey_gates.py:57,2120-2122`
+[^size]: `tests/python/test_journey_gates.py:57,2205-2207`
 [^template]: `scripts/journey_gates/mold.py:1-40`; `scripts/journey_gate_compiler.py:63-70`
-[^derive]: `tests/python/test_journey_gates.py:2086-2090`
+[^derive]: `tests/python/test_journey_gates.py:2171-2175`
 
 _Source: tests/python/test_journey_evals.py, test_journey_gates.py, test_journey_gates_core_loop.py, scripts/stage_journey_proofs.py, scripts/journey_gate_compiler.py, pull requests #931 to #956, skillz development-test reference · Updated: 2026-12-21 · Supersedes: nothing_

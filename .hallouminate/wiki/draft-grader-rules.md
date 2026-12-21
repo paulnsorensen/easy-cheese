@@ -135,7 +135,7 @@ No live baseline for these three suites is recorded. The search covered the thre
 [^31]: `scripts/journey_gates/melt.py:161-269`.
 [^32]: `tests/python/test_journey_gates_melt.py:230,334,339-437`.
 [^33]: `scripts/journey_gates/melt.py` (search for `BUILTINS` and `--unset` found nothing).
-[^34]: `tests/python/test_journey_gates.py:2121-2122`.
+[^34]: `tests/python/test_journey_gates.py:2206-2207`.
 [^35]: `scripts/journey_gate_compiler.py:73-99`.
 [^36]: #940 to #952 (file lists).
 [^37]: #958 and #959 bodies.
