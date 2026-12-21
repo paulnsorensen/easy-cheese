@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `artifact-path` | Resolve the durable or transient artifact path for a phase and slug |  |
 | `baseline` | Classify a current test-failure list against a stored baseline |  |
-| `findings` | Render an /age report's selection table or coder brief and resolve selection verbs | `render-table`, `parse-selection`, `render-brief` |
+| `findings` | Render an /age report's selection table or coder brief and resolve selection verbs | `render-table`, `parse-selection`, `render-brief`, `recommend` |
 | `gates` | Map a quality-gate scoreboard's booleans to a readiness verdict | `classify` |
 | `handoff` | Render, parse, and dispatch-split handoff preambles | `render`, `parse`, `dispatch` |
 | `manifest-update` | Apply an atomic, schema-validated update to a fan-out run manifest | `set-phase`, `set-curd-status`, `set-post-review`, `set-wiring-status`, `check-files` |

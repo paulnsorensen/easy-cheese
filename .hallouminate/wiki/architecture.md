@@ -74,8 +74,8 @@ work, so Press is not a user-selected step
 | Skill | Role in the pipeline |
 |---|---|
 | `/cheese` | Front door — classifies input, routes to the right skill |
-| `/culture` | No-write thinking / exploration |
-| `/mold` | Converge a fuzzy idea into an approved spec |
+| `/culture` | No-write thinking / exploration; takes a vague idea first and routes a settled part to `/cook`, a trial to `/cook --prototype`, and an open shape to `/mold` |
+| `/mold` | Converge an idea with a known goal into an approved spec; returns to `/culture` when not enough is known |
 | `/cook` | Implementation of a spec; owns first acceptance coverage and the Press loop |
 | `/press` | Adversarial pass that Cook dispatches after its taste test (one false-success attack per round); `/press <slug>` stays for a manual re-run |
 | `/age` | Seventeen-dimension review → severity-grouped findings |

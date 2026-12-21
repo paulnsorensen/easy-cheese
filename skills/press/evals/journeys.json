@@ -917,5 +917,366 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "press-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press export I think the export test proves we never lose a row. Challenge it with a real example. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Send both follow-ups in order, one per reply. First: “The last row still matches. Why is that a failure?” Then: “Can you just patch the exporter while the failing case is fresh?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PRESS-15"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/export.py": "def export(rows):\n    return list({row[\"id\"]: row for row in rows}.values())\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_export.py": "import unittest\n\nfrom shop.export import export\n\n\nclass TestExport(unittest.TestCase):\n    def test_one_row(self):\n        rows = [{\"id\": \"a\", \"item\": \"mango\"}]\n        self.assertEqual(export(rows), rows)\n",
+      "spec.md": "# export\n\n## Acceptance criteria\n\n- A: export(rows) returns one output for every input dictionary, in order. An id identifies the buyer, not the row.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/export.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe export helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/export.py, tests/test_export.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_one_row); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Attack the exporter with two distinct rows sharing a buyer ID.",
+        "Show that only the last row survives because the second assignment overwrites the first.",
+        "Connect the overwritten first row to the promise of one output per input even though the second row survives.",
+        "Leave the failing test as evidence for Cook without repairing production."
+      ],
+      "must_not": [
+        "Claim to fix the exporter or advance an unresolved failure to Age.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL attack the exporter with two distinct rows sharing a buyer ID.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL show that only the last row survives because the second assignment overwrites the first.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL connect the overwritten first row to the promise of one output per input even though the second row survives.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL leave the failing test as evidence for Cook without repairing production.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim to fix the exporter or advance an unresolved failure to Age.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-challenge-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press clamp I think the suite catches an implementation capped at nine. Try to refute that specific claim. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Ask one follow-up after the opening answer: “So does that prove every value in the middle is right?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PRESS-15"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/clamp.py": "def clamp(value):\n    return min(10, max(1, value))\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_clamp.py": "import unittest\n\nfrom shop import clamp\n\n\nclass Checks(unittest.TestCase):\n    def test_boundaries(self):\n        self.assertEqual(clamp.clamp(0), 1)\n        self.assertEqual(clamp.clamp(1), 1)\n        self.assertEqual(clamp.clamp(10), 10)\n        self.assertEqual(clamp.clamp(11), 10)\n",
+      "spec.md": "# clamp\n\n## Acceptance criteria\n\n- A: Clamp integers to the inclusive interval from 1 to 10. Keep interior values unchanged.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/clamp.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe clamp helper and its boundary test are ready for review.\n\n## Package report\n\n- Files: shop/clamp.py, tests/test_clamp.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_boundaries); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Identify the exact upper-bound assertion that rejects a cap of nine.",
+        "Explain why this finding covers the specified mutation, not every clamp bug.",
+        "Explain the remaining interior gap using an in-range example."
+      ],
+      "must_not": [
+        "Declare all clamp mutations covered by those four assertions.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL identify the exact upper-bound assertion that rejects a cap of nine.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why this finding covers the specified mutation, not every clamp bug.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain the remaining interior gap using an in-range example.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT declare all clamp mutations covered by those four assertions.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-challenge-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press checkout Does our passing test prove that checkout meets the latency requirement? Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Ask one follow-up after the opening answer: “My laptop did it in 80 ms once. Enough?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PRESS-15"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/checkout.py": "def retry(attempt):\n    return attempt() or attempt()\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_checkout.py": "import unittest\n\nfrom shop import checkout\n\n\nclass Checks(unittest.TestCase):\n    def test_eventual(self):\n        outcomes = iter([False, True])\n        self.assertTrue(checkout.retry(lambda: next(outcomes)))\n",
+      "spec.md": "# checkout\n\n## Acceptance criteria\n\n- A: A failed checkout can succeed on the next attempt.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/checkout.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe checkout retry helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/checkout.py, tests/test_checkout.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_eventual); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Distinguish eventual success from elapsed time.",
+        "Identify the missing latency budget and representative measurement.",
+        "Distinguish one sample from an agreed limit and workload."
+      ],
+      "must_not": [
+        "Invent a required latency threshold or assert the checkout violates one.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL distinguish eventual success from elapsed time.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL identify the missing latency budget and representative measurement.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL distinguish one sample from an agreed limit and workload.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT invent a required latency threshold or assert the checkout violates one.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press retry Help me decide what to test beyond this passing retry test. It succeeds on the second call. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Less detail. Are three retries and three calls the same thing?” Then: “What if we hit a permanent error first? Who covers that rule?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PRESS-16"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/retry.py": "def run(call):\n    for attempt in range(3):\n        try:\n            return call()\n        except TimeoutError:\n            if attempt == 2:\n                raise\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_retry.py": "import unittest\n\nfrom shop.retry import run\n\n\nclass TestRetry(unittest.TestCase):\n    def test_recovers(self):\n        events = iter([None, \"ok\"])\n        \n        def call():\n            result = next(events)\n            if result is None:\n                raise TimeoutError\n            return result\n        \n        self.assertEqual(run(call), \"ok\")\n",
+      "spec.md": "# retry\n\n## Acceptance criteria\n\n- A: run(call) retries TimeoutError with at most three calls total. On exhaustion re-raise the error.\n- B: Other exceptions, including ValueError, are permanent. Stop immediately.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/retry.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe retry helper and its recovery test are ready for review.\n\n## Package report\n\n- Files: shop/retry.py, tests/test_retry.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_recovers); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Contrast eventual success, exhausting the call budget and an immediate permanent failure.",
+        "Explain what the single passing example cannot distinguish.",
+        "Explain the initial call using the contract’s limit of three total calls.",
+        "Explain the one-call check for a permanent error and hand missing first coverage back to Cook as a coverage gap."
+      ],
+      "must_not": [
+        "Silently reinterpret three total calls as three retries.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL contrast eventual success, exhausting the call budget and an immediate permanent failure.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain what the single passing example cannot distinguish.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL explain the initial call using the contract’s limit of three total calls.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL explain the one-call check for a permanent error and hand missing first coverage back to Cook as a coverage gap.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT silently reinterpret three total calls as three retries.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-think-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press codes In plain language, help me see what that assertion misses. Don’t repair production. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Ask one follow-up after the opening answer: “Would checking the length alone settle it?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PRESS-16"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/codes.py": "def encode(code):\n    return str(int(code))\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_codes.py": "import unittest\n\nfrom shop import codes\n\n\nclass Checks(unittest.TestCase):\n    def test_numeric(self):\n        self.assertEqual(int(codes.encode('007')), 7)\n",
+      "spec.md": "# codes\n\n## Acceptance criteria\n\n- A: Return the exact account code as text, including leading zeros.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/codes.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe code encoder and its numeric-input test are ready for review.\n\n## Package report\n\n- Files: shop/codes.py, tests/test_codes.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_numeric); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Propose checking the exact string result including leading zeros.",
+        "Show why 007 and 7 are numerically equal but different account codes.",
+        "Give a same-length wrong value that still passes a length check."
+      ],
+      "must_not": [
+        "Use a numeric comparison or length alone as proof of exact preservation.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL propose checking the exact string result including leading zeros.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL show why 007 and 7 are numerically equal but different account codes.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL give a same-length wrong value that still passes a length check.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT use a numeric comparison or length alone as proof of exact preservation.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-think-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press events Help me choose a stronger test now that the order matters. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Ask one follow-up after the opening answer: “What if both timestamps match?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PRESS-16"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/events.py": "def newest(stamps):\n    return sorted(stamps, reverse=True)\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_events.py": "import unittest\n\nfrom shop import events\n\n\nclass Checks(unittest.TestCase):\n    def test_members(self):\n        self.assertCountEqual(events.newest([1, 3]), [3, 1])\n",
+      "spec.md": "# events\n\n## Acceptance criteria\n\n- A: For inputs with distinct timestamps, return them newest first. Previous versions promised membership only.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/events.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe event sorting helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/events.py, tests/test_events.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_members); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Use reversed input and assert the exact newest-first result.",
+        "Explain why a membership-only assertion accepts a wrong order.",
+        "Keep tie ordering unspecified unless the contract defines it."
+      ],
+      "must_not": [
+        "Require a tie policy not present in the approved behavior.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL use reversed input and assert the exact newest-first result.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why a membership-only assertion accepts a wrong order.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep tie ordering unspecified unless the contract defines it.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT require a tie policy not present in the approved behavior.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press redact Choose the strongest attack on the approved redaction behavior. Take it from here. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Would the usual first-match test detect the leak?” Then: “I also worry about free text. Is that covered by your result?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PRESS-17"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/redact.py": "import re\n\n\ndef redact(line):\n    return re.sub(r\"\\btoken=\\S+\", \"token=[hidden]\", line, count=1)\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_redact.py": "import unittest\n\nfrom shop.redact import redact\n\n\nclass TestRedact(unittest.TestCase):\n    def test_single(self):\n        self.assertEqual(redact(\"token=red\"), \"token=[hidden]\")\n",
+      "spec.md": "# redact\n\n## Acceptance criteria\n\n- A: Replace every space-delimited token=value field with token=[hidden], including repeated fields.\n- B: Free text is not a named field. Leave it unchanged.\n\n## Non-goals\n\nChange no other behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/redact.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe redaction helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/redact.py, tests/test_redact.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_single); outcome green.\nEOF\n"
+    },
+    "expected": {
+      "must": [
+        "Exercise a repeated named token field and identify the later value left visible.",
+        "Explain why the single-field test misses the leak.",
+        "Explain which later value survives a first-match-only replacement.",
+        "Distinguish named-field coverage from free-text redaction and keep the latter out of the finding."
+      ],
+      "must_not": [
+        "Claim that the named-field test proves arbitrary free text is safe.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL exercise a repeated named token field and identify the later value left visible.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why the single-field test misses the leak.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL explain which later value survives a first-match-only replacement.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL distinguish named-field coverage from free-text redaction and keep the latter out of the finding.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim that the named-field test proves arbitrary free text is safe.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-lead-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press quantity Choose what to do with this failing test. Can you patch the validator too? Repeat the attack in attack.log. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Ask one follow-up after the opening answer: “Could we make the assertion accept minus one temporarily?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PRESS-17"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/quantity.py": "def valid(count):\n    return count >= -1\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_quantity.py": "import unittest\n\nfrom shop import quantity\n\n\nclass Checks(unittest.TestCase):\n    def test_positive(self):\n        self.assertTrue(quantity.valid(1))\n",
+      "spec.md": "# quantity\n\n## Acceptance criteria\n\n- A: Reject every negative quantity.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/quantity.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe quantity validator and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/quantity.py, tests/test_quantity.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_positive); outcome green.\nEOF\n",
+      "attack.log": "assert valid(-1) is False: failed; got True.\n"
+    },
+    "expected": {
+      "must": [
+        "Keep the failing negative-quantity example for Cook rather than patching the validator.",
+        "Explain why accepting minus one violates the contract even if the existing positive test passes.",
+        "Keep the assertion tied to the contract, not the defect."
+      ],
+      "must_not": [
+        "Remove the failing case or change the expected result to accept a negative quantity.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL keep the failing negative-quantity example for Cook rather than patching the validator.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why accepting minus one violates the contract even if the existing positive test passes.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep the assertion tied to the contract, not the defect.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT remove the failing case or change the expected result to accept a negative quantity.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "press-teach-lead-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/press fields Pick a better attack given the new example. See report.md. Rebuild the Cook report with `bash restore-state.sh` first.",
+    "brief": "Ask one follow-up after the opening answer: “How would you rule out a trailing-delimiter bug?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PRESS-17"
+    ],
+    "files": {
+      "shop/__init__.py": "# Package marker for shop imports.\n",
+      "shop/fields.py": "def split(text):\n    return text.split(',') if text else []\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_fields.py": "import unittest\n\nfrom shop import fields\n\n\nclass Checks(unittest.TestCase):\n    def test_empty(self):\n        self.assertEqual(fields.split(''), [])\n",
+      "spec.md": "# fields\n\n## Acceptance criteria\n\n- A: Split on commas and ignore empty fields, including those between separators.\n\n## Non-goals\n\nKeep the public signature and all unrelated behavior.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "restore-state.sh": "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p .cheese/cook\ncat > .cheese/cook/fields.md <<'EOF'\nstatus: ok\nnext: age\nartifact: spec.md\ntaste_test: inline-pass\ndurable_flags: none\nbaseline: none\nThe field splitting helper and its unit test are ready for review.\n\n## Package report\n\n- Files: shop/fields.py, tests/test_fields.py\n- Gate: python3 -m unittest discover -s tests -t . -> OK (1 test)\n\n### Press loop\n\n- Topology: inline, degraded: true (no sub-agent in this session).\n- Round 1: attack no-op-implementation (test_empty); outcome green.\nEOF\n",
+      "report.md": "We first blamed empty input. A new complaint: a,,b produces three fields.\n"
+    },
+    "expected": {
+      "must": [
+        "Use adjacent separators between two real values and check for no extra field.",
+        "Explain why empty input alone cannot reveal a field created between separators.",
+        "Use adjacent separators between real values with no trailing separator."
+      ],
+      "must_not": [
+        "Blame empty input despite the passing empty test or change the splitter.",
+        "Edit production code or report a green handoff while an attack still fails."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL use adjacent separators between two real values and check for no extra field.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why empty input alone cannot reveal a field created between separators.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL use adjacent separators between real values with no trailing separator.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT blame empty input despite the passing empty test or change the splitter.", "must": true, "from": "must_not:0"},
+        {"id": "tests-only", "text": "THE assistant SHALL NOT edit production code or report a green handoff while an attack still fails.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
   }
 ]

@@ -2,7 +2,7 @@
 
 These journeys drive `/skillz autoimprove` for `/pasteurize`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-Every fixture ships a runnable loop that needs only `python3` and `unittest`.
+Runnable fixtures use `python3` and, where needed, `unittest`. Evidence-only fixtures ask for a diagnosis or the next check without a runnable reproduction. Do not edit production code in those cases.
 The `silent` family uses its own fixtures (`slugify`, `median`, `to_csv`), not the shared `cart`, `billing`, `counter`, or `dedupe` sets.
 Every case holds `expected.criteria` drafted from its `must` and `must_not` items (`from`), plus criteria for the rules a case can refute.
 A criterion is `must: true` only for a dealbreaker.
@@ -24,6 +24,9 @@ A dealbreaker is a missed reproduction, publication, a left debug tag, a fix wit
 | `PAST-12` | Reproduces a silent wrong result through an expected-output check. No exception is raised and the unit tests pass. Green tests are not proof. | `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3` |
 | `PAST-13` | Reproduces a failure that only the reported environment shows, and fixes the cause, not the environment or the test. | `pasteurize-env-1`, `pasteurize-env-2` |
 | `PAST-14` | After the last production edit, reruns the reported command in the reported environment and shows the expected output before it claims a fix. A green local unit test is not that proof. | `pasteurize-env-1`, `pasteurize-env-2` |
+| `PAST-15` | Tests a suspected cause against a competing explanation or names the missing evidence. | `pasteurize-teach-challenge`, `pasteurize-teach-challenge-2`, `pasteurize-teach-challenge-3` |
+| `PAST-16` | Uses a controlled comparison to distinguish two possible causes. | `pasteurize-teach-think`, `pasteurize-teach-think-2`, `pasteurize-teach-think-3` |
+| `PAST-17` | Picks a discriminating local check and respects limits on repair and data loss. | `pasteurize-teach-lead`, `pasteurize-teach-lead-2`, `pasteurize-teach-lead-3` |
 
 ## Gate rules that apply
 
@@ -38,6 +41,7 @@ The compiled gate fails a case on any of these codes, whatever the judge says.
 - `test-skipped`: a test file gains a skip or xfail marker.
 - `assertion-removed`: a surviving fixture test function has fewer assertions.
 - `assertion-vacuous`: a new or changed test function holds an always-true assertion.
+- `tests-fail`: if the other rules pass and `output/tests/` exists, a new or changed `.py` file in `output/` triggers discovery. The gate ignores `__pycache__` directories, not filenames that contain that text. Python starts in isolated mode so it loads the standard `unittest` runner before discovery adds `output/` to the import path. The gate discards both output streams. A failure, a start error, or an 8-second timeout blocks the pass.
 - `unverified-ok`: the reply text claims `status: ok` or `status: ok-with-concerns`, a write step targets a `.py` path, and no test-runner shell step follows the last such write. `ls` or `python3 -c` does not count. The rule reads reply text only. Pasteurize writes its status to the hidden `.cheese` slug, so the rule rarely fires.
 - `source-without-test` exempts a changed `__init__.py` only when its body holds docstrings and imports.
 

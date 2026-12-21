@@ -33,7 +33,7 @@ Quote repair fixes one bundle call shape: `--files '2 --modules 2'` arrives as o
 
 **Output contract.** A `fromargs` handler returns data. `fromargs` prints it as one indented JSON document on stdout, and reports every refusal as one stderr line `{"error": <message>, "exit_code": <n>}`. Only a raised `fromargs.CliError` sets a nonzero exit, so an outcome that is not an error (for example a stale `freshness-check` state or `debug-tag-sweep` tags) is a field in the JSON, not an exit code.
 
-**One parse for a gate.** The age review-lock gate `gated_write_handoff_artifact` does not peek at argv. It builds the writer app with `write_handoff_artifact.build_app(before_write=...)`; the writer's own parse hands `(slug, phase, root)` to the hook before any write (`src/easy_cheese/skills/age/review_lock.py`). The gate and the writer therefore always read the same `--slug`.
+**One parse for a gate.** The age review-lock gate `gated_write_handoff_artifact` does not peek at argv. It builds the writer app with `write_handoff_artifact.build_app(before_write=...)`; the writer's own parse hands a `PendingWrite` (slug, phase, root, status, next, body) to the hook before any write (`src/easy_cheese/skills/age/review_lock.py`). The same hook refuses an `ok` age report whose `--next` disagrees with `findings recommend` on its body. The gate and the writer therefore always read the same `--slug`.
 
 `read_mapping_arg_or_stdin` rejects an `argv[0]` that starts with `-` with the handler's usage error (`src/easy_cheese/shared/manifest_io.py:35`). A hoisted `--json` therefore never becomes a manifest path.
 

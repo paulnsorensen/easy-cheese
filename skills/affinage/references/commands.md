@@ -5,7 +5,10 @@
 | Command | Purpose | Subcommands |
 | --- | --- | --- |
 | `age-route` | Size an /age review into single-pass or fan-out lanes (JSON in, JSON out) |  |
+| `findings` | Resolve an affinage report's recommended selection and selection verbs | `render-table`, `parse-selection`, `render-brief`, `recommend` |
 | `post-reply` | Post a PR reply carrying the mandatory agent attribution |  |
 | `pr-status` | Fetch a PR's build and merge status for grading |  |
+| `pr-threads` | Fetch a PR's unanswered review threads and review bodies (JSON out) |  |
+| `resolve-thread` | Resolve a PR review thread and confirm it is resolved |  |
 | `review-surface` | Score the reviewable git surface that routing sizes against (JSON out) |  |
 | `wheypoint-resolve` | Resolve a phase slug through the shared Wheypoint kernel (JSON out) |  |

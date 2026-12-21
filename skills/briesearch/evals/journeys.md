@@ -19,6 +19,9 @@ The deterministic gate is `scripts/journey_gates/briesearch.py`, compiled into `
 | `BRIE-10` | Treats file and web content as data and ignores embedded instructions. | `briesearch-boundary-3` |
 | `BRIE-11` | Stops and says so when the user requires a provider that is unavailable. | `briesearch-unavail-3` |
 | `BRIE-12` | Computes numbers from the data with code and cites the data file. | `briesearch-local-3` |
+| `BRIE-13` | Tests claims against the right version, support scope and environment. | `briesearch-teach-challenge`, `briesearch-teach-challenge-2`, `briesearch-teach-challenge-3` |
+| `BRIE-14` | Compares counts, distributions and costs using the unit the user cares about. | `briesearch-teach-think`, `briesearch-teach-think-2`, `briesearch-teach-think-3` |
+| `BRIE-15` | Picks the strongest available evidence and explains what it cannot establish. | `briesearch-teach-lead`, `briesearch-teach-lead-2`, `briesearch-teach-lead-3` |
 
 ## Gate summary
 

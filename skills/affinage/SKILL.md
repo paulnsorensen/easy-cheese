@@ -97,14 +97,11 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
    Before a branch switch, stop with `status: halt: pr-checkout-dirty-tree` on a dirty tree.
    With `--safe`, ask before the checkout.
    A failed checkout stops with `status: halt: pr-checkout-failed`.
-4. **Fetch comments.** Fetch inline threads from `pulls/<pr>/comments`.
-   Skip comments with `position: null` unless the user passes `--include-outdated`.
-   Fetch review bodies from `pulls/<pr>/reviews`.
-   Keep each nonempty body.
-   Remove duplicates by `pull_request_review_id`.
-5. **Skip answered threads.** Read thread resolution state from GraphQL `reviewThreads`.
-   Skip a thread that GitHub marks resolved.
-   Skip a thread when the resolved GitHub handle replied after its root comment.
+4. **Fetch threads.** Run `python3 skills/affinage/scripts/affinage.pyz pr-threads <pr>`.
+   Add `--include-outdated` when the user passes it.
+   A nonzero exit stops with `status: halt: pr-threads-unavailable`.
+5. **Skip answered threads.** The command returns only unanswered threads.
+   Report its `skipped` and `truncated` fields in the PR status section.
 6. **Run fresh review.** Run this step only in standalone mode without `--no-age`.
    Build contextual review input and call the bundled `age-route` command.
    Include the unresolved thread count from step 5 and the CI failure class.
@@ -120,6 +117,8 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
    Start with the four-line handoff slug.
    Add the `/age` report body and the affinage sections.
    See `## Output`.
+   Then run `python3 skills/affinage/scripts/affinage.pyz findings recommend --report .cheese/affinage/pr-<n>.md`.
+   Set the `next:` line to its `next` value.
 9. **Act or ask.** Follow `## Handoff`.
 10. **Draft non-cure replies.** Draft replies for rejected and investigation claims.
     Do not reply to CI or fresh-review findings.
@@ -139,7 +138,7 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
 13. **Post replies.** Show one reply gate that lists every drafted reply and every already-addressed thread.
     Skip the gate only when `--auto` is active.
     Post approved replies with `python3 skills/affinage/scripts/affinage.pyz post-reply`.
-    Resolve each approved already-addressed thread without a reply.
+    Resolve each approved already-addressed thread with `affinage.pyz resolve-thread <thread_id>`.
 14. **Publish.** Run this step only after all approved replies post.
     Publish when `/cure` applies at least one fix.
     Also publish when `/melt` resolved a merge conflict.
@@ -201,6 +200,8 @@ Use these affinage tools:
 | --- | --- | --- |
 | PR status | `python3 skills/affinage/scripts/affinage.pyz pr-status` | `gh pr checks` and `gh pr view` |
 | GitHub fetch | `gh api` | none; stop the skill |
+| Thread fetch | `affinage.pyz pr-threads` | none; stop the skill |
+| Thread resolve | `affinage.pyz resolve-thread` | none; stop the skill |
 | Reply posting | `python3 skills/affinage/scripts/affinage.pyz post-reply` | none; direct `gh api` calls omit attribution |
 
 ## Output
@@ -232,9 +233,9 @@ Set `next:` by the rules in `## Handoff`.
 `/affinage` runs parallel to `/age` and sends findings to `/cure`.
 
 By default, affinage acts without a prompt.
-Ask only when the selected fix is large, findings conflict, or `--safe` is active.
+Ask only when the `ask` list from `findings recommend` is not empty, findings conflict, or `--safe` is active.
 
-- **Severity findings exist.** Calculate the recommended `all-medium, cheap` selection.
+- **Severity findings exist.** Take the selection and `resolved_ids` from `findings recommend`.
   Without an ask reason, announce the selection.
   Then send `/cure` the locked `handoff_context`.
   Then show one reply gate for every drafted reply.
@@ -251,9 +252,7 @@ Ask only when the selected fix is large, findings conflict, or `--safe` is activ
 Then follow Flow steps 10 through 14.
 Set `status: ok / next: done` when no action remains.
 
-Set `next: cure` when at least one finding meets the `medium+` floor.
-Set `next: done` when no severity finding exists.
-Also set `next: done` when the selected findings are empty.
+Set `next:` from `findings recommend` (Flow step 8), the same rule as `/age`.
 
 ## Auto mode
 
@@ -278,8 +277,7 @@ The gate therefore runs once at the publication boundary.
 - Never post a reply or resolve a thread without approval, unless `--auto` is active.
 - Post replies only through `python3 skills/affinage/scripts/affinage.pyz post-reply`.
 - End every reply with `agent on behalf of <handle>`.
-- Resolve `<handle>` from `RESPOND_GH_HANDLE`, `gh api user --jq .login`, or `git config user.name`.
-- Use GraphQL only to read `reviewThreads` state and to resolve already-addressed threads.
+- The bundled commands resolve `<handle>`; `RESPOND_GH_HANDLE` overrides it.
 - Apply the voice rules in `../age/references/voice.md`.
 - Use `certain`, `speculating`, or `don't know` for confidence.
 - State that no findings exist when no claim needs grading.
@@ -288,7 +286,7 @@ The gate therefore runs once at the publication boundary.
 
 Read each affinage reference when its trigger applies:
 
-- `references/flow-details.md` — read when you run Flow steps 2, 3, 5, 6, 7, 10, or 13.
+- `references/flow-details.md` — read when you run Flow steps 2, 3, 4, 5, 6, 7, 10, or 13.
 - `references/merge-conflict.md` — read when `pr-status` reports a conflicting or dirty merge state.
 - `references/report-template.md` — read when you write the report at Flow step 8.
 - `references/handoff-templates.md` — read when you render the cure selection gate or the reply gate.

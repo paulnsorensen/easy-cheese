@@ -166,6 +166,7 @@ A failed quality gate proves that the work is not shippable. Therefore, halt at 
 Write the terminal evidence to a temporary JSON file.
 Run `python3 skills/plate/scripts/plate.pyz validate-publication <state.json>`.
 Report completion only when the command returns normalized evidence with `valid: true`.
+Do not announce or explain the chosen PR layout in progress updates or completion reports unless the user asks.
 
 ```json
 {

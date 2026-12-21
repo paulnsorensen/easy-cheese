@@ -53,7 +53,7 @@
 <path class="ln" d="M541 470 V498" marker-end="url(#a)"/><path class="ln" d="M659 470 V498" marker-end="url(#a)"/>
 <text class="lbl" x="14" y="464">read-only, fresh-context reviewers</text>
 <path class="br" d="M368 494 V488 H714 V494"/>
-<text class="lbl" x="541" y="483" text-anchor="middle" style="fill:var(--accent)">protected: own reviewer at normal / deep</text>
+<text class="lbl" x="541" y="483" text-anchor="middle" style="fill:var(--accent)">protected: own reviewer at deep, or normal above score 60</text>
 
 <rect class="box agent" x="14" y="500" width="110" height="96" rx="8"/>
 <text class="t" x="69" y="522" text-anchor="middle">general</text>
@@ -116,7 +116,7 @@
 <path class="ln" d="M364 1012 V1058" marker-end="url(#a)"/>
 <path class="ln" d="M574 970 H604 V1058" marker-end="url(#a)"/>
 <text class="lbl" x="130" y="1040">empty</text>
-<text class="lbl" x="370" y="1040">reason to ask</text>
+<text class="lbl" x="370" y="1040">--safe</text>
 <text class="lbl" x="610" y="1040">otherwise</text>
 
 <rect class="box" x="14" y="1060" width="220" height="64" rx="8"/>
@@ -125,12 +125,13 @@
 
 <rect class="box gate" x="254" y="1060" width="220" height="64" rx="8"/>
 <text class="t" x="364" y="1082" text-anchor="middle">selection gate — you pick</text>
-<text class="s" x="364" y="1100" text-anchor="middle">sprawling · structural · conflict</text>
-<text class="s" x="364" y="1116" text-anchor="middle">or --safe</text>
+<text class="s" x="364" y="1100" text-anchor="middle">you asked to pick</text>
+<text class="s" x="364" y="1116" text-anchor="middle">/cure gets exactly the pick</text>
 
 <rect class="box" x="494" y="1060" width="220" height="64" rx="8"/>
-<text class="t" x="604" y="1086" text-anchor="middle">act</text>
-<text class="s" x="604" y="1106" text-anchor="middle">announce the selection</text>
+<text class="t" x="604" y="1082" text-anchor="middle">act</text>
+<text class="s" x="604" y="1100" text-anchor="middle">dispatch /cure for the rest</text>
+<text class="s" x="604" y="1116" text-anchor="middle">ask about held-out findings</text>
 
 <path class="ln" d="M364 1124 V1168" marker-end="url(#a)"/>
 <path class="ln" d="M604 1124 V1168" marker-end="url(#a)"/>

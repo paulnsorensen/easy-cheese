@@ -30,7 +30,7 @@ __all__ = [
     "route",
 ]
 
-POLICY_VERSION = "age-review-plan.v2"
+POLICY_VERSION = "age-review-plan.v3"
 
 # Review subjects are the independent procedures the coordinator can assign.
 # Keep this order stable for canonical plan output.
@@ -67,6 +67,7 @@ _EFFORTS = ("quick", "normal", "deep")
 _WORKER_EFFORT = {"quick": "low", "normal": "medium", "deep": "high"}
 _EFFORT_INDEX = {name: index for index, name in enumerate(_EFFORTS)}
 _PROTECTED_SUBJECTS = ("conventions", "altitude", "reframe")
+_SURFACE_BANDS = frozenset({"small", "medium", "large"})
 
 # The old risk signals remain explicit, but now map to review procedures rather
 # than dimensions.  The two final rows are the contextual signals introduced
@@ -371,6 +372,11 @@ def _ordinary_limit(effort: str, score: int | float) -> tuple[int | None, str]:
     return {"small": 3, "medium": 5}[band], band
 
 
+def _folds_protected(scope: str, effort: str, band: str) -> bool:
+    """Whether protected subjects join the general reviewer instead of their own."""
+    return scope == "diff" and effort == "normal" and band == "small"
+
+
 def _targets_for(
     subjects: list[str], by_subject: dict[str, dict[str, object]]
 ) -> list[str]:
@@ -470,6 +476,10 @@ def route(
     worker_effort = _WORKER_EFFORT[effective_effort]
     risk_effort = "high"
     ordinary_limit, band = _ordinary_limit(effective_effort, score)
+    # Small work stays small: a normal review of a small diff keeps the
+    # protected subjects covered, but inside the one general reviewer.
+    fold_protected = _folds_protected(scope, effective_effort, band)
+    reserve_protected = effective_effort != "quick" and not fold_protected
     required_target_subjects = list(relevant)
     if scope != "overall" and effective_effort != "quick":
         required_target_subjects.extend(
@@ -506,8 +516,12 @@ def route(
                 )
             )
     else:
-        protected = list(_PROTECTED_SUBJECTS) if effective_effort != "quick" else []
+        protected = list(_PROTECTED_SUBJECTS) if reserve_protected else []
         ordinary = [subject for subject in relevant if subject not in protected]
+        if fold_protected:
+            ordinary.extend(
+                subject for subject in _PROTECTED_SUBJECTS if subject not in ordinary
+            )
         mandatory = [subject for subject in ordinary if subject in risk_subjects]
         optional = [
             subject
@@ -538,6 +552,8 @@ def route(
 
         if general_subjects:
             general_reasons = ["ordinary-general"]
+            if fold_protected:
+                general_reasons.append("protected-folded:small-band")
             if any(
                 by_subject[subject]["applicability"] == "unknown"
                 or unknown_risk_by_subject[subject]
@@ -672,9 +688,11 @@ def route(
             rationale.append(
                 f"risk:{flag['flag']}->{RISK_MAPPINGS[cast(str, flag['flag'])]}"
             )
-    if effective_effort != "quick":
+    if reserve_protected:
         for subject in _PROTECTED_SUBJECTS:
             rationale.append(f"protected:{subject}")
+    elif fold_protected:
+        rationale.append("protected-folded:small-band")
     if degraded_reason is not None:
         rationale.append(f"degraded:{degraded_reason}")
 
@@ -712,6 +730,7 @@ def route(
         "input_digest": _digest(normalized, entry, comments, ci_class),
         "n": len(actual),
         "effort": effective_effort,
+        "surface_band": band,
         "assignments": actual,
         "subject_dispositions": dispositions,
         "rationale": rationale,
@@ -835,6 +854,7 @@ def _validate_plan(plan: object) -> list[str]:
         )
     scope = _choice(mapping.get("scope"), "plan.scope", _SCOPE)
     effort = _choice(mapping.get("effort"), "plan.effort", _EFFORTS)
+    band = _choice(mapping.get("surface_band"), "plan.surface_band", _SURFACE_BANDS)
     ids, assignments, owner_by_subject = _validate_assignment_rows(
         mapping.get("assignments"), "plan.assignments"
     )
@@ -890,6 +910,10 @@ def _validate_plan(plan: object) -> list[str]:
             raise ValueError("overall plans must assign every subject")
         if any(len(subjects) != 1 for subjects in independent_assignments.values()):
             raise ValueError("overall plans must assign each subject independently")
+    elif _folds_protected(scope, effort, band):
+        for protected in _PROTECTED_SUBJECTS:
+            if protected not in assigned_subjects:
+                raise ValueError(f"{effort} plans must assign {protected!r}")
     elif effort != "quick":
         for protected in _PROTECTED_SUBJECTS:
             if not any(

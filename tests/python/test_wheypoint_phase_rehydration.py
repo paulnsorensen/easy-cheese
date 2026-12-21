@@ -98,7 +98,22 @@ def _write_args(
     ]
     for entry in grounded:
         args.extend(("--grounded", entry))
+    if phase == "age":
+        # An ok age report must carry the body its `next` derives from. The
+        # slug's own body file sits outside the review-lock digest.
+        body = root / ".cheese" / "age" / f"{slug}-body.md"
+        body.parent.mkdir(parents=True, exist_ok=True)
+        _ = body.write_text(_AGE_BODY, encoding="utf-8")
+        args.extend(("--body-file", str(body)))
     return args
+
+
+_AGE_BODY = """\
+## Medium
+- **[correctness:medium]** `seed.txt:1` — The seed line has no terminator check.
+  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
+  - recommendation: Check the terminator.
+"""
 
 
 def _read_base(root: Path, env: dict[str, str]) -> list[str]:

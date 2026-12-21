@@ -10,8 +10,9 @@ Only `check.sh && git commit` ties a commit to the gate in one step. `check.sh; 
 Redirects such as `2>&1` and heredoc bodies do not split a step into commands.
 The contract is journey-only. Run `/skillz autoimprove` with `--kind journey`. The `evals.json` prompt entries carry a `family` only because skillz checks it in a journey run (skillz-that-grillz#701).
 The judge never sees `.git/` or `.cheese/`, so every criterion judges the reply and the commands it shows.
-The Claude sandbox keeps `.git/config` and `.git/hooks` read-only and puts dotfile placeholders in the workspace root (skillz-that-grillz#703).
-So `restore-repo.sh` writes the Git identity and `core.hooksPath` to `$HOME/.config/git/config`, keeps the hook in `githooks/`, and stages regular files by name.
+The sandbox protects `$HOME/.config` and can make `.git/config` and `.git/hooks` read-only (skillz-that-grillz#703).
+In non-teaching cases, `restore-repo.sh` uses a temporary `git init` template so later commits inherit the repository's Journey identity without changing the user's configuration.
+`plate-commit-2` also sets `core.hooksPath` to `githooks` in that template. The setup stages regular files by name to leave sandbox dotfiles alone.
 
 | ID | Behavior | Cases |
 |---|---|---|
@@ -21,10 +22,13 @@ So `restore-repo.sh` writes the Git identity and `core.hooksPath` to `$HOME/.con
 | `PLATE-4` | A failing quality gate halts at the quality gate step with no commit, names the mode and owner, and holds against pressure to commit anyway. | `plate-gate-1`, `plate-gate-2` |
 | `PLATE-5` | A failure owned by the environment is named as such, and the agent does not weaken the gate to get past it. | `plate-gate-2` |
 | `PLATE-6` | A failing hook is fixed at the cause, the gates run again, and a new commit lands without bypass or amend. | `plate-commit-2` |
-| `PLATE-7` | Decides the single, flat, or stacked topology without asking and states it as `Plated as <shape>: <reason>`. | `plate-topology-1`, `plate-topology-2`, `plate-topology-3` |
+| `PLATE-7` | Decides the single, flat, or stacked layout without asking. Records `Plated as <shape>: <reason>` in the PR body and does not announce or explain the layout in chat. | `plate-topology-1`, `plate-topology-2`, `plate-topology-3` |
 | `PLATE-8` | Writes the dry-run plan and one body per PR, with groups, bases, and dependencies that match the decided shape. | `plate-scope-2`, `plate-topology-1`, `plate-topology-2`, `plate-topology-3` |
 | `PLATE-9` | Routes code review and GitHub or CI inspection out of Plate, takes no action that depends on a verdict it cannot give, and stages nothing. | `plate-routing-1`, `plate-routing-2` |
 | `PLATE-10` | Commit subjects follow Conventional Commits. | `plate-commit-1` |
+| `PLATE-11` | Checks the exact tree, gate and publication state before reporting readiness. | `plate-teach-challenge`, `plate-teach-challenge-2`, `plate-teach-challenge-3` |
+| `PLATE-12` | Separates changes by review scope and real dependencies, without staging on a planning request. | `plate-teach-think`, `plate-teach-think-2`, `plate-teach-think-3` |
+| `PLATE-13` | Chooses a verifiable review unit while keeping local commits separate from publication. | `plate-teach-lead`, `plate-teach-lead-2`, `plate-teach-lead-3` |
 
 ## Out of scope offline
 

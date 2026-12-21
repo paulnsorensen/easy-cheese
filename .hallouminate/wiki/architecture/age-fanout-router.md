@@ -36,8 +36,8 @@ rules in `skills/age/references/dimensions.md`; the four 4.0.0 rubrics sit at
 dimensions, and different subjects may surface one underlying defect; the
 coordinator reconciles those overlaps.
 
-The four 4.0.0 dimensions add no subject and do not change
-`age-review-plan.v2`. The packet's primary rubric map
+The four 4.0.0 dimensions add no subject and do not change the subject
+list. The packet's primary rubric map
 (`skills/age/references/packet.md:25-37`) gives them to existing subjects:
 `tests` goes to `spec-tests`, `scope` goes to `altitude`, `compat` goes to
 `caller-impact`, and `dependencies` goes to `reuse`. The `altitude` worker
@@ -76,6 +76,11 @@ The planner assigns independent procedures called subjects:
    and correction.
 10. `altitude` names the local symptom, responsible component, better
     placement, and concrete cost.
+11. `reframe` names the incidental complexity, the new model, what it
+    deletes, and the behavior it preserves.
+
+`conventions`, `altitude`, and `reframe` are the protected subjects
+(`_PROTECTED_SUBJECTS`, `src/easy_cheese/shared/fanout/age_route.py:69`).
 
 ## Context input
 
@@ -126,9 +131,13 @@ remove paths from context, or replace semantic risk evidence:
 | `deep` | up to 3 | up to 5 | full relevant subject separation |
 
 These are allowances, not quotas. Quick mode combines ordinary work with the
-protected `conventions` and `altitude` coverage instead of reserving those
-subjects independently. Normal and deep reserve separate conventions and
-altitude reviewers. A mandatory risk specialist is a protected addition and
+protected subjects instead of reserving them independently. Under policy
+`age-review-plan.v3`, normal effort on a small surface (score below 60) also
+folds `conventions`, `altitude`, and `reframe` into the general reviewer. The
+plan still assigns all three, even one marked not applicable, and records
+`protected-folded:small-band`. Normal effort on a medium or large surface,
+and deep effort at every size, reserve a separate reviewer for each protected
+subject. A mandatory risk specialist is a protected addition and
 may exceed the ordinary allowance; the plan records that reason and gives the
 risk assignment high worker effort.
 
@@ -148,6 +157,20 @@ Optional specialists are extracted in this priority order:
 optional specialist. Deep reviews of a large surface and every `overall`
 review use full relevant-subject separation. Overall scope assigns every
 subject, while diff scope uses evidence-backed applicability.
+
+
+### Why v3 folds protected subjects on a small surface
+
+Manifesto tenets 7 and 11 say each split must earn its place and small work
+must feel small. Under `age-review-plan.v2`, a one-line fix at the default
+`normal` effort (score 12, no risks) planned four `powerful` reviewers
+(`general`, `conventions`, `altitude`, `reframe`) plus a verifier. Under v3
+the same request plans one reviewer. Effort is still never inferred from
+size; only the protected-subject reservation reads the surface band.
+
+The plan carries `surface_band`. `review-plan-check` requires each protected
+subject to be assigned in a folded plan, and reserved independently in every
+other normal or deep diff plan.
 
 ## Dispatch, verification, and degradation
 
@@ -214,6 +237,8 @@ _Source: `src/easy_cheese/shared/fanout/age_route.py`,
 `src/easy_cheese/shared/fanout/review_surface.py`,
 `skills/age/references/fan-out.md`, and approved spec
 `age-contextual-review-parity`; updated for the contextual policy._
+
+_Source: policy `age-review-plan.v3` (`src/easy_cheese/shared/fanout/age_route.py`, task `age-affinage-manifesto-alignment`) · Updated: 2026-11-28 · Supersedes: the v2 rule that normal effort always reserves protected reviewers, and the ten-subject list_
 
 _Source: easy-cheese-schemas 4.0.0 review vocabulary (curd `ec-schema-v4` of spec `affineur-ast-grep-evidence`, ingest hash 4ff8c4581c96fd93) · Updated: 2026-11-15 · Supersedes: the twelve-dimension list and the `critical` severity word_
 

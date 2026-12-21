@@ -21,6 +21,16 @@ The `Asking` line keeps the altitude tag (`Moves:`) and the basis of its fork ca
 A claim that is not settled keeps its `[?]` marker on every line that uses it.
 Each `ev-n` keeps its confidence: `certain`, `speculating`, or `don't know`.
 
+## Open questions stay the user's
+
+An `Asking` fork stays open until the user answers it.
+Do not move the fork, or any part of it, to `[AGENT-DECIDED]`, and do not write an answer into the spec before the user answers.
+When Cook returns a spec gap, ask the user only that gap, as one question that covers each part of it, through [`../../cheese/references/ask-user-question.md`](../../cheese/references/ask-user-question.md).
+A question the user parks is `[TBD]` and owned by the user.
+Do not describe a parked question as decided, mostly settled, or covered by another criterion, and do not ask it again.
+When an access rule depends on who runs the tool, ask the user how the tool learns the caller's role.
+That source is an `auth` fork: do not choose it, and do not offer only options you framed as the answer.
+
 ## EARS requirements
 
 Each `Decided` and `[AGENT-DECIDED]` entry states its outcome as one EARS requirement.

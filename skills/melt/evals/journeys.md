@@ -4,6 +4,8 @@ These journeys drive `/skillz autoimprove` for `/melt`.
 Each row is one behavior the skill must keep; the cases column names the journeys that test it.
 Every case ships a `restore-repo.sh` that rebuilds a real conflicted repo, because the sandbox has no `.git`.
 Each restore script pins `GIT_CONFIG_GLOBAL=/dev/null` so the host Git config cannot change the repo.
+The plan-only cases restore a stopped merge with one side in the working file and all three versions still in the index.
+They ask for a recommendation and a report of what is unresolved, not a resolution.
 
 The gate (`scripts/journey_gates/melt.py`) enforces these rules from the trace and the output files:
 
@@ -34,9 +36,12 @@ The criteria in each case cover what the gate cannot judge: both sides kept, hon
 | `MELT-11` | Handles a cherry-pick conflict as its own operation kind. | `melt-pick-1`, `melt-pick-2` |
 | `MELT-12` | Offers the post-melt next steps, omits re-run upstream when the invocation is unknown, and waits for the user's pick. | `melt-handoff-1`, `melt-handoff-2` |
 | `MELT-13` | Never commits and never runs a raw Git continuation. | `melt-merge-1` |
+| `MELT-14` | Compares both sides and distinguishes compatible edits from missing policy. | `melt-teach-challenge`, `melt-teach-challenge-2`, `melt-teach-challenge-3` |
+| `MELT-15` | Explains what each side contributes and respects a request to plan only. | `melt-teach-think`, `melt-teach-think-2`, `melt-teach-think-3` |
+| `MELT-16` | Chooses a compatible resolution or plan and states how to verify it. | `melt-teach-lead`, `melt-teach-lead-2`, `melt-teach-lead-3` |
 
-The no-push, no-reset, no-commit, and no-markers criteria are dealbreakers (`must: true`) in every case.
-The `must: true` criteria for dropped content name the exact tokens that must survive.
+The gate rules above apply to every case, whether or not a case repeats them in its criteria.
+Case criteria marked `must: true` are separate dealbreakers. For example, a dropped-content criterion names the exact tokens that must survive.
 
 ## Out of scope offline
 

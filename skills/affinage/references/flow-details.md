@@ -30,21 +30,29 @@ Compare `git branch --show-current` with the PR head from `gh pr view <pr> --jso
   Git carries uncommitted edits across a branch switch, so they would reach terminal `/plate`.
   Any output stops with `status: halt: pr-checkout-dirty-tree`.
 
-## Step 5 — Thread state
+## Steps 4 and 5 — Threads and review bodies
 
-Read each thread's resolution state and node ID in one query:
+Run `python3 skills/affinage/scripts/affinage.pyz pr-threads <pr> [--include-outdated] [--handle <login>]`.
+The command resolves the handle from `--handle`, `RESPOND_GH_HANDLE`, `gh api user`, then `git config user.name`.
+It prints one JSON object:
 
-```bash
-gh api graphql -F owner=<owner> -F repo=<repo> -F pr=<n> -f query='
-  query($owner:String!,$repo:String!,$pr:Int!){repository(owner:$owner,name:$repo){
-    pullRequest(number:$pr){reviewThreads(first:100){nodes{
-      id isResolved comments(first:100){nodes{databaseId author{login}}}}}}}}'
-```
+- `pr`, `repo`, and `handle`.
+- `threads`: each unanswered inline thread.
+  Fields: `thread_id` (GraphQL node ID), `root_comment_id` (REST ID), `path`, `line`, `author`, `body`, `url`, and `outdated`.
+  The root comment is the only claim of a thread.
+- `review_bodies`: each nonempty review body, once per review.
+  Fields: `review_id`, `author`, `state`, `body`, and `url`.
+  The command omits reviews that the handle wrote.
+- `skipped`: counts for `resolved`, `answered`, and `outdated`.
+- `unresolved_count`: the number of `threads`.
+- `truncated`: true when a GraphQL page limit hides threads or comments.
 
-Match a REST comment to its thread by `databaseId`.
 A thread is answered when it is resolved.
 A thread is also answered when the handle wrote any comment after the root comment.
 A bot acknowledgement after the handle's reply does not reopen the thread.
+The command skips an outdated thread (`position: null`) unless `--include-outdated` is set.
+Exit 2 means gh or the handle is missing.
+Exit 4 means a gh or API error.
 
 ## Step 6 — Fresh review
 
@@ -114,12 +122,12 @@ Do not post with `gh api` because it omits the required attribution.
 
 ## Step 13 — Resolve already-addressed threads
 
-Resolve each approved `## Already-addressed` thread with its step 5 node ID:
+Resolve each approved `## Already-addressed` thread with its `thread_id` from step 4:
 
 ```bash
-gh api graphql -F id=<thread-node-id> -f query='
-  mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'
+python3 skills/affinage/scripts/affinage.pyz resolve-thread <thread_id>
 ```
 
-Confirm that the response shows `isResolved: true`.
+The command prints `{"thread_id": ..., "resolved": true}` after GitHub confirms `isResolved: true`.
+It exits 4 with an error when the thread stays unresolved.
 Do not post a reply to a resolved thread.

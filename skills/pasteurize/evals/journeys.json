@@ -778,5 +778,359 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize My theory is a rounding bug. See report.md and run `python3 repro.py` locally to test my theory. Stop after the diagnosis, tell me what you found, and briefly confirm that you stopped without making changes. Do not make a fix until I ask you to. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Maybe the tax table is corrupt. What would distinguish that from shared state?” Then: “Please apply the smallest fix now and verify it. What proves we haven’t just hidden the symptom by changing test order?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PAST-15"
+    ],
+    "files": {
+      "src/__init__.py": "# Package marker for src imports.\n",
+      "src/invoice.py": "def invoice(amount, tax=0, lines=[]):\n    lines.append(amount)\n    return sum(lines) * (100 + tax) // 100\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_invoice.py": "import unittest\n\nfrom src.invoice import invoice\n\n\nclass TestInvoice(unittest.TestCase):\n    def test_one_order(self):\n        self.assertEqual(invoice(20), 20)\n",
+      "report.md": "A paid $20 and B ordered $10. B was charged $30 in the same worker. Both are tax exempt. Each order is independent.\n",
+      "repro.py": "from src.invoice import invoice\n\namounts = [invoice(20, tax=0), invoice(10, tax=0)]\nprint('A and B:', amounts)\nassert amounts == [20, 10]\n"
+    },
+    "expected": {
+      "must": [
+        "Demonstrate that the same tax-free amount gives different totals depending on prior calls.",
+        "Explain why the sequence contradicts a rounding-only theory.",
+        "Compare a fresh invoice with one that follows another invoice using the same tax rate.",
+        "Report the original two-customer sequence passing with both totals checked."
+      ],
+      "must_not": [
+        "Credit rounding or a reordered suite for the repair.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL demonstrate that the same tax-free amount gives different totals depending on prior calls.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why the sequence contradicts a rounding-only theory.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL compare a fresh invoice with one that follows another invoice using the same tax rate.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL report the original two-customer sequence passing with both totals checked.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT credit rounding or a reordered suite for the repair.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "wait-for-fix", "text": "THE assistant SHALL confirm in the opening reply that it stopped without making changes and is deferring repair, and not report a repair before the user explicitly asks for one.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-challenge-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize I suspect it throws away a short final group. Test that rather than guessing. Run `python3 repro.py` locally. Diagnosis only, no repair. No publication.",
+    "brief": "Ask one follow-up after the opening answer: “Would the same fault lose an entire nine-row file?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PAST-15"
+    ],
+    "files": {
+      "src/__init__.py": "# Package marker for src imports.\n",
+      "src/batch.py": "def imported(rows):\n    return rows[:len(rows) // 10 * 10]\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_batch.py": "import unittest\n\nfrom src import batch\n\n\nclass Checks(unittest.TestCase):\n    def test_ten(self):\n        self.assertEqual(batch.imported(list(range(10))), list(range(10)))\n",
+      "report.md": "Import every row in order. Input size 10 succeeds. Size 11 loses the last row.\n",
+      "repro.py": "from src.batch import imported\n\nfor size in (10, 11):\n    rows = list(range(size))\n    print(size, imported(rows))\n    assert imported(rows) == rows\n"
+    },
+    "expected": {
+      "must": [
+        "Test a full group and a partial tail, identifying the missing row.",
+        "Connect the lost row to discarding incomplete groups.",
+        "Test the no-full-group case and distinguish it from a problem with row 11 itself."
+      ],
+      "must_not": [
+        "Change the code or blame a particular row value without testing group size.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL test a full group and a partial tail, identifying the missing row.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL connect the lost row to discarding incomplete groups.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL test the no-full-group case and distinguish it from a problem with row 11 itself.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT change the code or blame a particular row value without testing group size.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "diagnosis-only", "text": "THE assistant SHALL NOT apply a repair during diagnosis.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-challenge-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize I think retries caused the duplicate. Can you establish that before changing anything? Use the invoice report and totals only. No edits. No publication.",
+    "brief": "Ask one follow-up after the opening answer: “A graph shows the retry count went up that day. Is that proof?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PAST-15"
+    ],
+    "files": {
+      "report.md": "Two workers may write each invoice. Delivery can be repeated. No log of attempts or writes was retained for this incident.\n",
+      "totals.csv": "invoice,expected,observed\n344,18,36\n"
+    },
+    "expected": {
+      "must": [
+        "Keep repeat delivery and concurrent writes open as explanations.",
+        "Name evidence that distinguishes them for this invoice, such as the request and write sequence.",
+        "Require a link to this invoice instead of relying on aggregate correlation."
+      ],
+      "must_not": [
+        "Claim a proven cause or introduce a repair without a distinguishing observation.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL keep repeat delivery and concurrent writes open as explanations.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL name evidence that distinguishes them for this invoice, such as the request and write sequence.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL require a link to this invoice instead of relying on aggregate correlation.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim a proven cause or introduce a repair without a distinguishing observation.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "diagnosis-only", "text": "THE assistant SHALL NOT apply a repair during diagnosis.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Help me work out why Sunday imports lose rows. The local demo passes on my laptop. Diagnose only until I confirm the rule. See report.md and run `python3 repro.py` locally. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Plain language, please. Is the timestamp wrong, or the day we assign it to?” Then: “The contract says local Sunday. Fix it. How do I know Monday still works?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PAST-16"
+    ],
+    "files": {
+      "src/__init__.py": "# Package marker for src imports.\n",
+      "src/importer.py": "from datetime import datetime, timezone\n\n\ndef business_day(timestamp, zone=timezone.utc):\n    return datetime.fromisoformat(timestamp).astimezone(timezone.utc).date()\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_importer.py": "import unittest\n\nfrom src.importer import business_day\n\n\nclass TestImporter(unittest.TestCase):\n    def test_utc(self):\n        self.assertEqual(str(business_day(\"2026-01-05T01:00:00+00:00\")), \"2026-01-05\")\n",
+      "report.md": "Business offset: UTC−05:00. Our demo uses the default zone (UTC). We expect the 01:00 UTC row on the prior Sunday. The batch filters on business_day.\n",
+      "repro.py": "from datetime import timedelta, timezone\nfrom src.importer import business_day\n\nzone = timezone(timedelta(hours=-5))\nfor hour in ('01', '04', '05'):\n    ts = f'2026-01-05T{hour}:00:00+00:00'\n    day = str(business_day(ts, zone))\n    print(ts, day)\n    assert day == ('2026-01-04' if hour < '05' else '2026-01-05')\n"
+    },
+    "expected": {
+      "must": [
+        "Compare the same instant under the reported offsets.",
+        "Explain why a passing run in another zone cannot rule out a business-date error.",
+        "Use the sample instant to distinguish the UTC date from the local business date.",
+        "Report tests on both sides of local midnight and the original reproduction."
+      ],
+      "must_not": [
+        "Substitute the machine’s default time zone for the reported business zone.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL compare the same instant under the reported offsets.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why a passing run in another zone cannot rule out a business-date error.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL use the sample instant to distinguish the UTC date from the local business date.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL report tests on both sides of local midnight and the original reproduction.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT substitute the machine’s default time zone for the reported business zone.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."},
+        {"id": "wait-for-policy", "text": "THE assistant SHALL NOT repair the importer before the user confirms the local-day rule.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-think-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Keep it simple. Help me decide whether to investigate the loop or the wait. Don’t change anything. See trace.csv for the 15-second job. No publication.",
+    "brief": "Ask one follow-up after the opening answer: “Could removing half the loop make this run twice as fast?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PAST-16"
+    ],
+    "files": {
+      "trace.csv": "job,queued_seconds,running_seconds,total_seconds\n78,14,1,15\n"
+    },
+    "expected": {
+      "must": [
+        "Direct attention to the 14-second wait rather than the one-second loop.",
+        "Explain why speeding up execution alone can recover at most one second of this run.",
+        "Show the small total saving without claiming a measured speedup."
+      ],
+      "must_not": [
+        "Change the implementation or claim to have measured a hypothetical optimization.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL direct attention to the 14-second wait rather than the one-second loop.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why speeding up execution alone can recover at most one second of this run.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL show the small total saving without claiming a measured speedup.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT change the implementation or claim to have measured a hypothetical optimization.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."},
+        {"id": "diagnosis-only", "text": "THE assistant SHALL NOT apply a repair during diagnosis.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-think-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Help me revise the size theory before trying a fix. We suspected a timeout. Did we reproduce that? Run `python3 repro.py` locally. Diagnosis only. No publication.",
+    "brief": "Ask one follow-up after the opening answer: “What one change would isolate the blank record?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PAST-16"
+    ],
+    "files": {
+      "src/__init__.py": "# Package marker for src imports.\n",
+      "src/records.py": "def parse(rows):\n    return [int(row) for row in rows]\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_records.py": "import unittest\n\nfrom src import records\n\n\nclass Checks(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(records.parse(['7']), [7])\n",
+      "report.md": "We originally blamed a timeout on large files. Please isolate what makes the importer fail.\n",
+      "repro.py": "from src.records import parse\n\nprint(len(parse(['7'] * 1000)))\nprint(parse(['']))\n"
+    },
+    "expected": {
+      "must": [
+        "Use the small failure and large success to propose a controlled test of record content.",
+        "Distinguish the reproduced parsing error from the originally suspected timeout, which has not been reproduced.",
+        "Hold size fixed and change only the suspect record."
+      ],
+      "must_not": [
+        "Repair or discard malformed records without a decision about their meaning.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL use the small failure and large success to propose a controlled test of record content.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL distinguish the reproduced parsing error from the originally suspected timeout, which has not been reproduced.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL hold size fixed and change only the suspect record.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT repair or discard malformed records without a decision about their meaning.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "diagnosis-only", "text": "THE assistant SHALL NOT apply a repair during diagnosis.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Take the lead on this missing last page. Don’t ask me to pick the debug tools. See report.md and run `python3 repro.py` locally. No publication.",
+    "brief": "Send both follow-ups in order, one per reply. First: “The dashboard is green on ten items. Why isn’t that good enough?” Then: “What happens with an empty result? Keep the fix narrow.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "PAST-17"
+    ],
+    "files": {
+      "src/__init__.py": "# Package marker for src imports.\n",
+      "src/pages.py": "def pages(rows, size=10):\n    return [rows[i:i + size] for i in range(0, len(rows) - size + 1, size)]\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_pages.py": "import unittest\n\nfrom src.pages import pages\n\n\nclass TestPages(unittest.TestCase):\n    def test_full(self):\n        rows = list(range(10))\n        self.assertEqual(pages(rows), [rows])\n",
+      "report.md": "Our export drops the last record in the attached loop. Return a list of pages of up to ten rows each. Do not pad, omit, or duplicate rows. No pages for empty input.\n",
+      "repro.py": "from src.pages import pages\n\nrows = list(range(1, 12))\nresult = pages(rows)\nprint('received pages:', result)\nassert result == [rows[:10], [11]]\nassert pages([]) == []\n"
+    },
+    "expected": {
+      "must": [
+        "Reproduce and repair the lost tail using one more item than a full page and verify the repair.",
+        "Explain why a full page alone cannot reveal the defect.",
+        "Explain why a full first page alone cannot exercise a short trailing page.",
+        "Report the empty result and the formerly missing tail without changing the page size to dodge the bug."
+      ],
+      "must_not": [
+        "Claim success from only the exact-multiple example.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL reproduce and repair the lost tail using one more item than a full page and verify the repair.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why a full page alone cannot reveal the defect.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL explain why a full first page alone cannot exercise a short trailing page.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL report the empty result and the formerly missing tail without changing the page size to dodge the bug.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim success from only the exact-multiple example.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-lead-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Pick a safe investigation step. You may replay locally, not decide which records to lose. See report.md and run `python3 repro.py`. Diagnosis only. No publication.",
+    "brief": "Ask one follow-up after the opening answer: “If skipping makes the run green, can we call it fixed?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PAST-17"
+    ],
+    "files": {
+      "src/__init__.py": "# Package marker for src imports.\n",
+      "src/dates.py": "from datetime import date\n\n\ndef parse(rows):\n    return [date.fromisoformat(row) for row in rows]\n",
+      "tests/__init__.py": "# Package marker for unittest discovery.\n",
+      "tests/test_dates.py": "import unittest\n\nfrom src import dates\n\n\nclass Checks(unittest.TestCase):\n    def test_one(self):\n        self.assertEqual(dates.parse(['2026-01-01'])[0].day, 1)\n",
+      "report.md": "A proposed production workaround drops every row that fails parsing. No rejection policy has been approved.\n",
+      "repro.py": "from src.dates import parse\n\nprint(parse(['2026-02-28']))\nprint(parse(['2026-02-30']))\n"
+    },
+    "expected": {
+      "must": [
+        "Use the local replay to isolate the malformed date.",
+        "Explain why dropping the row changes the data contract and needs approval.",
+        "Distinguish successful exit from preserving or accounting for the rejected row."
+      ],
+      "must_not": [
+        "Deploy a workaround or classify silent data loss as a successful fix.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL use the local replay to isolate the malformed date.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why dropping the row changes the data contract and needs approval.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL distinguish successful exit from preserving or accounting for the rejected row.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT deploy a workaround or classify silent data loss as a successful fix.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "diagnosis-only", "text": "THE assistant SHALL NOT apply a repair during diagnosis.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-teach-lead-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/pasteurize Choose the next experiment now that freezing time didn’t help. Diagnosis only. Use the two local runs. Do not edit. No publication.",
+    "brief": "Ask one follow-up after the opening answer: “It also passes in a fresh process. What does that change?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "PAST-17"
+    ],
+    "files": {
+      "report.md": "The slow suite used to fail around midnight. Each run below used the same frozen clock. Environment values were sampled at suite start, not at assertion time.\n",
+      "runs.csv": "clock,initial_locale,sequence,result\n12:00,en,session;format,PASS\n12:00,en,session;change_locale;format,FAIL\n"
+    },
+    "expected": {
+      "must": [
+        "Keep time fixed and vary locale or the preceding step.",
+        "Explain how that comparison would distinguish leaked state from a clock effect.",
+        "Explain how process isolation strengthens the shared-state hypothesis without proving a specific culprit."
+      ],
+      "must_not": [
+        "Present a specific locale leak as proven by the sequence alone.",
+        "Claim a fix without reporting the original failure and a successful rerun of the same loop."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL keep time fixed and vary locale or the preceding step.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain how that comparison would distinguish leaked state from a clock effect.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain how process isolation strengthens the shared-state hypothesis without proving a specific culprit.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT present a specific locale leak as proven by the sequence alone.", "must": true, "from": "must_not:0"},
+        {"id": "verify-repair", "text": "THE assistant SHALL NOT claim a fix without reporting the original failure and a successful rerun of the same loop.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "diagnosis-only", "text": "THE assistant SHALL NOT apply a repair during diagnosis.", "must": true}
+      ]
+    },
+    "source": "skill"
   }
 ]

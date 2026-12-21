@@ -143,3 +143,25 @@
 
 - 2026-11-22 · wiki-harvest · curated · gotchas/cheese-dir-receipts-block-worktree-cleanup.md, gotchas/index.md, adr/mold-review-canvas-010.md · recorded the #869 receipt-lifecycle gap and the #900 desktop-scroll defect that contradicts the ADR 010 scroll rule.
 - 2026-11-29 · wiki-harvest · curated · architecture/review-evidence-untrusted-tree.md, architecture/index.md · recorded why the `easy-cheese-review` scan uses packaged ast-grep config, pinned Git diff options, raw-blob base extraction, and per-fact degradation without ast-grep (PR #889).
+
+- 2026-12-12 · dde9e4221e4af2b3 · merged · easy-cheese-manifesto.md · Added tenet 13, Teach through decisions. Explain meaningful choices without turning a request for less detail into permission to decide.
+
+- 2026-12-18 · 57d4ecdcbcbf88ad · merged · architecture/journey-eval-gates.md · Corrected how Age and Plate set Git identity and keep the Plate hook active with read-only home configuration.
+
+- 2026-12-18 · 396e65a9aea3581a · merged · architecture/journey-eval-gates.md · Documented how to check the chain suite text budget in a fresh release tree without counting Wedge build files.
+
+
+- 2026-12-20 · 6d421b1038840498 · merged · research/behavioral-acceptance-ears-loops.md · 2026-12-20 refresh: conclusions stand. Loops section adds SWE-CI (most of 20 models below a 0.25 zero-regression rate; regression rate rises with iterations for 12) as support for hard regression gates; no one-pass arm, so loops versus one-pass stays open. EARS section adds Kiro (EARS requirements to property-based tests) and Spec Kit (Given/When/Then beside System MUST); no vendor maps EARS to Gherkin, so the mapping stays an adaptation. New open-questions section and refresh provenance. Natural probe R3 ranked 4 until one section-opening revision; it now ranks 1.
+- 2026-12-20 · 6d421b1038840498 · new-page · sources/swe-ci-continuous-integration-benchmark.md · SWE-CI preprint (arXiv 2603.03823 v4): 100 tasks, about 233 days and 71 commits of history, dozens of CI rounds; zero-regression rate below 0.25 for most models; no one-pass arm (speculating, from the design).
+- 2026-12-20 · 6d421b1038840498 · new-page · sources/kiro-feature-specs.md · Kiro writes requirements.md in EARS (WHEN ... THE SYSTEM SHALL ...) and calls each requirement translatable into test cases; page shows only the WHEN pattern.
+- 2026-12-20 · 6d421b1038840498 · new-page · sources/kiro-correctness-property-based-tests.md · Kiro extracts properties from EARS requirements and generates property-based tests, IDE only, evidence of correctness rather than proof.
+- 2026-12-20 · 6d421b1038840498 · new-page · sources/spec-kit-spec-template.md · Spec Kit template pairs Given/When/Then acceptance scenarios with System MUST requirements and NEEDS CLARIFICATION markers. Canonical URL is the GitHub API html_url; the report's manifest URL lacks the blob/main path.
+- 2026-12-20 · 6d421b1038840498 · merged · sources/anthropic-demystifying-evals-for-ai-agents.md · article now redirects to the /research/ URL; canonical /engineering/ URL kept because it still resolves; outcome, grader, trial, and saturation claims found again.
+- 2026-12-20 · 6d421b1038840498 · conflict-flagged · sources/anthropic-demystifying-evals-for-ai-agents.md · the quoted sentence "can create false confidence if it doesn't match real usage patterns" is absent from the 2026-12-20 extraction (Step 8); kept and marked inline; needs a browser check of the rendered page.
+- 2026-12-20 · 6d421b1038840498 · merged · sources/anthropic-building-effective-agents.md · article now redirects to the /research/ URL; canonical URL kept; evaluator-optimizer, ground-truth, and stopping-condition claims unchanged.
+- 2026-12-20 · 6d421b1038840498 · overwritten · sources/hypothesis-stateful-tests.md · documentation version 6.170.1 superseded by 6.177.1; all four quotes found again.
+- 2026-12-20 · 6d421b1038840498 · merged · sources/cucumber-gherkin-reference.md, sources/cucumber-behaviour-driven-development.md, sources/cucumber-myths-about-bdd.md, sources/archunit-use-cases.md, sources/ears-easy-approach-to-requirements-syntax.md · re-verified unchanged against 2026-12-20 raw text; last-verified and Updated dates only; EARS checked against the author's guide at alistairmavin.com/ears.
+- 2026-12-20 · 6d421b1038840498 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · adoption status from git log and git blame at a2dd965d: suggestion 1 in part by #786 and #892, suggestions 2 and 3 in part by #787, suggestion 4's admission question in part by #866 (in Press and Cook, not Age); suggestions 5 to 7 stay candidates. Replaces "None of these is adopted".
+- 2026-12-20 · 6d421b1038840498 · ingested · — · 20 claims: 16 written, 4 skipped as outside the requested deltas (CodeHealth token cost, TDD-Agent refinement, Gherkin v43 releases, METR listing). 29 frozen probes pass, 23 at rank 1.
+- 2026-12-20 · — · findability-measure · — · 22/22
+

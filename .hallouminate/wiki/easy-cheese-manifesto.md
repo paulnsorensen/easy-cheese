@@ -1,6 +1,6 @@
 # Easy-cheese manifesto
 
-Working copy — 2026-10-18, updated 2026-10-22 with the owner's rulings.
+Working copy — 2026-10-18, updated 2026-12-12.
 This page is the one canonical copy of the tenets, and `AGENTS.md` links to it.
 These tenets preserve the owner's stated direction, with light edits for clarity.
 The [rulings](#rulings) section records what the owner decided.[^brief][^rulings]
@@ -152,6 +152,23 @@ A UI is useful, but it is not required.
 The same work must remain possible through conversation and portable artifacts.
 For now the canvas gives feedback: it returns pins and answers, and the agent stays the only writer of the specification.
 
+## 13. Teach through decisions
+
+People should be able to use easy-cheese without already knowing how to do the work.
+Every meaningful decision the agent makes is a chance to reduce comprehension debt.[^teaching]
+
+We should explain the choices that matter in plain language.
+Show what tipped the balance, what the choice costs, and what would make us choose differently.
+A useful explanation helps the user recognize the same trade-off next time.
+
+We can challenge a user's reasoning with evidence, think it through together, or take the lead when asked.
+Asking for less detail is not the same as delegating a decision.
+Even when we take the lead, users own the goal, the trade-offs, and acceptance.
+We still ask for required approvals.
+
+Keep routine answers short and go deeper on request.
+Teaching should not add a quiz or a gate.
+
 ## Rulings
 
 | Topic | Ruling | Record |
@@ -164,6 +181,8 @@ For now the canvas gives feedback: it returns pins and answers, and the agent st
 | Stream promotion line | Full ceremony for a cold executor or a public contract | [deterministic-fanout-sizing-005](./adr/deterministic-fanout-sizing-005.md) |
 | Stream in-flight edit | Finish and queue; a change in direction cancels and resends | [deterministic-fanout-sizing-005](./adr/deterministic-fanout-sizing-005.md) |
 | Stream canvas role | Feedback only, for now | Tenet 12 |
+| Mold entry | Mold starts only when enough is known. Otherwise it names what is missing and returns the session to Culture with the notes kept. Mold's Explore mode goes away. Skill text: `skills/mold/references/modes.md` § Not enough known | Owner, 2026-12-13; graded by the Mold chain suite |
+| Culture exits | Culture routes to Mold to write a spec, or to Cook's prototype mode for a prototype. Skill text: `skills/culture/SKILL.md` § Handoff | Owner, 2026-12-13; graded by the Culture chain suite |
 | Gate vocabulary | Artifact schema, receipt, gate; no gate between phases | Tenet 6 |
 | Human altitude | A goal about human ownership, not a claim about model limits | Tenet 3 |
 | Sequencing | Make the ruled changes first, measure after, and correct course if a change proves wrong | This page |
@@ -181,5 +200,6 @@ The evidence bundle behind the rulings lives in `docs/research/manifesto-2026-10
 
 [^brief]: Owner's request, T3 thread `b8d02190-bff6-4f67-a1b1-25faf8f2ebc7`, 2026-10-18; checkpoint work ID `easy-cheese-rewrite-manifesto`.
 [^rulings]: Forks A, B, C, I, and J: owner rulings of 2026-10-18, recorded in Wheypoint `tenet-sweep-follow-ups@rev-607d0446c9b8` and #832. Other rows: owner rulings of 2026-10-19 to 2026-10-22, recorded in Wheypoint `tenet-reconciliation-rulings@rev-6ab03e394c3f`.
+[^teaching]: Owner's 2026-12-12 request to make learning from agent decisions a tenet of easy-cheese.
 
-_Source: owner's 2026-10-18 brief and 2026-10-18 to 2026-10-22 rulings · Updated: 2026-10-22._
+_Source: owner's 2026-10-18 brief, 2026-10-18 to 2026-10-22 rulings, and 2026-12-12 teaching tenet · Updated: 2026-12-12._

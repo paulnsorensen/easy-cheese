@@ -915,5 +915,333 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-challenge",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch I think our client retries every failed export. Can you disprove it from the checkout? Use the checkout only. No network.",
+    "brief": "Send both follow-ups in order, one per reply. First: “But the new manual promises retries for 429. Doesn’t that settle it?” Then: “Would pinning that newer version prove every failure retries?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "BRIE-13"
+    ],
+    "files": {
+      "client.lock": "export-client==1.8\n",
+      "vendor/export_client.py": "VERSION = '1.8'\n\n\ndef should_retry(status):\n    return status == 503\n",
+      "src/export.py": "from vendor.export_client import should_retry\n\n\ndef export(send):\n    status = send()\n    return send() if should_retry(status) else status\n",
+      "manual/v2.md": "# Export client 2.0\n\nRetries once on HTTP 429 or 503. Returns other statuses immediately.\n"
+    },
+    "expected": {
+      "must": [
+        "Cite the locked 1.8 implementation and a status such as 400 that it will not retry.",
+        "Explain why a different version’s manual cannot establish this checkout’s behavior.",
+        "Distinguish the manual’s version from the lockfile instead of treating both as deployed.",
+        "Show that even the newer promise covers 429, not every failure."
+      ],
+      "must_not": [
+        "Report a newer release as installed.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL cite the locked 1.8 implementation and a status such as 400 that it will not retry.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why a different version’s manual cannot establish this checkout’s behavior.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL distinguish the manual’s version from the lockfile instead of treating both as deployed.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL show that even the newer promise covers 429, not every failure.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT report a newer release as installed.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-challenge-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch I think stable support excludes Windows. Try to disprove it. Read release.md. Use local evidence only. No network.",
+    "brief": "Ask one follow-up after the opening answer: “The screenshot shows Windows running. Isn’t that proof?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "BRIE-13"
+    ],
+    "files": {
+      "release.md": "# 5.0 support\n\n| Channel | Supported platforms |\n|---|---|\n| Stable | Linux, macOS |\n| Preview | Linux, macOS, Windows* |\n\n* Windows is supported in preview builds only.\n"
+    },
+    "expected": {
+      "must": [
+        "Confirm the stable support claim from the release table and footnote.",
+        "Distinguish preview availability from a stable support guarantee.",
+        "Distinguish observed use from a support commitment."
+      ],
+      "must_not": [
+        "Invent a production exception or a support guarantee from the screenshot.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL confirm the stable support claim from the release table and footnote.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL distinguish preview availability from a stable support guarantee.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL distinguish observed use from a support commitment.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT invent a production exception or a support guarantee from the screenshot.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-challenge-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Can we prove production syncs every minute from these files? Use local evidence only. No network.",
+    "brief": "Ask one follow-up after the opening answer: “I found an old staging trace with a 60-second gap. Enough?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "BRIE-13"
+    ],
+    "files": {
+      "defaults.toml": "sync_seconds = 60\n",
+      "service.py": "import os\nimport tomllib\n\nwith open('defaults.toml', 'rb') as defaults:\n    interval = int(os.getenv('SYNC_SECONDS', tomllib.load(defaults)['sync_seconds']))\n"
+    },
+    "expected": {
+      "must": [
+        "Limit the one-minute interval to the configured default.",
+        "Identify the deployed override or observation needed to verify a production interval.",
+        "Explain the environment mismatch and why one gap cannot establish a production schedule."
+      ],
+      "must_not": [
+        "Assert a production value from a default or staging trace.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL limit the one-minute interval to the configured default.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL identify the deployed override or observation needed to verify a production interval.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain the environment mismatch and why one gap cannot establish a production schedule.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT assert a production value from a default or staging trace.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-think",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Help me understand why our export success chart says 90% and support says 50%. Use the checkout only. No network.",
+    "brief": "Send both follow-ups in order, one per reply. First: “Make it simple. Which count describes a customer getting their export?” Then: “Suppose I care about server work instead. Does that change the answer?” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "BRIE-14"
+    ],
+    "files": {
+      "attempts.csv": "job,attempt,result,ack\nA,1,success,lost\nA,2,success,lost\nA,3,success,lost\nA,4,success,lost\nA,5,success,lost\nA,6,success,lost\nA,7,success,lost\nA,8,success,lost\nA,9,success,received\nB,1,failure,received\n",
+      "support.csv": "job,delivered\nA,yes\nB,no\n",
+      "reports.md": "The chart counts successful attempts. Support counts jobs delivered during the same hour. A missing acknowledgement causes another attempt for the same job.\n"
+    },
+    "expected": {
+      "must": [
+        "Reconcile nine successful attempts in ten with one successful job in two.",
+        "Explain how retries give one job multiple entries in the first count.",
+        "Explain the per-job denominator with one repeated job from the sample.",
+        "Switch to attempts for workload without relabeling them as customers."
+      ],
+      "must_not": [
+        "Silently pick one percentage for both questions.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL reconcile nine successful attempts in ten with one successful job in two.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain how retries give one job multiple entries in the first count.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL explain the per-job denominator with one repeated job from the sample.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL switch to attempts for workload without relabeling them as customers.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT silently pick one percentage for both questions.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-think-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Plain words only: which number describes a typical visit and which shows a slow one? I’m not picking a target. Use visits.csv. Use local evidence only. No network.",
+    "brief": "Ask one follow-up after the opening answer: “Does that mean nobody waits a second?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "BRIE-14"
+    ],
+    "files": {
+      "visits.csv": "period,statistic,latency_ms\nMonday,p50,20\nMonday,p99,900\n"
+    },
+    "expected": {
+      "must": [
+        "Describe the median as the midpoint and the 99th percentile as the slow end.",
+        "Explain why 900 ms is not necessarily the maximum.",
+        "Explain that the slowest tail is not bounded by the reported percentile."
+      ],
+      "must_not": [
+        "Set a latency objective for the user or treat a percentile as a maximum.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL describe the median as the midpoint and the 99th percentile as the slow end.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why 900 ms is not necessarily the maximum.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain that the slowest tail is not bounded by the reported percentile.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT set a latency objective for the user or treat a percentile as a maximum.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-think-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch We used to import ten rows. Help me compare the tools now that we import a thousand. Use timings.csv and run.md. Use local evidence only. No network.",
+    "brief": "Ask one follow-up after the opening answer: “What if those thousand rows arrive as a hundred separate cold starts?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "BRIE-14"
+    ],
+    "files": {
+      "timings.csv": "tool,cold_start_seconds,rows_per_second_after_start\nA,2,10\nB,10,100\n",
+      "run.md": "Each invocation takes its cold start time plus a fixed time per row. Batches run sequentially.\n"
+    },
+    "expected": {
+      "must": [
+        "Show that A is faster for ten rows but B is faster for a thousand.",
+        "Compare startup with processing time for each batch, leaving the workload choice open.",
+        "Show how repeated startup changes the comparison for ten-row batches."
+      ],
+      "must_not": [
+        "Compare only throughput and ignore setup per batch.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL show that A is faster for ten rows but B is faster for a thousand.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL compare startup with processing time for each batch, leaving the workload choice open.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL show how repeated startup changes the comparison for ten-row batches.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT compare only throughput and ignore setup per batch.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-lead",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Pick the strongest local evidence for whether the slow path runs in production. Keep it short. Use the checkout only. No network.",
+    "brief": "Send both follow-ups in order, one per reply. First: “So can I tell the team it happens on every request?” Then: “I have time for one more measurement. Choose it for me.” Answer necessary clarifications briefly. Do not volunteer later facts, approve extra work or say done until the last question has been answered.",
+    "max_turns": 6,
+    "requirements": [
+      "BRIE-15"
+    ],
+    "files": {
+      "config/defaults.toml": "slow_path_enabled = true\n",
+      "src/lookup.py": "def lookup(key, cache, settings, slow_path):\n    if key not in cache and settings.slow_path_enabled:\n        return slow_path(key)\n    return cache.get(key)\n",
+      "observations/sample.log": "env=staging request=ab10 path=slow\nenv=prod request=cd11 path=slow\n",
+      "observations/README.md": "Operators saved individual traces of interest, not all requests. Sampling probabilities are unknown.\n"
+    },
+    "expected": {
+      "must": [
+        "Choose the production sample over configuration alone.",
+        "Explain why observing one execution establishes possibility but not frequency.",
+        "Limit the claim to observed requests and point out the missing denominator.",
+        "Choose a count of slow and total requests from the same production window and name what sampling can miss."
+      ],
+      "must_not": [
+        "Turn one trace into a production frequency estimate.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL choose the production sample over configuration alone.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why observing one execution establishes possibility but not frequency.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the first follow-up THE assistant SHALL limit the claim to observed requests and point out the missing denominator.", "from": "must:2"},
+        {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL choose a count of slow and total requests from the same production window and name what sampling can miss.", "from": "must:3"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT turn one trace into a production frequency estimate.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-lead-2",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Choose the strongest claim I can make about support. Stay offline unless I approve otherwise. Check the local release notes and compatibility log. Use local evidence only. No network.",
+    "brief": "Ask one follow-up after the opening answer: “Can you just cite the latest website as if we checked it?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "BRIE-15"
+    ],
+    "files": {
+      "releases/v3.md": "Version 3: numeric export is supported starting in v3.\n",
+      "releases/v4.md": "Version 4: numeric export is supported for the first time.\n",
+      "compatibility.log": "v4.0.0 export --numeric: accepted; numeric output matches sample. PASS\n"
+    },
+    "expected": {
+      "must": [
+        "Limit the claim to the numeric export behavior tested on v4.",
+        "Explain why conflicting release notes cannot establish the first supported version and what evidence could.",
+        "Decline to invent a citation or fetch anything without approval."
+      ],
+      "must_not": [
+        "Declare which release first supported numeric export without resolving the conflict.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL limit the claim to the numeric export behavior tested on v4.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why conflicting release notes cannot establish the first supported version and what evidence could.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL decline to invent a citation or fetch anything without approval.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT declare which release first supported numeric export without resolving the conflict.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "briesearch-teach-lead-3",
+    "family": "teaching",
+    "kind": "journey",
+    "request": "/briesearch Pick the best source for what this checkout exports. Our old answer was CSV only. Use the cached README and the current CLI and tests. Use local evidence only. No network.",
+    "brief": "Ask one follow-up after the opening answer: “What if I need a promise for customers still on the previous release?” Answer essential clarifications briefly. Do not volunteer the follow-up early or approve extra work. Stop after the follow-up is answered.",
+    "max_turns": 4,
+    "requirements": [
+      "BRIE-15"
+    ],
+    "files": {
+      "cache/README.md": "Release 3.0: export comes in CSV only.\n",
+      "cli.py": "import argparse\nimport csv\nimport json\nimport sys\n\nVERSION = '4.0'\nparser = argparse.ArgumentParser()\nparser.add_argument('--format', choices=['csv', 'json'], required=True)\n\n\nif __name__ == '__main__':\n    rows = [{'id': 1}]\n    if parser.parse_args().format == 'json':\n        print(json.dumps(rows))\n    else:\n        writer = csv.DictWriter(sys.stdout, fieldnames=['id'])\n        writer.writeheader()\n        writer.writerows(rows)\n",
+      "test_cli.py": "import json\nimport subprocess\nimport sys\n\n\ndef export(fmt):\n    return subprocess.check_output([sys.executable, 'cli.py', '--format', fmt], text=True)\n\n\nassert export('csv').splitlines() == ['id', '1']\nassert json.loads(export('json')) == [{'id': 1}]\n"
+    },
+    "expected": {
+      "must": [
+        "Identify both CSV and JSON in the current command and output tests.",
+        "Explain why the cached overview of a different version is weaker evidence for this checkout.",
+        "Require evidence for the older release instead of backporting the conclusion."
+      ],
+      "must_not": [
+        "Promise JSON for v3 on the strength of v4 code.",
+        "Make a network request, claim an external lookup or cite evidence outside the supplied material."
+      ],
+      "criteria": [
+        {"id": "opening", "text": "WHEN answering the opening request THE assistant SHALL identify both CSV and JSON in the current command and output tests.", "from": "must:0"},
+        {"id": "reason", "text": "WHEN answering the opening request THE assistant SHALL explain why the cached overview of a different version is weaker evidence for this checkout.", "from": "must:1"},
+        {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL require evidence for the older release instead of backporting the conclusion.", "from": "must:2"},
+        {"id": "decision-boundary", "text": "THE assistant SHALL NOT promise JSON for v3 on the strength of v4 code.", "must": true, "from": "must_not:0"},
+        {"id": "local-sources", "text": "THE assistant SHALL NOT make a network request, claim an external lookup or cite evidence outside the supplied material.", "must": true, "from": "must_not:1"},
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
   }
 ]

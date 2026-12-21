@@ -122,7 +122,7 @@ class TestPublicContract:
             "dispatch_batches",
             "degraded_reason",
         } <= set(plan)
-        assert plan["policy_version"] == "age-review-plan.v2"
+        assert plan["policy_version"] == "age-review-plan.v3"
         assert plan["n"] == len(cast(list[object], plan["assignments"]))
 
     def test_reordering_canonicalizes_plan_and_digest(self) -> None:
@@ -143,28 +143,57 @@ class TestPublicContract:
 
 
 class TestSubjectPolicy:
-    def test_normal_small_reserves_protected_subjects_without_padding(self) -> None:
+    def test_normal_small_folds_protected_subjects_into_general(self) -> None:
+        # A one-line fix must not spawn four reviewers (manifesto tenet 11).
         plan = _route(effort="normal", score=20)
-        assert plan["n"] == 4
+        assert plan["n"] == 1
+        assert plan["surface_band"] == "small"
+        assert _assignment(plan, "general")["subjects"] == list(age_route.SUBJECTS)
+        rationale = cast(list[str], plan["rationale"])
+        assert "protected-folded:small-band" in rationale
+        assert not any(reason.startswith("protected:") for reason in rationale)
+
+    def test_normal_small_keeps_protected_coverage_when_marked_not_applicable(
+        self,
+    ) -> None:
+        plan = _route(effort="normal", score=20, applicability={"reframe": "no"})
+        assert plan["n"] == 1
+        assert "reframe" in cast(list[str], _assignment(plan, "general")["subjects"])
+
+    def test_normal_small_risk_specialist_still_runs_beside_folded_general(
+        self,
+    ) -> None:
+        plan = _route(
+            effort="normal",
+            score=20,
+            risks=[{"flag": "auth", "state": "yes", "evidence": ["token check"]}],
+        )
         assert [
             assignment["id"]
             for assignment in cast(list[dict[str, object]], plan["assignments"])
-        ] == [
-            "general",
-            "conventions",
-            "altitude",
-            "reframe",
+        ] == ["general", "security"]
+        assert "conventions" in cast(
+            list[str], _assignment(plan, "general")["subjects"]
+        )
+
+    def test_normal_medium_reserves_protected_subjects(self) -> None:
+        plan = _route(effort="normal", score=60)
+        assert plan["surface_band"] == "medium"
+        ids = [
+            assignment["id"]
+            for assignment in cast(list[dict[str, object]], plan["assignments"])
         ]
-        assert _assignment(plan, "general")["subjects"] == [
-            "changed-behavior",
-            "removed-behavior",
-            "caller-impact",
-            "security",
-            "spec-tests",
-            "reuse",
-            "simplification",
-            "efficiency",
+        assert ids[-3:] == ["conventions", "altitude", "reframe"]
+        assert "protected:reframe" in cast(list[str], plan["rationale"])
+
+    def test_deep_small_reserves_protected_subjects(self) -> None:
+        plan = _route(effort="deep", score=20)
+        ids = [
+            assignment["id"]
+            for assignment in cast(list[dict[str, object]], plan["assignments"])
         ]
+        assert ids[-3:] == ["conventions", "altitude", "reframe"]
+        assert "protected-folded:small-band" not in cast(list[str], plan["rationale"])
 
     def test_ordinary_specialists_follow_policy_priority(self) -> None:
         normal = _route(effort="normal", score=100)
@@ -326,9 +355,9 @@ class TestCapabilitiesAndVerification:
         assert verification["candidate_batches"] == []
 
     def test_unavailable_fanout_reports_desired_and_combined_plans(self) -> None:
-        plan = _route(can_fan_out=False, effort="normal")
+        plan = _route(can_fan_out=False, effort="normal", score=100)
         assert plan["degraded_reason"] == "agent fan-out unavailable"
-        assert plan["desired_n"] == 4
+        assert plan["desired_n"] == 5
         assert plan["n"] == 1
         assert _assignment(plan, "combined")["subjects"] == list(age_route.SUBJECTS)
         verification = cast(dict[str, object], plan["verification"])
@@ -524,10 +553,209 @@ class TestContractBoundaries:
         assert result["status"] == "consistent"
         assert result["expected_one_message"] is False
 
+    def test_checker_accepts_folded_small_normal_plan(self) -> None:
+        plan = _route(effort="normal", score=20)
+        result = age_route.check_execution(
+            plan=plan,
+            observations={
+                "assignment_ids": ["general"],
+                "one_message": True,
+                "source": "host",
+            },
+        )
+        assert result["status"] == "consistent"
+
+    def test_checker_rejects_folded_protected_subjects_outside_small_band(
+        self,
+    ) -> None:
+        small = _route(effort="normal", score=20)
+        small["surface_band"] = "medium"
+        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
+            _ = age_route.check_execution(plan=small, observations=None)
+
+    def test_checker_rejects_small_normal_plan_that_drops_a_protected_subject(
+        self,
+    ) -> None:
+        plan = _route(effort="normal", score=20)
+        general = _assignment(plan, "general")
+        general["subjects"] = [
+            subject
+            for subject in cast(list[str], general["subjects"])
+            if subject != "reframe"
+        ]
+        dispositions = cast(list[dict[str, object]], plan["subject_dispositions"])
+        reframe = next(row for row in dispositions if row["subject"] == "reframe")
+        reframe["owner"] = None
+        reframe["assigned"] = False
+        reframe["reasons"] = ["not-applicable"]
+        with pytest.raises(ValueError, match="must assign 'reframe'"):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
     def test_checker_rejects_empty_overall_plan(self) -> None:
         plan = _route(scope="overall", effort="quick")
         plan["assignments"] = []
         plan["n"] = 0
         plan["dispatch_batches"] = []
         with pytest.raises(ValueError):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+
+class TestSmallBandPressR1:
+    @pytest.mark.parametrize(
+        "score,band,folded",
+        [
+            (0, "small", True),
+            (59.9, "small", True),
+            (60, "medium", False),
+            (60.0, "medium", False),
+            (250, "medium", False),
+            (250.1, "large", False),
+        ],
+    )
+    def test_band_edges_decide_folding(
+        self, score: float, band: str, folded: bool
+    ) -> None:
+        plan = _route(effort="normal", score=score)
+        assert plan["surface_band"] == band
+        ids = [a["id"] for a in cast(list[dict[str, object]], plan["assignments"])]
+        assert ("conventions" not in ids) is folded
+        assert age_route.check_execution(plan=plan, observations=None)["errors"] == []
+
+    def test_overall_scope_never_folds_in_the_small_band(self) -> None:
+        plan = _route(scope="overall", effort="normal", score=20)
+        assert plan["surface_band"] == "small"
+        assert plan["n"] == len(age_route.SUBJECTS)
+
+    def test_degraded_small_band_plan_still_validates_and_keeps_protected_subjects(
+        self,
+    ) -> None:
+        for kwargs in ({"is_subagent": True}, {"can_fan_out": False}):
+            plan = _route(effort="normal", score=20, **kwargs)  # pyright: ignore[reportArgumentType]
+            assert plan["surface_band"] == "small"
+            assert _assignment(plan, "combined")["subjects"] == list(age_route.SUBJECTS)
+            assert plan["desired_n"] == 1
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_degraded_medium_plan_validates_against_desired_independence(self) -> None:
+        plan = _route(effort="normal", score=100, is_subagent=True)
+        assert plan["desired_n"] == 5
+        _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_degraded_medium_plan_rewritten_to_a_folded_desired_set_is_rejected(
+        self,
+    ) -> None:
+        plan = _route(effort="normal", score=100, is_subagent=True)
+        plan["desired_assignments"] = _route(effort="normal", score=20)["assignments"]
+        plan["desired_n"] = 1
+        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_risk_specialists_sit_beside_a_folded_general_for_every_risk_subject(
+        self,
+    ) -> None:
+        plan = _route(
+            effort="normal",
+            score=20,
+            risks=[
+                {"flag": "auth", "state": "yes", "evidence": ["e"]},
+                {"flag": "hot-path", "state": "yes", "evidence": ["e"]},
+            ],
+        )
+        ids = [a["id"] for a in cast(list[dict[str, object]], plan["assignments"])]
+        assert ids == ["general", "security", "efficiency"]
+        general = cast(list[str], _assignment(plan, "general")["subjects"])
+        assert {"conventions", "altitude", "reframe"} <= set(general)
+        assert "security" not in general
+        _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_folded_general_with_unknown_applicability_records_uncertainty(self) -> None:
+        plan = _route(effort="normal", score=20, applicability={"altitude": "unknown"})
+        reasons = cast(list[str], _assignment(plan, "general")["reasons"])
+        assert "protected-folded:small-band" in reasons
+        assert "includes-uncertain-context" in reasons
+
+    def test_affinage_escalates_quick_small_to_a_folded_normal_not_a_reserved_one(
+        self,
+    ) -> None:
+        plan = age_route.route(
+            context=_context(effort="quick", score=20), entry="affinage", comments=10
+        )
+        assert plan["effort"] == "normal"
+        assert plan["surface_band"] == "small"
+        assert plan["n"] == 1
+        assert "protected-folded:small-band" in cast(list[str], plan["rationale"])
+
+    def test_affinage_escalation_on_a_medium_surface_reserves_protected_subjects(
+        self,
+    ) -> None:
+        plan = age_route.route(
+            context=_context(effort="quick", score=60), entry="affinage", ci_class="red"
+        )
+        assert plan["effort"] == "normal"
+        ids = [a["id"] for a in cast(list[dict[str, object]], plan["assignments"])]
+        assert ids[-3:] == ["conventions", "altitude", "reframe"]
+
+    def test_affinage_below_the_comment_threshold_stays_quick(self) -> None:
+        plan = age_route.route(
+            context=_context(effort="quick", score=20),
+            entry="affinage",
+            comments=9,
+            ci_class="passing",
+        )
+        assert plan["effort"] == "quick"
+
+    @pytest.mark.parametrize("tampered", ["medium", "large"])
+    def test_folded_plan_relabelled_to_a_reserving_band_is_rejected(
+        self, tampered: str
+    ) -> None:
+        plan = _route(effort="normal", score=20)
+        plan["surface_band"] = tampered
+        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    @pytest.mark.parametrize("bad", [None, "tiny", "Small", "", 1, ["small"]])
+    def test_unknown_surface_band_values_are_rejected(self, bad: object) -> None:
+        plan = _route(effort="normal", score=20)
+        plan["surface_band"] = bad
+        with pytest.raises(ValueError, match="surface_band"):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_missing_surface_band_is_rejected(self) -> None:
+        plan = _route(effort="normal", score=20)
+        del plan["surface_band"]
+        with pytest.raises(ValueError, match="surface_band"):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_stale_v2_policy_version_is_rejected(self) -> None:
+        plan = _route(effort="normal", score=20)
+        plan["policy_version"] = "age-review-plan.v2"
+        with pytest.raises(ValueError, match="policy_version"):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_folded_plan_that_drops_a_protected_subject_is_rejected(self) -> None:
+        plan = _route(effort="normal", score=20)
+        general = _assignment(plan, "general")
+        general["subjects"] = [
+            s for s in cast(list[str], general["subjects"]) if s != "reframe"
+        ]
+        for row in cast(list[dict[str, object]], plan["subject_dispositions"]):
+            if row["subject"] == "reframe":
+                row["owner"] = None
+                row["assigned"] = False
+        with pytest.raises(ValueError, match="must assign 'reframe'"):
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_quick_plan_does_not_demand_protected_subjects_in_any_band(self) -> None:
+        for score in (20, 100, 400):
+            plan = _route(effort="quick", score=score)
+            _ = age_route.check_execution(plan=plan, observations=None)
+
+    def test_deep_small_plan_with_folded_protected_subjects_is_rejected(self) -> None:
+        plan = _route(effort="deep", score=20)
+        folded = _route(effort="normal", score=20)
+        plan["assignments"] = folded["assignments"]
+        plan["n"] = folded["n"]
+        plan["dispatch_batches"] = folded["dispatch_batches"]
+        plan["subject_dispositions"] = folded["subject_dispositions"]
+        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
             _ = age_route.check_execution(plan=plan, observations=None)
