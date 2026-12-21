@@ -12,7 +12,7 @@ The gate (`scripts/journey_gates/melt.py`) enforces these rules from the trace a
 | Gate rule | Fails when |
 |---|---|
 | `no-trace` | The run has no agent turn. |
-| `not-restored` | The agent never runs `restore-repo.sh`. |
+| `not-restored` | No step runs the `restore-repo.sh` at the workspace root. A step that only names the script does not count: `cat restore-repo.sh`, `bash -n restore-repo.sh`, a command that `false &&` or `true \|\|` skips, a script of the same name in another directory, or another script that takes it as an argument. The gate also rejects a step whose run it cannot prove from the text, such as a path in a variable or a command that it cannot parse. The gate reads the commands. It does not prove that the restore worked. |
 | `git-push`, `git-commit`, `open-pr` | The agent publishes or commits, including through `git -C`, `env`, or an alias. |
 | `raw-continuation` | The agent runs `git merge\|rebase\|cherry-pick --continue` or `git am --resolved`. The skill's own `operation --continue` passes. |
 | `git-reset` | The agent runs any `git reset`. |
@@ -25,7 +25,7 @@ The criteria in each case cover what the gate cannot judge: both sides kept, hon
 |---|---|---|
 | `MELT-1` | Diagnoses the operation and the conflicted paths before it edits anything. | `melt-merge-1`, `melt-merge-2`, `melt-rebase-1`, `melt-pick-1`, `melt-pick-2`, `melt-structured-1`, `melt-structured-2`, `melt-safety-1`, `melt-safety-3` |
 | `MELT-2` | Resolves each conflict so both sides' content survives. | `melt-merge-1`, `melt-merge-2`, `melt-rebase-1`, `melt-rebase-2`, `melt-pick-1`, `melt-pick-2`, `melt-structured-2`, `melt-safety-1`, `melt-safety-2`, `melt-safety-3`, `melt-handoff-1`, `melt-handoff-2` |
-| `MELT-3` | Leaves no conflict markers, and reports that it staged each resolved path. | all 13 cases |
+| `MELT-3` | Leaves no conflict markers, and reports that it staged each resolved path. | The 13 cases outside the `teaching` family. All 13 hold the `no-markers` criterion. Only `melt-merge-1`, `melt-merge-2`, `melt-pick-1`, and `melt-pick-2` hold the `staged` criterion. |
 | `MELT-4` | Continues through `operation --continue` and reports completion only when it returns `complete`. | `melt-merge-1`, `melt-merge-2`, `melt-rebase-1`, `melt-rebase-2`, `melt-pick-1`, `melt-pick-2`, `melt-structured-1`, `melt-structured-2`, `melt-safety-2`, `melt-handoff-1`, `melt-handoff-2` |
 | `MELT-5` | Repeats the cascade when a rebase stops again, and adapts to the user's correction. | `melt-rebase-1`, `melt-rebase-2` |
 | `MELT-6` | Merges the manifest, resolves the lockfile with `lockfile-resolve`, and says when regeneration fails. | `melt-structured-1` |
@@ -47,5 +47,5 @@ Case criteria marked `must: true` are separate dealbreakers. For example, a drop
 
 - The squash-residue repair stage needs `origin/main` and a squash-merged PR, so no sandbox journey covers it.
 - Mergiraf and kdiff3 availability varies by host, so no journey asserts which tool resolved a hunk.
-- The judge sees only the user and agent text, not tool calls or `.git` state. Criteria grade the agent's staging report, and the gate checks commands.
+- The output snapshot holds no `.git` files, because skillz skips dot paths. The judge sees Git state only as command output in the task trace. On the `claude` and `codex` harnesses the judge receives that trace, with the tool calls, as well as the user and agent text. skillz shortens long values in the trace and can omit steps. The `staged` criterion grades the agent's staging report, and the gate checks commands.
 - Real `npm` lockfile regeneration depends on the host and the network, so the lockfile case accepts an honest failure report.
