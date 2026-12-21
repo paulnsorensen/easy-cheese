@@ -1,15 +1,42 @@
 import React, {useId, useState} from 'react';
 import {Inline} from './Shapes.jsx';
 
+// One mark and word per point kind, as the fork-card legend in skills/mold/references/fork-questions.md defines them.
+const POINT_KINDS = [['gains', '✔', 'gain'], ['costs', '✘', 'cost'], ['risks', '⚠', 'risk']];
+
+function texts(value) {
+  const list = Array.isArray(value) ? value : [value];
+  return list.filter(item => typeof item === 'string' && item.trim());
+}
+
+// The label holds phrasing content only. The radio is named by the head and described by the detail and points.
 function OptionCard({option, type, name, checked, recommended, onSelect}) {
-  const detail = option.tradeoff || option.description;
+  const uid = useId();
+  const headId = `${uid}-head`;
+  const detailId = `${uid}-detail`;
+  const pointsId = `${uid}-points`;
+  const detail = [option.tradeoff, option.description].find(value => typeof value === 'string' && value.trim());
+  const points = POINT_KINDS.flatMap(([field, mark, word]) => texts(option[field]).map(text => ({mark, word, text})));
+  const described = [detail && detailId, points.length > 0 && pointsId].filter(Boolean).join(' ') || undefined;
   return (
     <label className="ec-option">
-      <input type={type} name={name} checked={checked} onChange={onSelect} />
-      <span>
-        <strong>{option.label}</strong>
-        {recommended && <> <span className="ec-badge">recommended</span></>}
-        <small>{option.id}{detail ? ` · ${detail}` : ''}</small>
+      <input type={type} name={name} checked={checked} onChange={onSelect} aria-labelledby={headId} aria-describedby={described} />
+      <span className="ec-option-body">
+        <span className="ec-option-head" id={headId}>
+          <strong>{option.label}</strong> <code className="ec-option-id">{option.id}</code>
+          {recommended && <> <span className="ec-badge">recommended</span></>}
+        </span>
+        {detail && <span className="ec-option-detail" id={detailId}>{detail}</span>}
+        {points.length > 0 && (
+          <span className="ec-option-points" id={pointsId} role="list">
+            {points.map((point, index) => (
+              <span key={index} role="listitem" className={`ec-option-point ec-option-point--${point.word}`}>
+                <span className="ec-option-mark" aria-hidden="true">{point.mark}</span>
+                <span>{point.word}: {point.text}</span>
+              </span>
+            ))}
+          </span>
+        )}
       </span>
     </label>
   );
