@@ -1,6 +1,6 @@
 # ADR: Lead Mold forks from evidence and keep the ledger in EARS
 
-Status: accepted (2026-11-17). Amends [mold-review-canvas-010](./mold-review-canvas-010.md).
+Status: accepted (2026-11-17). Amends [mold-review-canvas-010](./mold-review-canvas-010.md). Amended by [mold-review-canvas-012](./mold-review-canvas-012.md).
 
 ## Context
 
@@ -33,7 +33,7 @@ The agent publishes the ledger decisions as the requirement list, with one text 
 Warnings keep the ADR 008 rule that publish stores any JSON object.
 Legacy documents still render unchanged, but they now receive basis warnings.
 The three canvas examples publish with zero warnings, and a test pins that.
-Example `01-bounds.json` now has requirements, so the legacy phone bottom-sheet test strips them.
+Example `01-bounds.json` now has requirements, so it no longer exercises the legacy document layout.
 
 The EARS check is lexical (`SHALL` present). It does not prove a correct EARS pattern.
 The taste test still matches ledger decisions by fork id; EARS text makes the word-match fallback stricter, so fork-id tags stay the reliable form.

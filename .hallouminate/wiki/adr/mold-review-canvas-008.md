@@ -2,6 +2,7 @@
 
 Status: accepted (2026-09-27); implemented in PR #731. Supersedes [mold-review-canvas-004](./mold-review-canvas-004.md).
 Amended by [mold-review-canvas-010](./mold-review-canvas-010.md): requirements pane, fork settlement, and phone panes.
+The phone layout was later superseded by [mold-review-canvas-012](./mold-review-canvas-012.md).
 
 ## Context
 
