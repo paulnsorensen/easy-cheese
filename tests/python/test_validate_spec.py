@@ -20,6 +20,8 @@ from typing import Protocol, cast
 
 import pytest
 
+from easy_cheese.shared.choices_table import CHOICES_COLUMNS
+from easy_cheese.skills.mold.validate_spec import CHOICES_ABSENT_NOTICE
 from easy_cheese_schemas.spec_format import (
     _LEGACY_NOTICE,  # pyright: ignore[reportPrivateUsage]
 )
@@ -722,7 +724,9 @@ def test_legacy_v013_spec_is_accepted_on_read(tmp_path: Path, _run: _RunFn) -> N
     assert result.returncode == 0
     assert not _error_lines(result)
     notices = _notice_lines(result)
-    assert notices == [_LEGACY_NOTICE + f" in {path}"]
+    assert notices == [
+        f"{_LEGACY_NOTICE} in {path}; {CHOICES_ABSENT_NOTICE} in {path}"
+    ]
 
 
 def test_legacy_v013_spec_is_not_execution_authority(tmp_path: Path) -> None:
@@ -1366,3 +1370,200 @@ def test_malformed_binding_declaration_is_rejected(
     assert any("entity_referent_bindings" in line for line in _error_lines(result)), (
         result.stderr
     )
+
+
+# --- choices table (leverage scale) --------------------------------------
+
+PRE_CHOICES_SPEC = (SPEC_FIXTURES / "pre_choices_table_spec.md").read_text(
+    encoding="utf-8"
+)
+CHOICES_HEADER = "| " + " | ".join(CHOICES_COLUMNS) + " |"
+CHOICES_DELIMITER = "|" + " --- |" * len(CHOICES_COLUMNS)
+GOOD_CHOICE_ROW = (
+    "| F-1 | 2 | WHEN a spec is saved THE SYSTEM SHALL list its choices. | "
+    "Keep bullets | module | contained | none | low | certain |"
+)
+
+
+def _with_choices(spec: str, *rows: str, header: str = CHOICES_HEADER) -> str:
+    start = spec.index("## Decisions")
+    end = spec.index("\n## ", start + 1)
+    table = "\n".join([header, CHOICES_DELIMITER, *rows])
+    return spec[:start] + f"## Decisions\n\n{table}\n" + spec[end:]
+
+
+def _without_decisions(spec: str) -> str:
+    start = spec.index("## Decisions")
+    return spec[:start] + spec[spec.index("\n## ", start + 1) + 1 :]
+
+
+def _strict_errors(tmp_path: Path, spec: str) -> list[str]:
+    return _error_lines(_run_direct(_write(tmp_path, "c.md", spec), "--strict"))
+
+
+def test_choices_table_missing_fails_strict_validate(tmp_path: Path) -> None:
+    from easy_cheese.skills.mold import validate_spec
+
+    path = _write(tmp_path, "c.md", PRE_CHOICES_SPEC)
+    errors, _ = validate_spec.validate(path, strict=True)
+    assert any("choices-table-missing" in line for line in errors), errors
+    with pytest.raises(Exception) as raised:
+        _ = validate_spec.validate_spec_cmd(str(path), strict=True)
+    assert getattr(raised.value, "exit_code", None) == 2
+    assert "choices-table-missing" in str(raised.value)
+
+
+def test_choices_table_missing_fails_strict_cli_exit_2(tmp_path: Path) -> None:
+    result = _run_direct(_write(tmp_path, "c.md", PRE_CHOICES_SPEC), "--strict")
+    assert result.returncode == 2
+    assert any("choices-table-missing" in line for line in _error_lines(result))
+    gone = _without_decisions(BASE_SPEC)
+    assert any("choices-table-missing" in line for line in _strict_errors(tmp_path, gone))
+
+
+def test_choices_table_wrong_header_fails_strict(tmp_path: Path) -> None:
+    spec = _with_choices(BASE_SPEC, header="| Id | Step |")
+    assert any("choices-table-shape" in line for line in _strict_errors(tmp_path, spec))
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        GOOD_CHOICE_ROW.replace("| F-1 | 2 |", "| F-1 |  |"),
+        GOOD_CHOICE_ROW.replace("| F-1 | 2 |", "| F-1 | 5 |"),
+        GOOD_CHOICE_ROW.replace("| F-1 | 2 |", "| F-1 | 0 |"),
+    ],
+    ids=["empty-step", "step-5", "step-0"],
+)
+def test_choices_table_row_with_bad_step_fails_strict(tmp_path: Path, row: str) -> None:
+    errors = _strict_errors(tmp_path, _with_choices(BASE_SPEC, row))
+    assert any("choices-row-step" in line for line in errors), errors
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        GOOD_CHOICE_ROW.replace("Keep bullets", ""),
+        GOOD_CHOICE_ROW.replace("| module |", "|  |"),
+        GOOD_CHOICE_ROW.replace("| module |", "| elsewhere |"),
+        GOOD_CHOICE_ROW.replace("| contained |", "| n/a |"),
+        GOOD_CHOICE_ROW.replace("| none |", "|  |"),
+        GOOD_CHOICE_ROW.replace("| low |", "| huge |"),
+        GOOD_CHOICE_ROW.replace("| certain |", "|  |"),
+    ],
+    ids=[
+        "empty-alternative",
+        "empty-location",
+        "unknown-location",
+        "na-later-cost-on-code",
+        "empty-precedent",
+        "unknown-blast",
+        "empty-confidence",
+    ],
+)
+def test_choices_table_row_with_bad_fact_fails_strict(tmp_path: Path, row: str) -> None:
+    errors = _strict_errors(tmp_path, _with_choices(BASE_SPEC, row))
+    assert any("choices-row-facts" in line for line in errors), errors
+
+
+def test_choices_table_accepts_non_code_na_and_both_id_kinds(tmp_path: Path) -> None:
+    rows = (
+        GOOD_CHOICE_ROW,
+        "| F-2 | 4 | WHEN scope is set THE SYSTEM SHALL cut it. | Wider scope | "
+        + "scope | n/a | \"just docs\" | low | don't know |",
+        "| AD-2 | 3 | WHEN a module is split THE SYSTEM SHALL keep its API. | Keep it | "
+        + "cross-module | structural | none | low | certain |",
+    )
+    result = _run_direct(
+        _write(tmp_path, "c.md", _with_choices(BASE_SPEC, *rows)), "--strict"
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_choices_table_header_only_passes_strict(tmp_path: Path) -> None:
+    result = _run_direct(
+        _write(tmp_path, "c.md", _with_choices(BASE_SPEC)), "--strict"
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_choices_table_missing_fails_strict_mini_spec(tmp_path: Path) -> None:
+    errors = _strict_errors(tmp_path, _without_decisions(MINI_SPEC))
+    assert any("choices-table-missing" in line for line in errors), errors
+    assert not _strict_errors(tmp_path, MINI_SPEC)
+
+
+def test_choices_table_row_is_checked_on_tolerant_read(tmp_path: Path) -> None:
+    bad = GOOD_CHOICE_ROW.replace("| F-1 | 2 |", "| F-1 | 5 |")
+    result = _run_direct(_write(tmp_path, "c.md", _with_choices(BASE_SPEC, bad)))
+    assert result.returncode == 2
+    assert any("choices-row-step" in line for line in _error_lines(result))
+
+
+def test_tolerant_read_passes_old_form_with_notice(tmp_path: Path, _run: _RunFn) -> None:
+    path = _write(tmp_path, "c.md", PRE_CHOICES_SPEC)
+    result = _run(path)
+    assert result.returncode == 0, result.stderr
+    notices = _notice_lines(result)
+    assert notices == [f"{CHOICES_ABSENT_NOTICE} in {path}"]
+
+
+def _row(choice_id: str, step: str, location: str, later_cost: str, precedent: str = "none") -> str:
+    cells = (
+        choice_id,
+        step,
+        "WHEN a spec is saved THE SYSTEM SHALL list its choices.",
+        "Keep bullets",
+        location,
+        later_cost,
+        precedent,
+        "low",
+        "certain",
+    )
+    return "| " + " | ".join(cells) + " |"
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        _row("AD-1", "4", "contract", "structural"),
+        _row("AD-1", "4", "scope", "n/a"),
+        _row("F-1", "2", "scope", "n/a"),
+        _row("F-1", "3", "grand-plan", "n/a"),
+        _row("F-1", "4", "delivery-plan", "n/a"),
+        _row("F-1", "3", "class", "contained"),
+        _row("F-1", "1", "module", "contained"),
+        _row("F-1", "3", "module", "structural", "src/a.py:1"),
+        _row("F-1", "3", "module", "contained", "n/a"),
+    ],
+    ids=[
+        "ad-step-4-code",
+        "ad-step-4-scope",
+        "scope-at-2",
+        "grand-plan-at-3",
+        "delivery-plan-at-4",
+        "class-contained-at-3",
+        "module-contained-at-1",
+        "cited-precedent-ignored",
+        "n-a-precedent-counted",
+    ],
+)
+def test_choices_row_step_that_contradicts_its_facts_fails_strict(tmp_path: Path, row: str) -> None:
+    errors = _strict_errors(tmp_path, _with_choices(BASE_SPEC, row))
+    assert any("choices-row-step" in line for line in errors), errors
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        _row("F-1", "4", "module", "contained"),
+        _row("AD-1", "3", "module", "structural"),
+        _row("AD-1", "2", "module", "structural", "src/a.py:1"),
+        _row("F-1", "4", "scope", "n/a"),
+        _row("F-1", "2", "delivery-plan", "n/a"),
+    ],
+    ids=["trigger-raises-code-row", "computed-3", "cited-precedent-lowers", "scope-at-4", "delivery-plan-at-2"],
+)
+def test_choices_row_step_that_matches_its_facts_passes_strict(tmp_path: Path, row: str) -> None:
+    result = _run_direct(_write(tmp_path, "c.md", _with_choices(BASE_SPEC, row)), "--strict")
+    assert result.returncode == 0, result.stderr

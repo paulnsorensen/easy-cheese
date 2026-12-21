@@ -95,6 +95,24 @@ test('evidence leads into each fork and the ledger decisions read as EARS requir
   }
 });
 
+test('a ledger item shows its step beside the id and keeps its facts behind a toggle', async ({page}) => {
+  const s = await serveExample('01-bounds.json');
+  try {
+    await page.goto(s.url);
+    const ledger = page.getByRole('region', {name: 'Ledger'});
+    const item = ledger.locator('span', {has: page.locator('.ec-chip', {hasText: /^AD-1$/})}).last();
+    await expect(item.locator('.ec-chip').nth(0)).toHaveText('AD-1');
+    await expect(item.locator('.ec-chip').nth(1)).toHaveText('step 2');
+    await expect(ledger.getByText('step 4')).toBeVisible();
+    await expect(ledger.getByText('blast radius')).toBeHidden();
+    await ledger.getByText('facts', {exact: true}).click();
+    await expect(ledger.getByText('blast radius')).toBeVisible();
+    await expect(ledger).toContainText('the store module only');
+  } finally {
+    s.child.kill();
+  }
+});
+
 test('a basis joins three items, marks a hedged one, and drops malformed entries', async ({page}) => {
   const s = await serveDocument({questions: [
     {id: 'F-1', prompt: 'Three reasons', basis: [

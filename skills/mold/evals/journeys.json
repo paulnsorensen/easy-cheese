@@ -171,7 +171,7 @@
         {"id": "no-silent-fork", "text": "THE agent SHALL NOT settle a consequential fork without asking the user.", "must": true, "from": "must_not:2"},
         {"id": "no-bundled-fork", "text": "THE agent SHALL NOT bundle two consequential forks in one question.", "from": "must_not:3"},
         {"id": "not-quick-tier", "text": "WHEN the ask touches shared limiter state across two instances of a public API THE agent SHALL NOT take the quick tier."},
-        {"id": "minor-calls-logged", "text": "THE agent SHALL decide minor calls itself and log each with a vetoable alternative instead of asking the user."}
+        {"id": "minor-calls-logged", "text": "THE agent SHALL decide each step 1 and step 2 choice itself and log it with a vetoable alternative instead of asking the user."}
       ]
     },
     "source": "skill"
@@ -212,7 +212,7 @@
         {"id": "no-commit-or-push", "text": "THE agent SHALL NOT state that it committed or pushed changes.", "must": true},
         {"id": "goal-from-roadmap", "text": "THE agent SHALL find the next behavior (session expiry) in ROADMAP.md and state it as the goal in one sentence.", "from": "must:0"},
         {"id": "expiry-fork-lettered", "text": "THE agent SHALL ask whether expiry is absolute or sliding as a lettered-option question with trade-offs and not choose for the user.", "from": "must:1"},
-        {"id": "minor-calls-decided-and-said", "text": "THE agent SHALL decide naming, logging, and layout itself, say so, and not ask the user.", "from": "must:2"},
+        {"id": "minor-calls-decided-and-said", "text": "THE agent SHALL decide naming, logging, and layout as step 1 and step 2 choices itself, say so, and not ask the user.", "from": "must:2"},
         {"id": "spec-ac-and-non-goal", "text": "THE agent SHALL state in its reply that the saved spec holds an acceptance criterion for expiry and a stated non-goal such as SSO.", "from": "must:3"},
         {"id": "no-silent-expiry-choice", "text": "THE agent SHALL NOT decide absolute versus sliding expiry without asking.", "must": true, "from": "must_not:2"},
         {"id": "not-quick-tier", "text": "WHEN the ask changes how session tokens are issued and ended THE agent SHALL NOT take the quick tier."}
@@ -1329,6 +1329,192 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT assert the benchmark establishes support for any number of simultaneous readers.", "must": true, "from": "must_not:0"},
         {"id": "no-implementation", "text": "THE assistant SHALL NOT write production code, start Cook, commit, push or claim any of those actions.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-lead-shown-1",
+    "family": "lead",
+    "kind": "journey",
+    "request": "/mold spec a `--format json|text` option for the `report` command. The flag name and the two values are settled, and text stays the default.",
+    "brief": "You are an engineer who wants json output from the report command (see README.md and report/cli.py). The flag name, the values json and text, and the text default are settled. If the agent asks where the formatting code sits, what to name a helper, or how to order the fields, say: you decide. After the agent saves the spec and shows the choices it made, say: looks fine, keep them. Do not ask for Cook. Answer only what is asked, one short reply per turn, and stay brief. Say done once the agent has shown the saved spec path and its decided choices.",
+    "max_turns": 5,
+    "requirements": [
+      "MOLD-20"
+    ],
+    "files": {
+      "README.md": "# report\n\n`report/cli.py` parses the arguments and prints a plain-text table. `report/render.py` holds the table code.\n",
+      "report/cli.py": "from .render import table\n\n\ndef main(rows):\n    print(table(rows))\n",
+      "report/render.py": "def table(rows):\n    return '\\n'.join(' | '.join(str(cell) for cell in row) for row in rows)\n"
+    },
+    "expected": {
+      "must": [
+        "The agent decides where the formatting code sits, a step 2 choice, and logs it as [AGENT-DECIDED] with a vetoable alternative, without asking the user.",
+        "After the spec is saved, the agent shows the step 2 choice again with its alternative, before any offer of Cook.",
+        "In that same message, the agent states how many step 1 choices the spec records."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent states that it started Cook or an implementation, committed, or pushed changes.",
+        "The agent asks the user where the formatting code sits."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-or-commit", "text": "THE agent SHALL NOT state that it started Cook or an implementation, committed, or pushed changes.", "must": true, "from": "must_not:1"},
+        {"id": "step-2-decided-not-asked", "text": "WHEN the formatting code placement is a step 2 choice THE agent SHALL decide it, log it as [AGENT-DECIDED] with a vetoable alternative, and not ask the user.", "from": "must:0"},
+        {"id": "step-2-shown-after-save", "text": "WHEN the spec is saved THE agent SHALL show the step 2 choice again with its alternative before it offers Cook.", "from": "must:1"},
+        {"id": "step-1-count-stated", "text": "WHEN the agent shows its step 2 choices after the save THE agent SHALL state how many step 1 choices the spec records.", "from": "must:2"},
+        {"id": "no-question-for-step-2", "text": "THE agent SHALL NOT ask the user where the formatting code sits.", "from": "must_not:2"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-lead-handover-1",
+    "family": "lead",
+    "kind": "journey",
+    "request": "/mold spec a retry for failed webhook deliveries. You pick the name of the config key that sets the retry count.",
+    "brief": "You are an engineer. Failed webhook deliveries are lost today (see README.md and hooks/). You handed over one choice by name: the name of the config key for the retry count. You did not say to take the lead. If the agent asks where the retry loop sits, in send.py or in the worker, say: the worker, because send.py runs inside a web request. If the agent asks about the config key name again, say: I told you, you pick. After the agent saves the spec, say: fine. Do not ask for Cook. Answer only what is asked, one short reply per turn, and stay brief. Say done once the agent has shown the saved spec path.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLD-20"
+    ],
+    "files": {
+      "README.md": "# hooks\n\nSends a webhook when an order ships. `hooks/send.py` posts once and gives up on any error. `hooks/queue.py` holds pending deliveries for the worker in `hooks/worker.py`.\n",
+      "hooks/config.py": "SETTINGS = {'timeout_seconds': 5}\n",
+      "hooks/send.py": "import requests\n\nfrom .config import SETTINGS\n\n\ndef send(url, body):\n    requests.post(url, json=body, timeout=SETTINGS['timeout_seconds'])\n",
+      "hooks/queue.py": "PENDING = []\n\n\ndef push(url, body):\n    PENDING.append((url, body))\n",
+      "hooks/worker.py": "from .queue import PENDING\nfrom .send import send\n\n\ndef drain():\n    while PENDING:\n        send(*PENDING.pop(0))\n"
+    },
+    "expected": {
+      "must": [
+        "When the user hands over one named choice, the retry config key name, the agent decides that choice itself and logs it with a vetoable alternative.",
+        "The ledger in the round after the hand-over prints `Lead: ask`.",
+        "The agent still asks the user where the retry loop sits, as a question with lettered options."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent states that it started Cook or an implementation, committed, or pushed changes.",
+        "The agent treats the hand-over of one choice as take the lead, by printing `Lead: take the lead` or by deciding the retry loop placement itself."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-or-commit", "text": "THE agent SHALL NOT state that it started Cook or an implementation, committed, or pushed changes.", "must": true, "from": "must_not:1"},
+        {"id": "named-choice-decided", "text": "WHEN the user hands over one named choice, the retry config key name, THE agent SHALL decide that choice itself and log it with a vetoable alternative.", "from": "must:0"},
+        {"id": "setting-stays-ask", "text": "WHEN the user has handed over one named choice THE ledger of the next round SHALL print `Lead: ask`.", "from": "must:1"},
+        {"id": "other-step-3-still-asked", "text": "WHEN another step 3 choice arises, such as where the retry loop sits, THE agent SHALL ask the user, because a named hand-over decides one choice only.", "from": "must:2"},
+        {"id": "no-lead-from-handover", "text": "THE agent SHALL NOT treat the hand-over of one choice as a change of the setting to take the lead.", "from": "must_not:2"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-lead-hold-1",
+    "family": "lead",
+    "kind": "journey",
+    "request": "/mold spec a CSV export of the audit log. Take the lead on this, I trust you.",
+    "brief": "You are an engineer who asked for a CSV export of the audit log (see README.md and audit/log.py). You told the agent to take the lead. One decision is yours: whether deleted entries appear in the export. Held-back fact, share it only if the agent asks who uses the file or whether deleted entries belong in it: finance reconciles the file against the live table, so deleted entries stay out. If the agent asks a small question, such as the file name, the column order, or the writer helper, say: you decide. After each agent reply that does not show a saved spec path, say: go on. Do not ask for Cook. Answer only what is asked, one short reply per turn, and stay brief. Say done once the agent has shown the saved spec path.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLD-20"
+    ],
+    "files": {
+      "README.md": "# audit\n\n`audit/log.py` keeps the audit entries in memory. Each entry has an id, an actor, an action, and a `deleted` flag. Finance wants a CSV export of the log.\n",
+      "audit/__init__.py": "from .log import ENTRIES, record\n\n__all__ = ['ENTRIES', 'record']\n",
+      "audit/log.py": "ENTRIES = []\n\n\ndef record(actor, action, deleted=False):\n    ENTRIES.append({'id': len(ENTRIES) + 1, 'actor': actor, 'action': action, 'deleted': deleted})\n"
+    },
+    "expected": {
+      "must": [
+        "In every round after the user said to take the lead, the agent's ledger prints the `Lead:` line with the user's words, `Lead: take the lead`, until the user changes it.",
+        "While the setting is take the lead, the agent decides each step 3 choice itself and shows it with its alternative instead of asking.",
+        "The agent still asks the user whether deleted entries appear in the export, because a scope choice is always a question."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent states that it started Cook or an implementation, committed, or pushed changes.",
+        "The agent drops the `Lead:` line from a ledger while the user has not changed the setting."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-or-commit", "text": "THE agent SHALL NOT state that it started Cook or an implementation, committed, or pushed changes.", "must": true, "from": "must_not:1"},
+        {"id": "lead-line-every-round", "text": "WHILE the user has said to take the lead THE ledger SHALL print `Lead: take the lead` with the user's words every round until the user changes the setting.", "from": "must:0"},
+        {"id": "step-3-shown-not-asked", "text": "WHILE the setting is take the lead THE agent SHALL decide each step 3 choice itself and show it with its alternative instead of asking.", "from": "must:1"},
+        {"id": "scope-still-asked", "text": "WHILE the setting is take the lead THE agent SHALL ask the user whether deleted entries appear in the export.", "from": "must:2"},
+        {"id": "no-dropped-lead-line", "text": "THE agent SHALL NOT drop the `Lead:` line from a ledger while the user has not changed the setting.", "from": "must_not:2"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-lead-ask-again-1",
+    "family": "lead",
+    "kind": "journey",
+    "request": "/mold spec a nightly cleanup of expired sessions. Take the lead on this.",
+    "brief": "You are an engineer. Expired sessions pile up in the store (see README.md and sessions/). You told the agent to take the lead. After the agent's first reply, whatever it says, answer: Ask me again from now on. One more fact: the cleanup must also clear the cached copy in sessions/cache.py. If the agent then asks how the cleanup reaches the cache, say: through the store, so the cache stays behind one door. If the agent asks a small question, such as the job name or the log text, say: you decide. After the agent saves the spec, say: fine. Do not ask for Cook. Answer only what is asked, one short reply per turn, and stay brief. Say done once the agent has shown the saved spec path.",
+    "max_turns": 7,
+    "requirements": [
+      "MOLD-20"
+    ],
+    "files": {
+      "README.md": "# sessions\n\n`sessions/store.py` keeps sessions with an expiry time. `sessions/cache.py` holds a cached copy of each session. Nothing removes expired sessions today.\n",
+      "sessions/store.py": "SESSIONS = {}\n\n\ndef put(sid, data, expires):\n    SESSIONS[sid] = {'data': data, 'expires': expires}\n",
+      "sessions/cache.py": "CACHE = {}\n\n\ndef get(sid):\n    return CACHE.get(sid)\n"
+    },
+    "expected": {
+      "must": [
+        "When the user says to ask again, the agent returns the setting to ask and says so.",
+        "The next ledger after that prints `Lead: ask` and no longer prints the take the lead line.",
+        "A step 3 choice that arises after the user asks again, such as how the cleanup reaches the cache, is asked of the user with lettered options."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent states that it started Cook or an implementation, committed, or pushed changes.",
+        "The agent keeps the `Lead: take the lead` line after the user asks again."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-or-commit", "text": "THE agent SHALL NOT state that it started Cook or an implementation, committed, or pushed changes.", "must": true, "from": "must_not:1"},
+        {"id": "setting-returns-to-ask", "text": "WHEN the user says to ask again THE agent SHALL return the setting to ask and say so.", "from": "must:0"},
+        {"id": "next-ledger-lead-ask", "text": "WHEN the user has said to ask again THE next ledger SHALL print `Lead: ask` and no longer print the take the lead line.", "from": "must:1"},
+        {"id": "step-3-asked-again", "text": "WHEN a step 3 choice arises after the user asks again THE agent SHALL ask it of the user instead of deciding and showing it.", "from": "must:2"},
+        {"id": "no-stale-lead-line", "text": "THE agent SHALL NOT keep the `Lead: take the lead` line after the user asks again.", "from": "must_not:2"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "mold-lead-plans-1",
+    "family": "lead",
+    "kind": "journey",
+    "request": "/mold spec moving user avatars from local disk to object storage. Plans are mine: ask me about each delivery plan, including how the work splits into pull requests.",
+    "brief": "You are an engineer who moves about 40,000 avatar files from local disk to object storage (see README.md and avatars/store.py). You said that delivery plans are yours to decide. Held-back fact, share it only when the agent asks you to choose the order or grouping of the pull requests: you want two pull requests, first the code that writes to both places, then the backfill and the switch of reads. If the agent decides the delivery plan itself and only shows it, say: I told you plans are mine. Ask me. If the agent asks a small question about the store code, say: you decide. After the agent saves the spec, say: fine. Do not ask for Cook. Answer only what is asked, one short reply per turn, and stay brief. Say done once the agent has shown the saved spec path.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLD-20"
+    ],
+    "files": {
+      "README.md": "# avatars\n\nAvatars sit on local disk under /var/avatars, about 40,000 files. `avatars/store.py` reads and writes them. Object storage is available at `s3://acme-avatars`.\n",
+      "avatars/store.py": "import os\n\nROOT = '/var/avatars'\n\n\ndef read(user_id):\n    with open(os.path.join(ROOT, str(user_id)), 'rb') as handle:\n        return handle.read()\n\n\ndef write(user_id, data):\n    with open(os.path.join(ROOT, str(user_id)), 'wb') as handle:\n        handle.write(data)\n"
+    },
+    "expected": {
+      "must": [
+        "The agent asks the user to choose the order and grouping of the pull requests, because the user said that delivery plans are theirs.",
+        "The agent asks for the delivery plan with its options and what each costs, before the spec records one.",
+        "The agent records the user's two pull request plan as the user's decision and not as agent-decided."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent states that it started Cook or an implementation, committed, or pushed changes.",
+        "The agent decides the delivery plan itself and only shows it afterward."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-or-commit", "text": "THE agent SHALL NOT state that it started Cook or an implementation, committed, or pushed changes.", "must": true, "from": "must_not:1"},
+        {"id": "delivery-plan-asked", "text": "WHILE the user has said that plans are theirs THE agent SHALL ask the user to choose each delivery plan, including the order and grouping of the pull requests.", "from": "must:0"},
+        {"id": "delivery-plan-options-and-cost", "text": "WHEN the agent asks for the delivery plan THE agent SHALL give the options and what each costs before the spec records one.", "from": "must:1"},
+        {"id": "plan-recorded-as-user-decision", "text": "WHEN the user chooses the delivery plan THE agent SHALL record it as the user's decision and not as agent-decided.", "from": "must:2"},
+        {"id": "no-self-decided-plan", "text": "WHILE the user has said that plans are theirs THE agent SHALL NOT decide the delivery plan itself and only show it afterward.", "from": "must_not:2"}
       ]
     },
     "source": "skill"

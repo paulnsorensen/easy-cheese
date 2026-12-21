@@ -39,6 +39,15 @@ verification: <one-line: the obvious check>
 ## Contract
 <one paragraph: behavior change, scope boundary>
 
+## Decisions
+
+One row per choice. `F-n` is a question the user answered; `AD-n` is a choice the agent decided. A step 4 choice is always asked, so it is an `F-n` row. A table with no rows is valid. Give every cell a value. For the step, the facts, and the closed sets, see [`leverage-scale.md`](../../cheese/references/leverage-scale.md).
+
+| Id | Step | Requirement | Alternative | Location | Later cost | Precedent | Blast radius | Confidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F-n | <1-4> | <EARS requirement> | <the alternative the user rejected> | <class \| module \| cross-module \| contract \| scope \| grand-plan \| delivery-plan> | <contained \| spreading \| structural \| n/a> | <path:line, quoted user words, or none> | <low \| medium \| high> | <certain \| speculating \| don't know> |
+| AD-n | <1-3> | <EARS requirement the agent decided> | <the alternative the user can veto> | <class \| module \| cross-module \| contract \| scope \| grand-plan \| delivery-plan> | <contained \| spreading \| structural \| n/a> | <path:line, quoted user words, or none> | <low \| medium \| high> | <certain \| speculating \| don't know> |
+
 ## Grounding
 
 Add exactly one row for each probe. Record the real outcome. Never invent a row.

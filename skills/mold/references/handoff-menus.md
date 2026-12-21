@@ -1,5 +1,7 @@
 # Handoff branch menus
 
+**Choices reprint comes first.** After a save, and before any Cook menu or Cook offer, print the choices that were shown. Shown choices are the rows with an `AD-` id at step 2, plus the step-3 rows shown while the setting was take the lead. Print each one with its id, requirement, and alternative. Then print one line with the count of recorded (step-1) choices and the spec path. Only after that, offer Cook or render a Cook menu, even when the user already asked for Cook.
+
 Read this after the user selects Cook. A saved draft alone renders no Cook command. The `curd-count` digest guides sizing; it does not grant execution authority.
 
 - A `ready` finalization result carries `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, exact `coverage`, and a retained `result_path`.

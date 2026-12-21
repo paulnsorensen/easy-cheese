@@ -24,7 +24,7 @@ A fired leverage trigger rules Quick out: the fork it names is consequential, so
 
 Upgrade the moment any condition breaks. Announce the new tier with its trigger and keep every ledger entry.
 
-- A consequential fork opens after Quick's bounds pass → Light. Keep the saved mini-spec as draft until the fork is picked.
+- A consequential fork opens after Quick's bounds pass → Light. A choice at step 3 or step 4 of [the choice scale](../../cheese/references/leverage-scale.md) that opens in Quick counts as one: the `tier` command counts it in `--forks`. Keep the saved mini-spec as draft until the fork is picked.
 - The shape-check verdict rises to `high` or `[?]` → Full, Grill mandatory.
 - A second module or a new public seam enters scope → Full.
 - The expected curd count reaches two → Full. The typed planner is required.

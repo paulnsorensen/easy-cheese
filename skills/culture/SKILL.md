@@ -35,11 +35,11 @@ Both modes share this reasoning loop.
 4. Gather evidence to the depth the question needs. Start with a light wiki probe — is this already decided or already known? — per the detect-and-degrade contract in [`../cheese/references/optional-plugins.md`](../cheese/references/optional-plugins.md): at most one `ground` call in internal mode, scaled up as useful in user-facing mode; when hallouminate is absent, skip, note the absence once, and cap confidence at `speculating` when design rationale is central. In internal mode keep the rest light — a quick shape check, no deep research — so the calling skill stays fast. In user-facing mode investigate as deeply as useful: dispatch the read-only `explorer` agent for code grounding and take back its digest, rather than dumping raw reads into the dialogue; when that agent is unavailable, call the selected source-code backends directly.
 5. Decide the next move. In internal mode, return a single recommendation and stop. In user-facing mode you need not force convergence: render a compact summary, the `Ideas / Decisions / Info` ledger, and confidence-tagged open questions (`certain | speculating | don't know`), then either recommend a downstream skill per `## Handoff` or defer and carry the thread forward. Once the user calls the thread over, flush the ledger, then end the session by writing the wheypoint (`## Handoff slug`), whose `next:` records where the modeling landed.
 
-Asking the user is the point: every consequential fork is theirs to decide, surfaced as a choice rather than settled for them. A fork is consequential per the leverage line in `../age/references/voice.md`; everything below it is `[AGENT-DECIDED]` with a vetoable alternative. The depth you offer — full signatures, named edge cases, file:line evidence — informs each question; it never substitutes for asking it. In user-facing mode, raise forks conversationally in the dialogue; reserve structured question tools for the end-of-session handoff gate. Never bundle multiple consequential forks into one prompt.
+Asking the user is the point: every consequential fork is theirs to decide, surfaced as a choice rather than settled for them. A fork is consequential when it is a question at the setting in force; work `../cheese/references/leverage-scale.md` by hand per `references/choice-scale.md`. Every other choice is `[AGENT-DECIDED]` with a vetoable alternative. Depth informs each question; it never substitutes for asking it. In user-facing mode, raise forks conversationally in the dialogue; reserve structured question tools for the end-of-session handoff gate. Never bundle multiple consequential forks into one prompt.
 
 ## Record ledger
 
-Thinking is worth keeping. Each user-facing round prints an `Ideas / Decisions / Info` ledger beside the open questions, and every entry lands in the durable knowledge lane, never in code:
+Thinking is worth keeping. Each user-facing round prints an `Ideas / Decisions / Info` ledger and the `Lead:` line beside the open questions, and every entry lands in the durable knowledge lane, never in code:
 
 | Kind | What qualifies | Target with hallouminate | Fallback without it |
 | --- | --- | --- | --- |
@@ -97,6 +97,7 @@ handoff_context:
   open_questions: [<only blockers, if any>]
   artifact: .cheese/notes/<slug>.md  # the session wheypoint; empty for a mid-session exit
   records: [<wiki page or fallback path per written ledger entry>]
+  lead: ask | take-the-lead  # the setting in force
 ```
 
 Default options (pick at most three of these plus a stop):
@@ -115,7 +116,7 @@ After a non-stop selection, run the selected downstream skill immediately with t
 - Writes only knowledge — the `## Record ledger` entries and the end-of-session wheypoint — never code, specs, commits, or PRs; see `## Invariant`.
 - Ask the user the decisions that shape the work — one consequential fork at a time when they're exploring — rather than settling them yourself. Decide the rest and log it.
 - Agree when agreement is warranted; do not manufacture counterpoints to seem balanced.
-- When external evidence raises an alternative ("X uses Y or Z"), name it as a trade-off in the dialogue and a candidate option — never silently recommend "add both" or "expose a knob". Consequential design choices need explicit user adjudication, not agent inference from a citation; below the leverage line, pick one and log the alternative.
+- When external evidence raises an alternative ("X uses Y or Z"), name it as a trade-off in the dialogue and a candidate option — never silently recommend "add both" or "expose a knob". Consequential design choices need explicit user adjudication, not agent inference from a citation; otherwise pick one and log the alternative.
 - A reaction such as "sounds good" names no option. Ask the user to state the choice, or put one named option to them as a yes-or-no question.
 - When the user asks for a simpler explanation, restate the open options in plainer words. Do not present one of them as chosen.
 - Label a claim with no source as an assumption in every reply and in the handoff, until a source or the user confirms it.

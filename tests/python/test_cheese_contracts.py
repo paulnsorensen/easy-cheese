@@ -565,3 +565,21 @@ class TestLeverageIsTheCeremonyAxis:
         body = _text(REPO_ROOT / "skills" / "cook" / "SKILL.md")
         assert "No leverage trigger may fire" in body
         assert "§ Leverage triggers" in body
+
+
+class TestHandoffPacketCarriesLead:
+    """AC-12: every skill-to-skill packet carries the setting in force."""
+
+    def test_lead_key_rides_the_mold_and_culture_payload(self) -> None:
+        body = _text(REFERENCES / "handoff-gate.md")
+        payload = body[body.index("## Context payloads") :]
+        flat = " ".join(payload.split())
+        assert "`lead: ask | take-the-lead`" in flat
+        assert "Only `/mold` and `/culture` apply the scale, so only a handoff from one of them carries the key" in flat
+        example = payload[payload.index("```yaml") : payload.index("```\n", payload.index("```yaml") + 7)]
+        assert "lead:" not in example
+
+    def test_the_mold_to_culture_packet_carries_lead(self) -> None:
+        body = _text(REPO_ROOT / "skills" / "mold" / "references" / "modes.md")
+        packet = body[body.index("## Not enough known") : body.index("## Mode definitions")]
+        assert "     lead: ask | take-the-lead" in packet

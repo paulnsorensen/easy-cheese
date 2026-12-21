@@ -12,6 +12,11 @@ verification: Run the documentation build.
 
 Clarify existing documentation without changing runtime behavior.
 
+## Decisions
+
+| Id | Step | Requirement | Alternative | Location | Later cost | Precedent | Blast radius | Confidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
 ## Acceptance
 
 - AC-1: WHEN the documentation build runs THE SYSTEM SHALL complete successfully.

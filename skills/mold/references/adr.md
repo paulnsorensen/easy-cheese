@@ -20,11 +20,11 @@ spec body already states plainly.
 
 ## Decision ledger
 
-Mold's per-round decision ledger (`Decided / Asking / [AGENT-DECIDED]`, see
+Mold's per-round decision ledger (`Goal / Lead / Decided / Asking / [AGENT-DECIDED]`, see
 `../SKILL.md` § Rules and `decision-ledger.md` for the EARS line shapes) persists **here at curdle**: each consequential decision
-(per the leverage line in `../../age/references/voice.md`) earns an ADR — it is exactly the kind of decision a future reader would
+(a question at the setting in force, per [the choice scale](../../cheese/references/leverage-scale.md)) earns an ADR — it is exactly the kind of decision a future reader would
 otherwise reverse-engineer. `[AGENT-DECIDED]` calls ride the spec's one-line
-decision-log (`curdle.md` § Spec template) with their vetoable alternative,
+row in the choices table (`curdle.md` § Spec template) with their vetoable alternative,
 never a full ADR; the ledger keeps no separate file (ADR-004).
 
 ## Resolution — where ADRs land (portable, never hardcoded)
@@ -79,4 +79,4 @@ prefix the page slug the same way so the series stays grouped.
 ADRs are a phase-one Curdle by-product. Write them **after** both handshake keys
 pass, in the same local atomic step as the durable spec and before any external
 follow-up publication. They never substitute for the spec's own `## Decisions`
-line: the ADR is the long form; the Decisions bullet is the index entry.
+table: the ADR is the long form; the choices-table row is the index entry.

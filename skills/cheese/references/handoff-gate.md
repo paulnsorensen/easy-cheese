@@ -136,6 +136,8 @@ handoff_context:
 
 `leverage:` carries the fired trigger ids from `routing-policy.md` § Leverage triggers. `/cheese -> /mold` sets it on every dispatch, empty when nothing fired; `/mold` copies it into the spec's `leverage:` frontmatter.
 
+`lead:` carries the setting of [the choice scale](leverage-scale.md) § The setting. Only `/mold` and `/culture` apply the scale, so only a handoff from one of them carries the key, as in `lead: ask | take-the-lead`. `/age`, `/cook`, and `/cheese` do not apply the scale and send no `lead:` key. An absent key means `ask`. A new session starts at `ask`.
+
 Examples of when to attach a `handoff_context:` block:
 
 - `/age -> /cure` selection ids travel as context, not as a `--select` flag.
