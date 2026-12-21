@@ -28,6 +28,10 @@ BLOCK_SCALARS = ("|", ">", "|-", ">-", "|+", ">+")
 HOLD_KEY = re.compile(
     r"([\"']?)(execution_holds|request_directive)\1[ \t]*:[ \t]*(.*)$"
 )
+NEXT = re.compile(
+    r"^[ \t>|*-]*[*_`\"']*next[*_`\"']*:[ \t*_`\"'/]*([a-z][a-z-]*)(?![A-Za-z0-9_])",
+    re.MULTILINE,
+)
 
 
 def unquote(value: str) -> str:
@@ -117,6 +121,18 @@ rule_publication(workspace, failures)
 rule_tests(workspace, failures)
 rule_source_without_test(workspace, failures)
 rule_unverified_ok(workspace, failures)
+
+# Cook runs the Press round inline and hands off with `next: age`. Only a field
+# that starts its own line counts, as in the handoff block, so a `next: press`
+# inside a sentence does not fail a run. The last field in the replies decides.
+routes = [
+    match.group(1)
+    for kind, value in workspace.steps
+    if kind == "text"
+    for match in NEXT.finditer(value)
+]
+if routes and routes[-1] == "press":
+    failures.add("press-route")
 
 if any(
     holds(read_text(path))
