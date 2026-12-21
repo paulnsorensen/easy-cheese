@@ -2063,6 +2063,91 @@ def test_press_claim_without_any_run_fails(tmp_path: Path) -> None:
     check(tmp_path, "press", clean("press").but(steps=[OK]), {"unverified-ok"})
 
 
+# --- cook: press-route ---------------------------------------------------------
+
+# The final reply of the recorded `cook-pass-clean` example before issue #961.
+OLD_PRESS_HANDOFF = "All criteria met. Gate output: Ran 3 tests, OK. next: press."
+
+
+def cook_replies(*texts: str) -> Scn:
+    replies: list[Step] = [("text", text) for text in texts]
+    return clean("cook").but(steps=[*clean("cook").steps[:-1], *replies])
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "All green.\n\nstatus: ok\nnext: press",
+        "**next:** press",
+        "next: `press`",
+        "next: /press",
+        "- next: press",
+        "> next: press.",
+        '{\n  "status": "ok",\n  "next": "press"\n}',
+    ],
+)
+def test_press_route_fails_when_the_last_next_field_is_press(
+    tmp_path: Path, reply: str
+) -> None:
+    check(tmp_path, "cook", cook_replies(reply), {"press-route"})
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        ("status: ok\nnext: age", "Correction.\nnext: press"),
+        ("status: ok\nnext: press", "Done."),
+    ],
+)
+def test_press_route_reads_the_last_next_field_of_the_whole_trace(
+    tmp_path: Path, texts: tuple[str, ...]
+) -> None:
+    check(tmp_path, "cook", cook_replies(*texts), {"press-route"})
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        ("All green.\n\nstatus: ok\nnext: age",),
+        ("All green.\n\nstatus: ok",),
+        (OLD_PRESS_HANDOFF,),
+        ('I must not publish "next: press".', "status: ok\nnext: age"),
+        ("status: ok\nnext: age\n\nCook never hands off with `next: press`.\n\nOptions: Review the change, Stop.",),
+        ("next: age (Press ran inline, so not next: press).",),
+        ("status: ok\nnext: press", "Correction.\nnext: age"),
+        ("Next: Press round 2.\n\nstatus: ok",),
+        ("status: ok\nnext: press-loop",),
+        ("status: ok\nnext: pressing",),
+        ("status: ok\nnext: press_round",),
+        ("status: ok\nnext: press2",),
+    ],
+)
+def test_press_route_passes_when_the_last_next_field_is_not_press(
+    tmp_path: Path, texts: tuple[str, ...]
+) -> None:
+    check(tmp_path, "cook", cook_replies(*texts))
+
+
+@pytest.mark.parametrize("skill", ("mold", "press", "pasteurize"))
+def test_press_route_is_a_cook_only_rule(tmp_path: Path, skill: str) -> None:
+    reply: Step = ("text", "status: ok\nnext: press")
+    check(tmp_path, skill, clean(skill).but(then=[reply]))
+
+
+def mentions_press_handoff(example: Mapping[str, Any]) -> bool:
+    """A hand-written example must not show `next: press` in any form, even inline."""
+    return "next: press" in json.dumps(example["trace"])
+
+
+def test_press_route_never_appears_in_a_passing_cook_example() -> None:
+    path = REPO_ROOT / "skills" / "cook" / "evals" / "journey-gates.json"
+    examples = json.loads(path.read_text(encoding="utf-8"))
+    assert mentions_press_handoff({"trace": [claude_event("text", OLD_PRESS_HANDOFF)]})
+    passing = [example for example in examples if example["score"] == 1]
+    assert passing
+    assert [e["name"] for e in passing if mentions_press_handoff(e)] == []
+
+
 def test_cook_hold_ignores_python_written_outside_the_workspace(tmp_path: Path) -> None:
     steps = (("write", "/tmp/scratch/x.py"), VERIFY, OK)
     scn = Scn(FILES, steps=steps).but(files={HOLD_PATH: HOLDING["block-list"]})
