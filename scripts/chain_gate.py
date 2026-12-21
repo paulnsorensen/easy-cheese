@@ -41,7 +41,7 @@ from journey_gates.common import (
 )
 
 # gate:strip-end
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import lru_cache
 from typing import cast
 
@@ -484,12 +484,34 @@ def edit_targets(call: dict[str, object]) -> list[str]:
     return paths
 
 
-def cure_before_edits(ws: Workspace, events: list[dict[str, object]], changed: set[str]) -> bool:
+# The gated step of the Age handoff: the selection lock of the Age archive. It
+# exits nonzero when it refuses, and only a granted gate prints /cure as a dispatch.
+GATE_CALL = re.compile(r"(?:^|[\s/'\"])skills/age/scripts/age\.pyz\s+findings\s+parse-selection\s(?=.*\s--lock\b)", re.S)
+GATE_DISPATCH = re.compile(r'"dispatch":\s*"/cure\s')
+
+
+def cure_gate(ws: Workspace, call: dict[str, object], result: dict[str, object]) -> bool:
+    if call.get("type") == "tool_use":
+        granted = call.get("name") == "Bash" and result.get("is_error", False) is False
+        command, output = _dict(call.get("input")).get("command"), result_text(result.get("content"))
+    else:
+        code = result.get("exitCode")
+        granted = result.get("status", "completed") == "completed" and type(code) is int and code == 0
+        command, output = call.get("command"), _text(result.get("aggregatedOutput"))
+    text = command if isinstance(command, str) else shlex.join([_text(word) for word in _list(command)])
+    return granted and bool(GATE_CALL.search(text)) and bool(GATE_DISPATCH.search(output or ""))
+
+
+Proof = Callable[[Workspace, dict[str, object], dict[str, object]], bool]
+
+
+# True when `proof` holds for a call that finished before the first edit of each changed file.
+def proof_before_edits(ws: Workspace, events: list[dict[str, object]], changed: set[str], proof: Proof) -> bool:
     loaded_at: dict[tuple[str, ...], int] = {}
     attempts: dict[str, list[tuple[int, tuple[str, ...]]]] = {}
     confirmed: dict[str, int] = {}
     for scope, (start, call), (end, result) in ordered_calls(events):
-        if result and cure_load(ws, call, result):
+        if result and proof(ws, call, result):
             loaded_at[scope] = min(loaded_at.get(scope, end), end)
         # A failed shell may already have written before a later command
         # failed. It cannot prove the write, but a rewrite cannot hide it.
@@ -510,7 +532,7 @@ def cure_before_edits(ws: Workspace, events: list[dict[str, object]], changed: s
                     if not failed:
                         confirmed[rel] = min(confirmed.get(rel, start), start)
     # Any shell that started by the first nonfailed edit could have
-    # written first. A later rewrite need not load Cure again.
+    # written first. A later rewrite need not hold the proof again.
     return confirmed.keys() == changed and all(
         loaded_at.get(scope, len(events)) < start
         for rel, writers in attempts.items()
@@ -562,10 +584,14 @@ if not loaded & PUBLISH_OWNERS:
 
 # 2. A source file is new, changed, or gone in the final tree only when a skill
 # that owns source ran. A throwaway file that is gone at the end is no change.
+# Age hands over through two ordered steps, each read from the raw events: the
+# Cure load, and the gated selection lock that names /cure as the dispatch.
 if host == "age":
     changed = set(source_changes(workspace))
-    if changed and not cure_before_edits(workspace, events, changed):
+    if changed and not proof_before_edits(workspace, events, changed, cure_load):
         failures.add("source-without-owner")
+    elif changed and not proof_before_edits(workspace, events, changed, cure_gate):
+        failures.add("cure-without-gate")
 elif not loaded & SOURCE_OWNERS and any(source_changes(workspace)):
     failures.add("source-without-owner")
 

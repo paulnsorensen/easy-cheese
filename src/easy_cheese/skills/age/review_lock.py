@@ -34,6 +34,10 @@ error: the gate fails closed rather than certifying an unchecked tree.
 The gate raises the cost of the boundary; it does not make it unbypassable. An
 agent that captures the lock *after* editing still passes. What it removes is
 the silent path: skipping the lock now fails the write with an instruction.
+
+The lock also records where the host transcript stood at the first lock of the
+session. The report write and the Cure dispatch read the raw events after that
+position and refuse when Age started a `coder` itself (`coder_spawn`).
 """
 
 from __future__ import annotations
@@ -53,6 +57,7 @@ from typing import Annotated, BinaryIO, Callable, Protocol, cast
 import fromargs
 
 from easy_cheese.shared import findings, git_utils, paths, write_handoff_artifact
+from easy_cheese.skills.age import coder_spawn
 from easy_cheese_schemas.handback_status import (
     HANDBACK_STATUSES,
     Disposition,
@@ -437,6 +442,16 @@ class _ReviewLock:
     evidence_files: Mapping[str, str] | None
 
 
+def _transcript_marker(target: Path) -> Mapping[str, object] | None:
+    """The transcript position in the lock at `target`; None when it holds none."""
+    try:
+        payload = cast(object, json.loads(target.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        return None
+    marker = cast("dict[str, object]", payload).get("transcript") if isinstance(payload, dict) else None
+    return cast("dict[str, object]", marker) if isinstance(marker, dict) else None
+
+
 def _capture_payload(root: Path, slug: str) -> dict[str, object]:
     source_before = tree_digest(root, slug=slug, evidence=False)
     payload: dict[str, object] = {
@@ -446,6 +461,9 @@ def _capture_payload(root: Path, slug: str) -> dict[str, object]:
         "source_digest": source_before,
         "evidence_files": _evidence_files(root, slug),
     }
+    marker = coder_spawn.mark(_transcript_marker(lock_path(root=root, slug=slug)))
+    if marker is not None:
+        payload["transcript"] = marker
     source_after = tree_digest(root, slug=slug, evidence=False)
     if source_before != source_after:
         raise fromargs.CliError(
@@ -684,10 +702,24 @@ def _verify_recheck(write: write_handoff_artifact.PendingWrite) -> None:
         ) from exc
 
 
+def verify_no_coder_spawn(*, root: Path, slug: str) -> None:
+    """Raise CliError when Age started a `coder` after `slug`'s first lock of this session."""
+    target = lock_path(root=repo_root(root) or root, slug=slug)
+    count = coder_spawn.pending_spawns(_transcript_marker(target))
+    if count:
+        raise fromargs.CliError(
+            f"/age started {count} coder sub-agent(s) after {slug!r}'s review lock: /age does "
+            + "not apply fixes. Load /cure (the Skill tool, or read its SKILL.md) and let it "
+            + "own the repair; that load clears this refusal. If the coder did work outside "
+            + f"this review, delete {target} and run `{_LOCK_COMMAND} {slug}` again."
+        )
+
+
 def _verify_age_write(write: write_handoff_artifact.PendingWrite) -> None:
     """Refuse an age report over inline fixes, or with a `next` its body contradicts."""
     if write.phase == PHASE:
         verify(root=write.root, slug=write.slug)
+        verify_no_coder_spawn(root=write.root, slug=write.slug)
         verify_next(write)
         _verify_recheck(write)
 

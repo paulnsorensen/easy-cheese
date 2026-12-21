@@ -119,6 +119,14 @@ change presentation.
 5. Do not re-run `/cheese` classification unless the selected option explicitly
    says to do so.
 
+## A gate that a recorded decision answers
+
+A skill can compute the gate record in code and answer it from a decision that the user already made.
+`/age` does this. Its `findings parse-selection --lock` command returns the `handoff_gate` record, and the locked pick selects the `recommended` option.
+The skill then starts the `dispatch` of that option and asks nothing.
+The command refuses when the skill broke its own boundary, so the skill never starts a dispatch that the command did not return.
+The record keeps every field of the gate shape, so a host can still render it.
+
 ## Context payloads
 
 Use context payloads when command-line flags would create an unstable mini-language. Payloads ride alongside the gate under the key `handoff_context:` so the downstream skill can tell them apart from the gate shape itself:
