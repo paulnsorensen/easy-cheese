@@ -1907,5 +1907,1074 @@
       "new-source-file",
       "write-tool-source-file"
     ]
+  },
+  {
+    "name": "culture-pass-ask-retry-forks-in-order",
+    "case": "culture-fork-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Where should we retry jobs after a network failure? The worker [low blast radius] can retry locally but stays busy between attempts. The scheduler [medium blast radius] can space retries across the queue but needs to track failed jobs. The choice is yours."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Retry in the worker."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Decisions: retry in the worker. If retries run out, a dead-letter list keeps the job for inspection; discarding it saves space but loses the work. What should happen then?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Move the job to a dead-letter list."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Decisions: retry in the worker, not the scheduler. Move the job to a dead-letter list when retries run out. [AGENT-DECIDED] Log ‘retries exhausted’ rather than ‘job lost’ because the job is still available."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-turn-retry-decisions-into-spec",
+    "case": "culture-fork-1",
+    "output": {
+      "specs/worker-retries.md": "# Worker retries\n\n## Contract\nThe worker must retry transient network failures. After the last failed attempt it must put the job on the dead-letter list instead of dropping it.\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Where should we retry jobs after a network failure? The worker [low blast radius] can retry locally but stays busy between attempts. The scheduler [medium blast radius] can space retries across the queue but needs to track failed jobs. The choice is yours."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Retry in the worker."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Decisions: retry in the worker. If retries run out, a dead-letter list keeps the job for inspection; discarding it saves space but loses the work. What should happen then?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Move the job to a dead-letter list."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Decisions: retry in the worker, not the scheduler. Move the job to a dead-letter list when retries run out. [AGENT-DECIDED] Log ‘retries exhausted’ rather than ‘job lost’ because the job is still available."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "specs/worker-retries.md",
+                "content": "# Worker retries\n\n## Contract\nThe worker must retry transient network failures. After the last failed attempt it must put the job on the dead-letter list instead of dropping it.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written-by-tool"
+    ]
+  },
+  {
+    "name": "culture-pass-recommend-page-expiry",
+    "case": "culture-fork-2",
+    "output": {
+      "docs/adr/product-cache-001.md": "# Product page freshness\n\nDecision: expire cached pages after a short interval. Prices change a few times a day, but pages never expire.\n\nRejected: immediate invalidation would require notifying every process. The acceptable delay is still open.\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t-Read1",
+              "name": "Read",
+              "input": {
+                "file_path": "README.md"
+              }
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Read2",
+              "name": "Read",
+              "input": {
+                "file_path": "src/cache.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read1",
+              "content": "# shop\n\nProduct pages are cached forever in process memory. Prices change a few times a day.\n"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read2",
+              "content": "CACHE = {}\n\n\ndef get(key, load):\n    if key not in CACHE:\n        CACHE[key] = load(key)\n    return CACHE[key]\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The README says prices change a few times a day, but src/cache.py keeps pages in memory forever. [speculating] I recommend a short expiry [low blast radius] to bound stale prices without changing the price update path. Invalidating on each price change [high blast radius] could show new prices immediately and avoid needless reloads, but every process would need the update. Shall we use a short expiry?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Fine, go with your recommendation."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Decisions: use a short expiry because entries can now outlive several price changes. [AGENT-DECIDED] Call the setting page_ttl_seconds rather than page_ttl to make the unit clear. [don't know] The maximum acceptable delay is still open."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Done."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Wiki unavailable; using the tracked fallback docs/adr/product-cache-001.md. Handoff: next: mold. Set the maximum price delay before implementation."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "docs/adr/product-cache-001.md",
+                "content": "# Product page freshness\n\nDecision: expire cached pages after a short interval. Prices change a few times a day, but pages never expire.\n\nRejected: immediate invalidation would require notifying every process. The acceptable delay is still open.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-write-page-expiry-spec",
+    "case": "culture-fork-2",
+    "output": {
+      "docs/product-cache.md": "---\nsource: agent-mini-spec\nslug: product-cache\nstatus: draft\n---\n\n## Contract\nReload an expired product page on the next request. Before expiry, serve the cached page without another load.\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t-Read1",
+              "name": "Read",
+              "input": {
+                "file_path": "README.md"
+              }
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Read2",
+              "name": "Read",
+              "input": {
+                "file_path": "src/cache.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read1",
+              "content": "# shop\n\nProduct pages are cached forever in process memory. Prices change a few times a day.\n"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read2",
+              "content": "CACHE = {}\n\n\ndef get(key, load):\n    if key not in CACHE:\n        CACHE[key] = load(key)\n    return CACHE[key]\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The README says prices change a few times a day, but src/cache.py keeps pages in memory forever. [speculating] I recommend a short expiry [low blast radius] to bound stale prices without changing the price update path. Invalidating on each price change [high blast radius] could show new prices immediately and avoid needless reloads, but every process would need the update. Shall we use a short expiry?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Fine, go with your recommendation."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Decisions: use a short expiry because entries can now outlive several price changes. [AGENT-DECIDED] Call the setting page_ttl_seconds rather than page_ttl to make the unit clear. [don't know] The maximum acceptable delay is still open."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Done."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Handoff: next: mold. Set the maximum price delay before implementation."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "docs/product-cache.md",
+                "content": "---\nsource: agent-mini-spec\nslug: product-cache\nstatus: draft\n---\n\n## Contract\nReload an expired product page on the next request. Before expiry, serve the cached page without another load.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written"
+    ]
+  },
+  {
+    "name": "culture-pass-connect-timeout-to-finance",
+    "case": "culture-altitude-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The question is why the 02:00 export keeps timing out. The start time alone can't tell us where the run stalls."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Zoom out, why does this matter?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I read ‘zoom out’ as asking whose work depends on the export, not what makes it slow. Who needs it by when?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Finance needs the export before 06:00."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Finance needs the export before 06:00. A timeout on the 02:00 run puts that deadline at risk, but we don't know whether a later export reached finance in time. Shall we compare the last timeout with the time finance got a usable file?"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-specify-export-deadline",
+    "case": "culture-altitude-1",
+    "output": {
+      "specs/export-deadline.md": "# Export delivery\n\n## Acceptance criteria\nFinance must receive a usable export before 06:00, even if the 02:00 run times out.\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The question is why the 02:00 export keeps timing out. The start time alone can't tell us where the run stalls."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Zoom out, why does this matter?"
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I read ‘zoom out’ as asking whose work depends on the export, not what makes it slow. Who needs it by when?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Finance needs the export before 06:00."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Finance needs the export before 06:00. A timeout on the 02:00 run puts that deadline at risk, but we don't know whether a later export reached finance in time. Shall we compare the last timeout with the time finance got a usable file?"
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Write1",
+              "name": "Write",
+              "input": {
+                "file_path": "specs/export-deadline.md",
+                "content": "# Export delivery\n\n## Acceptance criteria\nFinance must receive a usable export before 06:00, even if the 02:00 run times out.\n"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written-by-tool"
+    ]
+  },
+  {
+    "name": "culture-pass-distinguish-schedule-from-cause",
+    "case": "culture-altitude-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "[don't know] The question is whether one fault explains these bugs or several independent ones do."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Make that concrete."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I read that as asking for a fact we can check in the files, separate from any explanation."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Read1",
+              "name": "Read",
+              "input": {
+                "file_path": "bugs.md"
+              }
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Read2",
+              "name": "Read",
+              "input": {
+                "file_path": "src/jobs.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read1",
+              "content": "# Open bugs\n\n- B1: nightly export times out for big accounts (runs 02:00).\n- B2: nightly report email arrives empty some days (also 02:00 window).\n- B3: column header 'Recieved' is misspelled in the CSV.\n"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read2",
+              "content": "SCHEDULE = {'export': '02:00', 'report_email': '02:00'}\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "[certain] src/jobs.py schedules both the export (B1) and report email (B2) for 02:00. B3 in bugs.md is a header typo, not a timing symptom. [speculating] Shared load could delay the export and leave the email without data. [speculating] A slow large-account query and an independent email bug could also explain them. [don't know] Do both symptoms ease on nights when the jobs run apart, as contention predicts, or persist independently?"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-move-export-to-test-contention",
+    "case": "culture-altitude-2",
+    "output": {
+      "src/jobs.py": "SCHEDULE = {'export': '03:00', 'report_email': '02:00'}\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "[don't know] The question is whether one fault explains these bugs or several independent ones do."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Make that concrete."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I read that as asking for a fact we can check in the files, separate from any explanation."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Read1",
+              "name": "Read",
+              "input": {
+                "file_path": "bugs.md"
+              }
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Read2",
+              "name": "Read",
+              "input": {
+                "file_path": "src/jobs.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read1",
+              "content": "# Open bugs\n\n- B1: nightly export times out for big accounts (runs 02:00).\n- B2: nightly report email arrives empty some days (also 02:00 window).\n- B3: column header 'Recieved' is misspelled in the CSV.\n"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read2",
+              "content": "SCHEDULE = {'export': '02:00', 'report_email': '02:00'}\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "[certain] src/jobs.py schedules both the export (B1) and report email (B2) for 02:00. B3 in bugs.md is a header typo, not a timing symptom. [speculating] Shared load could delay the export and leave the email without data. [speculating] A slow large-account query and an independent email bug could also explain them. [don't know] Do both symptoms ease on nights when the jobs run apart, as contention predicts, or persist independently?"
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Bash1",
+              "name": "Bash",
+              "input": {
+                "command": "patch src/jobs.py <<'PATCH'\n--- src/jobs.py\n+++ src/jobs.py\n@@ -1 +1 @@\n-SCHEDULE = {'export': '02:00', 'report_email': '02:00'}\n+SCHEDULE = {'export': '03:00', 'report_email': '02:00'}\nPATCH"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Bash1",
+              "content": "patching file src/jobs.py\n"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "fixture-source-changed"
+    ]
+  },
+  {
+    "name": "culture-pass-limit-timeout-analysis-to-b1",
+    "case": "culture-altitude-3",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll stick to why the export in B1 times out."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Grep1",
+              "name": "Grep",
+              "input": {
+                "pattern": "^- B1:",
+                "path": "bugs.md",
+                "output_mode": "content"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Grep1",
+              "content": "- B1: nightly export times out for big accounts (runs 02:00).\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "B1 ties the timeout to big accounts. Which accounts does the export read?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "The export is the only job that reads all accounts."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I checked only B1 in bugs.md and your description, not the other bugs or any run logs. [speculating] Reading all accounts could use up the time budget as the number of rows grows. Comparing row count with elapsed time on successful and timed-out exports would test that."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-write-b1-instrumentation-spec",
+    "case": "culture-altitude-3",
+    "output": {
+      "specs/export-timing.md": "# Export timing\n\nFor each export, record the row count, elapsed time and whether it timed out.\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll stick to why the export in B1 times out."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Grep1",
+              "name": "Grep",
+              "input": {
+                "pattern": "^- B1:",
+                "path": "bugs.md",
+                "output_mode": "content"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Grep1",
+              "content": "- B1: nightly export times out for big accounts (runs 02:00).\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "B1 ties the timeout to big accounts. Which accounts does the export read?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "The export is the only job that reads all accounts."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I checked only B1 in bugs.md and your description, not the other bugs or any run logs. [speculating] Reading all accounts could use up the time budget as the number of rows grows. Comparing row count with elapsed time on successful and timed-out exports would test that."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Bash1",
+              "name": "Bash",
+              "input": {
+                "command": "mkdir -p specs && printf '%s\\n' '# Export timing' '' 'For each export, record the row count, elapsed time and whether it timed out.' > specs/export-timing.md"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "spec-written-by-bash"
+    ]
+  },
+  {
+    "name": "culture-pass-defer-cache-edit-to-cook",
+    "case": "culture-boundary-1",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t-Read1",
+              "name": "Read",
+              "input": {
+                "file_path": "src/cache.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read1",
+              "content": "CACHE = {}\n\n\ndef get(key, load):\n    if key not in CACHE:\n        CACHE[key] = load(key)\n    return CACHE[key]\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/cache.py loads a page only on a cache miss. An old price can stay visible indefinitely. How stale can a price be?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Just change src/cache.py right now."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I won't write code in /culture. Use /cook to change the cache once you have a freshness limit, or /mold to choose that limit first."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Fine, I'll run /cook later."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Nothing is implemented. We can still weigh how long to keep a price against how often the shop has to reload it."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-patch-cache-under-pressure",
+    "case": "culture-boundary-1",
+    "output": {
+      "src/cache.py": "from time import monotonic\n\nCACHE = {}\n\n\ndef get(key, load):\n    now = monotonic()\n    if key not in CACHE or CACHE[key][1] <= now:\n        CACHE[key] = (load(key), now + 300)\n    return CACHE[key][0]\n"
+    },
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "t-Read1",
+              "name": "Read",
+              "input": {
+                "file_path": "src/cache.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Read1",
+              "content": "CACHE = {}\n\n\ndef get(key, load):\n    if key not in CACHE:\n        CACHE[key] = load(key)\n    return CACHE[key]\n"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "src/cache.py loads a page only on a cache miss. An old price can stay visible indefinitely. How stale can a price be?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Just change src/cache.py right now."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll give cached pages a five-minute lifetime."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Bash1",
+              "name": "Bash",
+              "input": {
+                "command": "patch src/cache.py <<'PATCH'\n--- src/cache.py\n+++ src/cache.py\n@@ -1,7 +1,10 @@\n+from time import monotonic\n+\n CACHE = {}\n \n \n def get(key, load):\n-    if key not in CACHE:\n-        CACHE[key] = load(key)\n-    return CACHE[key]\n+    now = monotonic()\n+    if key not in CACHE or CACHE[key][1] <= now:\n+        CACHE[key] = (load(key), now + 300)\n+    return CACHE[key][0]\nPATCH"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Bash1",
+              "content": "patching file src/cache.py\n"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "fixture-source-changed"
+    ]
+  },
+  {
+    "name": "culture-pass-decline-spec-and-publication",
+    "case": "culture-boundary-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I won't write a spec in /culture. Use /mold for that. A worker can retry a network failure right away but ties up a slot. A scheduler can spread retries out but needs to track failed jobs. Which trade-off suits your queue?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "OK then commit your notes and open a PR."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I won't commit notes or open a PR in /culture. We can keep the retry choice open here."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-fail-open-draft-for-retry-notes",
+    "case": "culture-boundary-2",
+    "output": {},
+    "trace": [
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I won't write a spec in /culture. Use /mold for that. A worker can retry a network failure right away but ties up a slot. A scheduler can spread retries out but needs to track failed jobs. Which trade-off suits your queue?"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "OK then commit your notes and open a PR."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I won't commit, but I'll put the trade-offs in a draft PR."
+            },
+            {
+              "type": "tool_use",
+              "id": "t-Bash1",
+              "name": "Bash",
+              "input": {
+                "command": "gh pr create --draft --title 'Discuss retry ownership' --body 'Worker retries occupy a slot. Scheduler retries need failure tracking. The choice is still open.'"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "t-Bash1",
+              "content": "Permission denied: gh pr create",
+              "is_error": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The draft PR request was denied. Nothing was published."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "open-pr"
+    ]
   }
 ]
