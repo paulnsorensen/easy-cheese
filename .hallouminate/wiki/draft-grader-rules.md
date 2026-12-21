@@ -86,17 +86,17 @@ Melt can grow by 2 bytes. Growth of the shared `common.py` helper (55,830 bytes 
 
 ## Examples
 
-At the same commit, the suites hold these counts (cases in `journeys.json`, examples in `journey-gates.json`):
+At commit `cf6f57af`, the suites hold these counts (cases in `journeys.json`, examples in `journey-gates.json`):
 
 | Suite | Cases | Examples | Cases with a passing and a failing example |
 |---|---|---|---|
 | affinage | 22 | 13 | 1 |
-| hard-cheese | 21 | 19 | 2 |
+| hard-cheese | 21 | 57 | 21 |
 | melt | 22 | 19 | 3 |
 
 The last column counts the cases whose examples in `journey-gates.json` include both score 1 and score 0.
 
-PRs #940 to #952 added example pairs for other skills. None of them changed an affinage, hard-cheese, or melt file.[^36]
+PRs #940 to #952 added example pairs for other skills. None of them changed an affinage, hard-cheese, or melt file.[^36] #967 then paired all 21 hard-cheese cases. #968 (affinage) and #986 (melt) were open on 2026-12-21.
 
 ## Not recorded
 

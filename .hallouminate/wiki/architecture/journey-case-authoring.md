@@ -47,7 +47,7 @@ A pair is two examples for the same case. One scores 1 with no fail codes. One s
 
 A development journey is a case that the skillz plan lists as scored, from the seed suite, in the train or validation split.[^dev] Holdout cases are not development journeys. The proof check in step 6 uses the development cases.
 
-No test or list requires a pair for each case. At commit `ea4560f7`, 192 of the 325 cases have a passing and a failing example, 15 have examples of one score only, and 118 have no example. These numbers count the `case` and `score` fields of each `journey-gates.json`. The stager, `scripts/stage_journey_proofs.py` (step 6), stops when a named example is missing.[^nopair] Name each example freely. The stager takes both names from its options.
+No test or list requires a pair for each case. At commit `cf6f57af`, 211 of the 325 cases have a passing and a failing example, 11 have examples of one score only, and 103 have no example. These numbers count the `case` and `score` fields of each `journey-gates.json`. The count rises as pull requests add examples: #967 paired all 21 hard-cheese cases, and #968 (affinage) and #986 (melt) were open on 2026-12-21. The stager, `scripts/stage_journey_proofs.py` (step 6), stops when a named example is missing.[^nopair] Name each example freely. The stager takes both names from its options.
 
 ## 4. Change a gate rule
 
