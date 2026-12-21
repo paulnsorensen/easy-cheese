@@ -198,7 +198,7 @@ Hold choices, design changes, conflicts and `ask` rows until decided. Ask only o
 - **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the eligible composite preselected.
 - **Otherwise** — Announce the selection. Don't ask approval or suggest running `/cure`.
 
-Lock per `references/handoff-detail.md` § Dispatch. Dispatch eligible ids in the reply asking about holds.
+Lock per `references/handoff-detail.md` § Dispatch; the lock is the handoff gate. Start only its `dispatch`, plus forwarded flags, in the reply asking about holds.
 Before source or test edits, load `/cure` via Skill or read installed `../cure/SKILL.md` if unavailable.
 
 `--auto` floors never override picks.
@@ -209,8 +209,8 @@ That file also defines the no-chain override under `/cook`'s fan pathway.
 
 Review is not a verdict.
 Explain where to look and why.
-Do not edit production files.
-The step 1 review lock enforces this rule.
+Do not edit production files or start a `coder`.
+The review lock and the handoff gate enforce this rule.
 `/cure` applies each fix.
 Do not raise a finding for a gate failure that matches the recorded `baseline:` block.
 Default to acting, as `## Handoff` says.

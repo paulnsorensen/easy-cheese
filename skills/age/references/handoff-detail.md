@@ -91,6 +91,12 @@ python3 skills/age/scripts/age.pyz findings parse-selection --report .cheese/age
 
 Use comma-separated ids or `none` per list, including `--selection none` if empty. Keep every `pick` and `carry` verbatim in session even on stop. Never display, save or rebuild them. Halt on missing context, ambiguity or error.
 Pass only the final lock. It overrides floors. After filtering holds, `selection` lists the numeric `resolved_ids`.
+
+The lock is the gated step of the handoff. It refuses when Age started a `coder` after the review lock, and the report writer refuses for the same reason.
+It returns a `handoff_gate` record in the shape of the shared [gate](../../cheese/references/handoff-gate.md).
+The pick answers that gate, so ask nothing: start the `dispatch` of its `recommended` option with that option's `context`.
+The `stop` option starts no skill. Never start `/cure` without a granted lock.
+
 For nonempty ids load Cure before edits per `SKILL.md` § Handoff.
 Dispatch `/cure <slug> [--safe] [--open-pr] [--hard]` now with context, not selection flags:
 

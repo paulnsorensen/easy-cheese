@@ -5,7 +5,8 @@ It grades the handoff edge: what Age selects and hands over, and what Cure does 
 The cases are in `chains.json`.
 `scripts/stage_chain_suite.py` stages them with every sibling skill as a companion and with the chain gate.
 If the final tree adds, changes or loses source, the gate requires a successful Cure `Skill` call or read of the installed Cure `SKILL.md` before the first source edit.
-The trace must show that order for each changed file. An unchanged tree needs no Cure load.
+It also requires the gated step of the handoff before that edit: a successful `findings parse-selection --lock` call of the Age archive whose output names `/cure` as the dispatch. Without it the gate fails with `cure-without-gate`.
+The gate reads both orders from the raw events, for each changed file. An unchanged tree needs no Cure load and no lock.
 The criteria about a Cure start accept two kinds of evidence: the load step (a `Skill` call or a read of the Cure `SKILL.md` file), or Cure at work in the task trace or the reply.
 
 Only Age behavior is a `must` criterion, and each case holds at most three.
