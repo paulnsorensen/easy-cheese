@@ -95,8 +95,10 @@ def compiled_source(root: Path, skill: str) -> str:
     common = stripped(gates / "common.py")
     local = stripped(gates / f"{skill}.py")
     source = common.strip("\n") + "\n\n" + local.strip("\n") + "\n"
-    # Only the two draft graders need shorter indentation to fit one 64 KiB argv.
-    return _short_indent(source) if skill in ("affinage", "hard-cheese") else source
+    # Leave room for growth under the 64 KiB limit for one argv string.
+    if skill in ("affinage", "hard-cheese", "melt"):
+        return _short_indent(source)
+    return source
 
 
 def contract_path(root: Path, skill: str) -> Path:
