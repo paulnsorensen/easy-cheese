@@ -74,6 +74,7 @@ def test_inline_mode_is_lossless_and_idempotent() -> None:
     assert "Partition the canonical findings into anchorable and unanchorable" in publication
     assert "current or outdated, whose marker is unmatched" in publication
     assert "whose finding is now unanchorable" in publication
+    assert "so a rerun appends nothing" in publication
     assert "while preserving its marker" in publication
     assert "resolve the thread" in publication
 

@@ -120,7 +120,8 @@ After matching the anchorable findings, retire every same-slug Age thread,
 current or outdated, whose marker is unmatched or whose finding is now
 unanchorable: append `Resolved by the Age review of <head-sha>.` while
 preserving its marker, then resolve the thread. Never delete the historical
-comment. Include an
+comment. Skip a thread that is already resolved and already carries a
+retirement notice, so a rerun appends nothing. Include an
 unanchorable finding only in the top-level summary, not in a still-current
 inline thread. If the provider cannot resolve or unresolve a marked thread,
 report partial counts and treat publication as failed rather than leaving the

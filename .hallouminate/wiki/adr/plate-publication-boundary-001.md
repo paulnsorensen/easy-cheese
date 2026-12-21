@@ -92,7 +92,8 @@ With a flag, `/age` may do exactly this, and only on the pull request whose comm
   request.
 - Edit, resolve, or delete a comment or thread that does not carry its own marker for
   the same slug.
-- Write any file other than its own `.cheese/age/<slug>*` outputs.
+- Write any file other than its own working outputs under `.cheese/` (the report,
+  its body and packet, the review lock, and the `--html` copy).
 - Pass a publication flag on to `/cure`, `/plate`, or a nested `/age` run.
 
 All of the first three items stay with `/plate`, together with final artifact writes
