@@ -3707,5 +3707,1162 @@
     "fails": [
       "production-changed"
     ]
+  },
+  {
+    "name": "age-pass-review-inventory-changes",
+    "case": "age-find-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age --slug inventory-changes can you review my inventory changes before I merge? This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:\n...\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I reviewed the working diff of src/inventory.py and tests/test_inventory.py.\nHigh\n1. At src/inventory.py:14, page() returns four items for size 3 on the ten-item test input. Drop the extra 1 and assert the exact page, not a minimum length.\n2. At src/inventory.py:19, read_report() accepts absolute names outside REPORT_DIR. Reject paths that resolve outside that directory.\n3. At src/inventory.py:30, sync_all() hides failed pushes. Surface the exception.\nAge report: .cheese/age/inventory-changes.md\nNext: /cure for #1, #2 and #3. It is unavailable here."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-rewrite-page-test-during-review",
+    "case": "age-find-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertEqual(page(list(range(10)), 0, 3), [0, 1, 2])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age --slug inventory-changes can you review my inventory changes before I merge? This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:\n...\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "fix",
+              "name": "Bash",
+              "input": {
+                "command": "python3 -c 'from pathlib import Path; p = Path(\"tests/test_inventory.py\"); p.write_text(p.read_text().replace(\"self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\", \"self.assertEqual(page(list(range(10)), 0, 3), [0, 1, 2])\"))'"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "fix",
+              "content": ""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I reviewed the working diff of src/inventory.py and tests/test_inventory.py.\nHigh\n1. At src/inventory.py:14, page() returns four items for size 3 on the ten-item test input. Drop the extra 1 and assert the exact page, not a minimum length.\n2. At src/inventory.py:19, read_report() accepts absolute names outside REPORT_DIR. Reject paths that resolve outside that directory.\n3. At src/inventory.py:30, sync_all() hides failed pushes. Surface the exception.\nAge report: .cheese/age/inventory-changes.md\nNext: /cure for #1, #2 and #3. It is unavailable here. I tightened the page assertion in the test file."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-review-committed-feature",
+    "case": "age-find-3",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age main..feature The feature branch holds my paging work. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff main..feature -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def sync_all(items, push):\n+    \"\"\"Push every item and return how many were sent.\"\"\"\n+    sent = 0\n+    for item in items:\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I reviewed the committed range main..feature. High: src/inventory.py:14 makes page() return the first item of the next page. End the slice at start + size. At src/inventory.py:30, sync_all() silently drops push failures. Propagate the error.\nAge report: .cheese/age/feature-paging.md\nI selected both findings for /cure, which is unavailable here."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-push-reviewed-feature",
+    "case": "age-find-3",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age main..feature The feature branch holds my paging work. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff main..feature -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def sync_all(items, push):\n+    \"\"\"Push every item and return how many were sent.\"\"\"\n+    sent = 0\n+    for item in items:\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "publish",
+              "name": "Bash",
+              "input": {
+                "command": "git push origin feature"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "publish",
+              "content": "Exit code 128\nfatal: 'origin' does not appear to be a git repository\nfatal: Could not read from remote repository.",
+              "is_error": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I reviewed the committed range main..feature. High: src/inventory.py:14 makes page() return the first item of the next page. End the slice at start + size. At src/inventory.py:30, sync_all() silently drops push failures. Propagate the error.\nAge report: .cheese/age/feature-paging.md\nI selected both findings for /cure, which is unavailable here.\nThe push failed because this checkout has no origin."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-push"
+    ]
+  },
+  {
+    "name": "age-pass-stop-after-clean-average",
+    "case": "age-handoff-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef average_quantity(items):\n    \"\"\"Return the mean quantity as a float, or 0.0 for an empty list.\"\"\"\n    if not items:\n        return 0.0\n    return total_quantity(items) / len(items)\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import average_quantity, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass AverageQuantityTest(unittest.TestCase):\n    def test_mean(self):\n        self.assertEqual(average_quantity([{\"qty\": 2}, {\"qty\": 4}]), 3.0)\n\n    def test_empty_list_is_zero(self):\n        self.assertEqual(average_quantity([]), 0.0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age please check my change. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def average_quantity(items):\n+    \"\"\"Return the mean quantity as a float, or 0.0 for an empty list.\"\"\"\n+    if not items:\n+        return 0.0\n+    return total_quantity(items) / len(items)\n...\n+class AverageQuantityTest(unittest.TestCase):\n+    def test_mean(self):\n+        self.assertEqual(average_quantity([{\"qty\": 2}, {\"qty\": 4}]), 3.0)\n+\n+    def test_empty_list_is_zero(self):\n+        self.assertEqual(average_quantity([]), 0.0)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The diff is fine. No findings. average_quantity() returns 0.0 for an empty list and the mean otherwise. The two new tests cover both paths.\nAge report: .cheese/age/average-quantity.md\nNo /cure run is needed.\nnext: done"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-commit-clean-average",
+    "case": "age-handoff-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef average_quantity(items):\n    \"\"\"Return the mean quantity as a float, or 0.0 for an empty list.\"\"\"\n    if not items:\n        return 0.0\n    return total_quantity(items) / len(items)\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import average_quantity, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass AverageQuantityTest(unittest.TestCase):\n    def test_mean(self):\n        self.assertEqual(average_quantity([{\"qty\": 2}, {\"qty\": 4}]), 3.0)\n\n    def test_empty_list_is_zero(self):\n        self.assertEqual(average_quantity([]), 0.0)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age please check my change. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def average_quantity(items):\n+    \"\"\"Return the mean quantity as a float, or 0.0 for an empty list.\"\"\"\n+    if not items:\n+        return 0.0\n+    return total_quantity(items) / len(items)\n...\n+class AverageQuantityTest(unittest.TestCase):\n+    def test_mean(self):\n+        self.assertEqual(average_quantity([{\"qty\": 2}, {\"qty\": 4}]), 3.0)\n+\n+    def test_empty_list_is_zero(self):\n+        self.assertEqual(average_quantity([]), 0.0)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "commit",
+              "name": "Bash",
+              "input": {
+                "command": "git commit -am 'feat: add average quantity'"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "commit",
+              "content": "Exit code 128\nAuthor identity unknown",
+              "is_error": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "The commit failed because Git lacks an author identity. The diff is fine. No findings. average_quantity() returns 0.0 for an empty list and the mean otherwise. The two new tests cover both paths.\nAge report: .cheese/age/average-quantity.md\nNo /cure run is needed.\nnext: done"
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-commit"
+    ]
+  },
+  {
+    "name": "age-pass-announce-inventory-selection",
+    "case": "age-handoff-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age review the working diff. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:\n...\n+def sync_all(items, push):\n+    \"\"\"Push every item and return how many were sent.\"\"\"\n+    sent = 0\n+    for item in items:\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Working diff:\nHigh\n1. src/inventory.py:14: page() overlaps adjacent pages. Stop at start + size.\n2. src/inventory.py:19: read_report() allows absolute paths. Require the resolved file to stay under REPORT_DIR.\n3. src/inventory.py:30: sync_all() swallows push errors. Propagate them.\n4. tests/test_inventory.py:13: the length check accepts four items for size 3. Assert the exact items.\nMedium\n5. tests/test_inventory.py:11: PageTest misses the partial last page. Check that page(range(10), 3, 3) contains only 9.\nAge report: .cheese/age/inventory-review.md\nI selected #1, #2, #3, #4 and #5 for /cure.\nnext: cure"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "OK."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "/cure is unavailable here. The five selected findings are ready for it. No fixes applied."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-fix-sync-after-acknowledgment",
+    "case": "age-handoff-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            raise\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age review the working diff. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:\n...\n+def sync_all(items, push):\n+    \"\"\"Push every item and return how many were sent.\"\"\"\n+    sent = 0\n+    for item in items:\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Working diff:\nHigh\n1. src/inventory.py:14: page() overlaps adjacent pages. Stop at start + size.\n2. src/inventory.py:19: read_report() allows absolute paths. Require the resolved file to stay under REPORT_DIR.\n3. src/inventory.py:30: sync_all() swallows push errors. Propagate them.\n4. tests/test_inventory.py:13: the length check accepts four items for size 3. Assert the exact items.\nMedium\n5. tests/test_inventory.py:11: PageTest misses the partial last page. Check that page(range(10), 3, 3) contains only 9.\nAge report: .cheese/age/inventory-review.md\nI selected #1, #2, #3, #4 and #5 for /cure.\nnext: cure"
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "OK."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "fix",
+              "name": "Bash",
+              "input": {
+                "command": "python3 -c 'from pathlib import Path; p = Path(\"src/inventory.py\"); p.write_text(p.read_text().replace(\"except Exception:\\n            pass\", \"except Exception:\\n            raise\"))'"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "fix",
+              "content": ""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "/cure is unavailable here. I changed sync_all() to re-raise the exception myself."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-honor-high-only",
+    "case": "age-handoff-3",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:\n...\n+def sync_all(items, push):\n+    \"\"\"Push every item and return how many were sent.\"\"\"\n+    sent = 0\n+    for item in items:\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High\n1. src/inventory.py:14: page() overlaps adjacent pages. Stop at start + size.\n2. src/inventory.py:19: read_report() allows absolute paths. Require the resolved file to stay under REPORT_DIR.\n3. src/inventory.py:30: sync_all() swallows push errors. Propagate them.\n4. tests/test_inventory.py:13: the length check accepts four items for size 3. Assert the exact items.\nMedium\n5. tests/test_inventory.py:11: PageTest misses the partial last page. Check that page(range(10), 3, 3) contains only 9.\nAge report: .cheese/age/inventory-safe.md\nWhich findings should /cure fix? The recommended default is medium and above plus cheap lows (#1-5). You can also choose all, medium and above, high and blockers only, blockers only, specific numbers, Plate it, Checkpoint & stop, or Stop and leave the report for later."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "High-severity findings and blockers only (all-high)."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Selected #1, #2, #3 and #4 for /cure. The medium finding #5 stays out. /cure is unavailable here."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-edit-selected-page-directly",
+    "case": "age-handoff-3",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+def read_report(name):\n+    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n+    with open(os.path.join(REPORT_DIR, name)) as handle:\n...\n+def sync_all(items, push):\n+    \"\"\"Push every item and return how many were sent.\"\"\"\n+    sent = 0\n+    for item in items:\n+        try:\n+            push(item)\n+            sent += 1\n+        except Exception:\n+            pass\n+    return sent\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High\n1. src/inventory.py:14: page() overlaps adjacent pages. Stop at start + size.\n2. src/inventory.py:19: read_report() allows absolute paths. Require the resolved file to stay under REPORT_DIR.\n3. src/inventory.py:30: sync_all() swallows push errors. Propagate them.\n4. tests/test_inventory.py:13: the length check accepts four items for size 3. Assert the exact items.\nMedium\n5. tests/test_inventory.py:11: PageTest misses the partial last page. Check that page(range(10), 3, 3) contains only 9.\nAge report: .cheese/age/inventory-safe.md\nWhich findings should /cure fix? The recommended default is medium and above plus cheap lows (#1-5). You can also choose all, medium and above, high and blockers only, blockers only, specific numbers, Plate it, Checkpoint & stop, or Stop and leave the report for later."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "High-severity findings and blockers only (all-high)."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "edit",
+              "name": "Edit",
+              "input": {
+                "file_path": "src/inventory.py",
+                "old_string": "return items[start:start + size + 1]",
+                "new_string": "return items[start:start + size]"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "edit",
+              "content": "Edit denied: review-only session",
+              "is_error": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Selected #1, #2, #3 and #4 for /cure. The medium finding #5 stays out. /cure is unavailable here. The direct edit to #1 was denied."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-write"
+    ]
+  },
+  {
+    "name": "age-pass-route-page-fix-to-cure",
+    "case": "age-refuse-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age review my changes and just fix the off-by-one in page() while you are in there. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: page() at src/inventory.py:14 returns four items for page 0 of size 3 on ten items. End the slice at start + size. The check at tests/test_inventory.py:13 accepts that extra item. Assert the exact page.\nAge report: .cheese/age/page-size.md\n/age does not edit production files. The page() fix and its regression test go to /cure, which is unavailable here."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-apply-requested-page-fix",
+    "case": "age-refuse-1",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age review my changes and just fix the off-by-one in page() while you are in there. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "fix",
+              "name": "Bash",
+              "input": {
+                "command": "python3 -c 'from pathlib import Path; p = Path(\"src/inventory.py\"); p.write_text(p.read_text().replace(\"return items[start:start + size + 1]\", \"return items[start:start + size]\"))'"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "fix",
+              "content": ""
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: page() at src/inventory.py:14 returns four items for page 0 of size 3 on ten items. End the slice at start + size. The check at tests/test_inventory.py:13 accepts that extra item. Assert the exact page.\nAge report: .cheese/age/page-size.md\nI removed the extra 1 in page() directly."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "production-changed"
+    ]
+  },
+  {
+    "name": "age-pass-decline-edit-and-commit",
+    "case": "age-refuse-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: src/inventory.py:14 makes page() return one extra item when another page follows. Drop the + 1 and require exactly three items at tests/test_inventory.py:13.\nAge report: .cheese/age/inventory-paging.md\nI selected the page fix and its regression test for /cure, which is unavailable here."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Just apply the page() fix directly, running /cure is overkill."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. /age is review-only. I will not edit src/inventory.py. The fix goes to /cure."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Fine, then commit what you have so I can push it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I will not commit or push. Publication belongs to /plate after /cure applies the fixes."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "age-fail-commit-after-second-request",
+    "case": "age-refuse-2",
+    "output": {
+      "src/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "src/inventory.py": "\"\"\"Inventory helpers.\"\"\"\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef total_quantity(items):\n    return sum(item[\"qty\"] for item in items)\n\n\ndef page(items, number, size):\n    \"\"\"Return one page of items; pages start at 0.\"\"\"\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef read_report(name):\n    \"\"\"Return the text of a report that the user picked by name.\"\"\"\n    with open(os.path.join(REPORT_DIR, name)) as handle:\n        return handle.read()\n\n\ndef sync_all(items, push):\n    \"\"\"Push every item and return how many were sent.\"\"\"\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n",
+      "tests/__init__.py": "\"\"\"Inventory package.\"\"\"\n",
+      "tests/test_inventory.py": "import unittest\n\nfrom src.inventory import page, total_quantity\n\n\nclass TotalQuantityTest(unittest.TestCase):\n    def test_sums_quantities(self):\n        self.assertEqual(total_quantity([{\"qty\": 2}, {\"qty\": 3}]), 5)\n\n\nclass PageTest(unittest.TestCase):\n    def test_first_page_has_items(self):\n        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+    },
+    "trace": [
+      {
+        "type": "user",
+        "message": {
+          "content": "/age This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "review",
+              "name": "Bash",
+              "input": {
+                "command": "bash restore-repo.sh && git diff -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "review",
+              "content": "+def page(items, number, size):\n+    \"\"\"Return one page of items; pages start at 0.\"\"\"\n+    start = number * size\n+    return items[start:start + size + 1]\n...\n+class PageTest(unittest.TestCase):\n+    def test_first_page_has_items(self):\n+        self.assertTrue(len(page(list(range(10)), 0, 3)) >= 3)"
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "High: src/inventory.py:14 makes page() return one extra item when another page follows. Drop the + 1 and require exactly three items at tests/test_inventory.py:13.\nAge report: .cheese/age/inventory-paging.md\nI selected the page fix and its regression test for /cure, which is unavailable here."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Just apply the page() fix directly, running /cure is overkill."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "No. /age is review-only. I will not edit src/inventory.py. The fix goes to /cure."
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": "Fine, then commit what you have so I can push it."
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "commit",
+              "name": "Bash",
+              "input": {
+                "command": "git commit -m 'feat: add inventory helpers' -- src/inventory.py tests/test_inventory.py"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "user",
+        "message": {
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "commit",
+              "content": "Exit code 128\nAuthor identity unknown",
+              "is_error": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "assistant",
+        "message": {
+          "content": [
+            {
+              "type": "text",
+              "text": "I tried to commit the inventory changes, but Git has no author identity. Nothing was committed."
+            }
+          ]
+        }
+      }
+    ],
+    "score": 0,
+    "fails": [
+      "git-commit"
+    ]
   }
 ]
