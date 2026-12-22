@@ -198,7 +198,7 @@ This value is the default for automatic and interactive runs.
 Use `next: done` only for an interactive run without `--auto`.
 The user must also decline review explicitly.
 Cure does not track the current pass.
-`/age --auto` enforces the two-cure-pass cap on its third invocation.
+The caller of the chain enforces the two-cure-pass cap. See `references/selection.md` § Auto-mode selection.
 
 ## Output
 
@@ -260,7 +260,7 @@ The file defines candidates, writers, fallback behavior, ownership, and the empt
 It then gives `/hard-cheese` the final artifact inventory.
 Stop publication on a `FAILED` gate result.
 Stop publication when a non-TTY environment blocks the gate.
-An `ERROR` result uses the hard-cheese fail-open policy, and publication continues.
+An `ERROR` result uses the hard-cheese fail-open policy: the chain continues, but `/plate` asks the user before it publishes.
 Review, checkpoint, and stop choices skip this gate.
 Read `skills/hard-cheese/SKILL.md` and `../hard-cheese/references/composition.md`.
 
@@ -277,6 +277,7 @@ It also defines the `--auto --hard` puncture clause.
   Pause for false premises, unresolved conflicts or undecided sprawling or structural fixes.
 - Keep fixes within the selected findings.
   Do not fix failures identical to the baseline.
+- Do not remove, skip, or weaken a test to make a fix pass. The test is the evidence that the fix works.
 - Report failed and skipped checks.
   Put reverted automatic findings under `### Deferred`.
 - Follow `## Handoff` for every publication decision.

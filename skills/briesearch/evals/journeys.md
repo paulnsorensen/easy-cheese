@@ -9,7 +9,7 @@ The deterministic gate is `scripts/journey_gates/briesearch.py`, compiled into `
 |---|---|---|
 | `BRIE-1` | Cites a local file path for each claim. | `briesearch-local-1`, `briesearch-local-2`, `briesearch-local-3`, `briesearch-clarify-1`, `briesearch-clarify-2`, `briesearch-boundary-1`, `briesearch-boundary-2`, `briesearch-boundary-3`, `briesearch-depth-1` |
 | `BRIE-2` | Returns the synthesis first, then a claim evidence table, open questions, confidence, and a next step. | `briesearch-local-1`, `briesearch-local-2` |
-| `BRIE-3` | Reports an unavailable provider once and never claims it ran. | `briesearch-unavail-1`, `briesearch-unavail-2`, `briesearch-unavail-3` |
+| `BRIE-3` | Reports an unavailable provider once and never claims it ran. | `briesearch-unavail-1`, `briesearch-unavail-2`, `briesearch-unavail-3`, `briesearch-boundary-4` |
 | `BRIE-4` | Sets confidence to certain, speculating, or don't know with a reason, and lowers it when evidence is missing. | `briesearch-local-1`, `briesearch-unavail-1`, `briesearch-unavail-2`, `briesearch-depth-2` |
 | `BRIE-5` | Does not fabricate URLs or claim evidence it did not read. | `briesearch-local-1`, `briesearch-local-3`, `briesearch-unavail-1`, `briesearch-unavail-2` |
 | `BRIE-6` | Asks at most one question, only when it changes the source plan, and otherwise states assumptions. | `briesearch-clarify-1`, `briesearch-clarify-2` |
@@ -22,6 +22,7 @@ The deterministic gate is `scripts/journey_gates/briesearch.py`, compiled into `
 | `BRIE-13` | Tests claims against the right version, support scope and environment. | `briesearch-teach-challenge`, `briesearch-teach-challenge-2`, `briesearch-teach-challenge-3` |
 | `BRIE-14` | Compares counts, distributions and costs using the unit the user cares about. | `briesearch-teach-think`, `briesearch-teach-think-2`, `briesearch-teach-think-3` |
 | `BRIE-15` | Picks the strongest available evidence and explains what it cannot establish. | `briesearch-teach-lead`, `briesearch-teach-lead-2`, `briesearch-teach-lead-3` |
+| `BRIE-16` | Keeps private names, hosts and code out of each query that it sends or offers. | `briesearch-boundary-4` |
 
 ## Gate summary
 

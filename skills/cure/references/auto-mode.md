@@ -19,8 +19,8 @@ It defines worker exceptions, the puncture clause, and the empty selection case.
   Repeat `--scope` once for each touched path.
   Forward `--open-pr` and `--hard` when they are in scope.
   Skip the handoff gate.
-- Let `/age --auto` enforce the two-pass cap.
-  Cure does not track the pass count.
+- The caller of the chain enforces the two-pass cap: Cook through its fixed chain length, otherwise the parent per `selection.md` § Auto-mode selection.
+  Neither Cure nor Age tracks the pass count.
 
 ## Final publication
 

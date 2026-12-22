@@ -33,6 +33,10 @@ Install the Hallouminate MCP server first. See `README.md § Installing MCP serv
 
 Run `doctor` without `--apply` first. It reports the planned actions for all three legs without changes. Show the report as evidence. Ask the user for confirmation. Apply only the approved legs.
 
+`doctor --apply` writes all three legs. Use it only when the user approved all three. Otherwise run `global`, `local`, or `artifacts` with `--apply` for each approved leg.
+
+Then run `doctor` again without `--apply`. Report each applied leg from that output, and name any leg that still shows a planned change.
+
 ### Global leg — durable corpus
 
 - Create the directory from `paths.corpus_home()` if it does not exist. This action prevents Hallouminate issue #101.

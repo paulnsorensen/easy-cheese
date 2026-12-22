@@ -412,7 +412,7 @@ It loads the latest typed handoff from `.cheese/cook/<slug>.md` and its referenc
 
 Fail fast if the handoff is missing, malformed, stale, or unresolved.
 
-Also fail fast if its referenced `PlannerResult` or `CurdPlan` has these conditions.
+Also fail fast if its referenced `PlannerResult` or `CurdPlan` is missing, malformed, stale, or unresolved.
 
 Use `resolve_artifact` to resolve the references.
 

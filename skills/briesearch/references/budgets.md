@@ -39,7 +39,7 @@ To spend past the budget, append the evidence gap that forces it:
 {"extensions": [{"gap": "unresolved-contradiction", "note": "docs and changelog disagree on the default"}]}
 ```
 
-`gap` MUST be one of these five values. A request for more sources is not a gap:
+`gap` takes one of these five values. A request for more sources is not a gap:
 
 - `no-primary-source` — every hit so far is secondary or derivative.
 - `unresolved-contradiction` — two credible sources disagree on a decision-critical fact.
