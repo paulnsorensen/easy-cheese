@@ -165,3 +165,13 @@
 - 2026-12-20 · 6d421b1038840498 · ingested · — · 20 claims: 16 written, 4 skipped as outside the requested deltas (CodeHealth token cost, TDD-Agent refinement, Gherkin v43 releases, METR listing). 29 frozen probes pass, 23 at rank 1.
 - 2026-12-20 · — · findability-measure · — · 22/22
 
+
+- 2026-12-22 · fdccaebec6490340 · new-page · sources/rethinking-claude-code-best-practices.md · Anthropic post (2026-12-16): each job of the person in the loop needs a new owner; tests first and locked, deny rules for what cannot be taken back, risk-tiered review, capped nits.
+- 2026-12-22 · fdccaebec6490340 · new-page · architecture/human-agent-control-roles.md · who does what per pipeline stage, ten criteria for skills and evals, five open conflicts with recorded decisions, measured repository controls.
+- 2026-12-22 · fdccaebec6490340 · new-page · analytics/human-role-eval-audit-2026-12-22.md · 16 eval directories against ten criteria at 7f50609e: 44 meet, 82 partial, 8 silent, 4 contradict, 22 not applicable.
+- 2026-12-22 · fdccaebec6490340 · merged · decisions/leverage-is-the-ceremony-axis.md · the post sorts by reversibility, which is narrower than the leverage table; the decision is unchanged.
+- 2026-12-22 · fdccaebec6490340 · conflict-flagged · research/behavioral-acceptance-easy-cheese-suggestions.md · the post locks human-reviewed tests; acceptance-demonstration-press-fold-001 retired the RED gate and stays in force.
+- 2026-12-22 · fdccaebec6490340 · conflict-flagged · workflow-invariants.md · "never dispatch the next phase silently" against the manifesto's "no gate between phases" and the post; owner decision needed.
+- 2026-12-22 · fdccaebec6490340 · ingested · — · 6 claims
+- 2026-12-22 · — · findability-measure · — · 23/23
+

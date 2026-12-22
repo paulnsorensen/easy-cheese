@@ -68,6 +68,8 @@ already-clear task (`skills/mold/SKILL.md:12,46`).
 
 ## Handoff gates between phases
 
+> ⚠️ Conflicts with [the manifesto](./easy-cheese-manifesto.md), which says that no gate exists between phases, and with a later vendor post. It needs the owner's decision; see [human, agent, and control roles](./architecture/human-agent-control-roles.md#conflicts-with-recorded-easy-cheese-decisions).
+
 Phases never dispatch the next phase silently. Each ends at a handoff
 gate defined by `skills/cheese/references/handoff-gate.md`: a `handoff_gate:` block naming
 the `source_skill`, a `recommended` option, and an `options` list, each
@@ -208,5 +210,5 @@ rule. This invariant exists so later integration seams cannot dump
 transient noise into durable memory.
 
 
-_Source: repository skills and tests; r014 skill-review round notes (ingest hash 499c49c7b67d5eb6) for the preamble-grammar pointer · Updated: 2026-11-15 (age dimension count, ingest hash 4ff8c4581c96fd93)_
+_Source: repository skills and tests; r014 skill-review round notes (ingest hash 499c49c7b67d5eb6) for the preamble-grammar pointer · Updated: 2026-12-22 (handoff-gate conflict flag, ingest hash fdccaebec6490340); 2026-11-15 (age dimension count, ingest hash 4ff8c4581c96fd93)_
 
