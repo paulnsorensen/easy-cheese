@@ -186,7 +186,7 @@ Use [`formatting.md`](../cheese/references/formatting.md).
 Below the slug, add the exact headings `### Applied`, `### Deferred`, `### Checks`, and `### Re-review`.
 Bind `<slug>` to the stem of the consumed source report.
 When `source_skill` is `/affinage`, end each result line with `[from-comment:<id>]`.
-Include finding IDs, evidence, residual risk, and the next command: `/age <slug> --scope <touched-path>` or `/plate`.
+Include finding IDs, evidence, residual risk, and the next command, `/age <slug> --scope <touched-path>`.
 
 ## Handoff
 
@@ -197,7 +197,8 @@ Cure only applies fixes. It never publishes, even with an open PR.
 - When a skill dispatched Cure, return the report path and the result to that skill.
   That skill owns the next review, the replies, and publication.
 - When the user started Cure, end with the report.
-  Name `/age <slug> --scope <touched-path>` as the next review and `/plate` as the publication step.
+  Name `/age <slug> --scope <touched-path>` as the next review.
+  Always add this line to the reply: `Not published: /cure never publishes. Run /plate to publish.`
 - When the cure is not clean, report the blocker and stop.
 
 With `--safe`, use the shared [handoff gate](../cheese/references/handoff-gate.md) after a run that the user started.

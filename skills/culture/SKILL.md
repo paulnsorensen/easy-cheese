@@ -107,7 +107,7 @@ After a non-stop selection, run the selected downstream skill immediately with t
 ## Rules
 
 - Write only knowledge, never code, specs, commits, or PRs.
-- Ask one consequential fork at a time when the user is exploring.
+- Ask the user the decisions that shape the work, one consequential fork at a time, rather than settling them yourself. Decide the rest and log it.
 - Agree when agreement is warranted; do not manufacture counterpoints to seem balanced.
 - When external evidence raises an alternative ("X uses Y or Z"), name it as a trade-off in the dialogue and a candidate option — never silently recommend "add both" or "expose a knob". Consequential design choices need explicit user adjudication, not agent inference from a citation; below the leverage line, pick one and log the alternative.
 - A reaction such as "sounds good" names no option. Ask the user to state the choice, or put one named option to them as a yes-or-no question.
