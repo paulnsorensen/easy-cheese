@@ -226,7 +226,7 @@ Propagate `--auto` through documented auto chains and the default `/cheese` disp
 See the Escalation section in `skills/cheese/SKILL.md`.
 Propagate `--safe` through runnable implementation options.
 
-`--open-pr` gives publication permission to a loop that has none by default, such as a review that the user started.
+`--open-pr` gives publication permission to a loop that has none by default, such as a review that the user started without `--auto`.
 Cook's chain needs no such flag. Cook adds none to its Age dispatch.
 The flag does not override topology or required questions.
 

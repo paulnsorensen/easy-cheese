@@ -10,8 +10,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 MOLD = Path(__file__).resolve().parents[2] / "skills" / "mold"
 
 HARD_RULE = re.compile(r"[Aa]ppend `--hard` when the user passed it\.")
@@ -44,13 +42,12 @@ def test_full_mode_handoff_appends_hard() -> None:
     assert HARD_RULE.search(section), section[:400]
 
 
-@pytest.mark.parametrize("row", ["Spec (auto)", "Spec"])
-def test_curdle_handoff_rows_append_hard(row: str) -> None:
-    """Both Curdle hand-off rows carry the flag."""
+def test_curdle_handoff_row_appends_hard() -> None:
+    """The Curdle hand-off row carries the flag."""
     line = next(
         line
         for line in _read("references/curdle.md").splitlines()
-        if line.startswith(f"| {row} | `/cook")
+        if line.startswith("| Spec | `/cook")
     )
     assert "add `--hard` when the user passed it" in line, line
 

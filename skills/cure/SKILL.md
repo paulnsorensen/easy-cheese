@@ -205,7 +205,7 @@ Offer these choices:
 
 - **Review the touched code.** Run `/age <slug> --scope <touched-path>` with step 7's context.
   Recommend this choice when fixes extend beyond the finding hunk.
-- **Plate it.** Run `/plate [--hard]` to commit and publish.
+- **Plate it.** The user's choice starts `/plate [--hard]`, after the write-back in `references/post-pr-writeback.md`. Cure never starts it alone.
 - **Checkpoint and stop.** Run `/wheypoint`.
 - **Stop.** Dispatch nothing.
 

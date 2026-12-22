@@ -279,7 +279,14 @@ class TestPublicationAndHardFlagPropagation:
     def test_open_pr_needs_the_user(self) -> None:
         body = _text(CHEESE)
         assert "Forward `--open-pr` only when the user supplied it." in body
-        assert "`/age` and `/affinage` need it to open a new PR." in body
+        assert "`/age` needs it, or `--auto`, to open a new PR." in body
+
+    def test_every_review_loop_has_one_publisher(self) -> None:
+        detail = _text(REFERENCES.parents[1] / "age" / "references" / "handoff-detail.md")
+        assert "through `/cheese`, through a manual `/press`, or with a menu choice" in detail
+        assert "Cook, Affinage, and the fan pathway own their loops." in detail
+        resume = _text(REFERENCES / "continue-resume.md")
+        assert "Age then owns the rest of the loop and opens the pull request." in resume
 
     def test_auto_is_the_default_for_build_routes(self) -> None:
         body = _text(CHEESE)

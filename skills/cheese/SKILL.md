@@ -187,7 +187,7 @@ The receipt still prints, with `target=clarify` and the actual probe count.
 
 Dispatch `/cook` and `/pasteurize` with `--auto` by default.
 Forward `--open-pr` only when the user supplied it.
-`/age` and `/affinage` need it to open a new PR.
+`/age` needs it, or `--auto`, to open a new PR.
 Forward `--hard` on every route that accepts it, including the retired `/ultracook` redirect.
 Under `--safe`, dispatch waits for the user's gate selection.
 The auto variant stays the pre-selected recommended target.
@@ -199,14 +199,14 @@ Default targets per intent:
 - **rubber-duck** — `/culture` (recommended). Reached when the user opted out of writes, asked to think through a problem, or brought a vague idea with no settled part. No auto variant.
 - **mold** — `/mold` (recommended). Safe-mode alternative: `/briesearch first` when external evidence is missing.
 - **cook** — default: `/cook --auto <slug-or-path>`.
-  Safe-mode alternatives are `/cook <slug-or-path>` and `/mold first`.
+  Safe-mode alternatives are `/cook <slug-or-path> --safe` and `/mold first`.
   Use `/mold first` when scope is borderline.
   A large or decomposable specification starts cook's fan pathway automatically.
 - **prototype** — `/cook --prototype <idea>` (recommended). No auto variant.
 - **ultracook (retired)** — `/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`, carrying forward `--open-pr`/`--resume`/`--auto`/`--hard`.
 - **plate** — `/plate` handles commits, ordinary pull requests, and pull request stacks.
   `/plate` decides the topology of a new pull request without asking. See [`topology.md`](../plate/references/topology.md).
-- **debug** — default: `/pasteurize --auto <input>`. Safe-mode alternatives: `/pasteurize <input>` (no auto), `/culture` only when the user wants no-write diagnosis or asks to think through the problem before fixing it.
+- **debug** — default: `/pasteurize --auto <input>`. Safe-mode alternatives: `/pasteurize --safe <input>`, `/culture` only when the user wants no-write diagnosis or asks to think through the problem before fixing it.
 - **affinage** — `/affinage <pr>` (recommended).
   Use bare `/affinage` when the input names no pull request.
   Send `--auto` only with an explicit `--stake <floor>` value.

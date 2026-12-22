@@ -273,7 +273,8 @@ def test_cook_never_publishes_press_or_offers_it_in_a_menu() -> None:
             assert "never" in line.lower(), line
     assert "Never publish `next: press`" in skill
     assert "/press" not in menu
-    assert "**Review the change** *(recommended)* — `/age <slug>`." in menu
+    assert "**Review the change** *(recommended)* — `/age <slug> --safe`." in menu
+    assert "After either review choice, Age owns the loop and its publication." in menu
     assert "`/age <slug> --auto --open-pr`" in menu
     assert "/press" not in gate
     assert "Run one global `/press" not in skill

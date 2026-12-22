@@ -15,6 +15,7 @@ This file defines each step.
 - Send `/cure --auto --stake <floor>`.
 - Wait for `/cure` and its `/age --scope --auto` chain to stop.
 - Send terminal `/plate --open-pr [--hard]` when the working tree has a change or the branch has an unpushed commit.
+  First run the write-back in `../../cure/references/post-pr-writeback.md`.
 - Treat a merge conflict that `/melt` resolved as such a change.
 - Post replies only after `/plate` publishes the fixes.
   When `/plate` fails, hold every `Fixed` reply and report the blocker.
@@ -32,5 +33,6 @@ The parent must retain finding slugs, comment identifiers, tags, and reply text.
 A child agent cannot post these replies reliably.
 
 If no finding meets the floor, skip `/cure`.
-Post only rejection and investigation replies.
+Still publish a merge that `/melt` resolved, by the same rule.
+Then post only rejection and investigation replies.
 Exit with `status: ok / next: done`.

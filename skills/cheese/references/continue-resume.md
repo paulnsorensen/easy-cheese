@@ -134,6 +134,10 @@ Also use it when the user manually resumes the pipeline from a cleared context.
      Rerun `wheypoint-resolve --ref <slug>` there before dispatching; if switching is unavailable, stop and request that workspace.
      The valid phases are `mold | cook | press | age | cure | affinage`.
      Apply the same `affinage` exception.
+     When `.cheese/cook/\<slug\>.md` shows that a Cook build is in flight, resume `age` as `/age \<slug\> --auto`.
+     Age then owns the rest of the loop and opens the pull request.
+     After a resumed `/cure` of that build returns, start its recommended scoped `/age` the same way.
+     A limit such as "no publication" in the handoff or the live message still applies.
      Under `--safe`, select this dispatch option first.
      Offer `/cook \<slug\> --auto` as an alternative.
      Put `Stop` last.

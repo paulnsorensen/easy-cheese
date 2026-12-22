@@ -243,7 +243,7 @@ Return a short report with these items:
 - The regression test path.
 - The changed production lines.
 - The instrumentation and temporary file cleanup status.
-- The next command, `/cook <slug> --auto`.
+- The next command, `/cook .cheese/pasteurize/<slug>.md --auto`.
 
 Use `<certain>`, `<speculating>`, or `<don't know>` for confidence.
 
@@ -293,14 +293,15 @@ Set `next: done` when an external cause needs no repository change.
 
 **Pipeline:** cheese -> **pasteurize** -> cook --auto (⇄ press) -> age -> cure -> plate
 
-For `status: ok`, write the report and slug, then start `/cook <slug> --auto` in the same turn.
+For `status: ok`, write the report and slug, then start `/cook .cheese/pasteurize/<slug>.md --auto` in the same turn.
+Pass the path, because Cook reads a bare slug as a specification.
 The user's bug report was the approval; see [`handoff-gate.md`](../cheese/references/handoff-gate.md) § One approval, before building.
 Obey a limit in the user's request, such as "diagnosis only" or "no publication", and pass it to Cook.
 
 With `--safe`, present these options through the handoff gate instead:
 
-- **Validate and continue** *(recommended for `status: ok`)*: `/cook <slug> --auto`.
-- **Validate, then ask again:** `/cook <slug> --safe`.
+- **Validate and continue** *(recommended for `status: ok`)*: `/cook .cheese/pasteurize/<slug>.md --auto`.
+- **Validate, then ask again:** `/cook .cheese/pasteurize/<slug>.md --safe`.
 - **Specify the architectural work:** `/mold <slug>`.
 - **Stop:** Leave the fix in the worktree.
 

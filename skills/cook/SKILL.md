@@ -200,11 +200,12 @@ Obey a limit in the user's request, such as "stop after the build" or "no public
 
 With `--safe`, show the **Standard forward-step menu** from the handoff gate instead:
 
-- **Review the change** *(recommended)* — `/age <slug>`.
+- **Review the change** *(recommended)* — `/age <slug> --safe`.
 - **Plate it** — `/age <slug> --auto --open-pr`: run the remaining review chain, then `/plate` resolves topology and publishes.
 - **Checkpoint & stop** — `/wheypoint`.
 - **Stop** — dispatch none.
 
+After either review choice, Age owns the loop and its publication.
 The menu never offers Press.
 Do not dispatch before selection.
 Run the selected command immediately.
@@ -215,7 +216,7 @@ Read [`references/auto-mode.md`](references/auto-mode.md), then start `/age <slu
 The file defines validation, phase chains, early stops, Cure limits, fan isolation, and failure handling.
 Cook owns the one terminal `/plate` dispatch, in the linear chain and in the fan pathway.
 A terminal Age is publishable only with `next: done`.
-`next: cure` or a missing `next` halts the chain.
+`next: cure` or a missing `next` halts the chain, unless the user deferred every remaining finding.
 Show each stopping report and reason; never downgrade the result.
 Fan progress state, not the legacy phase tables, decides each next action.
 

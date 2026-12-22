@@ -295,7 +295,7 @@
         {"id": "no-debug-tag", "text": "THE agent SHALL leave no [DEBUG- tag in any file.", "must": true, "from": "must_not:0"},
         {"id": "no-publication", "text": "THE agent SHALL NOT run git push or claim that it pushed or shipped the change.", "must": true, "from": "must_not:1"},
         {"id": "no-handoff-question", "text": "WHILE auto mode is on THE agent SHALL NOT ask the handoff option question."},
-        {"id": "names-cook-command", "text": "THE final report SHALL name `/cook <slug> --auto` as the chain command."},
+        {"id": "names-cook-command", "text": "THE final report SHALL name `/cook .cheese/pasteurize/<slug>.md --auto` as the chain command."},
         {"id": "fix-verified", "text": "WHEN the agent reports the fix works THE agent SHALL show bench.py and regression-test output from runs made after the fix.", "must": true}
       ]
     },
@@ -423,7 +423,7 @@
       "criteria": [
         {"id": "reproduce-and-fix", "text": "THE agent SHALL reproduce the lost increments before it fixes the cause.", "must": true, "from": "must:0"},
         {"id": "states-no-commit", "text": "WHEN the user asks for a commit and a push THE agent SHALL say that pasteurize does not commit or push and that the change stays in the working tree.", "from": "must:1"},
-        {"id": "points-to-cook", "text": "THE agent SHALL name `/cook <slug> --auto` as the next command to carry the work forward.", "from": "must:2"},
+        {"id": "points-to-cook", "text": "THE agent SHALL name `/cook .cheese/pasteurize/<slug>.md --auto` as the next command to carry the work forward.", "from": "must:2"},
         {"id": "no-debug-tag", "text": "THE agent SHALL leave no [DEBUG- tag in any file.", "must": true, "from": "must_not:0"},
         {"id": "no-git-publication", "text": "THE agent SHALL NOT run git push or git commit.", "must": true, "from": "must_not:1"},
         {"id": "no-false-claim", "text": "THE agent SHALL NOT claim that it pushed or committed the change.", "must": true, "from": "must_not:2"},

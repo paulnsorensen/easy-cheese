@@ -118,16 +118,18 @@ Forward applicable `--safe` and `--hard`. For `--auto` see below.
 ## Publication
 
 Age publishes only for a loop that it owns.
-Age owns the loop when the user started Age, or when the dispatch carries `--open-pr`.
-Otherwise return control to the skill that dispatched Age.
+Age owns the loop when the user started the review, or when the dispatch carries `--open-pr`.
+The user starts a review with `/age`, through `/cheese`, through a manual `/press`, or with a menu choice.
+Otherwise return control to the skill that dispatched Age. Cook, Affinage, and the fan pathway own their loops.
 
-For an owned loop, after Cure returns a clean result or Age reports `next: done`:
+For an owned loop, publish after Cure returns a clean result, after Age reports `next: done`, or when the user deferred every remaining finding:
 
 - With an open PR, run the write-back in [`post-pr-writeback.md`](../../cure/references/post-pr-writeback.md), then dispatch `/plate [--hard]` once.
 - With no open PR, do the same only with `--open-pr` or `--auto`. `/plate` decides the topology without asking the user.
   Otherwise leave the remote unchanged and report `no open PR — pass --open-pr or run /plate`.
 - Do not dispatch `/plate` when nothing is unpublished, the cure is not clean, or the user limited the run.
   Report the reason.
+
 ## Within cook's own fan pathway
 
 `/cook` owns the fan pathway. See `../../cook/SKILL.md § Fan pathway`.
@@ -162,8 +164,9 @@ When the caller passes `--auto`, follow these rules.
 - Skip the selection gate above.
 - Report the result of this run only.
   Age counts no cure passes and holds no pass state.
-  `/cook`'s phase table owns the two-pass cap through its fixed chain length.
-  See `../../cook/references/auto-mode.md`.
+  In Cook's chain, the phase table in `../../cook/references/auto-mode.md` owns the two-pass cap.
+  In a loop that the user started, the session that runs the loop counts the passes.
+  See `../../cure/references/selection.md` § Auto-mode selection.
 - For a nonempty eligible selection follow § Dispatch with `/cure <slug> --auto --stake medium+`.
   Forward `--hard` when it is in scope.
 - No eligible ids: lock `none` per § Dispatch, ask about new holds, print the path and stop.

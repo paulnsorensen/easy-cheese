@@ -47,15 +47,15 @@ Cook cannot weaken or bypass existing tests.
 
 5. In the linear chain, the age → cure cycle has a maximum of **two cure passes total**.
    Each pass applies only that review's eligible selection. Never restore skipped or deferred findings.
-   After pass 2, the chain stops and writes a final summary.
-   The chain stops even if new findings remain.
-   This fixed two-Cure behavior does not change.
+   After pass 2, one final Age checks the result. Never run a third Cure, even if new findings remain.
+   Then the chain ends with a final summary.
 
 6. Cook owns the terminal `/plate` dispatch. Age and Cure return control to Cook.
    When the last Age returns `next: done`, run the write-back in [`post-pr-writeback.md`](../../cure/references/post-pr-writeback.md), then dispatch `/plate [--hard]` once.
    The user's request to build includes permission to open or update the pull request.
    Skip `/plate` when the user limited the run, such as "no publication".
    Do not dispatch `/plate` when findings remain or the chain stopped early.
+   A finding that the user explicitly deferred does not count as remaining. Name it in the pull request.
    `/plate` honors explicit topology.
    Otherwise it decides the shape without asking.
    The user reviews and merges the pull request.
@@ -93,8 +93,8 @@ The orchestrator owns the pass position.
 - A cure pass cannot apply any finding.
   This condition occurs when every selected fix breaks tests during revert-or-keep evaluation.
 
-- Two cure passes complete.
-  This condition is the success path.
+- The final Age after pass 2 still reports findings that the user did not defer.
+  The chain reached the cap. Report each finding and wait for the user's decision.
 
 For every early stop, show the report from the skill that failed.
 
