@@ -35,7 +35,7 @@ Run `doctor` without `--apply` first. It reports the planned actions for all thr
 
 `doctor --apply` writes all three legs. Use it only when the user approved all three. Otherwise run `global`, `local`, or `artifacts` with `--apply` for each approved leg.
 
-Then run `doctor` again without `--apply`. Report each applied leg from that output, and name any leg that still shows a planned change.
+Report what changed from the output of the `--apply` commands. Then run `doctor` again without `--apply`, and name any leg that still shows a planned change.
 
 ### Global leg — durable corpus
 
