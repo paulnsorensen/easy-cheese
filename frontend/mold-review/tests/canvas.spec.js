@@ -759,6 +759,39 @@ test('unbroken summary leaves send controls inside the desktop viewport', async 
   }
 });
 
+test('mouse click selects a radio just above the pinned desktop composer', async ({page}) => {
+  const s = await serveDocument(denseDocument({requirements: false, artifacts: false}));
+  try {
+    await page.setViewportSize({width: 1280, height: 640});
+    await page.goto(s.url);
+    await expect(page.locator('.mc-composer')).toHaveCSS('position', 'sticky');
+    const fork = page.getByRole('group', {name: 'Fork 2: where does the retry count live?'});
+    const radio = fork.getByRole('radio', {name: /Fork 2 option a/});
+    await expect(radio).not.toBeChecked();
+    const point = await radio.evaluate(node => {
+      const composer = document.querySelector('.mc-composer');
+      const center = () => {
+        const box = node.getBoundingClientRect();
+        return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+      };
+      window.scrollBy(0, center().y - composer.getBoundingClientRect().top + 4);
+      const {x, y} = center();
+      return {
+        x, y,
+        hitsRadio: document.elementFromPoint(x, y) === node,
+        cardBottom: node.closest('.ec-option').getBoundingClientRect().bottom,
+        composerTop: composer.getBoundingClientRect().top,
+      };
+    });
+    expect(point.hitsRadio).toBe(true);
+    expect(point.cardBottom).toBeGreaterThan(point.composerTop);
+    await page.mouse.click(point.x, point.y);
+    await expect(radio).toBeChecked();
+  } finally {
+    s.child.kill();
+  }
+});
+
 test('Tab keeps normal and tall option focus clear of the pinned desktop composer', async ({page}) => {
   const document = denseDocument({requirements: false, artifacts: false});
   document.questions[2].options[0].tradeoff = document.questions[2].options[0].tradeoff.repeat(20);
