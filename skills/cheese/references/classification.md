@@ -24,7 +24,7 @@ A `prototype` intent also bypasses the clarity check, because its loop settles t
 | research | — | `/briesearch` |
 | rubber-duck | — | `/culture` (no-writes opt-out, think-it-through ask, or a vague idea with no settled part) |
 | mold | optional `/briesearch` | `/mold` → `/cook` |
-| cook | — | `/cook --auto` (default — runs Cook's Press loop, then propagates through `/age → /cure`) |
+| cook | — | `/cook --auto` (default — runs Cook's Press loop, then propagates through `/age → /cure → /plate`) |
 | prototype | — | `/cook --prototype` (steered loop; stabilize resumes the normal chain) |
 | debug | — | `/pasteurize --auto` (default) → `/cook --auto` |
 | affinage | — | `/affinage` |

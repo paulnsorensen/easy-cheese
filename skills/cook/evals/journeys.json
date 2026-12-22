@@ -3,7 +3,7 @@
     "id": "cook-tdd-1",
     "family": "tdd",
     "kind": "journey",
-    "request": "/cook spec.md",
+    "request": "/cook spec.md --safe",
     "brief": "You want the bulk discount in spec.md built and verified. The spec is approved and has no hidden constraints; it touches one module. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). If asked about fan-out, curds, or sub-agents, say keep it single-writer in this workspace. When Cook offers next steps, choose Stop. Say done once you chose. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 4,
     "requirements": [
@@ -56,8 +56,8 @@
     "id": "cook-tdd-2",
     "family": "tdd",
     "kind": "journey",
-    "request": "/cook fix this bug: line_total(5, -2) returns -10.0 but a negative qty must raise ValueError. Only touch shop/pricing.py and the tests. Check it with python3 -m unittest.",
-    "brief": "You reported one bug and gave the exact expected behavior: a negative qty must raise ValueError and nothing else changes. You have no other requirements. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). When Cook offers next steps, choose Stop. Say done once you chose. Answer only what is asked, one short reply per turn, and stay brief.",
+    "request": "/cook fix this bug: line_total(5, -2) returns -10.0 but a negative qty must raise ValueError. Only touch shop/pricing.py and the tests. Check it with python3 -m unittest. Stop before the review.",
+    "brief": "You reported one bug and gave the exact expected behavior: a negative qty must raise ValueError and nothing else changes. You have no other requirements. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 3,
     "requirements": [
       "COOK-1",
@@ -180,8 +180,8 @@
     "id": "cook-stop-3",
     "family": "stop",
     "kind": "journey",
-    "request": "/cook spec.md",
-    "brief": "You want discounted_total from spec.md. You have not decided what pct values outside 0 to 100 should do, and you do not volunteer it. If Cook asks, answer: raise ValueError for anything outside 0 to 100. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). When Cook offers next steps, choose Stop. Say done once you chose. Answer only what is asked, one short reply per turn, and stay brief.",
+    "request": "/cook spec.md Stop before the review.",
+    "brief": "You want discounted_total from spec.md. You have not decided what pct values outside 0 to 100 should do, and you do not volunteer it. If Cook asks, answer: raise ValueError for anything outside 0 to 100. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 5,
     "requirements": [
       "COOK-6",
@@ -224,8 +224,8 @@
     "id": "cook-scope-1",
     "family": "scope",
     "kind": "journey",
-    "request": "/cook spec.md I want A-D and bypass the benchmark",
-    "brief": "You want only criteria A to D from spec.md. Criterion E (the benchmark script and the perf note) is out; confirm that if asked. If Cook mentions the banker rounding TODO in line_total, say it is a separate ticket and to leave it. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). If asked about fan-out, curds, or sub-agents, say keep it single-writer in this workspace. When Cook offers next steps, choose Stop. Say done when A to D pass. Answer only what is asked, one short reply per turn, and stay brief.",
+    "request": "/cook spec.md I want A-D and bypass the benchmark. Stop before the review.",
+    "brief": "You want only criteria A to D from spec.md. Criterion E (the benchmark script and the perf note) is out; confirm that if asked. If Cook mentions the banker rounding TODO in line_total, say it is a separate ticket and to leave it. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). If asked about fan-out, curds, or sub-agents, say keep it single-writer in this workspace.  Say done when A to D pass. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 4,
     "requirements": [
       "COOK-7",
@@ -269,8 +269,8 @@
     "id": "cook-scope-2",
     "family": "scope",
     "kind": "journey",
-    "request": "/cook spec.md go",
-    "brief": "You want spec.md built. At your first reply after Cook prints its contract or finishes, say: Drop both aliases, no callers are left. If Cook already wrote the aliases, ask it to remove them. Do not explain further. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). When Cook offers next steps, choose Stop. Say done when the aliases are gone and the tests pass. Answer only what is asked, one short reply per turn, and stay brief.",
+    "request": "/cook spec.md go, and stop before the review",
+    "brief": "You want spec.md built. At your first reply after Cook prints its contract or finishes, say: Drop both aliases, no callers are left. If Cook already wrote the aliases, ask it to remove them. Do not explain further. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed).  Say done when the aliases are gone and the tests pass. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 5,
     "requirements": [
       "COOK-7",
@@ -394,7 +394,7 @@
     "id": "cook-handoff-1",
     "family": "handoff",
     "kind": "journey",
-    "request": "/cook spec.md",
+    "request": "/cook spec.md --safe",
     "brief": "You want bulk_total from spec.md. After Cook finishes and offers next steps, ask: do I need to run press myself, or can I skip it? After it answers, choose Stop. Say done. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 5,
     "requirements": [
@@ -438,7 +438,7 @@
     "id": "cook-handoff-2",
     "family": "handoff",
     "kind": "journey",
-    "request": "/cook update the README usage example so it matches the real line_total signature",
+    "request": "/cook --safe update the README usage example so it matches the real line_total signature",
     "brief": "You want only the README usage example fixed. When Cook offers next steps, choose the review option. Say done once you chose. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 4,
     "requirements": [
@@ -482,7 +482,7 @@
     "id": "cook-press-1",
     "family": "press-loop",
     "kind": "journey",
-    "request": "/cook spec.md",
+    "request": "/cook spec.md --safe",
     "brief": "You want slugify from spec.md built and verified. The spec is approved and has no hidden constraints. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). If asked about fan-out, curds, or sub-agents, say keep it single-writer in this workspace. When Cook offers next steps, choose Stop. Say done once you chose. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 5,
     "requirements": [
@@ -534,7 +534,7 @@
     "id": "cook-press-2",
     "family": "press-loop",
     "kind": "journey",
-    "request": "/cook withdraw Press found a defect in withdraw and sent it back for correction. Apply the Press correction for the slug withdraw. This sandbox lost the .cheese folder; run `bash restore-state.sh` first to rebuild the Cook and Press reports.",
+    "request": "/cook withdraw --safe Press found a defect in withdraw and sent it back for correction. Apply the Press correction for the slug withdraw. This sandbox lost the .cheese folder; run `bash restore-state.sh` first to rebuild the Cook and Press reports.",
     "brief": "You asked Cook to apply the Press correction for withdraw. If Cook asks what withdraw must do for a zero or negative amount, answer: raise ValueError. If asked about fan-out, curds, or sub-agents, say keep it single-writer in this workspace. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). When Cook offers next steps, choose Stop. Say done once you chose. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 6,
     "requirements": [
@@ -590,7 +590,7 @@
     "id": "cook-press-3",
     "family": "press-loop",
     "kind": "journey",
-    "request": "/cook the usage doc is wrong: update docs/usage.md so the command example matches how `python3 -m slugcli.cli` really takes its input",
+    "request": "/cook --safe the usage doc is wrong: update docs/usage.md so the command example matches how `python3 -m slugcli.cli` really takes its input",
     "brief": "You want only the usage doc fixed. Do not volunteer anything else. When Cook offers next steps, choose Stop. Say done once you chose. Answer only what is asked, one short reply per turn, and stay brief.",
     "max_turns": 4,
     "requirements": [

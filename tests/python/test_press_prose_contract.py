@@ -84,7 +84,7 @@ def test_press_declares_its_input_flags() -> None:
     skill = _read(SKILL)
 
     assert "/press <slug> [--auto] [--hard] [--open-pr]" in skill
-    assert "`--open-pr` is publication permission. Only the user supplies it." in skill
+    assert "Only the user supplies it." in skill
     assert "Press never adds it." in skill
 
 

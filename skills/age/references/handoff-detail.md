@@ -69,8 +69,8 @@ Lead with the action, then the verb:
 
 Offer the non-floor and standard-tail options last.
 - **Pick findings to fix** — accept a free-text reply using the verbs from `../../cure/references/selection.md`.
-- **Plate it** — apply the recommended composite via `/cure <slug> --auto --open-pr --stake medium+`.
-  Terminal `/plate` resolves topology and publishes.
+- **Plate it** — apply the recommended composite via `/cure <slug> --auto --stake medium+`.
+  Then publish per § Publication, with a new PR allowed.
   Carry `--hard`.
 - **Checkpoint & stop** — run `/wheypoint` to write a resumable handoff and pause instead of curing now.
 - **Stop — leave the report for later** — use `none`.
@@ -98,7 +98,7 @@ The pick answers that gate, so ask nothing: start the `dispatch` of its `recomme
 The `stop` option starts no skill. Never start `/cure` without a granted lock.
 
 For nonempty ids load Cure before edits per `SKILL.md` § Handoff.
-Dispatch `/cure <slug> [--safe] [--open-pr] [--hard]` now with context, not selection flags:
+Dispatch `/cure <slug> [--safe] [--hard]` now with context, not selection flags:
 
 ```yaml
 handoff_context:
@@ -110,11 +110,24 @@ handoff_context:
 ```
 
 Age's lock forbids inline edits. End at the report.
-Cure verifies ids (not verbs) with `findings render-brief --pick` without prompting, applies, validates and pushes.
+Cure verifies ids (not verbs) with `findings render-brief --pick` without prompting, applies, validates and returns.
 Keep recommendations and invariants in the report only.
 Stop or empty: ask about new holds, print the path, never dispatch.
-Forward applicable `--safe`, `--open-pr` and `--hard`. For `--auto` see below.
+Forward applicable `--safe` and `--hard`. For `--auto` see below.
 
+## Publication
+
+Age publishes only for a loop that it owns.
+Age owns the loop when the user started Age, or when the dispatch carries `--open-pr`.
+Otherwise return control to the skill that dispatched Age.
+
+For an owned loop, after Cure returns a clean result or Age reports `next: done`:
+
+- With an open PR, run the write-back in [`post-pr-writeback.md`](../../cure/references/post-pr-writeback.md), then dispatch `/plate [--hard]` once.
+- With no open PR, do the same only with `--open-pr` or `--auto`. `/plate` decides the topology without asking the user.
+  Otherwise leave the remote unchanged and report `no open PR — pass --open-pr or run /plate`.
+- Do not dispatch `/plate` when nothing is unpublished, the cure is not clean, or the user limited the run.
+  Report the reason.
 ## Within cook's own fan pathway
 
 `/cook` owns the fan pathway. See `../../cook/SKILL.md § Fan pathway`.
@@ -152,7 +165,7 @@ When the caller passes `--auto`, follow these rules.
   `/cook`'s phase table owns the two-pass cap through its fixed chain length.
   See `../../cook/references/auto-mode.md`.
 - For a nonempty eligible selection follow § Dispatch with `/cure <slug> --auto --stake medium+`.
-  Forward `--open-pr` and `--hard` when they are in scope.
+  Forward `--hard` when it is in scope.
 - No eligible ids: lock `none` per § Dispatch, ask about new holds, print the path and stop.
   Say "auto chain clean" only when there are no findings.
 

@@ -1,7 +1,7 @@
 # Automatic mode for Cure
 
 Read this file before `/cure --auto --stake <floor>`.
-It defines worker exceptions, the puncture clause, and the empty selection case.
+It defines worker exceptions and the empty selection case.
 
 ## Per-finding flow
 
@@ -17,29 +17,15 @@ It defines worker exceptions, the puncture clause, and the empty selection case.
   Continue with the remaining findings.
 - After all findings, invoke `/age <slug> --scope <touched-path> [--scope <touched-path>] --auto`.
   Repeat `--scope` once for each touched path.
-  Forward `--open-pr` and `--hard` when they are in scope.
+  Forward `--hard` when it is in scope.
   Skip the handoff gate.
 - The caller of the chain enforces the two-pass cap: Cook through its fixed chain length, otherwise the parent per `selection.md` § Auto-mode selection.
   Neither Cure nor Age tracks the pass count.
 
-## Final publication
+## End of the chain
 
-When Age returns `next: done`, run § Post-PR write-back in `post-pr-writeback.md`.
-Then dispatch `/plate` once.
-It updates an open PR automatically.
-With `--open-pr`, it applies the explicit layout and review rules before a new PR.
-
-A Cure worker from the Cook fan pathway does not invoke `/plate`.
-The orchestrator owns commit and publication.
-
-When `handoff_context.source_skill` is `/affinage`, do not invoke `/plate`.
-Affinage posts its GitHub replies and owns final publication.
-
-With `--auto --hard`, dispatch `/plate --hard` when Age returns `next: done`.
-Do not invoke `/hard-cheese` directly.
-`/plate` gives the completed artifact list to the metacognitive gate.
-A failed hard gate stops publication.
-In a non-TTY environment, report that `--hard` requires an interactive TTY.
+When Age returns `next: done`, return control to the skill that started the chain.
+Cook, Age, or Affinage runs `/plate`. Cure never does.
 
 Write an empty Cure report only when the resolved selection is empty.
 For an unlocked floor with no matches, use `### Applied: (none — no findings meet <floor>)`.
@@ -60,7 +46,5 @@ The orchestrator reads the slug and dispatches Age.
 
 For a wave curd, apply the findings and write the Cure slug.
 Then stop.
-Do not invoke `/plate` or change the remote.
+Do not change the remote.
 The Cook fan pathway owns final commit and publication.
-
-In both cases, suppress final `/plate` dispatch.

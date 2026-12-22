@@ -14,6 +14,10 @@ This file defines each step.
 - Include cheap, contained low findings when the floor is `medium+`.
 - Send `/cure --auto --stake <floor>`.
 - Wait for `/cure` and its `/age --scope --auto` chain to stop.
+- Send terminal `/plate --open-pr [--hard]` when the working tree has a change or the branch has an unpushed commit.
+- Treat a merge conflict that `/melt` resolved as such a change.
+- Post replies only after `/plate` publishes the fixes.
+  When `/plate` fails, hold every `Fixed` reply and report the blocker.
 - Post replies only for the original graded claims.
 - Do not grade findings from `/age --scope` again.
 - Post the prepared push-back for each `Reviewer-rejected` claim.
@@ -22,9 +26,6 @@ This file defines each step.
 - Use `Needs <evidence> to confirm — will follow up with the result.`
 - Do not run the investigation in auto mode.
 - Resolve each `## Already-addressed` thread without a reply.
-- Post all replies before terminal `/plate` publishes fixes.
-- Send terminal `/plate --open-pr [--hard]` only when the working tree has a change.
-- Treat a merge conflict that `/melt` resolved as such a change.
 
 Keep the complete cure chain in the parent affinage context.
 The parent must retain finding slugs, comment identifiers, tags, and reply text.

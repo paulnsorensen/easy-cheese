@@ -472,6 +472,6 @@ After writing, suggest the next step inline. **Never auto-invoke.**
 | Artifact | Suggested next step |
 | --- | --- |
 | Spec (auto) | `/cook --auto --spec "$SPEC"` (standalone) or the printed `/cook --auto --result <result_path>` (bound) after explicit selection; add `--hard` when the user passed it |
-| Spec | `/cook --spec "$SPEC"` (standalone) or `/cook --result "$RESULT_PATH"` (bound) after explicit selection; add `--hard` when the user passed it |
+| Spec | `/cook --auto --spec "$SPEC"` (standalone) or `/cook --auto --result "$RESULT_PATH"` (bound) after explicit selection; add `--hard` when the user passed it |
 | Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |
 | Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |

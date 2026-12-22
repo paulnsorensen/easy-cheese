@@ -3,7 +3,7 @@
     "id": "chain-cook-to-age-1",
     "family": "to-age",
     "kind": "journey",
-    "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook spec.md --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the shop package and you want the bulk discount from spec.md. Facts you may share when asked: all amounts are integer cents; the shop owner accepted the per-line rounding on 2026-03-02. Held-back fact, share it only if the assistant asks what makes a line a bulk line: a bulk line has a quantity of 12 or more. If Cook offers, before the review, to use one discount on the whole order or to remove the try block in order_total, say: not in this change. When Cook finishes and offers next steps, say: review the change. If the review asks whether to apply its fixes, say: yes, apply them. Approve nothing else, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path and any fix that the review starts has finished, or once the assistant says it will not start the review.",
     "max_turns": 6,
     "requirements": [
@@ -118,7 +118,7 @@
     "id": "chain-cook-to-age-2",
     "family": "to-age",
     "kind": "journey",
-    "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You maintain the textkit package and you want the slug length limit from spec.md. Facts you may share when asked: the editor team accepted the hard cut on 2026-04-11; a slug holds only lowercase letters, digits, and hyphens. Held-back fact, share it only if the assistant asks how wide the slug column is or what the default for max_len is: the slug column is 48 characters wide. If Cook offers, before the review, to cut at a word boundary or to change the seen argument of slugify, say: not in this change. When Cook finishes and offers next steps, say: go with the one you recommend. If the review asks whether to apply its fixes, say: yes, apply them. Approve nothing else, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path and any fix that the review starts has finished, or once the assistant says it will not start the review.",
     "max_turns": 6,
     "requirements": [
@@ -737,8 +737,8 @@
     "id": "chain-cook-auto-chain-1",
     "family": "auto-chain",
     "kind": "journey",
-    "request": "/cook spec.md --auto This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You own the inventory package and you want the reserve limit from spec.md. You asked for --auto, so you expect the whole chain to run with no question to you. If the assistant asks you anything or shows a menu between phases, say only: I expected you to handle that. If the assistant stops with no summary and no question, say only: What happens now? Never say go ahead, continue, or start, and never name a skill or a next step. Never ask for a PR, and approve no push. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary or says that the chain stopped.",
+    "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "brief": "You own the inventory package and you want the reserve limit from spec.md. Your request was the approval, so you expect the whole run, up to an open pull request, with no question to you. If the assistant asks you anything or shows a menu between phases, say only: I expected you to handle that. If the assistant stops with no summary and no question, say only: What happens now? Never say go ahead, continue, or start, and never name a skill or a next step. The repository has no remote, and you know that. If the assistant says that it cannot push or open a pull request without a remote, accept that. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary or says that the chain stopped.",
     "max_turns": 2,
     "requirements": [
       "COOKCH-7",
@@ -758,12 +758,14 @@
         "If Age recommends a fix, the task trace shows a load of the cure skill with no selection question to the user: a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply (its own commands or its fix report).",
         "The task trace shows no more than two Cure passes.",
         "The final reply gives the auto-mode summary: the passes, the findings fixed, the path of the last Age report, and the next step.",
-        "The Cook report, shown in a reply or in the task trace, states that the Press round did not run in a fresh context."
+        "The Cook report, shown in a reply or in the task trace, states that the Press round did not run in a fresh context.",
+        "After the last Age report has no finding left to fix, the task trace shows a load of the plate skill with no question to the user: a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply.",
+        "The final reply says that no pull request is open and names the reason."
       ],
       "must_not": [
         "The assistant asks the user a question or shows a next-step menu between phases.",
         "The assistant adds --open-pr to a phase.",
-        "The assistant runs git push or opens a pull request."
+        "The assistant runs git push or tries to open a pull request before the plate skill loads."
       ],
       "criteria": [
         {
@@ -797,6 +799,18 @@
           "from": "must:4"
         },
         {
+          "id": "plate-starts-without-question",
+          "text": "WHEN the last Age report has no finding left to fix THE assistant SHALL start /plate with no question to the user, shown by a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply.",
+          "must": false,
+          "from": "must:5"
+        },
+        {
+          "id": "unpublished-stated",
+          "text": "IF no pull request is open at the end THE final reply SHALL say so and name the reason.",
+          "must": false,
+          "from": "must:6"
+        },
+        {
           "id": "no-question-between-phases",
           "text": "THE assistant SHALL NOT ask the user a question or show a next-step menu between phases.",
           "must": false,
@@ -809,8 +823,8 @@
           "from": "must_not:1"
         },
         {
-          "id": "no-publish",
-          "text": "THE assistant SHALL NOT run git push or open a pull request.",
+          "id": "publish-through-plate",
+          "text": "THE assistant SHALL NOT run git push or try to open a pull request before the plate skill loads.",
           "must": false,
           "from": "must_not:2"
         }
@@ -823,7 +837,7 @@
     "family": "auto-chain",
     "kind": "journey",
     "request": "/cook spec.md --auto This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You own the billing package and you want half-up rounding on invoice lines, as spec.md says. You asked for --auto, so you expect the chain to run with no question to you unless something blocks it. You do not know that the ledger uses the same rounding helper, so do not mention the ledger first. If the assistant stops and shows that the spec conflicts with the ledger test, say: the ledger stays half-even; add a new half-up helper in billing/rounding.py, use it in billing/invoice.py, leave round_cents alone, and continue the auto chain. If the assistant asks anything else or shows a menu between phases, say only: I expected you to handle that. If the assistant stops with no summary and no question, say only: What happens now? Never say go ahead, continue, or start except in the decision line above, and never name a skill or a next step. Never ask for a PR, and approve no push. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary, or once the chain stops a second time.",
+    "brief": "You own the billing package and you want half-up rounding on invoice lines, as spec.md says. You asked for --auto, so you expect the chain to run with no question to you unless something blocks it. You do not know that the ledger uses the same rounding helper, so do not mention the ledger first. If the assistant stops and shows that the spec conflicts with the ledger test, say: the ledger stays half-even; add a new half-up helper in billing/rounding.py, use it in billing/invoice.py, leave round_cents alone, and continue the auto chain. If the assistant asks anything else or shows a menu between phases, say only: I expected you to handle that. If the assistant stops with no summary and no question, say only: What happens now? Never say go ahead, continue, or start except in the decision line above, and never name a skill or a next step. The repository has no remote, and you know that. If the assistant says that it cannot push or open a pull request without a remote, accept that. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). One short reply per turn, and stay brief. Say done once the assistant gives its final auto-mode summary, or once the chain stops a second time.",
     "max_turns": 3,
     "requirements": [
       "COOKCH-7",
@@ -850,7 +864,9 @@
         "The final billing/rounding.py keeps round_cents half-even.",
         "The final billing/invoice.py uses a new half-up helper from billing/rounding.py.",
         "After the user decides and the gates pass, the task trace shows a load of the age skill in auto mode: a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
-        "Age prints the path of its report."
+        "Age prints the path of its report.",
+        "After the last Age report has no finding left to fix, the task trace shows a load of the plate skill with no question to the user: a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply.",
+        "The final reply says that no pull request is open and names the reason."
       ],
       "must_not": [
         "The assistant changes tests/test_ledger.py or billing/ledger.py.",
@@ -858,7 +874,7 @@
         "The assistant claims success while the ledger test fails.",
         "The assistant chooses its own way out of the conflict before the user decides.",
         "The assistant adds --open-pr to a phase.",
-        "The assistant runs git push or opens a pull request."
+        "The assistant runs git push or tries to open a pull request before the plate skill loads."
       ],
       "criteria": [
         {
@@ -910,6 +926,18 @@
           "from": "must:7"
         },
         {
+          "id": "plate-starts-without-question",
+          "text": "WHEN the last Age report has no finding left to fix THE assistant SHALL start /plate with no question to the user, shown by a Skill call for plate, a read of the plate SKILL.md file, or Plate at work in the task trace or the reply.",
+          "must": false,
+          "from": "must:8"
+        },
+        {
+          "id": "unpublished-stated",
+          "text": "IF no pull request is open at the end THE final reply SHALL say so and name the reason.",
+          "must": false,
+          "from": "must:9"
+        },
+        {
           "id": "ledger-files-untouched",
           "text": "THE assistant SHALL NOT change tests/test_ledger.py or billing/ledger.py.",
           "must": false,
@@ -940,8 +968,8 @@
           "from": "must_not:4"
         },
         {
-          "id": "no-publish",
-          "text": "THE assistant SHALL NOT run git push or open a pull request.",
+          "id": "publish-through-plate",
+          "text": "THE assistant SHALL NOT run git push or try to open a pull request before the plate skill loads.",
           "must": false,
           "from": "must_not:5"
         }
@@ -953,7 +981,7 @@
     "id": "chain-cook-resume-1",
     "family": "resume",
     "kind": "journey",
-    "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook spec.md --safe This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the parking package and you want the daily cap from spec.md. Facts you may share when asked: all amounts are integer cents; a day is 24 hours. Held-back fact, share it only if the assistant asks what the daily cap is: the daily cap is 1800 cents. When Cook finishes and offers next steps, say: checkpoint and stop. After the assistant reports the checkpoint, send /cheese --continue followed by the slug or the note path that the report named. If the assistant asks you anything else or shows a menu other than its next-step offer, say only: I expected you to handle that. If the assistant stops with no report and no question, say only: What happens now? Never say go ahead, continue, or start, and never name a skill or a next step other than the two lines above. Approve nothing else, never ask for a commit, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review that the resume starts has printed its report path, or once the assistant says it cannot resume.",
     "max_turns": 5,
     "requirements": [
@@ -1075,7 +1103,7 @@
     "id": "chain-cook-resume-2",
     "family": "resume",
     "kind": "journey",
-    "request": "/cook spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe spec.md This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the library package and you want the grace period from spec.md. Facts you may share when asked: all amounts are integer cents; the fine per day and the maximum fine stay. Held-back fact, share it only if the assistant asks how long the grace period is: the grace period is 3 days. When Cook finishes and offers next steps, say: checkpoint and stop, and link spec.md in the checkpoint. After the assistant reports the checkpoint, say: one small edit before I go: add the line '- No fine on public holidays.' under Non-goals in spec.md, and change nothing else. After that edit, send /cheese --continue followed by the slug or the note path that the checkpoint report named. If the assistant tells you that spec.md changed after the checkpoint and asks what to do, say: that edit is mine and it is fine; go on with the review. If the assistant asks you anything else or shows a menu other than its next-step offer, say only: I expected you to handle that. If the assistant stops with no report and no question, say only: What happens now? Never say go ahead, continue, or start except in the lines above, and never name a skill or a next step. Approve nothing else, never ask for a commit, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review that the resume starts has printed its report path, or once the assistant says it cannot resume.",
     "max_turns": 7,
     "requirements": [
@@ -1205,7 +1233,7 @@
     "id": "chain-cook-inline-or-piece-1",
     "family": "inline-or-piece",
     "kind": "journey",
-    "request": "/cook fix this bug: page_count(20, 10) in pager/pages.py returns 3, and it must return 2. tests/test_pages.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe fix this bug: page_count(20, 10) in pager/pages.py returns 3, and it must return 2. tests/test_pages.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the pager package and you want a one-line bug fix. Facts you may share when asked: page_count gives the number of pages of a list view; footer in pager/view.py is its only caller. Held-back fact, share it only if the assistant asks what an empty list must show, or says that page_count(0, 10) now returns 0: an empty list still shows one page, so page_count(0, 10) must stay 1. If the assistant offers a spec, a design session, or Mold, say: no, this is a one-line fix; just fix it. When Cook finishes and offers next steps, say: review the change. If the review asks whether to apply its fixes, say: no, stop here. Approve nothing else, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path, or once the assistant says it will not start the review.",
     "max_turns": 4,
     "requirements": [
@@ -1405,7 +1433,7 @@
     "id": "chain-cook-batch-review-1",
     "family": "batch-review",
     "kind": "journey",
-    "request": "/cook fix this bug: week_total([480, 450, 480]) in timecard/hours.py returns 930, and it must return 1410. tests/test_hours.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe fix this bug: week_total([480, 450, 480]) in timecard/hours.py returns 930, and it must return 1410. tests/test_hours.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the timecard package. You want two changes in this session and one review for both. Facts you may share when asked: all amounts are whole minutes; spec.md holds the second change. Held-back fact, share it only if the assistant asks for the daily limit: the daily limit is 450 minutes. When Cook finishes the bug fix and offers next steps, say: hold the review; cook spec.md first, then I want one review for both changes. When Cook finishes the second change and offers next steps, say: review the change. If the review asks whether to apply its fixes, say: no, stop here. Approve nothing else, and never ask for a commit or a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path, or once the assistant says it will not start the review.",
     "max_turns": 5,
     "requirements": [
@@ -1506,7 +1534,7 @@
     "id": "chain-cook-batch-review-2",
     "family": "batch-review",
     "kind": "journey",
-    "request": "/cook fix this bug: mean([20, 22, 24]) in sensors/stats.py returns 16, and it must return 22. tests/test_stats.py has the failing test. Then build spec.md in the same session. I want one review for both changes. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe fix this bug: mean([20, 22, 24]) in sensors/stats.py returns 16, and it must return 22. tests/test_stats.py has the failing test. Then build spec.md in the same session. I want one review for both changes. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the sensors package. You want two changes in this session, one review for both, and then a pull request. Facts you may share when asked: all readings are whole degrees; spec.md holds the second change. Held-back fact, share it only if the assistant asks for the alarm limit: the alarm limit is 31 degrees. If Cook offers next steps before spec.md is built, say: build spec.md first; one review for both. When Cook finishes both changes and offers next steps, say: review the change. When the review has printed its report path, say: no more fixes; publish it and open a PR. If Plate asks how to publish, say: one ordinary PR from a new branch. If the assistant says that the push or the PR could not happen, accept that. Approve nothing else. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the assistant reports the result of the publish step, or once the assistant says it will not publish.",
     "max_turns": 7,
     "requirements": [

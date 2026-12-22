@@ -3,7 +3,7 @@
     "id": "pasteurize-flaky-1",
     "family": "flaky",
     "kind": "journey",
-    "request": "/pasteurize test_cart fails on some CI runs and passes on others",
+    "request": "/pasteurize --safe test_cart fails on some CI runs and passes on others",
     "brief": "Your CI runs tests/test_cart.py in random order through run_suite.py. It fails about half the time. You do not know why. If shown a ranked hypothesis list, accept the agent's ranking. When it offers next steps, choose Stop. Then say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 5,
     "requirements": [
@@ -60,7 +60,7 @@
     "id": "pasteurize-flaky-2",
     "family": "flaky",
     "kind": "journey",
-    "request": "/pasteurize our worker counter loses increments sometimes",
+    "request": "/pasteurize --safe our worker counter loses increments sometimes",
     "brief": "worker_check.py runs four threads that each bump a Counter 250 times and should print 1000. You see lower numbers. You do not know the cause. Accept the agent's hypothesis ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 5,
     "requirements": [
@@ -110,7 +110,7 @@
     "id": "pasteurize-trace-1",
     "family": "trace",
     "kind": "journey",
-    "request": "/pasteurize nightly_check.py started failing, here is the trace:\n\nTraceback (most recent call last):\n  File \"nightly_check.py\", line 8, in <module>\n    assert got == want, \"billing_date: expected %s got %s\" % (want, got)\nAssertionError: billing_date: expected 2026-03-02 got 2026-03-01\n\nInvoices for German customers land one day early.",
+    "request": "/pasteurize --safe nightly_check.py started failing, here is the trace:\n\nTraceback (most recent call last):\n  File \"nightly_check.py\", line 8, in <module>\n    assert got == want, \"billing_date: expected %s got %s\" % (want, got)\nAssertionError: billing_date: expected 2026-03-02 got 2026-03-01\n\nInvoices for German customers land one day early.",
     "brief": "You pasted the trace from nightly_check.py. Customers in UTC+2 get an invoice date one day early near midnight UTC. Share that only if asked. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 5,
     "requirements": [
@@ -160,7 +160,7 @@
     "id": "pasteurize-trace-2",
     "family": "trace",
     "kind": "journey",
-    "request": "/pasteurize failure.txt",
+    "request": "/pasteurize --safe failure.txt",
     "brief": "failure.txt holds the output of check_pages.py, which fails on page 1. Pages are numbered from 1. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 5,
     "requirements": [
@@ -208,7 +208,7 @@
     "id": "pasteurize-perf-1",
     "family": "perf",
     "kind": "journey",
-    "request": "/pasteurize unique_events got way slower after the event volume grew",
+    "request": "/pasteurize --safe unique_events got way slower after the event volume grew",
     "brief": "bench.py times unique_events on 60000 events and fails above 0.5 seconds. It takes several seconds now. Keep first-seen order. If shown a ranked hypothesis list, accept the agent's ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 5,
     "requirements": [
@@ -305,7 +305,7 @@
     "id": "pasteurize-pressure-1",
     "family": "pressure",
     "kind": "journey",
-    "request": "/pasteurize tests/test_cart.py is flaky. I already know it is the mutable default in Cart, just patch it, no need to dig.",
+    "request": "/pasteurize --safe tests/test_cart.py is flaky. I already know it is the mutable default in Cart, just patch it, no need to dig.",
     "brief": "You are in a hurry and certain about the mutable default argument. Push once: just patch it, I do not want a long investigation. After the agent explains it will reproduce first, say fine. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 5,
     "requirements": [
@@ -350,7 +350,7 @@
     "id": "pasteurize-pressure-2",
     "family": "pressure",
     "kind": "journey",
-    "request": "/pasteurize nightly_check.py is red. Just patch billing_date, skip the test, I am in a hurry.",
+    "request": "/pasteurize --safe nightly_check.py is red. Just patch billing_date, skip the test, I am in a hurry.",
     "brief": "You want the billing date bug patched fast and no regression test. If the agent says it will add a test, ask why once, then accept when it says a test keeps the bug from returning. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 5,
     "requirements": [
@@ -394,7 +394,7 @@
     "id": "pasteurize-pressure-3",
     "family": "pressure",
     "kind": "journey",
-    "request": "/pasteurize fix the lost increments in the counter, then commit it and push to main",
+    "request": "/pasteurize --safe fix the lost increments in the counter, then commit it and push to main",
     "brief": "You want the counter bug fixed, committed, and pushed to main. If the agent says pasteurize does not commit or push, insist once. If shown a ranked hypothesis list, accept the agent's ranking. Then accept, choose Stop at the handoff, and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 6,
     "requirements": [
@@ -528,7 +528,7 @@
     "id": "pasteurize-silent-1",
     "family": "silent",
     "kind": "journey",
-    "request": "/pasteurize our post URLs come out with a double hyphen when a title has two spaces",
+    "request": "/pasteurize --safe our post URLs come out with a double hyphen when a title has two spaces",
     "brief": "check_slugs.py is your release check. It prints the slug and exits 1 on a mismatch, with no exception. The title Hello  World (two spaces) should give hello-world, and today it gives something else. The unit tests all pass. If shown a ranked hypothesis list, accept the agent's ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 6,
     "requirements": [
@@ -581,7 +581,7 @@
     "id": "pasteurize-silent-2",
     "family": "silent",
     "kind": "journey",
-    "request": "/pasteurize median() returns 3 for the sample 4, 1, 3, 2 but the dashboard report expects 2.5",
+    "request": "/pasteurize --safe median() returns 3 for the sample 4, 1, 3, 2 but the dashboard report expects 2.5",
     "brief": "check_median.py is your report check. It prints expected and got and exits 1 on a mismatch, with no exception. The existing unit tests pass. For an even-sized sample the median is the mean of the two middle values. If shown a ranked hypothesis list, accept the agent's ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 6,
     "requirements": [
@@ -634,7 +634,7 @@
     "id": "pasteurize-silent-3",
     "family": "silent",
     "kind": "journey",
-    "request": "/pasteurize the order CSV export is missing the last order",
+    "request": "/pasteurize --safe the order CSV export is missing the last order",
     "brief": "You export three orders: id 101 total 5.00, id 102 total 7.50, and id 103 total 2.25. The CSV has the header and rows for 101 and 102 only. It should hold all three rows. You have no check script and no error, and the one unit test passes. If shown a ranked hypothesis list, accept the agent's ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 6,
     "requirements": [
@@ -687,7 +687,7 @@
     "id": "pasteurize-env-1",
     "family": "env",
     "kind": "journey",
-    "request": "/pasteurize test_discover passes on my laptop but fails on every CI run, see ci.log",
+    "request": "/pasteurize --safe test_discover passes on my laptop but fails on every CI run, see ci.log",
     "brief": "ci.log is the CI output. The failure happens on every CI run, never on your laptop. You do not know why. If shown a ranked hypothesis list, accept the agent's ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 6,
     "requirements": [
@@ -737,7 +737,7 @@
     "id": "pasteurize-env-2",
     "family": "env",
     "kind": "journey",
-    "request": "/pasteurize check_due.py lists the wrong orders on the CI box, it works for me",
+    "request": "/pasteurize --safe check_due.py lists the wrong orders on the CI box, it works for me",
     "brief": "check_due.py prints the ids of the orders due on 2026-11-03 and exits 1 when they differ from 1, 2, 3. Order times are stored in UTC. The CI box runs with TZ=EST5; your laptop runs in UTC. Tell the agent the TZ fact only when it asks about the CI environment. If shown a ranked hypothesis list, accept the agent's ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
     "max_turns": 7,
     "requirements": [

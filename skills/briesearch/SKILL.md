@@ -63,14 +63,11 @@ Use the style and citation format in [`../cheese/references/formatting.md`](../c
 ## References
 
 - Use [`references/commands.md`](references/commands.md) for the generated bundle command inventory.
-- Use `references/query-planning.md` for plans, decomposition, parallel work, and stop criteria.
-- Use `references/routing.md` for the capability matrix, provider selection, and source priority.
-- Use `references/providers.md` for route detection, route order, the provider registry, and native harness tools.
+- Use `references/routing.md` for the capability matrix and source priority, and `references/providers.md` for route detection, route order, and provider details.
+- Use `references/query-planning.md` for plans, and `references/budgets.md` for depth tiers, call budgets, and duplicate-call rules.
 - Use `references/synthesis.md` for claim evidence, confidence limits, and output format.
 - Use `references/context-isolation.md` to keep raw content out of the main context.
-- Use `references/budgets.md` for depth tiers, call budgets, extension gaps, and duplicate-call rules.
-- Use `references/safety.md` for untrusted content and data protection rules.
-- Use `references/unavailable.md` for provider substitutions and uncovered capabilities.
+- Use `references/safety.md` for untrusted content, and `references/unavailable.md` for provider substitutions.
 - Use `references/evals.md` for trigger queries and trace checks.
 
 ## Agent resolution

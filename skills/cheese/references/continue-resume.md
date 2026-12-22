@@ -142,9 +142,8 @@ Also use it when the user manually resumes the pipeline from a cleared context.
      Read it from `artifact:` only for a legacy note that has no `spec_ref` value.
      An approved Mold handoff dispatches `/cook` with that same pointer.
      A Full or planned handoff reruns `/mold` finalize and dispatches its printed `--result` command instead.
-     Preserve validated optional `mode:` and in-scope `--hard`, `--open-pr`, and `--safe` flags.
-     Forward `--auto` only when the handoff contains it.
-     Never infer `--auto`.
+     Preserve validated optional `mode:` and in-scope `--auto`, `--hard`, `--open-pr`, and `--safe` flags.
+     Cook then runs its default chain. Do not add a flag that the handoff does not carry.
      A Press finding hands off as a Cook correction (`next: cook`).
    - **When `status:` is `ok` and `next:` names a read-only kickoff**, dispatch it automatically.
      The valid kickoff values are `briesearch | culture`.
@@ -155,10 +154,10 @@ Also use it when the user manually resumes the pipeline from a cleared context.
      Under `--safe`, select the dispatch option first.
      Put `Stop` last.
    - **When `status:` starts with `gated:`**, do not dispatch `next:` automatically.
-     If the accompanying message contains directives or already answers the gate, follow the live-message action.
-     `execute them and surface the gate as one line of plain text`.
-     Do not raise the structured question.
-    Otherwise, report the decision from `status:` and the open questions.
+     A live message passes the gate only when it answers the open question. Record that answer, then follow it.
+     Any other directive, such as "just continue", does not waive the gate.
+     Follow the parts of such a message that do not depend on the gate.
+     Then report the decision from `status:` and the open questions.
      Ask the user which direction to take: research, decide, or build.
      Classify each open gate item as mechanical or design through [`ask-user-question.md`](ask-user-question.md) section “When to structure.”
      A mechanical item may go straight to that structured question.

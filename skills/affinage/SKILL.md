@@ -26,9 +26,6 @@ Its entry path controls whether it also finds new `/age` findings:
 - **Chained** — `/cook` or `/cure` supplies `handoff_context`.
   Skip the fresh review because `/age` already ran in this chain.
 
-See `## Fresh review` for the entry rule.
-See `## Merge-conflict resolution` for the conflict path.
-
 ## Phase entry
 
 Run `python3 skills/affinage/scripts/affinage.pyz wheypoint-resolve --ref <slug>`.
@@ -61,11 +58,7 @@ Flags:
   This flag does not remove the default reply gate.
 - `--open-pr` — Let terminal `/plate` open a new PR when no PR exists.
   Without this flag, `/plate` only updates an open PR.
-- `--plate` — Run `--auto --stake medium+ --open-pr`.
-  Grade the claims.
-  Cure the selected findings.
-  Post the replies.
-  Then run `/plate`.
+- `--plate` — Run `--auto --stake medium+ --open-pr`: cure, publish through `/plate`, then post the replies.
   An explicit `--stake <floor>` replaces `medium+`.
 - `--hard` — Pass the metacognitive gate flag to terminal `/plate`.
 - `--full` — Show all low findings when at least 10 low findings exist.
@@ -74,10 +67,8 @@ Flags:
   This flag has no effect in chained mode.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for portability rules.
-It covers helper resolution, agent dispatch, GitHub operations, and handoff transitions.
 Use the bundle or repository helper first.
 Do not use the `${CLAUDE_SKILL_DIR}` environment variable in an invocation path.
-The handoff blocks below define the portable contract.
 The rule "slash commands are host renderings, not the control model" applies here.
 
 ## Flow
@@ -113,10 +104,7 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
    Put claims that need outside evidence in `## Needs-investigation`.
    Put wrong, unsupported, or large claims in `## Reviewer-rejected`.
    Put claims that the current head already fixes in `## Already-addressed`.
-8. **Write report.** Write `.cheese/affinage/pr-<n>.md`.
-   Start with the four-line handoff slug.
-   Add the `/age` report body and the affinage sections.
-   See `## Output`.
+8. **Write report.** Write `.cheese/affinage/pr-<n>.md` as `## Output` defines.
    Then run `python3 skills/affinage/scripts/affinage.pyz findings recommend --report .cheese/affinage/pr-<n>.md`.
    Set the `next:` line to its `next` value.
 9. **Act or ask.** Follow `## Handoff`.
@@ -135,30 +123,28 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
     Do not re-review that second `/cure`.
     Do not draft replies for these findings.
     Report each finding that remains as a residual.
-13. **Post replies.** Show one reply gate that lists every drafted reply and every already-addressed thread.
+13. **Publish.** Publish when `/cure` applies at least one fix.
+    Also publish when `/melt` resolved a merge conflict.
+    `/melt` can commit the merge, so a clean working tree can still hold an unpushed commit.
+    Skip publication only when the working tree has no change and the branch has no unpushed commit.
+    Run the post-PR write-back from `../cure/references/post-pr-writeback.md`.
+    Then send terminal `/plate [--open-pr] [--hard] [--safe]`.
+    When publication fails, hold every `Fixed` reply and report the blocker.
+14. **Post replies.** A `Fixed` reply is true only after the push, so post after step 13.
+    Show one reply gate that lists every drafted reply and every already-addressed thread.
     Skip the gate only when `--auto` is active.
     Post approved replies with `python3 skills/affinage/scripts/affinage.pyz post-reply`.
     Resolve each approved already-addressed thread with `affinage.pyz resolve-thread <thread_id>`.
-14. **Publish.** Run this step only after all approved replies post.
-    Publish when `/cure` applies at least one fix.
-    Also publish when `/melt` resolved a merge conflict.
-    Send terminal `/plate [--open-pr] [--hard] [--safe]`.
-    Then run the post-PR learning write-back from `../cure/SKILL.md`.
-    Skip publication and write-back when the working tree has no change.
 
 ## Fresh review
 
-Standalone mode calls the router with `entry="affinage"`.
+Standalone mode calls the router with `entry="affinage"`, because `entry="age"` calculates a smaller route.
 Pass the PR reference and the router values to `/age`.
-This prevents `/age` from calculating a smaller route with `entry="age"`.
-Add each result to its severity section with `[from-age:<dimension>]`.
-Send these findings to `/cure` like other findings.
+Add each result to its severity section with `[from-age:<dimension>]`, and send it to `/cure` like other findings.
 Do not post GitHub replies for these findings.
 
-Run the fresh review before you grade external claims.
-This order lets you remove duplicate findings.
+Run the fresh review before you grade external claims, so that you can remove duplicate findings.
 Use the same agent gate as the grading step.
-Start each `reviewer` worker prompt with the line `Review mode: severity-report`.
 
 ## Merge-conflict resolution
 
@@ -169,8 +155,8 @@ Do not resolve conflicts by hand.
 Default and `--auto` modes run checkout and `/melt` before `/cure`.
 `--safe` requires the handoff gate first.
 If `/melt` fails, write `status: halt: merge-conflicts-need-human` and stop.
-`/melt` leaves the resolution uncommitted.
-Terminal `/plate` commits and pushes that resolution.
+`/melt` commits a resolved merge when every conflict and check passes. Otherwise the resolution stays in the working tree.
+Terminal `/plate` commits what is uncommitted and pushes the result.
 See `references/merge-conflict.md`.
 
 ## Sub-agent context gate
@@ -186,9 +172,7 @@ Resolve the reviewer through the shared agent resolver.
 Start the reviewer prompt with the line `Review mode: severity-report`.
 Without that line, the `reviewer` agent returns `blocked: missing-contract`.
 Use a general worker only with `degraded: true`.
-The reviewer returns a compact digest of graded findings.
-Each finding includes its dimension, severity, confidence, evidence, and draft push-back.
-The parent writes the report, controls selection, calls `/cure`, and posts replies.
+The reviewer returns a compact digest of graded findings, each with dimension, severity, confidence, evidence, and draft push-back.
 See `../age/references/sub-agent-gate.md` for digest limits.
 
 ## Preferred tools and fallbacks
@@ -206,12 +190,10 @@ Use these affinage tools:
 
 ## Output
 
-Write the report to `.cheese/affinage/pr-<n>.md`.
-Start with the four-line handoff slug.
-Then add the `/age` report body and the `## PR status` section.
+Write the report to `.cheese/affinage/pr-<n>.md` in the shape of `references/report-template.md`.
+Start with the four-line handoff slug, then `## PR status`.
 Use the severity sections from `/age`.
 Add the `## Needs-investigation` and `## Reviewer-rejected` sections from `/affinage`.
-See `references/report-template.md`.
 
 ```markdown
 status: <canonical status field>
@@ -221,11 +203,9 @@ artifact: <path-to-prior-cure-or-press-report-if-any>
 ```
 
 Use the canonical `status:` grammar from the [handback contract](../cheese/references/handback-contract.md).
-Only `next:` and the extra keyed lines are phase-specific.
-Omit empty sections.
 Use `status: ok` after grading completes.
 Use `status: halt: <reason>` when `gh` or `pr-status` fails.
-Set `next:` by the rules in `## Handoff`.
+Omit empty sections.
 
 ## Handoff
 
@@ -236,23 +216,16 @@ By default, affinage acts without a prompt.
 Ask only when the `ask` list from `findings recommend` is not empty, findings conflict, or `--safe` is active.
 
 - **Severity findings exist.** Take the selection and `resolved_ids` from `findings recommend`.
-  Without an ask reason, announce the selection.
-  Then send `/cure` the locked `handoff_context`.
-  Then show one reply gate for every drafted reply.
-  That gate covers the applied, deferred, push-back, and investigation replies.
-  With an ask reason, show the cure selection gate instead.
-  Use the shared gate in [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md).
+  Without an ask reason, announce the selection and send `/cure` the locked `handoff_context`.
+  Then publish, and show one reply gate for every drafted reply: applied, deferred, push-back, and investigation.
+  With an ask reason, show the cure selection gate instead through the shared [handoff gate](../cheese/references/handoff-gate.md).
   Preselect the composite and identify large rows.
   `--auto` skips both gates.
 - **Only rejected or investigation claims exist.** Do not call `/cure`.
-  Show the reply gate.
-  Then wait for a selection.
-  `--auto` skips this gate.
+  Show the reply gate, then wait for a selection. `--auto` skips this gate.
 
 Then follow Flow steps 10 through 14.
 Set `status: ok / next: done` when no action remains.
-
-Set `next:` from `findings recommend` (Flow step 8), the same rule as `/age`.
 
 ## Auto mode
 
@@ -264,37 +237,30 @@ It defines the selection, cure chain, reply, and publication steps.
 Pass `--hard` to terminal `/plate`.
 `/plate` runs `/hard-cheese` after it verifies the final artifact.
 `/cure` does not call `/plate` in this chain.
-The gate therefore runs once at the publication boundary.
 
 ## Rules
 
 - Ground each grade in code evidence.
-- Prefer a contained fix to push-back.
-- Send a valid, contained quality fix to `/cure` as `Low`.
+- Prefer a contained fix to push-back, and send a valid, contained quality fix to `/cure` as `Low`.
 - Reserve `## Reviewer-rejected` for wrong, unsupported, or large claims.
 - Never apply code fixes in affinage.
-- Send code fixes to `/cure` and merge conflicts to `/melt`.
 - Never post a reply or resolve a thread without approval, unless `--auto` is active.
-- Post replies only through `python3 skills/affinage/scripts/affinage.pyz post-reply`.
 - End every reply with `agent on behalf of <handle>`.
-- The bundled commands resolve `<handle>`; `RESPOND_GH_HANDLE` overrides it.
-- Apply the voice rules in `../age/references/voice.md`.
-- Use `certain`, `speculating`, or `don't know` for confidence.
+  The bundled commands resolve `<handle>`; `RESPOND_GH_HANDLE` overrides it.
+- Apply the voice rules in `../age/references/voice.md`, with `certain`, `speculating`, or `don't know` for confidence.
 - State that no findings exist when no claim needs grading.
 
 ## References
 
 Read each affinage reference when its trigger applies:
 
-- `references/flow-details.md` — read when you run Flow steps 2, 3, 4, 5, 6, 7, 10, or 13.
+- `references/flow-details.md` — read when you run Flow steps 2, 3, 4, 5, 6, 7, 10, or 14.
 - `references/merge-conflict.md` — read when `pr-status` reports a conflicting or dirty merge state.
 - `references/report-template.md` — read when you write the report at Flow step 8.
 - `references/handoff-templates.md` — read when you render the cure selection gate or the reply gate.
 - `references/auto-mode.md` — read when `--auto` or `--plate` is active.
 - [`references/commands.md`](references/commands.md) — read when you need the exact flags of a bundled command.
   The file is the generated command inventory.
-
-Use `../age/references/sub-agent-gate.md` for the shared agent gate.
 
 ## Agent resolution
 

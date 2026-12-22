@@ -1,9 +1,8 @@
-# Post-PR write-back for Cure
+# Post-PR write-back
 
-Read this file before any path publishes to a PR.
-These paths include default `/plate`, `--open-pr`, safe **Plate it**, and automatic publication.
+The skill that dispatches the final `/plate` reads this file and runs this write-back first.
+That skill is Cook, Age, or Affinage. Cure never publishes, so Cure never runs it.
 
-Run this write-back before Cure dispatches `/plate`.
 `/plate` requires every durable write before its final gate and commit.
 Give each written path to `/plate` for its artifact inventory.
 Do not write a tracked file after `/plate` completes.
@@ -22,7 +21,7 @@ Read `durable_flags:` from `.cheese/cook/<slug>.md` and `.cheese/age/<slug>.md`.
 Treat each non-`none` entry as a candidate.
 Also include new ADRs and domain model changes.
 Upstream phases record flags only.
-Cure, Plate, and Affinage remain the wiki writers.
+The skill that publishes is the wiki writer.
 
 ## Writer
 
@@ -34,16 +33,6 @@ When Hallouminate is unavailable, write `docs/adr/<slug>-NNN.md` and the domain 
 Report that the write-back used files instead of the wiki.
 Do not hide this fallback.
 Read [`optional-plugins.md`](../../cheese/references/optional-plugins.md) for detection and fallback rules.
-
-## Ownership
-
-Run this write-back before every publication path.
-The frame that dispatches final `/plate` owns the write-back.
-
-Cure does not write back when another skill owns final `/plate`.
-This exception includes Cook fan workers that cannot publish.
-It also includes an Affinage chain.
-The final publication owner performs the write-back.
 
 ## Empty case
 

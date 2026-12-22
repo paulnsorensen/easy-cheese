@@ -26,7 +26,7 @@ def test_mini_spec_mode_in_skill_appends_hard() -> None:
     line = next(
         line
         for line in _read("SKILL.md").splitlines()
-        if "dispatch `/cook --spec <path>` for clear standalone work" in line
+        if "dispatch `/cook --auto --spec <path>` for clear standalone work" in line
     )
     assert HARD_RULE.search(line), line
 

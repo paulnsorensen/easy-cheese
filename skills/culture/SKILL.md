@@ -8,10 +8,10 @@ license: MIT
 
 Two modes; the invocation context, not a user flag, selects the mode:
 
-1. **Internal mode (default).** Other workflow skills — and `/cheese` itself — invoke `/culture` silently as a thinking pass: restate the question, list assumptions, name candidate options, run a quick shape check, pick the next action. Only the resulting decision, with its record ledger, reaches the user. Callers include `/cheese` step 1, the `/cheese` **tier-2 escalation** (see `skills/cheese/SKILL.md` § Escalation; its synthesis lands in the mini-spec's `## Provenance`), and other skills' pre-dispatch reasoning.
-2. **User-facing mode.** The user wants to think, not build: no production code, no spec, no PR. Investigate as deeply as the question needs, hold it open across turns rather than force convergence, record what settles (`## Record ledger`), and end with a durable `/wheypoint`. Reach this mode when the user said "no writes" / "rubber-duck this" / "just talk", asked to think through a problem ("these bugs feel connected", "I want to understand before fixing"), brought a vague idea with no settled part, or `/mold` returned the session here because not enough is known.
+1. **Internal mode (default).** Another workflow skill invokes `/culture` silently as a thinking pass: restate the question, list assumptions, name options, run a quick shape check, pick the next action. Only the decision, with its record ledger, reaches the user. Callers include `/cheese` step 1 and the `/cheese` **tier-2 escalation** (`skills/cheese/SKILL.md` § Escalation; its synthesis lands in the mini-spec's `## Provenance`).
+2. **User-facing mode.** The user wants to think, not build. Hold the question open across turns rather than force convergence, record what settles (`## Record ledger`), and end with a durable `/wheypoint`. Reach this mode when the user said "no writes" / "rubber-duck this" / "just talk", asked to think through a problem ("these bugs feel connected", "I want to understand before fixing"), brought a vague idea with no settled part, or `/mold` returned the session here because not enough is known.
 
-Do not use the user-facing mode when the user wants a written spec (`/mold`), implementation (`/cook`), a bug diagnosis or fix (`/pasteurize`), review (`/age`), or external evidence gathering (`/briesearch`) — those targets get the internal-mode call instead, and the calling skill does the work.
+Do not use the user-facing mode when the user wants a written spec (`/mold`), implementation (`/cook`), a bug diagnosis or fix (`/pasteurize`), review (`/age`), or external evidence gathering (`/briesearch`).
 
 ## Conversational navigation (prototype)
 
@@ -23,7 +23,7 @@ For behavioral evaluation, use [the pressure scenarios](references/problem-altit
 
 ## Invariant
 
-`/culture` writes no production code and no spec, and does not commit changes, open PRs, or mutate project state. What it does write is knowledge. In **user-facing mode** it records ideas, decisions, and info through the `## Record ledger`, and ends every session by writing a durable handoff, delegated to `/wheypoint` (see `## Handoff slug`); that wheypoint is written at session end only, never during the dialogue. The user declares the session over — the agent never declares convergence on the user's behalf; it may ask whether the thread feels settled, and otherwise carries it forward. In **internal mode** it writes nothing at all and hands its ledger back to the caller. Work leaves a user-facing session only through `## Handoff`.
+`/culture` writes no production code and no spec, and does not commit changes, open PRs, or mutate project state. In **user-facing mode** it writes only knowledge: the `## Record ledger` entries, and one `/wheypoint` at session end (`## Handoff slug`), never during the dialogue. The user declares the session over — the agent never declares convergence on the user's behalf; it may ask whether the thread feels settled. In **internal mode** it writes nothing at all and hands its ledger back to the caller. Work leaves a user-facing session only through `## Handoff`.
 
 ## Flow
 
@@ -31,9 +31,9 @@ Both modes share this reasoning loop.
 
 1. Restate the question or tension in one sentence. If the question rests on a false premise or a loaded assumption, name it.
 2. Identify assumptions, constraints, and decision criteria.
-3. Explore trade-offs and likely blast radius. When the trade-off hinges on "what does this touch", run a read-only shape check on the candidate seam — semantic caller search plus dependency/blast-radius context from the selected backend — and label each option `[low | medium | high blast radius]`. Procedure mirrors `../mold/references/shape-check.md`; culture stops at the verdict and never drafts signatures. Steelman the rejected option before settling on a recommendation.
-4. Gather evidence to the depth the question needs. Start with a light wiki probe — is this already decided or already known? — per the detect-and-degrade contract in [`../cheese/references/optional-plugins.md`](../cheese/references/optional-plugins.md): at most one `ground` call in internal mode, scaled up as useful in user-facing mode; when hallouminate is absent, skip, note the absence once, and cap confidence at `speculating` when design rationale is central. In internal mode keep the rest light — a quick shape check, no deep research — so the calling skill stays fast. In user-facing mode investigate as deeply as useful: dispatch the read-only `explorer` agent for code grounding and take back its digest, rather than dumping raw reads into the dialogue; when that agent is unavailable, call the selected source-code backends directly.
-5. Decide the next move. In internal mode, return a single recommendation and stop. In user-facing mode you need not force convergence: render a compact summary, the `Ideas / Decisions / Info` ledger, and confidence-tagged open questions (`certain | speculating | don't know`), then either recommend a downstream skill per `## Handoff` or defer and carry the thread forward. Once the user calls the thread over, flush the ledger, then end the session by writing the wheypoint (`## Handoff slug`), whose `next:` records where the modeling landed.
+3. Explore trade-offs and likely blast radius. When the trade-off hinges on "what does this touch", run a read-only shape check on the candidate seam (procedure: `../mold/references/shape-check.md`) and label each option `[low | medium | high blast radius]`. Culture stops at the verdict and never drafts signatures. Steelman the rejected option before settling on a recommendation.
+4. Gather evidence to the depth the question needs. Start with a light wiki probe — is this already decided or already known? — per the detect-and-degrade contract in [`../cheese/references/optional-plugins.md`](../cheese/references/optional-plugins.md). In internal mode make at most one `ground` call and do no deep research, so the calling skill stays fast. In user-facing mode investigate as deeply as useful: dispatch the read-only `explorer` agent for code grounding and take back its digest; when that agent is unavailable, call the selected source-code backends directly.
+5. Decide the next move. In internal mode, return a single recommendation and stop. In user-facing mode, render a compact summary, the `Ideas / Decisions / Info` ledger, and confidence-tagged open questions (`certain | speculating | don't know`), then either recommend a downstream skill per `## Handoff` or carry the thread forward. Once the user calls the thread over, flush the ledger, then end the session by writing the wheypoint, whose `next:` records where the modeling landed.
 
 Asking the user is the point: every consequential fork is theirs to decide, surfaced as a choice rather than settled for them. A fork is consequential per the leverage line in `../age/references/voice.md`; everything below it is `[AGENT-DECIDED]` with a vetoable alternative. The depth you offer — full signatures, named edge cases, file:line evidence — informs each question; it never substitutes for asking it. In user-facing mode, raise forks conversationally in the dialogue; reserve structured question tools for the end-of-session handoff gate. Never bundle multiple consequential forks into one prompt.
 
@@ -61,15 +61,10 @@ Beyond source-code routing there are culture-specific tools:
 | External sanity check | `/briesearch` | clearly mark as an assumption |
 | Wiki grounding (evidence step, ≤1 `ground` in internal mode) | `mcp__hallouminate__list_corpora` + `mcp__hallouminate__ground` on `repo:<repo>:wiki` — see [`../cheese/references/optional-plugins.md`](../cheese/references/optional-plugins.md) | skip; note the absence once; cap at `speculating` when design rationale is central |
 
-Missing optional tools should not interrupt the conversation. In internal mode keep tool use light; it is a fast thinking pass. In user-facing mode tool use scales to the question — investigation through the `explorer` agent, or direct source-code backend calls when it is unavailable, is expected when the modeling needs grounding.
-
-## Output
-
-See Flow step 5.
+Missing optional tools should not interrupt the conversation.
 
 ## Handoff slug
-
-**Every** user-facing session ends by writing a durable wheypoint, so the modeling is resumable. Invoke `/wheypoint <focus>` and let it own compaction, secret redaction, the state-mapped suggested-skills section, and the resumable slug. Culture does not maintain its own schema; the slug contract (`status` / `next` / `mode` / `artifact` and the `## Document` body) is defined in `skills/wheypoint/SKILL.md`, which is the single source of truth.
+**Every** user-facing session ends by writing a durable wheypoint, so the modeling is resumable. Invoke `/wheypoint <focus>`; its `SKILL.md` owns the slug contract, compaction, and secret redaction.
 
 Culture-relevant `next:` values: `culture` or `hold` to resume the modeling in a later session (defer convergence), `mold` (known goal, open shape: route to spec), `cook` (clear ask, route to implementation), or `done` when the user judges the thread genuinely closed. When the next step is blocked on a human decision, set `status: gated:` rather than a `next:` value.
 
@@ -102,8 +97,7 @@ handoff_context:
 Default options (pick at most three of these plus a stop):
 
 - **Shape this into a written spec** *(recommended when the goal is known and a shape is still undecided)* — `/mold` with the context packet, or `/mold .cheese/notes/<slug>.md` when a notes slug exists.
-- **Implement it directly** *(recommended when the ask is clear and unambiguous)* — `/cook` with the context packet as the accepted contract.
-- **Implement and auto-review** — `/cook --auto` with the context packet: Cook's Press loop, then `/age → /cure` for up to two cure passes; opening a PR stays manual. Pre-select it when the contract is unambiguous.
+- **Implement it** *(recommended when the ask is clear and unambiguous)* — `/cook` with the context packet as the accepted contract. Cook builds, reviews, fixes, and opens the pull request without another question.
 - **Try it first** *(when only a running trial can settle the question)* — `/cook --prototype` with the question it must answer.
 - **Research more first** *(when the conversation hit a factual gap external docs could close)* — `/briesearch`.
 - **Pause / resume later** — dispatch none; the session wheypoint already captured the state, so resume any time with `/cheese --continue <slug>`.
@@ -112,8 +106,8 @@ After a non-stop selection, run the selected downstream skill immediately with t
 
 ## Rules
 
-- Writes only knowledge — the `## Record ledger` entries and the end-of-session wheypoint — never code, specs, commits, or PRs; see `## Invariant`.
-- Ask the user the decisions that shape the work — one consequential fork at a time when they're exploring — rather than settling them yourself. Decide the rest and log it.
+- Write only knowledge, never code, specs, commits, or PRs.
+- Ask one consequential fork at a time when the user is exploring.
 - Agree when agreement is warranted; do not manufacture counterpoints to seem balanced.
 - When external evidence raises an alternative ("X uses Y or Z"), name it as a trade-off in the dialogue and a candidate option — never silently recommend "add both" or "expose a knob". Consequential design choices need explicit user adjudication, not agent inference from a citation; below the leverage line, pick one and log the alternative.
 - A reaction such as "sounds good" names no option. Ask the user to state the choice, or put one named option to them as a yes-or-no question.

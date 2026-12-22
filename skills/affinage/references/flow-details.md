@@ -1,6 +1,6 @@
 # Flow command and reason details
 
-Use this file for `## Flow` steps 2, 3, 5, 6, 7, 10, and 13.
+Use this file for `## Flow` steps 2, 3, 5, 6, 7, 10, and 14.
 It gives exact commands, exit codes, and grading rules.
 
 ## Step 2 — Fetch PR status
@@ -25,7 +25,7 @@ Compare `git branch --show-current` with the PR head from `gh pr view <pr> --jso
 
 - **Same branch.** `gh pr checkout <pr>` fast-forwards it with `git merge --ff-only`.
   Skip the checkout after the merge-conflict path.
-  Git refuses that merge while the uncommitted `/melt` merge leaves `MERGE_HEAD`.
+  Git refuses that merge while an uncommitted `/melt` merge leaves `MERGE_HEAD`.
 - **Different branch.** Run `git status --porcelain` first.
   Git carries uncommitted edits across a branch switch, so they would reach terminal `/plate`.
   Any output stops with `status: halt: pr-checkout-dirty-tree`.
@@ -102,7 +102,7 @@ Use these report sections:
   Defer a large claim.
 - Put a claim that the current head already fixes in `## Already-addressed`.
   Cite the fixing commit and the line that proves the fix.
-  Do not draft a reply. Resolve the thread at step 13.
+  Do not draft a reply. Resolve the thread at step 14.
 
 ## Step 10 — Reply rules
 
@@ -120,7 +120,7 @@ Do not post with `gh api` because it omits the required attribution.
 - Post the explicit follow-up note when the user declines.
 - Do not reply to `[from-check:<job>]` or `[from-age:<dimension>]` findings.
 
-## Step 13 — Resolve already-addressed threads
+## Step 14 — Resolve already-addressed threads
 
 Resolve each approved `## Already-addressed` thread with its `thread_id` from step 4:
 

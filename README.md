@@ -68,14 +68,14 @@ A Python-backed skill ships exactly one executable archive at `skills/<skill>/sc
 | --- | --- | --- |
 | `skills/cheese/SKILL.md` | `/cheese` | Unified entry point. Classifies any input (idea, spec path, PR, stack trace, file path), announces the routing decision as a short three-line block (Intent / Reason / Target), and dispatches the chosen target immediately with `--auto` propagated downstream. Add `--safe` to gate dispatch behind a confirmation prompt and surface non-auto alternatives. |
 | `skills/briesearch/SKILL.md` | `/briesearch` | Research technical questions across docs, web, codebase, and GitHub examples with confidence-capped synthesis. |
-| `skills/mold/SKILL.md` | `/mold` | Shape an idea with a known goal into grounded specs through dialogue, validate cycles, and an agent coherence self-check plus save approval, with ceremony tiered to the size of the job (quick / light / full). When not enough is known, it names what is missing and returns the session to `/culture` with the notes kept. |
+| `skills/mold/SKILL.md` | `/mold` | Shape an idea with a known goal into grounded specs through dialogue, validate cycles, and an agent coherence self-check, with ceremony tiered to the size of the job (quick / light / full). When not enough is known, it names what is missing and returns the session to `/culture` with the notes kept. |
 | `skills/culture/SKILL.md` | `/culture` | The agent's internal-thinking skill — invoked silently by `/cheese` and other workflow skills to model a problem before dispatching. Surfaces on three entry signals: "/culture", a no-write request ("no writes", "rubber-duck this"), a request to think through a problem such as "these bugs feel connected", or a vague idea with no settled part. A part the user calls settled goes to `/cook` at once, "let's just try it" goes to `/cook --prototype`, and an undecided shape goes to `/mold` for a written spec. The prototype maps evidence across problem levels during ordinary conversation. Optional cues such as “zoom out” guide the discussion; no mode flag is required. Records the session's ideas, decisions, and info to the wiki (or tracked fallback files) and writes the `.cheese/notes/<slug>.md` handoff at session end; never code, specs, commits, or PRs. |
 | `skills/pasteurize/SKILL.md` | `/pasteurize` | Diagnose hard bugs, flaky failures, and performance regressions with a feedback-loop-first investigation, then hand off into `/cook (⇄ /press) → /age → /cure`. |
-| `skills/cook/SKILL.md` | `/cook` | Single implementation orchestrator: runs a focused spec through one coder or fans a file-disjoint curd block through fresh-context phase agents. |
+| `skills/cook/SKILL.md` | `/cook` | Single implementation orchestrator: runs a focused spec through one coder or fans a file-disjoint curd block through fresh-context phase agents, then runs review and fixes and opens the PR. |
 | `skills/press/SKILL.md` | `/press` | Attack cooked changes with one adversarial test pass. Cook runs it automatically; `/press <slug>` re-runs it by hand. |
 | `skills/age/SKILL.md` | `/age` | Review diffs across seventeen staff-engineer dimensions and produce a severity-grouped findings report. |
-| `skills/affinage/SKILL.md` | `/affinage` | Triage external PR claims — review comments and CI failures — through the `/age` lens, hand the chosen fixes to `/cure`, then post replies back on GitHub. |
-| `skills/cure/SKILL.md` | `/cure` | Fix user-selected findings, validate, and prepare the branch for shipping. |
+| `skills/affinage/SKILL.md` | `/affinage` | Triage external PR claims — review comments and CI failures — through the `/age` lens, hand the chosen fixes to `/cure`, publish them, then post replies back on GitHub. |
+| `skills/cure/SKILL.md` | `/cure` | Fix the selected findings and validate them. It never publishes. |
 | `skills/plate/SKILL.md` | `/plate` | Final writing, validation, commit, and ordinary-or-stacked PR publication gate. Explicit topology choices win; obvious cohesive work opens as one PR, while stack recommendations and ambiguous shapes ask before mutation. |
 | `skills/hard-cheese/SKILL.md` | `/hard-cheese` (or `--hard` flag) | Metacognitive vibecheck gate before review — asks the author to explain the diff's causal logic, grades the explanation against the SOLO Taxonomy. Standalone or via `--hard` propagation through the pipeline. |
 | `skills/ultracook/SKILL.md` | `/ultracook` | Compatibility redirect to `/cook`; its retained scripts, references, and manifest paths remain fan-path internals consumed by `/cook`. |
@@ -98,12 +98,12 @@ See [Installing MCP servers](#installing-mcp-servers) below — expand the tilth
 /cheese  ──►  classify intent  ──►  dispatch immediately (autonomous by default)
    ├─ need info / external evidence  ──►  /briesearch
    ├─ discussion or a vague idea     ──►  /culture                  (no-writes opt-out, or no settled part yet)
-   ├─ multi-module idea, known goal   ──►  /mold        ──►  /cook --auto (⇄ press)  ──►  /age  ──►  /cure
-   ├─ high-blast-radius spec          ──►  /mold        ──►  /cook --auto  (fresh-context fan pathway)
-   ├─ clear, scoped ask               ──►  /cook --auto (⇄ press)                       ──►  /age  ──►  /cure
-   ├─ "go prototype this idea"        ──►  /cook --prototype  (plan → spike → check, repeat)  ──► stabilize ──►  /age  ──►  /cure
-   ├─ debugging task                  ──►  /pasteurize --auto ──►  /cook --auto (⇄ press)  ──►  /age  ──►  /cure
-   ├─ PR comments / CI failures       ──►  /affinage    ──►  /cure
+   ├─ multi-module idea, known goal   ──►  /mold  ──►  your go-ahead  ──►  /cook (⇄ press)  ──►  /age ⇄ /cure  ──►  PR
+   ├─ high-blast-radius spec          ──►  /mold  ──►  your go-ahead  ──►  /cook  (fresh-context fan pathway)  ──►  PR
+   ├─ clear, scoped ask               ──►  /cook (⇄ press)  ──►  /age ⇄ /cure  ──►  PR
+   ├─ "go prototype this idea"        ──►  /cook --prototype  (plan → spike → check, repeat)  ──►  stabilize  ──►  /age ⇄ /cure  ──►  PR
+   ├─ debugging task                  ──►  /pasteurize  ──►  /cook (⇄ press)  ──►  /age ⇄ /cure  ──►  PR
+   ├─ PR comments / CI failures       ──►  /affinage  ──►  /cure  ──►  push  ──►  replies
    ├─ running low on context          ──►  /wheypoint  ──►  /cheese --continue <slug>   (fresh session)
    ├─ resume in fresh context         ──►  /cheese --continue <slug>
    └─ review only                     ──►  /age         ──►  /cure
@@ -112,10 +112,11 @@ See [Installing MCP servers](#installing-mcp-servers) below — expand the tilth
 `/cheese` is the front door. It inspects whatever you drop in (idea, spec path,
 PR ref, stack trace, file path), announces its routing decision as a short
 three-line block (Intent / Reason / Target), and dispatches the chosen skill in
-the same turn — `--auto` propagates
-downstream so the chain runs all the way through. Use `--safe` when you want
-the chance to redirect before anything runs: it puts the confirmation prompt
-back in front of dispatch and surfaces non-auto variants as alternatives. Skip
+the same turn. You approve the work once, before the build: a direct request for
+a small clear change is that approval, and a `/mold` spec needs your go-ahead.
+Then the chain runs through review and fixes to an open PR, which you review and
+merge. It stops only for a blocker or a decision that is yours. Use `--safe` to
+put a confirmation prompt between skills. Skip
 `/cheese` entirely when you already know the destination — a hard bug can go
 straight to `/pasteurize`, a known-scope fix can go to `/cook`, and an
 explicit no-writes design discussion goes to `/culture`. `/melt` cuts in
@@ -130,7 +131,7 @@ Easy-cheese is intentionally a small surface. What that means in practice:
 - **Skills only.** The repository publishes no custom agents, commands, eta templates, or harness-specific bundles. `SKILL.md` defines each capability, and Python-backed skills include one self-contained `.pyz` archive.
 - **No repo-wide MCP requirement.** Workflow skills suggest tools (tilth, Context7, Tavily) but have host-native fallbacks. Source-code work follows the shared routing contract: prefer tilth when present, use equivalent native AST/LSP/anchored-edit backends when available, and report any precision loss from bounded fallbacks.
 - **One orchestrator skill, narrowly scoped.** `/cook` is the single implementation orchestrator: focused specs use its single-coder path, while file-disjoint curds use its fresh-context fan pathway. `/ultracook` is only a compatibility redirect to `/cook`. Harvest and `/plate` remain parent-owned; parallel curds use sequential same-worktree phase spawns and a terminal reviewer pass before publication.
-- **No automatic re-age loop in `/cure`.** The skill describes the protocol; the human runs the next `/age` when ready.
+- **`/cure` only applies fixes.** The skill that started the loop runs the next `/age` and publishes.
 
 ## Python package
 

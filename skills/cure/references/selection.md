@@ -172,7 +172,7 @@ The chain limits passes. Age neither starts nor counts them.
   Match decisions, not renumbered ids. Keep selections, exclusions and holds. Apply the same floor only to unlocked rows. Never relock or restart.
   No eligible work: surface holds and stop.
 - At two passes report unresolved work and holds. Never run a third pass or claim clean with unresolved work.
-- `next: done` follows `auto-mode.md` final publication rules.
+- `next: done` returns control per `auto-mode.md` § End of the chain.
 
 `--auto` is not an interactive verb.
 If `/cure --auto` lacks `--stake`, return one error line.

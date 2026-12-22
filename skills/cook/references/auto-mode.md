@@ -1,14 +1,12 @@
 # /cook — Auto mode chain mechanics
 
-This file defines the full mechanics for `--auto`, the autonomous pipeline switch.
+This file defines the default chain after Cook's own work. `--auto` names the same chain. `--safe` replaces it with the menu in `SKILL.md` § Handoff.
 
 It defines the per-step chain, two-cure-pass cap enforcement, early-stop conditions, no-chain isolation for the fan pathway, and the final-report template.
 
-`SKILL.md`'s `## Auto mode` contains the one-paragraph summary and the publishable-gate rule. This file defines all behavior after that summary.
-
 ## Cook entry preflight
 
-`--auto` uses the same `cook(spec_ref, correction = false)` contract as manual Cook.
+The chain uses the same `cook(spec_ref, correction = false)` contract as a `--safe` run.
 
 For behavior work, Cook writes tests against the spec's acceptance criteria where they fit.
 
@@ -26,11 +24,9 @@ Cook cannot weaken or bypass existing tests.
    See [`press-loop.md`](press-loop.md).
    Only `green` continues the chain.
    Cook writes the package-ready report.
-   Cook then invokes `/age <slug> --auto`.
-   Cook appends `--open-pr` only when the user supplied that flag.
-   `--open-pr` is publication permission, and auto mode never creates it.
-   Without that flag, the chain stays commit-only.
+   Cook then invokes `/age <slug> --auto` with `handoff_context.source_skill: /cook`.
    Cook also forwards `--hard` when the user supplied it.
+   Cook does not forward `--open-pr`, because Cook owns publication.
 
 2. The chain is cook with its Press loop, then age, cure, age, and so on.
    Non-behavior work skips the Press loop.
@@ -55,12 +51,14 @@ Cook cannot weaken or bypass existing tests.
    The chain stops even if new findings remain.
    This fixed two-Cure behavior does not change.
 
-6. In the linear chain, `/cook` never invokes `/plate`.
-   At the chain terminal, `/cure` dispatches `/plate` for an existing pull request.
-   For a new pull request, `/cure` dispatches `/plate` only when the user supplied `--open-pr`.
-   In the fan pathway, the Cook orchestrator owns its own terminal `/plate` dispatch.
+6. Cook owns the terminal `/plate` dispatch. Age and Cure return control to Cook.
+   When the last Age returns `next: done`, run the write-back in [`post-pr-writeback.md`](../../cure/references/post-pr-writeback.md), then dispatch `/plate [--hard]` once.
+   The user's request to build includes permission to open or update the pull request.
+   Skip `/plate` when the user limited the run, such as "no publication".
+   Do not dispatch `/plate` when findings remain or the chain stopped early.
    `/plate` honors explicit topology.
-   Otherwise it decides the shape without asking, also under auto.
+   Otherwise it decides the shape without asking.
+   The user reviews and merges the pull request.
 
 ## Cap enforcement
 
@@ -147,17 +145,16 @@ Cure owns the contract.
 
 ## Final report
 
-The skill that ends the chain prints the following summary.
+Cook prints the following summary when the chain ends or stops.
 
-On the success path, the final `/age --auto` prints it after the chain reaches the two-cure-pass cap.
-
-On an early stop, the skill that identifies the blocker prints it.
+In a fan phase, the orchestrator prints it.
 
 ```
 Auto-mode summary
-Passes:        <1|2>
+Passes:        <0|1|2>
 Findings fixed: <count by severity>
 Deferred:       <count, with cure-report path>
 Final age:      <path>
-Next step:      review the diff, then /plate when ready
+Pull request:   <URL> | not published: <reason>
+Next step:      review and merge the pull request | <the decision or blocker>
 ```

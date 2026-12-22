@@ -221,12 +221,9 @@ class TestPlateSummaryMatchesPlate:
     """`edge-cheese-plate.md` and `edge-plate-cheese.md`: the router named the
     wrong `--open-pr` consumer and only one of Plate's two question triggers."""
 
-    def test_cure_is_the_documented_open_pr_consumer(self) -> None:
+    def test_open_pr_is_documented_for_the_review_routes(self) -> None:
         body = _text(CHEESE)
-        assert (
-            "`/cure` consumes this flag and sends the publication intent to terminal `/plate`."
-            in body
-        )
+        assert "`/cook` opens its PR without this flag." in body
         assert "`/plate` accepts no `--open-pr` flag of its own." in body
 
     def test_skill_states_plate_decides_without_asking(self) -> None:
@@ -270,8 +267,8 @@ class TestAgeAcceptsEveryReviewSource:
 
 
 class TestPublicationAndHardFlagPropagation:
-    """`edge-cheese-cook.md` blockers: the redirect dropped `--hard`, and
-    `--open-pr` could reach Cook without the user's authorization."""
+    """`edge-cheese-cook.md` blocker: the redirect dropped `--hard`. A review
+    route must not gain publication permission that the user did not give."""
 
     def test_ultracook_redirect_forwards_the_hard_flag(self) -> None:
         body = _text(CHEESE)
@@ -282,10 +279,14 @@ class TestPublicationAndHardFlagPropagation:
     def test_open_pr_needs_the_user(self) -> None:
         body = _text(CHEESE)
         assert "Forward `--open-pr` only when the user supplied it." in body
-        assert (
-            "Never add `--open-pr` to a dispatch that the user did not authorize."
-            in body
-        )
+        assert "`/age` and `/affinage` need it to open a new PR." in body
+
+    def test_auto_is_the_default_for_build_routes(self) -> None:
+        body = _text(CHEESE)
+        assert "Dispatch `/cook` and `/pasteurize` with `--auto` by default." in body
+        escalation = _text(REFERENCES / "escalation.md")
+        assert "then dispatch `/cook --auto --spec <spec-path>` in the same turn." in escalation
+        assert "only when the user chose it" not in escalation
 
     def test_hard_forwards_on_every_accepting_route(self) -> None:
         body = _text(CHEESE)

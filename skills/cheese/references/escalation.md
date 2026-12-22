@@ -15,10 +15,9 @@ A fired trigger dispatches `/mold`'s user mode with the trigger ids in the hando
 When zero triggers fire, invoke `/mold`'s agent mode to write a mini-specification.
 `/mold` owns that write target and resolves it through `artifact-path specs <slug>`.
 Never name a literal specification path for `/mold`.
-Return the spec; do not dispatch Cook yet.
-Dispatch Cook only after the user selects Cook. The coherence self-check in [`../../mold/references/handshake.md`](../../mold/references/handshake.md) is the only execution gate.
-Tier 1 is standalone work: dispatch `/cook --spec <spec-path>` with no finalize step. Cook applies its spec-hold refusal first.
-Add `--auto` only when the user chose it.
+`/mold` returns the spec. Announce its path, then dispatch `/cook --auto --spec <spec-path>` in the same turn.
+The user's request for this small change is the approval, so ask no Cook question. With `--safe`, show the gate first.
+Tier 1 is standalone work with no finalize step. The coherence self-check in [`../../mold/references/handshake.md`](../../mold/references/handshake.md) and Cook's spec-hold refusal still apply.
 Bound curd work belongs to `/mold`'s Full path.
 Dispatch the exact `command` that finalize prints.
 It has the form `/cook --auto --result <result-path>`.
@@ -42,7 +41,7 @@ Otherwise, continue with tier 3.
 
 **Tier 3: still borderline.** Ask one targeted host-routed question that closes the failed check.
 Classify the answer again.
-This question and the tier-1 Cook consent question are the only user prompts in the default autonomous path.
+This question is the only user prompt in the default autonomous path.
 
 `--safe` does not skip escalation.
 For `--safe`, it inserts a handoff gate before the final dispatch.
@@ -62,7 +61,7 @@ Act on the result, do not guess:
 
 1. **One clear match (high confidence)** — surface the resolved specification path in one line.
    A Full or planned match goes to `/mold` finalize and its printed `--result` command.
-   Any other match dispatches `/cook --spec <resolved-spec-path>` (Cook applies its spec-hold refusal first); add `--auto` only when the user chose it.
+   Any other match dispatches `/cook --auto --spec <resolved-spec-path>` (Cook applies its spec-hold refusal first).
    Do not write a duplicate.
 2. **Multiple plausible matches or one weak match** — under `--safe`, let the user select a candidate.
    Without `--safe`, ignore the weak match and fall through to the tier-1 leverage check above. A fired trigger still dispatches `/mold`'s user mode; only zero fired triggers mint a new mini-specification.
