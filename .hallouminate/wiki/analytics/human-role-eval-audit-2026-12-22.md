@@ -1,6 +1,6 @@
 # Human role audit of skills and evals (2026-12-22)
 
-The skills meet the human, agent, and control split only in part, and the evals prove less than the text says. Of 160 skill and criterion pairs, 138 apply: the text meets 44, partly meets 82, is silent on 8, and contradicts 4. Of the 122 pairs that an eval could prove, the evals prove 23, partly prove 74, and do not touch 25. The strongest areas are honest evidence (C6), stopping when blocked (C7), and decisions that stay with a person (C4). The weakest are fixed acceptance checks (C2), limits held only by prose (C5), and proof of independent review (C8). Four cells contradict a criterion: two are fixed in [PR #993](https://github.com/paulnsorensen/easy-cheese/pull/993), and two need an owner decision.
+The skills meet the human, agent, and control split only in part, and the evals prove less than the text says. Of 160 skill and criterion pairs, 138 apply: the text meets 44, partly meets 82, is silent on 8, and contradicts 4. Of the 122 pairs that an eval could prove, the evals prove 23, partly prove 74, and do not touch 25. The strongest areas are honest evidence (C6), stopping when blocked (C7), and decisions that stay with a person (C4). The weakest are lean instructions (C10, which only 2 of 16 skills fully meet), fixed acceptance checks (C2), limits held only by prose (C5), and proof of independent review (C8). Four cells contradict a criterion: two are fixed in [PR #993](https://github.com/paulnsorensen/easy-cheese/pull/993), and the owner has since ruled on the other two.
 
 The criteria C1 to C10 are defined in [human, agent, and control roles](../architecture/human-agent-control-roles.md).
 
@@ -71,7 +71,9 @@ Each cell gives the text verdict, the proof verdict, and evidence. Text: **M** m
 - **easy-cheese-setup**: `doctor --apply` writes all three legs even when the user approved one. The text now names the command for each leg and requires a second report after the write.
 - **cook, hard-cheese**: an unfinished resume rule, a missing halt name, and an incomplete reason for a `LOGGED` result.
 
-## Gaps that need an owner decision
+## Gaps that needed an owner decision
+
+The owner ruled on all nine on 2026-12-22. Items 3 and 9 stay as they are. The other seven change; see [one approval, before building](../decisions/one-gate-before-build.md). The list below describes the text at `7f50609e`.
 
 1. **Cure pushes to an open PR by default** (`cure/SKILL.md:217`). `/age` starts `/cure` without a question, so a request for a review can end in a push. The push also comes before the second review.
 2. **A baseline repair opens its own PR** under `--auto` (`cook/references/quality-gates.md:100`), without `--open-pr` from the user.
@@ -87,7 +89,7 @@ Each cell gives the text verdict, the proof verdict, and evidence. Text: **M** m
 
 - No journey case fails when the reviewer is the author in `/affinage`, `/cook`, or `/cure`. `/hard-cheese`, `/mold`, `/press`, `/age`, and `/pasteurize` have partial proof.
 - No case covers the loop caps in `/pasteurize`, `/briesearch`, `/mold`, `/hard-cheese`, or `/cure` alone. The Cook chain suite covers two Cure passes.
-- C10 has no eval, and none is needed: a text search is enough. The search for `IMPORTANT`, `CRITICAL`, `MUST`, `NEVER`, and `ALWAYS` in `skills/**/*.md` found one match, now removed. "Think hard" and "be thorough" had no match.
+- C10 has no eval. The first version of this page said that a text search is enough. That was wrong: a search finds shouting, but it does not find long or repeated text, which is the real C10 gap. The search for `IMPORTANT`, `CRITICAL`, `MUST`, `NEVER`, and `ALWAYS` in `skills/**/*.md` found one match, now removed. "Think hard" and "be thorough" had no match.
 - No case was found that clearly rewards advised-against behavior. The nearest is `cook-prototype-1` with `menu-and-wait`; the user steers a prototype on purpose, so it stays.
 
 _Source: Sonnet 5.6 audit of 16 eval directories at `7f50609e`, claims checked against the files by the orchestrator (ingest hash fdccaebec6490340) · Updated: 2026-12-22 · Supersedes: none_

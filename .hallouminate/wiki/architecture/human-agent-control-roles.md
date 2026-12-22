@@ -11,7 +11,7 @@ This split comes from [Rethinking Claude Code best practices](../sources/rethink
 | Shape (`/culture`, `/mold`) | Chooses each high-leverage fork. Reads the acceptance checks and the non-goals. | Writes the spec, the checks, and the non-goals. Decides low-leverage points and logs them as `[AGENT-DECIDED]`. | Spec validation refuses a malformed spec; `gated:` status stops the next phase. |
 | Build (`/cook`, `/press`, `/pasteurize`) | Nothing for routine steps. Answers a blocker. | Implements, runs the checks, stops when a check looks wrong or a needed thing is not reachable. | Existing tests, type checks, and lint; typed handoffs; caps on Press rounds. |
 | Review (`/age`, `/cure`) | Decides held findings: choices, design changes, conflicts. | A fresh reviewer finds problems. The author context fixes them. | The review lock refuses a report after a `coder` started; `findings` renders only the picked ids. |
-| Publish (`/plate`, `/affinage`) | Asks for a new PR. Approves public replies, force-pushes, and history rewrites. | Commits, pushes, writes the PR body with the evidence and the risk. | `check-pr-body`, `validate-publication`, and CI. |
+| Publish (`/plate`, `/affinage`) | Nothing for the PR of an approved build. Approves public replies, force-pushes, and history rewrites. | Commits, pushes, writes the PR body with the evidence and the risk. | `check-pr-body`, `validate-publication`, and CI. |
 | Merge | Reviews by risk, then merges or queues. | Does not merge its own work. | The `main` ruleset and the Mergify queue. |
 | Resume (`/wheypoint`, `/cheese`) | Answers each blocking question. | Records and restores state. Does not guess a gated answer. | The checkpoint command derives `status:` and refuses a stale base. |
 
@@ -44,16 +44,14 @@ Use these to review a skill. "Not applicable" is a normal answer. The first use 
 
 ## Conflicts with recorded easy-cheese decisions
 
-Each row is open. The recorded decision is in force.
-
-> ⚠️ These conflicts need the owner's decision. This page does not settle them.
+The owner settled the first and fourth rows on 2026-12-22. The recorded decision stays in force for the other rows.
 
 | Topic | The post | The recorded decision |
 | --- | --- | --- |
-| Gates between phases | Do not approve each step. | [Workflow invariants](../workflow-invariants.md) and `handoff-gate.md` say that phases never dispatch the next phase silently; `--auto` skips the gates. The [manifesto](../easy-cheese-manifesto.md) already says that no gate exists between phases, so the two easy-cheese pages also disagree with each other. |
+| Gates between phases | Do not approve each step. | Settled: [one approval, before building](../decisions/one-gate-before-build.md). No other phase asks by default, which matches the [manifesto](../easy-cheese-manifesto.md). |
 | Tests before code | A person reviews the acceptance tests first, then a deny rule locks them. | [Acceptance demonstration ADR 001](../adr/acceptance-demonstration-press-fold-001.md) retired the RED gate. Cook reports first coverage as an obligation, not a gate. The protection against weakened tests is prose plus the eval gates, not a lock. |
 | Low findings | Report at most five nits, and limit the rounds. | `/age` hides low findings by default, but its default selection sends contained lows to `/cure`. The two-Cure-pass cap ends the loop. |
-| Repair of a red baseline | Keep the consequential decisions with a person. | [Baseline repair ADR 002](../adr/baseline-repair-pathway-002.md) makes `--auto` the consent to dispatch a repair. `quality-gates.md` then lets that repair open its own PR, while [round r014](../decisions/skill-review-round-r014.md) says that `--open-pr` is never synthesized. |
+| Repair of a red baseline | Keep the consequential decisions with a person. | Settled: the approved build covers the repair, and the repair opens its own PR. See [one approval, before building](../decisions/one-gate-before-build.md) and [baseline repair ADR 002](../adr/baseline-repair-pathway-002.md). |
 | What the person must understand | The person reviews what comes out. | The manifesto goes further: the person must understand the change, and `/hard-cheese` can test it. This is compatible, not opposed. |
 
 The measured record agrees with the post on one point. [Leverage is the ceremony axis](../decisions/leverage-is-the-ceremony-axis.md) found that agents follow preconditions every run and numbered steps in about 1% of runs.

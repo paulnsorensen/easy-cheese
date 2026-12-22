@@ -174,4 +174,5 @@
 - 2026-12-22 · fdccaebec6490340 · conflict-flagged · workflow-invariants.md · "never dispatch the next phase silently" against the manifesto's "no gate between phases" and the post; owner decision needed.
 - 2026-12-22 · fdccaebec6490340 · ingested · — · 6 claims
 - 2026-12-22 · — · findability-measure · — · 23/23
+- 2026-12-22 · — · new-page · decisions/one-gate-before-build.md · owner rulings on the nine audit decisions; updated r014, workflow-invariants, manifesto, handoff grammar, roles, audit, baseline-repair ADR 004, and post-PR write-back pages
 

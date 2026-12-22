@@ -57,7 +57,7 @@ The prose contract lives in the "Base revision" section of `skills/cheese/refere
 
 ## Publication flags travel only in dispatch text
 
-`--open-pr` and `--hard` have no field in any payload. They survive a chain only when each hop copies them into the next `/skill` command. `--open-pr` is publication permission: auto mode forwards it when the user supplied it and never creates it (`skills/cook/references/auto-mode.md:23-30`). `--hard` reaches Plate the same way; see [hard-cheese-gate-contract](./hard-cheese-gate-contract.md).
+`--open-pr` and `--hard` have no field in any payload. They survive a chain only when each hop copies them into the next `/skill` command. Cook opens its pull request by default, so Cook accepts `--open-pr` but does not need or forward it. `/age` and `/affinage` still need it to open a new pull request; see [one approval, before building](../decisions/one-gate-before-build.md). `--hard` reaches Plate the same way; see [hard-cheese-gate-contract](./hard-cheese-gate-contract.md).
 
 ## Interactive gate transport
 

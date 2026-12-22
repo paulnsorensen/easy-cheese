@@ -68,9 +68,9 @@ already-clear task (`skills/mold/SKILL.md:12,46`).
 
 ## Handoff gates between phases
 
-> ⚠️ Conflicts with [the manifesto](./easy-cheese-manifesto.md), which says that no gate exists between phases, and with a later vendor post. It needs the owner's decision; see [human, agent, and control roles](./architecture/human-agent-control-roles.md#conflicts-with-recorded-easy-cheese-decisions).
-
-Phases never dispatch the next phase silently. Each ends at a handoff
+The pipeline has one approval, before building; see [one approval, before
+building](./decisions/one-gate-before-build.md). After it, each phase announces
+and starts the next one. With `--safe`, each phase ends at a handoff
 gate defined by `skills/cheese/references/handoff-gate.md`: a `handoff_gate:` block naming
 the `source_skill`, a `recommended` option, and an `options` list, each
 option carrying a `label` plus a `dispatch` / `continue` / `dispatch:
