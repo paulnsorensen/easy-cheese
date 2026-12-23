@@ -193,6 +193,7 @@ def test_archive_shebang_executes_directly(staged: Path, tmp_path: Path) -> None
         check=False,
     )
     assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith("usage: <pyz> {"), result.stdout
 
 
 def test_mold_assets_are_immutable(staged: Path) -> None:

@@ -29,7 +29,7 @@ async function serveExample(name) {
 }
 
 async function serveDocument(document) {
-  const state = await mkdtemp(join(tmpdir(), 'mold-canvas-'));
+  const state = await mkdtemp(test.info().outputPath('mold-canvas-'));
   const input = join(state, 'revision.json');
   await writeFile(input, JSON.stringify(document));
   execFileSync('python3', [archive, 'review', 'publish', '--state-dir', state, '--input', input], {cwd: root});
