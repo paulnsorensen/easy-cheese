@@ -176,13 +176,16 @@ def test_audited_runner_rejects_udp_socket_creation(tmp_path: Path) -> None:
 def test_archive_shebang_executes_directly(staged: Path, tmp_path: Path) -> None:
     cold = tmp_path / "cold"
     cold.mkdir()
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "python3").symlink_to(sys.executable)
     result = subprocess.run(
         [str(archive(staged, SKILLS[0])), "--help"],
         cwd=cold,
         env={
             "HOME": str(tmp_path / "home"),
             "SHIV_ROOT": str(tmp_path / "shiv"),
-            "PATH": "/usr/bin:/bin",
+            "PATH": os.pathsep.join((str(bin_dir), "/usr/bin", "/bin")),
             "PYTHONPATH": "",
         },
         capture_output=True,
@@ -190,6 +193,7 @@ def test_archive_shebang_executes_directly(staged: Path, tmp_path: Path) -> None
         check=False,
     )
     assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith("usage: <pyz> {"), result.stdout
 
 
 def test_mold_assets_are_immutable(staged: Path) -> None:

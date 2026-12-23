@@ -330,6 +330,7 @@ function App() {
   const sending = useRef(false);
   const composerRef = useRef(null);
   function keepConversationFocusVisible(event) {
+    if (!event.target.matches(':focus-visible')) return;
     const composer = composerRef.current;
     if (getComputedStyle(composer).position !== 'sticky') return;
     const composerBox = composer.getBoundingClientRect();
