@@ -37,7 +37,7 @@ Optional flags:
 - `--stake <floor>` — Set the severity floor for `--auto`.
   Accept `blocker`, `high`, `medium+`, or `all`.
   Ignore this flag without `--auto`.
-- `--hard` — Return this flag to the skill that publishes.
+- `--hard` — Return this flag to the skill that publishes. When the user started Cure, name `/plate --hard`.
 
 Read `references/selection.md` for selection rules.
 
@@ -104,7 +104,7 @@ Slash commands are host renderings, not the control model.
    A new Age report can start a new `/cure` run.
 8. **Write the report.** Record changes, checks, deferred items, and residual risks.
    Put the handoff slug at the top of `.cheese/cure/<slug>.md`.
-9. **Return.** Follow `## Handoff`. Cure never pushes or dispatches `/plate`.
+9. **Return.** Follow `## Handoff`. Cure never pushes. It starts `/plate` only when the user picks **Plate it**.
 
 ## Preferred tools and fallbacks
 
@@ -192,13 +192,16 @@ Include finding IDs, evidence, residual risk, and the next command, `/age <slug>
 
 **Pipeline:** culture → mold → cook (⇄ press) → age → **[cure]** → plate
 
-Cure only applies fixes. It never publishes, even with an open PR.
+Cure only applies fixes. It never publishes, even with an open PR. The one exception is the user's **Plate it** choice below.
 
 - When a skill dispatched Cure, return the report path and the result to that skill.
   That skill owns the next review, the replies, and publication.
+  With `--auto`, Cure itself runs the scoped `/age` before it returns. See `references/auto-mode.md`.
 - When the user started Cure, end with the report.
   Name `/age <slug> --scope <touched-path>` as the next review.
-  Always add this line to the reply: `Not published: /cure never publishes. Run /plate to publish.`
+  Add this line to the reply, unless the user picks **Plate it**: `Not published: /cure never publishes. Run /plate to publish.`
+  With `--hard`, name `/plate --hard` in that line.
+  Name each `durable_flags:` entry of the Cook and Age reports, because a direct `/plate` does not record it in the wiki.
 - When the cure is not clean, report the blocker and stop.
 
 With `--safe`, use the shared [handoff gate](../cheese/references/handoff-gate.md) after a run that the user started.
@@ -206,6 +209,7 @@ Offer these choices:
 
 - **Review the touched code.** Run `/age <slug> --scope <touched-path>` with step 7's context.
   Recommend this choice when fixes extend beyond the finding hunk.
+  Set `source_skill: /cure`. When the review returns, show this menu again.
 - **Plate it.** The user's choice starts `/plate [--hard]`, after the write-back in `references/post-pr-writeback.md`. Cure never starts it alone.
 - **Checkpoint and stop.** Run `/wheypoint`.
 - **Stop.** Dispatch nothing.

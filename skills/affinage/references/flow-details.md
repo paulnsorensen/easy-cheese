@@ -104,9 +104,10 @@ Use these report sections:
   Cite the fixing commit and the line that proves the fix.
   Do not draft a reply. Resolve the thread at step 14.
 
-## Step 10 — Reply rules
+## Steps 10 and 14 — Reply rules
 
-Post approved replies with `python3 skills/affinage/scripts/affinage.pyz post-reply`.
+Draft these replies at step 10. Do not post at step 10.
+Post each approved reply at step 14 with `python3 skills/affinage/scripts/affinage.pyz post-reply`.
 Do not post with `gh api` because it omits the required attribution.
 
 - Post the prepared push-back for `Reviewer-rejected` claims.

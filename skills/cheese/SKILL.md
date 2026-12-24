@@ -203,7 +203,7 @@ Default targets per intent:
   Use `/mold first` when scope is borderline.
   A large or decomposable specification starts cook's fan pathway automatically.
 - **prototype** — `/cook --prototype <idea>` (recommended). No auto variant.
-- **ultracook (retired)** — `/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`, carrying forward `--open-pr`/`--resume`/`--auto`/`--hard`.
+- **ultracook (retired)** — `/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`, carrying forward `--open-pr`/`--resume`/`--auto`/`--safe`/`--hard`.
 - **plate** — `/plate` handles commits, ordinary pull requests, and pull request stacks.
   `/plate` decides the topology of a new pull request without asking. See [`topology.md`](../plate/references/topology.md).
 - **debug** — default: `/pasteurize --auto <input>`. Safe-mode alternatives: `/pasteurize --safe <input>`, `/culture` only when the user wants no-write diagnosis or asks to think through the problem before fixing it.

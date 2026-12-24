@@ -76,6 +76,8 @@ class TestGateExampleMatchesTheStandardMenu:
     def test_plate_option_forwards_the_publication_flag(self) -> None:
         body = _text(REFERENCES / "handoff-gate.md")
         assert "dispatch: /age <slug> --auto --open-pr" in body
+        # The build approval covers the pull request, so `--safe` keeps it.
+        assert "dispatch: /age <slug> --safe --open-pr" in body
         assert "/press" not in body
 
     def test_stop_stays_the_last_option(self) -> None:
@@ -273,7 +275,7 @@ class TestPublicationAndHardFlagPropagation:
     def test_ultracook_redirect_forwards_the_hard_flag(self) -> None:
         body = _text(CHEESE)
         row = next(line for line in body.splitlines() if "ultracook (retired)" in line)
-        for flag in ("--open-pr", "--resume", "--auto", "--hard"):
+        for flag in ("--open-pr", "--resume", "--auto", "--safe", "--hard"):
             assert flag in row, flag
 
     def test_open_pr_needs_the_user(self) -> None:
@@ -287,6 +289,38 @@ class TestPublicationAndHardFlagPropagation:
         assert "Cook, Affinage, and the fan pathway own their loops." in detail
         resume = _text(REFERENCES / "continue-resume.md")
         assert "Age then owns the rest of the loop and opens the pull request." in resume
+        # A payload field names the publisher, so a fresh Age does not guess.
+        gate = _text(REFERENCES / "handoff-gate.md")
+        assert "`publisher:` names the skill that publishes the loop." in gate
+        # A `--safe` menu choice gives the loop to Age, so Cook names no publisher.
+        assert "but omits it for a `--safe` menu choice" in gate
+        assert "`handoff_context.publisher` names the owner" in detail
+        assert "publisher: <copied from the incoming context; omit when absent>" in detail
+
+    def test_age_publishes_only_a_finished_loop(self) -> None:
+        detail = _text(REFERENCES.parents[1] / "age" / "references" / "handoff-detail.md")
+        publication = detail.split("## Publication", 1)[1].split("\n## ", 1)[0]
+        assert "publish when the last Age reports `next: done` with no open hold" in publication
+        assert "run the scoped re-review first" in publication
+        assert "Run at most two Cure passes." in publication
+        # A user-started `/cure --auto` must not publish through its nested Age.
+        assert "A re-review that Cure started never publishes." in publication
+        cure_auto = _text(REFERENCES.parents[1] / "cure" / "references" / "auto-mode.md")
+        assert "Set `source_skill: /cure`" in cure_auto
+        assert "when nothing is unpublished, that rule is not met" in publication
+        assert "With `--safe`, ask through the handoff gate before `/plate`" in publication
+        # An empty selection starts no Cure, but the loop still ends.
+        assert detail.count("start no Cure. Then follow § Publication.") == 2
+        assert "print the path and stop." not in detail
+
+    def test_resume_keeps_the_run_limits(self) -> None:
+        """A resumed build must not publish against a limit that it cannot see."""
+        report = _text(REFERENCES.parents[1] / "cook" / "references" / "package-report.md")
+        assert "### Run limits" in report
+        resume = _text(REFERENCES / "continue-resume.md")
+        assert "read its `### Run limits` section first" in resume
+        assert 'When the section is missing, pass the limit "no publication"' in resume
+        assert "When the work of a Cook build is not published, report that state and offer `/plate`." in resume
 
     def test_auto_is_the_default_for_build_routes(self) -> None:
         body = _text(CHEESE)

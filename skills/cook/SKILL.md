@@ -200,7 +200,7 @@ Obey a limit in the user's request, such as "stop after the build" or "no public
 
 With `--safe`, show the **Standard forward-step menu** from the handoff gate instead:
 
-- **Review the change** *(recommended)* — `/age <slug> --safe`.
+- **Review the change** *(recommended)* — `/age <slug> --safe --open-pr`.
 - **Plate it** — `/age <slug> --auto --open-pr`: run the remaining review chain, then `/plate` resolves topology and publishes.
 - **Checkpoint & stop** — `/wheypoint`.
 - **Stop** — dispatch none.

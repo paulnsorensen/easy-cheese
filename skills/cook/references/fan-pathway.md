@@ -296,7 +296,7 @@ The host must materialize and confirm a diagnosis.
 
 Then the host must bind the diagnosis to the exact curd.
 
-Publish a terminal age only when it writes `next: done`.
+Publish a terminal age only when it writes `next: done`, or when the user deferred every remaining finding.
 
 **Projected dispatch count.**
 
@@ -462,9 +462,9 @@ The fan pathway and single-coder path use the same final-summary shape.
 
 `SKILL.md` defines this shape in `## Handoff slug` and `## Output`.
 
-Publish a terminal age only when it writes `next: done`.
+Publish a terminal age only when it writes `next: done`, or when the user deferred every remaining finding.
 
-Do not publish a terminal age that writes `next: cure`.
+Otherwise, do not publish a terminal age that writes `next: cure`.
 
 Do not publish a terminal age that omits `next`.
 

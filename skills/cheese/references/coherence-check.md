@@ -29,7 +29,7 @@ See Failure handling for the result.
 
 5. **Does the chosen target's invariants hold?**
    - Route to user-facing `/culture` for a no-write or think-it-through request, or a vague idea with no settled part (see `classification.md` § rubber-duck). Missing acceptance criteria alone do not turn a fix or diagnosis request into a discussion. Otherwise Culture is the agent's silent thinking pass.
-   - `/cook` needs the standalone fast-path checks to all pass — if one is borderline, route to `/mold` instead.
+   - `/cook` needs the standalone fast-path checks to all pass. If one is borderline and no leverage trigger fires, use a tier-1 mini-spec. Route to `/mold` only when a trigger fires.
    - `/age` needs a review source. A pull request, a branch, a commit reference, a range, or a path scope is a valid source.
      Let `/age` validate that source.
      Ask `clarify` first only when the input names no source at all.

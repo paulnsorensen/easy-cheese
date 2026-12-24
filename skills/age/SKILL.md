@@ -49,6 +49,7 @@ Review the current working diff. For a `<ref-or-range>`, review that range inste
 If the base branch is unclear, ask or use the repository's documented default.
 
 `--auto` is the propagated autonomous-mode flag from `/cook --auto`.
+It also lets Age open a new PR for a review that the user started.
 See `## Handoff` and `references/handoff-detail.md` § Auto mode for the cap rule and the full chain.
 
 `handoff_context.wiki_hits` is optional routed input from `/cheese`.
@@ -177,12 +178,12 @@ Never offer, ask about or dispatch `excluded_ids`, even after renumbering.
 Hold choices, design changes, conflicts and `ask` rows until decided. Ask only on new holds (see `references/handoff-detail.md` § Held-out findings).
 
 - **Clear pick** — Honor it even with `--safe`. “High only” includes blockers (`all-high`).
-- **Empty** — Lock `none`, ask about new holds, print the path and stop. Keep `next:`.
+- **Empty** — Lock `none`, ask about new holds, print the path, and start no Cure. Keep `next:`.
 - **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the eligible composite preselected.
 - **Otherwise** — Announce the selection. Don't ask approval or suggest running `/cure`.
 
 Lock per `references/handoff-detail.md` § Dispatch; the lock is the handoff gate. Start only its `dispatch`, plus forwarded flags, in the reply asking about holds.
-After Cure returns, follow `references/handoff-detail.md` § Publication.
+After Cure returns, or when an empty selection starts no Cure, follow `references/handoff-detail.md` § Publication. After a stop or checkpoint choice, end.
 Before source or test edits, load `/cure` via Skill or read installed `../cure/SKILL.md` if unavailable.
 
 `--auto` floors never override picks.

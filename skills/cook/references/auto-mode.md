@@ -24,7 +24,7 @@ Cook cannot weaken or bypass existing tests.
    See [`press-loop.md`](press-loop.md).
    Only `green` continues the chain.
    Cook writes the package-ready report.
-   Cook then invokes `/age <slug> --auto` with `handoff_context.source_skill: /cook`.
+   Cook then invokes `/age <slug> --auto` with `handoff_context.source_skill: /cook` and `publisher: /cook`.
    Cook also forwards `--hard` when the user supplied it.
    Cook does not forward `--open-pr`, because Cook owns publication.
 
@@ -35,8 +35,9 @@ Cook cannot weaken or bypass existing tests.
 
 3. `/age <slug> --auto` writes the report.
    Only a nonempty eligible selection invokes `/cure <slug> --auto --stake medium+` (see `../../age/references/handoff-detail.md` § Dispatch).
-   With no eligible ids, stop and surface any holds.
+   With no eligible ids, start no Cure, surface any holds, and continue at step 6.
    Every Age dispatch carries the pipeline slug, `--auto`, and any user-supplied `--hard`.
+   Every Age and Cure dispatch also carries `publisher: /cook`.
 
 4. `/cure --auto --stake medium+` bypasses the selection gate.
    It applies only the locked ids (see `../../cure/references/selection.md` § Auto-mode selection).
@@ -55,6 +56,7 @@ Cook cannot weaken or bypass existing tests.
    The user's request to build includes permission to open or update the pull request.
    Skip `/plate` when the user limited the run, such as "no publication".
    Do not dispatch `/plate` when findings remain or the chain stopped early.
+   An unanswered hold counts as a remaining finding.
    A finding that the user explicitly deferred does not count as remaining. Name it in the pull request.
    `/plate` honors explicit topology.
    Otherwise it decides the shape without asking.
@@ -70,7 +72,7 @@ Each Age pass takes the report's `next:` from `findings recommend`.
 That value is informational for cap enforcement. It does not select fixes.
 
 Before the cap, dispatch Cure for the eligible ids, even if a clear pick falls outside the recommendation.
-With no eligible ids, stop and surface any holds, even if the report says `next: cure`.
+With no eligible ids, start no Cure and surface any holds, even if the report says `next: cure`. Then follow step 6 above.
 
 `/cook` does not pass a pass-ordinal hint to age.
 

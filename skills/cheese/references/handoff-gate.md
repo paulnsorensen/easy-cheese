@@ -19,7 +19,7 @@ Publication has one owner, which dispatches `/plate` once when the loop ends cle
 - **Cook** owns a build. Mold and Pasteurize pass ownership to Cook.
 - **Age** owns a review that the user started.
 - **Affinage** owns pull request feedback.
-- **Cure** never publishes. It returns its result to its caller.
+- **Cure** never publishes. It returns its result to its caller. The one exception is the user's **Plate it** choice in Cure's `--safe` menu.
 
 Approval to build includes permission to open the pull request.
 The user reviews and merges it.
@@ -56,11 +56,11 @@ handoff_gate:
     - id: review-change
       label: Review the change
       description: Review the diff after Cook's Press loop passes.
-      dispatch: /age <slug>
+      dispatch: /age <slug> --safe --open-pr
       context:
         slug: <slug>
         source_report: .cheese/cook/<slug>.md
-        flags: []
+        flags: [--safe, --open-pr]
     - id: plate-it
       label: Plate it
       description: Run the remaining review chain, then publish through /plate.
@@ -166,6 +166,8 @@ handoff_context:
 
 `leverage:` carries the fired trigger ids from `routing-policy.md` § Leverage triggers. `/cheese -> /mold` sets it on every dispatch, empty when nothing fired; `/mold` copies it into the spec's `leverage:` frontmatter.
 
+`publisher:` names the skill that publishes the loop. Affinage sets it to itself in each Age and Cure dispatch. Cook does the same in its default chain and fan pathway, but omits it for a `--safe` menu choice. Age and Cure copy it. When it is absent, Age owns a review loop.
+
 Examples of when to attach a `handoff_context:` block:
 
 - `/age -> /cure` selection ids travel as context, not as a `--select` flag.
@@ -226,7 +228,7 @@ Propagate `--auto` through documented auto chains and the default `/cheese` disp
 See the Escalation section in `skills/cheese/SKILL.md`.
 Propagate `--safe` through runnable implementation options.
 
-`--open-pr` gives publication permission to a loop that has none by default, such as a review that the user started without `--auto`.
+`--open-pr` lets a loop open a new pull request when it cannot do so by default, such as a review that the user started without `--auto`. An open pull request needs no flag.
 Cook's chain needs no such flag. Cook adds none to its Age dispatch.
 The flag does not override topology or required questions.
 

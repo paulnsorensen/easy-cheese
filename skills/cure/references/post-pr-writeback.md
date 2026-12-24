@@ -1,7 +1,8 @@
 # Post-PR write-back
 
 The skill that dispatches the final `/plate` reads this file and runs this write-back first.
-That skill is Cook, Age, or Affinage. Cure never publishes, so Cure never runs it.
+That skill is Cook, Age, or Affinage.
+Cure runs it only when the user picks **Plate it** in Cure's `--safe` menu. In every other run, Cure never publishes and never runs it.
 
 `/plate` requires every durable write before its final gate and commit.
 Give each written path to `/plate` for its artifact inventory.

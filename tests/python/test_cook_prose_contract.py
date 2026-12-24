@@ -36,6 +36,10 @@ def test_the_build_chain_opens_the_pull_request_without_a_flag() -> None:
     assert "The user reviews and merges the pull request." in auto
     # Cook publishes itself, so no phase dispatch carries the permission.
     assert "Cook does not forward `--open-pr`, because Cook owns publication." in auto
+    assert "Every Age and Cure dispatch also carries `publisher: /cook`." in auto
+    # A clean first review starts no Cure and still reaches publication.
+    assert "start no Cure, surface any holds, and continue at step 6." in auto
+    assert "stop and surface any holds" not in auto
     assert "Ask for no other approval between phases" in skill
     assert "## One approval, before building" in gate
     assert "- **Cure** never publishes." in gate
@@ -142,7 +146,7 @@ def test_terminal_plate_dispatch_has_one_owner_per_route() -> None:
     assert owner in skill
     assert "Cook owns the terminal `/plate` dispatch in every route." in fan
     cure = _read(COOK.parent / "cure" / "SKILL.md")
-    assert "Cure never pushes or dispatches `/plate`." in cure
+    assert "Cure never pushes. It starts `/plate` only when the user picks **Plate it**." in cure
     assert "It never publishes, even with an open PR." in cure
 
 
@@ -273,7 +277,7 @@ def test_cook_never_publishes_press_or_offers_it_in_a_menu() -> None:
             assert "never" in line.lower(), line
     assert "Never publish `next: press`" in skill
     assert "/press" not in menu
-    assert "**Review the change** *(recommended)* — `/age <slug> --safe`." in menu
+    assert "**Review the change** *(recommended)* — `/age <slug> --safe --open-pr`." in menu
     assert "After either review choice, Age owns the loop and its publication." in menu
     assert "`/age <slug> --auto --open-pr`" in menu
     assert "/press" not in gate

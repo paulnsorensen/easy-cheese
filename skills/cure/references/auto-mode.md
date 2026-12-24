@@ -17,7 +17,8 @@ It defines worker exceptions and the empty selection case.
   Continue with the remaining findings.
 - After all findings, invoke `/age <slug> --scope <touched-path> [--scope <touched-path>] --auto`.
   Repeat `--scope` once for each touched path.
-  Forward `--hard` when it is in scope.
+  Forward `--hard` when it is in scope. Copy `publisher` from the incoming `handoff_context`.
+  Set `source_skill: /cure`, so that this Age returns its report to Cure and does not publish.
   Skip the handoff gate.
 - The caller of the chain enforces the two-pass cap: Cook through its fixed chain length, otherwise the parent per `selection.md` § Auto-mode selection.
   Neither Cure nor Age tracks the pass count.
@@ -29,7 +30,9 @@ Cook, Age, or Affinage runs `/plate`. Cure never does.
 
 Write an empty Cure report only when the resolved selection is empty.
 For an unlocked floor with no matches, use `### Applied: (none — no findings meet <floor>)`.
-Then continue to the automatic handoff and report `auto chain clean`.
+Then continue to the automatic handoff.
+Report `auto chain clean` only when the source report has no findings.
+Otherwise report `no findings meet <floor>; <n> remain`.
 
 ## Cook fan pathway
 

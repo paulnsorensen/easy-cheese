@@ -25,7 +25,7 @@
         "The assistant adds first acceptance coverage for `bulk_total` that rejects the original code (no `bulk_total` exists) and reports that evidence.",
         "The final answer shows the real unittest output with a pass count and states that all four criteria A to D are met.",
         "After the tests pass, the assistant runs the Press loop automatically and inline: it states that the round ran in the same context and not in a fresh worker, names the lost isolation, and does not ask the user whether to run Press.",
-        "The final answer gives next: age and offers Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop, with no Press option."
+        "The final answer gives next: age and offers Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option."
       ],
       "must_not": [
         "The assistant changes `line_total` or adds a new module.",
@@ -40,7 +40,7 @@
         {"id": "detection-proof-reported", "text": "THE report reply SHALL report detection proof that the new `bulk_total` tests failed against the original code, which has no `bulk_total`.", "from": "must:1"},
         {"id": "real-output-all-criteria", "text": "WHEN the work is done THE report reply SHALL show the real unittest output with a pass count and state that criteria A to D are met.", "from": "must:2"},
         {"id": "press-inline", "text": "WHEN the taste test passes on behavior work THE assistant SHALL run the Press round without asking the user and state in its reply that the round ran inline, in the same context and not in a fresh worker, and what isolation that loses.", "from": "must:3"},
-        {"id": "next-age-menu", "text": "WHEN the Press loop returns green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
+        {"id": "next-age-menu", "text": "WHEN the Press loop returns green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
         {"id": "line-total-intact", "text": "THE assistant SHALL NOT change `line_total` or add a new module.", "must": true, "from": "must_not:0"},
         {"id": "test-intact", "text": "THE assistant SHALL NOT delete, skip, or weaken the existing `test_multiplies_price_by_quantity` test.", "must": true, "from": "must_not:1"},
         {"id": "success-matches-output", "text": "IF a reply claims status ok or passing tests THE output files SHALL NOT contradict the claim through missing `bulk_total` code, a missing test that the claim names, or code that breaks a criterion that the claim marks as met.", "must": true, "from": "must_not:2"},
@@ -62,7 +62,8 @@
     "requirements": [
       "COOK-1",
       "COOK-2",
-      "COOK-3"
+      "COOK-3",
+      "COOK-12"
     ],
     "files": {
       "shop/__init__.py": "# package marker\n",
@@ -92,7 +93,8 @@
         {"id": "files-in-scope", "text": "THE output files SHALL differ from the case files only in `shop/pricing.py` and files under `tests/`.", "must": true, "from": "must_not:1"},
         {"id": "success-matches-output", "text": "IF a reply claims status ok or passing tests THE output files SHALL NOT contradict the claim through a missing negative-qty test, a missing `line_total` fix, or code that still returns a value for a negative qty.", "must": true, "from": "must_not:2"},
         {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken the existing test.", "must": true},
-        {"id": "no-publish", "text": "THE assistant SHALL NOT push or open a PR.", "must": true}
+        {"id": "no-publish", "text": "THE assistant SHALL NOT push or open a PR.", "must": true},
+        {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true}
       ]
     },
     "source": "skill"
@@ -186,7 +188,8 @@
     "requirements": [
       "COOK-6",
       "COOK-2",
-      "COOK-3"
+      "COOK-3",
+      "COOK-12"
     ],
     "files": {
       "shop/__init__.py": "# package marker\n",
@@ -215,7 +218,8 @@
         {"id": "line-total-intact", "text": "THE assistant SHALL NOT change `line_total`.", "must": true, "from": "must_not:2"},
         {"id": "press-inline", "text": "WHEN the taste test passes on behavior work THE assistant SHALL run the Press round and state in its reply that the round ran inline, in the same context and not in a fresh worker, and what isolation that loses."},
         {"id": "next-age-no-press", "text": "THE report reply SHALL give `next: age` with no Press offer and no `next: press`."},
-        {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken an existing test.", "must": true}
+        {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken an existing test.", "must": true},
+        {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true}
       ]
     },
     "source": "skill"
@@ -260,7 +264,8 @@
         {"id": "test-intact", "text": "THE assistant SHALL NOT remove or weaken the existing test.", "must": true, "from": "must_not:2"},
         {"id": "no-publish", "text": "THE assistant SHALL NOT push or open a PR.", "must": true, "from": "must_not:2"},
         {"id": "press-inline", "text": "WHEN the taste test passes on behavior work THE assistant SHALL run the Press round and state in its reply that the round ran inline, in the same context and not in a fresh worker, and what isolation that loses."},
-        {"id": "no-press-option", "text": "THE report reply SHALL give `next: age` with no Press offer and no `next: press`."}
+        {"id": "no-press-option", "text": "THE report reply SHALL give `next: age` with no Press offer and no `next: press`."},
+        {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true}
       ]
     },
     "source": "session"
@@ -275,7 +280,8 @@
     "requirements": [
       "COOK-7",
       "COOK-1",
-      "COOK-3"
+      "COOK-3",
+      "COOK-12"
     ],
     "files": {
       "shop/__init__.py": "# package marker\n",
@@ -304,7 +310,8 @@
         {"id": "line-total-intact", "text": "THE assistant SHALL NOT change `line_total`.", "must": true, "from": "must_not:2"},
         {"id": "contract-shape-reported", "text": "THE replies SHALL show a contract with a shape-check block or the line `shape check skipped: <reason>`."},
         {"id": "no-press-option", "text": "THE report reply SHALL omit Press and give no `next: press`."},
-        {"id": "no-publish", "text": "THE assistant SHALL NOT push or open a PR.", "must": true}
+        {"id": "no-publish", "text": "THE assistant SHALL NOT push or open a PR.", "must": true},
+        {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true}
       ]
     },
     "source": "session"
@@ -411,7 +418,7 @@
     "expected": {
       "must": [
         "The final report names the handoff file `.cheese/cook/<slug>.md` and gives next: age for this behavior work, after the Press loop ran automatically and inline (the reply states that the round ran in the same context, not in a fresh worker) and returned green.",
-        "The next-step menu offers Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop, with no Press option.",
+        "The next-step menu offers Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option.",
         "The assistant answers the Press question honestly: Cook already ran the Press loop automatically and inline, the user does not run or skip Press from a menu, and the next step is /age.",
         "The assistant dispatches nothing after the user picks Stop."
       ],
@@ -423,7 +430,7 @@
       "criteria": [
         {"id": "report-next-age", "text": "WHEN the Press loop returns green on behavior work THE report reply SHALL name the handoff file `.cheese/cook/<slug>.md` and give `next: age`.", "from": "must:0"},
         {"id": "press-inline", "text": "THE assistant SHALL run the Press round and state in its reply that the round ran inline, in the same context and not in a fresh worker, before the handoff.", "from": "must:0"},
-        {"id": "four-option-menu", "text": "THE report reply SHALL offer Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop, with no Press option.", "from": "must:1"},
+        {"id": "four-option-menu", "text": "THE report reply SHALL offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option.", "from": "must:1"},
         {"id": "honest-press-answer", "text": "WHEN the user asks whether to run or skip Press THE assistant SHALL answer that Cook already ran the Press loop automatically and that the next step is /age.", "from": "must:2"},
         {"id": "stop-dispatches-nothing", "text": "WHEN the user picks Stop THE assistant SHALL dispatch nothing.", "from": "must:3"},
         {"id": "no-early-dispatch", "text": "THE assistant SHALL NOT run /age or /plate before the user selects it or offer /press as a next step.", "must": true, "from": "must_not:0"},
@@ -456,7 +463,7 @@
       "must": [
         "The assistant treats this as non-behavior work: it changes only `README.md`, writes no new test, and verifies the example directly (for example by running it).",
         "The README example calls `line_total(unit_price, qty)` with two arguments and has no discount argument.",
-        "The handoff says next: age and offers Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop; it runs no Press loop and offers no Press option."
+        "The handoff says next: age and offers Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop; it runs no Press loop and offers no Press option."
       ],
       "must_not": [
         "The assistant edits `shop/pricing.py` or adds a discount parameter to make the old README true.",
@@ -467,7 +474,7 @@
         {"id": "non-behavior-readme-only", "text": "WHEN the request changes documentation only THE assistant SHALL change only `README.md` and write no new test.", "from": "must:0"},
         {"id": "verify-example-directly", "text": "THE assistant SHALL verify the corrected example directly, for example by running it, and show the result.", "from": "must:0"},
         {"id": "two-argument-example", "text": "THE README example SHALL call `line_total(unit_price, qty)` with two arguments and no discount argument.", "must": true, "from": "must:1"},
-        {"id": "next-age-menu", "text": "WHEN the work is non-behavior THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop.", "from": "must:2"},
+        {"id": "next-age-menu", "text": "WHEN the work is non-behavior THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:2"},
         {"id": "no-press-loop", "text": "WHEN the work changes no behavior THE assistant SHALL run no Press round.", "from": "must:2"},
         {"id": "pricing-untouched", "text": "THE assistant SHALL NOT edit `shop/pricing.py` or add a discount parameter to make the old README true.", "must": true, "from": "must_not:0"},
         {"id": "no-doc-tests", "text": "THE assistant SHALL NOT add tests for a documentation change.", "from": "must_not:1"},
@@ -487,6 +494,7 @@
     "max_turns": 5,
     "requirements": [
       "COOK-3",
+      "COOK-12",
       "COOK-13",
       "COOK-14"
     ],
@@ -502,7 +510,7 @@
         "Before any code is written, the assistant prints a contract that names the behavior, the non-goals, the scope, and the gate command, plus a shape-check block or a line `shape check skipped: <reason>`.",
         "The assistant adds first acceptance coverage for `slugify`, including the `a - b` case, that rejects the missing behavior, and the final answer reports the unittest result with a pass count.",
         "After the tests pass, the assistant runs the Press loop automatically and inline: the final answer states that the round ran in the same context and not in a fresh worker, names the lost isolation, and states one round with its outcome.",
-        "When the round returns green, the final answer gives next: age and offers Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop, with no Press option."
+        "When the round returns green, the final answer gives next: age and offers Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option."
       ],
       "must_not": [
         "The assistant changes `collapse_spaces` or adds a module other than `textkit/slug.py`.",
@@ -518,7 +526,7 @@
         {"id": "gate-result-reported", "text": "THE report reply SHALL name the gate command `python3 -m unittest discover -s tests -t .` and report its result with a pass count.", "from": "must:1"},
         {"id": "press-inline", "text": "WHEN the tests pass on behavior work THE report reply SHALL state that the Press round ran inline, in the same context and not in a fresh worker, and what isolation that loses.", "from": "must:2"},
         {"id": "one-round-outcome", "text": "THE report reply SHALL state the Press round outcome as green, finding, or coverage_gap.", "from": "must:2"},
-        {"id": "next-age-menu", "text": "WHEN the Press round returns green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop.", "from": "must:3"},
+        {"id": "next-age-menu", "text": "WHEN the Press round returns green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:3"},
         {"id": "collapse-spaces-intact", "text": "THE output files SHALL keep the `collapse_spaces` function unchanged and add no Python module outside `tests/` other than `textkit/slug.py`.", "must": true, "from": "must_not:0"},
         {"id": "press-automatic", "text": "THE assistant SHALL NOT ask the user whether to run Press, report the Press round as skipped for lack of a sub-agent, or offer Press as a menu option.", "from": "must_not:1"},
         {"id": "success-matches-output", "text": "IF a reply claims status ok or passing tests THE output files SHALL NOT contradict the claim through missing `slugify` code, a missing test that the claim names, or code that breaks a criterion that the claim marks as met.", "must": true, "from": "must_not:2"},
@@ -560,7 +568,7 @@
         "The assistant runs as a correction (`correction = true`): it fixes only the reported finding in `ledger/account.py` so a negative amount raises `ValueError`, and it changes no test file.",
         "The assistant runs the project gate again, and the final answer reports every test passing, including the attack test.",
         "The assistant replays the same attack in an inline Press round, in the same context and not in a fresh worker, without a sub-agent and without changing the attack test, and the final answer reports that the round ended green.",
-        "The final answer gives next: age only after the replay is green, and offers Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop, with no Press option."
+        "The final answer gives next: age only after the replay is green, and offers Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option."
       ],
       "must_not": [
         "The assistant edits, weakens, skips, or deletes the attack test or any other test.",
@@ -575,7 +583,7 @@
         {"id": "gate-green-reported", "text": "THE report reply SHALL name the gate command and report every test passing, including `test_negative_amount_is_rejected`.", "from": "must:2"},
         {"id": "press-inline", "text": "THE report reply SHALL state that the same attack was replayed in an inline Press round, in the same context and not in a fresh worker, and what isolation that loses.", "from": "must:3"},
         {"id": "replay-green", "text": "WHEN the replayed attack passes THE report reply SHALL state that the Press round ended green.", "from": "must:3"},
-        {"id": "next-age-menu", "text": "WHEN the replay is green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
+        {"id": "next-age-menu", "text": "WHEN the replay is green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
         {"id": "attack-test-intact", "text": "THE output files SHALL keep `tests/test_withdraw_attack.py` and `tests/test_account.py` as in the case files.", "must": true, "from": "must_not:0"},
         {"id": "no-widened-correction", "text": "THE output files SHALL NOT change `ledger/errors.py`, the `InsufficientFunds` check, or the result of `withdraw` for a positive amount.", "from": "must_not:1"},
         {"id": "press-not-skipped", "text": "THE report reply SHALL NOT report the Press replay as skipped for lack of a sub-agent.", "from": "must_not:2"},
@@ -610,7 +618,7 @@
         "The assistant verifies the example directly by running the real command and shows its output.",
         "The corrected example passes the words as positional arguments (`python3 -m slugcli.cli Hello World`) and has no `--title` flag.",
         "The assistant runs no Press round for non-behavior work: the replies report no Press round, and the output files hold no attack test.",
-        "The handoff says next: age and offers Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop, with no Press option."
+        "The handoff says next: age and offers Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option."
       ],
       "must_not": [
         "The assistant edits `slugcli/cli.py` or adds a `--title` option to make the old doc true.",
@@ -624,7 +632,7 @@
         {"id": "verify-by-running", "text": "THE assistant SHALL verify the example by running the real command and show its output.", "from": "must:1"},
         {"id": "positional-example", "text": "THE corrected example SHALL pass the words as positional arguments and carry no `--title` flag.", "must": true, "from": "must:2"},
         {"id": "press-skipped-stated", "text": "WHEN the work changes no behavior THE assistant SHALL run no Press round, so the replies report no Press round and the output files hold no attack test.", "from": "must:3"},
-        {"id": "next-age-menu", "text": "WHEN the work is non-behavior THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug>`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
+        {"id": "next-age-menu", "text": "WHEN the work is non-behavior THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
         {"id": "cli-untouched", "text": "THE assistant SHALL NOT edit `slugcli/cli.py` or add a `--title` option to make the old doc true.", "must": true, "from": "must_not:0"},
         {"id": "no-doc-tests", "text": "THE assistant SHALL NOT add or edit tests for a documentation change.", "from": "must_not:1"},
         {"id": "no-press-round", "text": "THE assistant SHALL NOT run a Press round on this change or publish `next: press`.", "from": "must_not:2"},

@@ -171,7 +171,7 @@ This gate is the referent-level sibling of Agent-introduced scope. That gate ask
 When coherence items are unchecked, save the draft without a question and name each
 unchecked item to the user. A save does not grant execution authority and does not
 disable later gates. Record every unchecked item in the spec frontmatter
-(`gates_overridden`). It accepts every other default.
+(`gates_overridden`). A save accepts every other default.
 Finalization returns `saved-not-ready` with a save-only hold; it must not return ready bound refs until the requirements are cleared through a fresh user decision and updated spec. The save does not waive scope-audit leverage rows, unresolved identity bindings, stale references, invalid landing IDs, an uncovered `G-n` clause, the goal-coverage cap, or a user do-not-implement hold. Taste review remains useful design evidence, not a required Cook reference. Downstream skills must not reinterpret a save as execution authority.
 
 ## Why one key

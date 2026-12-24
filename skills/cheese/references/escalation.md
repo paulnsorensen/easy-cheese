@@ -45,7 +45,7 @@ This question is the only user prompt in the default autonomous path.
 
 `--safe` does not skip escalation.
 For `--safe`, it inserts a handoff gate before the final dispatch.
-The auto variant stays recommended, and the non-auto variant stays available.
+The default chain stays recommended. Offer `/cook <spec> --safe` as the alternative.
 
 ## Spec-discovery check
 

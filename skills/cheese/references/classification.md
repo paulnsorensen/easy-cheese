@@ -129,6 +129,7 @@ A fired leverage trigger does not block this intent.
 The loop announces the trigger and stabilize routes to `/mold` before any review or publication.
 Route an explicit spec or design ask to `mold`, even with a prototype verb.
 
+### debug (`/pasteurize`)
 Symptom-driven work with no confirmed cause. The user expects a code-level fix.
 
 | Signal | Example |
@@ -214,7 +215,7 @@ When two intents are plausible, apply in order:
 | `$ARGUMENTS` | Intent | Reason |
 | --- | --- | --- |
 | `.cheese/specs/dark-mode.md` | cook | spec path resolves; fast-path obvious |
-| `add dark mode to the web client` | cook | feature scope, zero triggers fire; tier 1 mints a mini-spec, then dispatches Cook after the user's consent |
+| `add dark mode to the web client` | cook | feature scope, zero triggers fire; tier 1 mints a mini-spec, then dispatches Cook in the same turn |
 | `add SSO login to the web client` | mold | `auth` fires; user steers the design |
 | `here's an idea for a tag filter, go prototype it` | prototype | prototype verb; the user refines the build round by round |
 | `PR#142` | age | PR reference, no fix verb |

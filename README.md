@@ -131,7 +131,7 @@ Easy-cheese is intentionally a small surface. What that means in practice:
 - **Skills only.** The repository publishes no custom agents, commands, eta templates, or harness-specific bundles. `SKILL.md` defines each capability, and Python-backed skills include one self-contained `.pyz` archive.
 - **No repo-wide MCP requirement.** Workflow skills suggest tools (tilth, Context7, Tavily) but have host-native fallbacks. Source-code work follows the shared routing contract: prefer tilth when present, use equivalent native AST/LSP/anchored-edit backends when available, and report any precision loss from bounded fallbacks.
 - **One orchestrator skill, narrowly scoped.** `/cook` is the single implementation orchestrator: focused specs use its single-coder path, while file-disjoint curds use its fresh-context fan pathway. `/ultracook` is only a compatibility redirect to `/cook`. Harvest and `/plate` remain parent-owned; parallel curds use sequential same-worktree phase spawns and a terminal reviewer pass before publication.
-- **`/cure` only applies fixes.** The skill that started the loop runs the next `/age` and publishes.
+- **`/cure` only applies fixes.** With `--auto` it also runs the next scoped `/age`; without it, the skill that started the loop runs that review. The skill that owns the loop publishes.
 
 ## Python package
 
