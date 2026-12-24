@@ -311,6 +311,7 @@ class TestPublicationAndHardFlagPropagation:
         # A plain review that fixed nothing must not push the user's own work.
         assert "Publish only when a Cure in this loop applied a fix" in publication
         assert "leaves uncommitted work and unpushed commits alone, even with an open PR" in publication
+        assert "only with `--open-pr`, `--auto`, or the **Plate it** choice" in publication
         gate = _text(REFERENCES / "handoff-gate.md")
         assert "An open pull request needs no flag." not in gate
         assert "With `--safe`, ask through the handoff gate before `/plate`" in publication

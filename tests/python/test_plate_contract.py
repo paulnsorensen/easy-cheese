@@ -120,7 +120,11 @@ def test_plate_records_durable_flags_without_a_caller() -> None:
     durable = read("skills/plate/references/durable-writes.md")
     inventory = durable.split("## Inventory", maxsplit=1)[1].split("\n## ", maxsplit=1)[0]
     assert "Read `durable_flags:` from `.cheese/cook/<slug>.md` and `.cheese/age/<slug>.md`" in inventory
-    assert "each entry that the caller or the wiki already records" in inventory
+    assert "Add each entry that records durable knowledge as a required item" in inventory
+    assert "Skip `none`, a note about review coverage, and each entry that the caller or the wiki already records." in inventory
+    # A stacked publication loads `stacks.md`, so its layer gate must name the inventory.
+    stacks = read("skills/plate/references/stacks.md")
+    assert "Run the final writing gate for that layer by `durable-writes.md`" in stacks
 
 
 def test_plate_hard_gate_defines_its_context_and_status_matrix() -> None:
