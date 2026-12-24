@@ -310,11 +310,15 @@ def test_cook_is_the_single_press_round_counter() -> None:
     assert "the orchestrator blocks the curd and routes to Mold" in loop
 
 
-def test_instructions_exempt_the_cook_press_sub_agent_from_the_dispatch_rule() -> None:
-    text = _read(REPO_ROOT / ".github" / "instructions" / "skills.instructions.md")
+def test_instructions_exempt_only_the_default_chain_and_the_cook_press_sub_agent() -> None:
+    text = " ".join(_read(REPO_ROOT / ".github" / "instructions" / "skills.instructions.md").split())
 
-    assert "The one exception is Cook's" in text
-    assert "not a phase handoff" in " ".join(text.split())
+    assert "never as silent auto-dispatch. Two exceptions are approved:" in text
+    assert "**Cook's Press loop.** Cook dispatches a fresh-context Press sub-agent" in text
+    assert "not a phase handoff" in text
+    assert "**The default chain.** The user approves the work once, before the build." in text
+    # The exception must not hide a second publisher or an ignored limit.
+    assert "a second publisher in one loop, and a chain that ignores `--safe` or a limit" in text
 
 
 def test_press_loop_runs_inline_on_a_harness_without_sub_agents() -> None:

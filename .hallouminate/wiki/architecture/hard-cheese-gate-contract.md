@@ -4,15 +4,21 @@ Hard-cheese is the explanation-quality gate that runs once, at Plate's final bou
 
 ## Only Plate invokes it
 
-`/plate --hard` is the single trigger (`skills/hard-cheese/SKILL.md:29-32`, `skills/plate/SKILL.md:45-46`). Mold prose once named Cure as the firing point; that was wrong. Upstream skills forward `--hard` and never call hard-cheese themselves.
+`/plate --hard` is the only pipeline trigger (`skills/hard-cheese/SKILL.md` § Invocation modes, `skills/plate/SKILL.md` § Hard gate). A user can also run `/hard-cheese` directly. Upstream skills forward `--hard` and never call hard-cheese themselves. A commit-only `/plate --hard` does not run the gate, because it shares nothing.
 
-## `--hard` travels only in dispatch text
+## `--hard` travels in dispatch text
 
-No payload schema in the phase route table has a field for the flag. Cook, Cure, and Mold must copy `--hard` into the next `/skill` command or the gate silently never runs. Mold's mini-spec and some full-mode Cook dispatch lines omitted it during the review. See [handoff-preamble-grammar](./handoff-preamble-grammar.md).
+No payload schema in the phase route table has a field for the flag. Each skill copies `--hard` into the next `/skill` command, or the gate silently never runs. The skill that owns publication sends the final `/plate --hard`: Cook for a build, Age for a review that the user started, and Affinage for pull request feedback (`skills/cheese/references/handoff-gate.md` § One approval, before building). Cure never publishes, except when the user picks **Plate it** in its `--safe` menu.
+
+Cook also records an active `--hard` in the `### Run limits` section of its report. A resumed build reads that section and adds the flag again (`skills/cheese/references/continue-resume.md`). See [handoff-preamble-grammar](./handoff-preamble-grammar.md).
+
+## The one pause in the default chain
+
+The default chain asks for one approval, before the build. `--hard` adds one planned pause, after Plate verifies the final artifacts and before it publishes (`skills/hard-cheese/references/composition.md` § The single puncture point).
 
 ## Outcomes and exit status
 
-The outcomes are `PASS`, `FAILED`, `ERROR`, and `LOGGED`. `ERROR` (judge failure or unparsable JSON) prints a warning and returns exit `0`; the gate fails open (`skills/hard-cheese/SKILL.md:85,136,156`). Cure continues on `ERROR` (`skills/cure/SKILL.md:264`). Plate's status matrix separately asks the user before it publishes on `ERROR`. Do not read the exit code as "safe to publish"; the gate status and the publication policy are two contracts.
+The outcomes are `PASS`, `FAILED`, `ERROR`, and `LOGGED`. `ERROR` (judge failure or unparsable JSON) prints a warning and returns exit `0`; the gate fails open (`skills/hard-cheese/SKILL.md` § Divergence from the paper). Plate still asks the user before it publishes on `ERROR` (`skills/plate/SKILL.md` § Hard gate). Do not read the exit code as "safe to publish"; the gate status and the publication policy are two contracts.
 
 ## Rubric levels
 
@@ -34,4 +40,4 @@ The source paper and vibecheck do not select question targets. Hard-cheese adds 
 
 [^1]: `skills/hard-cheese/SKILL.md:58-93`; `src/easy_cheese/skills/hard_cheese/rank_hunks.py:118-367`
 
-_Source: r014 skill-review round notes (ingest hash 499c49c7b67d5eb6), verified against `skills/hard-cheese/` on 2026-09-18 · Updated: 2026-09-18_
+_Source: r014 skill-review round notes (ingest hash 499c49c7b67d5eb6), verified against `skills/hard-cheese/` on 2026-09-18; publication ownership from PR #996 (`e153753d`) · Updated: 2026-12-24_
