@@ -89,7 +89,7 @@ body {
 .mc-convo-body { display: grid; gap: var(--space-5); align-content: start; }
 .mc-summary { margin: 0; overflow-wrap: anywhere; color: var(--text-dim); }
 .mc-fork { display: grid; gap: var(--space-3); min-inline-size: 0; }
-.mc-fork-basis { margin: 0; color: var(--text); }
+.mc-fork-basis { max-inline-size: 32em; margin: 0; color: var(--text); }
 .mc-question { padding: var(--space-5); }
 .mc-question .ec-options { margin-block-end: var(--space-3); }
 .mc-trail { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); color: var(--text-dim); font: 400 0.8rem/1.4 var(--font-mono); }
