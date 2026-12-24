@@ -621,6 +621,33 @@ def test_a_crash_after_the_merge_never_merges_twice(tmp_path: Path) -> None:
     assert host.checkouts.integrated == ["first"]
 
 
+def test_worktrees_inside_the_repository_do_not_stop_a_resume(tmp_path: Path) -> None:
+    """The host adds and removes worktrees while no checkpoint runs."""
+    host = _Host.build(tmp_path, _curd("done"), _curd("join", dependencies=("done",)))
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "join":
+            worktree.teardown(
+                ".claude/worktrees/agent-done", "worktree-agent-done", repo=str(host.repo)
+            )
+            _ = worktree.create("spare", "main", repo=str(host.repo))
+            raise _HostCrash
+        return _commit_writer(context)
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(writer)
+
+    # An edit of a shared file must still stop the resume.
+    shared = host.repo / "notes.txt"
+    _ = shared.write_text("edit\n", encoding="utf-8")
+    with pytest.raises(ContractValidationError, match="repository identity mismatch"):
+        _ = host.run()
+    shared.unlink()
+
+    assert host.run().fan_next_step == "done"
+    assert host.checkouts.integrated == ["done", "join"]
+
+
 def test_a_conflict_resolved_inside_integrate_finishes_the_run(tmp_path: Path) -> None:
     host = _Host.build(
         tmp_path, _curd("left"), _curd("right"), _curd("join", dependencies=("right",))

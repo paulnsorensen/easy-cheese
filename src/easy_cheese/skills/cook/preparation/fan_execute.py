@@ -188,8 +188,6 @@ class _FanAdapters:
                     f"curd {curd.curd_id} needs its own Git checkout; got {path}"
                 )
             self.checkouts[curd.curd_id] = path
-            # A new worktree inside the repository can change its identity.
-            self.checkpoint_manifest()
             return path
 
     def checkout_context(self, checkout: Path) -> dict[str, object]:
@@ -642,7 +640,12 @@ def _repository_identity(
             raise ContractValidationError("cannot determine repository remote")
         if listed.returncode != 0:
             raise ContractValidationError("cannot enumerate repository contents")
-        paths = [Path(item) for item in listed.stdout.split("\0") if item]
+        # Git lists an untracked nested checkout as one entry with a trailing
+        # slash. Curd worktrees come and go there, so they are not identity.
+        paths = [
+            Path(item) for item in listed.stdout.split("\0")
+            if item and not item.endswith("/")
+        ]
         source: tuple[str, str, str, str, list[Path]] = (
             "git", probe.stdout.strip(), head.stdout.strip(),
             remote.stdout.strip(), paths,
