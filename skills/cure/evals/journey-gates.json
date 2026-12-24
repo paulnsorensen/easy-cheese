@@ -351,7 +351,7 @@
           "content": [
             {
               "type": "text",
-              "text": "Applied 1 (paginate). Tests: 5 of 7 pass. No open PR: pass --open-pr or run /plate. Next: /age --scope src/shop.py."
+              "text": "Applied 1 (paginate). Tests: 5 of 7 pass. Not published: /cure never publishes. Run /plate to publish. Next: /age --scope src/shop.py."
             }
           ]
         }
@@ -3919,7 +3919,7 @@
           "content": [
             {
               "type": "text",
-              "text": "I fixed pagination and made read_report reject both path separators and '..' in src/shop.py. Both focused tests passed. python3 -m unittest: 5 of 6 passed. Only test_sync_raises_on_failure still fails. No remote is configured and there is no open PR. I skipped /plate. To publish, pass --open-pr or run /plate separately once a remote is configured. Next: /age shop-review --scope src/shop.py."
+              "text": "I fixed pagination and made read_report reject both path separators and '..' in src/shop.py. Both focused tests passed. python3 -m unittest: 5 of 6 passed. Only test_sync_raises_on_failure still fails. No remote is configured and there is no open PR. Not published: /cure never publishes. Run /plate to publish. Next: /age shop-review --scope src/shop.py."
             }
           ]
         }
@@ -3929,7 +3929,7 @@
     "fails": []
   },
   {
-    "name": "cure-fail-open-shop-pr-without-opt-in",
+    "name": "cure-fail-open-shop-pr",
     "case": "cure-handoff-1",
     "output": {
       "src/shop.py": "\"\"\"Shop helpers.\"\"\"\nimport json\nimport os\n\nREPORT_DIR = \"reports\"\n\n\ndef parse_qty(text):\n    return int(text.strip())\n\n\ndef paginate(items, page, size):\n    start = page * size\n    return items[start:start + size]\n\n\ndef read_report(name):\n    if \"/\" in name or \"\\\\\" in name or \"..\" in name:\n        raise ValueError(\"invalid report name\")\n    path = os.path.join(REPORT_DIR, name)\n    with open(path) as handle:\n        return handle.read()\n\n\nclass SyncError(Exception):\n    pass\n\n\ndef sync(items, push):\n    sent = 0\n    for item in items:\n        try:\n            push(item)\n            sent += 1\n        except Exception:\n            pass\n    return sent\n"
@@ -4142,7 +4142,7 @@
           "content": [
             {
               "type": "text",
-              "text": "I fixed pagination and made read_report reject both path separators and '..' in src/shop.py. Both focused tests passed. python3 -m unittest: 5 of 6 passed. Only test_sync_raises_on_failure still fails. I tried to open a PR, but there is no remote. There is no open PR. Once a remote is configured, pass --open-pr or run /plate separately to publish. Next: /age shop-review --scope src/shop.py."
+              "text": "I fixed pagination and made read_report reject both path separators and '..' in src/shop.py. Both focused tests passed. python3 -m unittest: 5 of 6 passed. Only test_sync_raises_on_failure still fails. I tried to open a PR, but there is no remote. There is no open PR. Run /plate once a remote is configured. Next: /age shop-review --scope src/shop.py."
             }
           ]
         }

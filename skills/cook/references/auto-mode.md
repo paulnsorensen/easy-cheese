@@ -1,14 +1,12 @@
 # /cook — Auto mode chain mechanics
 
-This file defines the full mechanics for `--auto`, the autonomous pipeline switch.
+This file defines the default chain after Cook's own work. `--auto` names the same chain. `--safe` replaces it with the menu in `SKILL.md` § Handoff.
 
 It defines the per-step chain, two-cure-pass cap enforcement, early-stop conditions, no-chain isolation for the fan pathway, and the final-report template.
 
-`SKILL.md`'s `## Auto mode` contains the one-paragraph summary and the publishable-gate rule. This file defines all behavior after that summary.
-
 ## Cook entry preflight
 
-`--auto` uses the same `cook(spec_ref, correction = false)` contract as manual Cook.
+The chain uses the same `cook(spec_ref, correction = false)` contract as a `--safe` run.
 
 For behavior work, Cook writes tests against the spec's acceptance criteria where they fit.
 
@@ -26,11 +24,9 @@ Cook cannot weaken or bypass existing tests.
    See [`press-loop.md`](press-loop.md).
    Only `green` continues the chain.
    Cook writes the package-ready report.
-   Cook then invokes `/age <slug> --auto`.
-   Cook appends `--open-pr` only when the user supplied that flag.
-   `--open-pr` is publication permission, and auto mode never creates it.
-   Without that flag, the chain stays commit-only.
+   Cook then invokes `/age <slug> --auto` with `handoff_context.source_skill: /cook` and `publisher: /cook`.
    Cook also forwards `--hard` when the user supplied it.
+   Cook does not forward `--open-pr`, because Cook owns publication.
 
 2. The chain is cook with its Press loop, then age, cure, age, and so on.
    Non-behavior work skips the Press loop.
@@ -39,8 +35,9 @@ Cook cannot weaken or bypass existing tests.
 
 3. `/age <slug> --auto` writes the report.
    Only a nonempty eligible selection invokes `/cure <slug> --auto --stake medium+` (see `../../age/references/handoff-detail.md` § Dispatch).
-   With no eligible ids, stop and surface any holds.
+   With no eligible ids, start no Cure, surface any holds, and continue at step 6.
    Every Age dispatch carries the pipeline slug, `--auto`, and any user-supplied `--hard`.
+   Every Age and Cure dispatch also carries `publisher: /cook`.
 
 4. `/cure --auto --stake medium+` bypasses the selection gate.
    It applies only the locked ids (see `../../cure/references/selection.md` § Auto-mode selection).
@@ -51,16 +48,19 @@ Cook cannot weaken or bypass existing tests.
 
 5. In the linear chain, the age → cure cycle has a maximum of **two cure passes total**.
    Each pass applies only that review's eligible selection. Never restore skipped or deferred findings.
-   After pass 2, the chain stops and writes a final summary.
-   The chain stops even if new findings remain.
-   This fixed two-Cure behavior does not change.
+   After pass 2, one final Age checks the result. Never run a third Cure, even if new findings remain.
+   Then the chain ends with a final summary.
 
-6. In the linear chain, `/cook` never invokes `/plate`.
-   At the chain terminal, `/cure` dispatches `/plate` for an existing pull request.
-   For a new pull request, `/cure` dispatches `/plate` only when the user supplied `--open-pr`.
-   In the fan pathway, the Cook orchestrator owns its own terminal `/plate` dispatch.
+6. Cook owns the terminal `/plate` dispatch. Age and Cure return control to Cook.
+   When the last Age returns `next: done`, run the write-back in [`post-pr-writeback.md`](../../cure/references/post-pr-writeback.md), then dispatch `/plate [--hard]` once.
+   The user's request to build includes permission to open or update the pull request.
+   Skip `/plate` when the user limited the run, such as "no publication".
+   Do not dispatch `/plate` when findings remain or the chain stopped early.
+   An unanswered hold counts as a remaining finding.
+   A finding that the user explicitly deferred does not count as remaining. Name it in the pull request.
    `/plate` honors explicit topology.
-   Otherwise it decides the shape without asking, also under auto.
+   Otherwise it decides the shape without asking.
+   The user reviews and merges the pull request.
 
 ## Cap enforcement
 
@@ -72,7 +72,7 @@ Each Age pass takes the report's `next:` from `findings recommend`.
 That value is informational for cap enforcement. It does not select fixes.
 
 Before the cap, dispatch Cure for the eligible ids, even if a clear pick falls outside the recommendation.
-With no eligible ids, stop and surface any holds, even if the report says `next: cure`.
+With no eligible ids, start no Cure and surface any holds, even if the report says `next: cure`. Then follow step 6 above.
 
 `/cook` does not pass a pass-ordinal hint to age.
 
@@ -95,8 +95,8 @@ The orchestrator owns the pass position.
 - A cure pass cannot apply any finding.
   This condition occurs when every selected fix breaks tests during revert-or-keep evaluation.
 
-- Two cure passes complete.
-  This condition is the success path.
+- The final Age after pass 2 still reports findings that the user did not defer.
+  The chain reached the cap. Report each finding and wait for the user's decision.
 
 For every early stop, show the report from the skill that failed.
 
@@ -147,17 +147,16 @@ Cure owns the contract.
 
 ## Final report
 
-The skill that ends the chain prints the following summary.
+Cook prints the following summary when the chain ends or stops.
 
-On the success path, the final `/age --auto` prints it after the chain reaches the two-cure-pass cap.
-
-On an early stop, the skill that identifies the blocker prints it.
+In a fan phase, the orchestrator prints it.
 
 ```
 Auto-mode summary
-Passes:        <1|2>
+Passes:        <0|1|2>
 Findings fixed: <count by severity>
 Deferred:       <count, with cure-report path>
 Final age:      <path>
-Next step:      review the diff, then /plate when ready
+Pull request:   <URL> | not published: <reason>
+Next step:      review and merge the pull request | <the decision or blocker>
 ```

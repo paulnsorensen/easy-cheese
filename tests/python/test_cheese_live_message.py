@@ -7,10 +7,9 @@ Three rules the fix pins into skills/cheese/SKILL.md:
    agent to read the full user message and execute its prose *instead of* the
    handoff protocol where they conflict — the handoff restores state, the live
    message overrides it.
-2. **Gated-branch carve-out.** In the `gated:` branch, a message that already
-   contains directives or answers the gate must be executed with the gate
-   surfaced as one plain line, *before* (and instead of) raising the structured
-   research/decide/build question.
+2. **Gated branch.** In the `gated:` branch, only an answer to the open
+   question passes the gate. Any other directive, such as "just continue", does
+   not waive it, and the gate is reported before the research/decide/build ask.
 3. **Declined-gate rule.** A declined question gate is an answer; the router
    must not re-raise it.
 
@@ -114,20 +113,21 @@ def test_continue_reads_full_message_and_live_overrides_handoff() -> None:
     )
 
 
-def test_gated_branch_executes_directives_before_raising_the_question() -> None:
-    # Rule 2: in the gated: branch, directives/answers in the message are
-    # executed with the gate surfaced as one plain line, and this carve-out is
-    # stated BEFORE the structured research/decide/build ask — so the carve-out
-    # takes precedence over the mandatory question rather than following it.
+def test_only_an_answer_passes_the_gated_branch() -> None:
+    # Rule 2: a live answer to the open question clears the gate; any other
+    # directive runs only where it does not depend on the gate, and the rule
+    # precedes the structured research/decide/build ask.
     section = _widen(_section(_text(), "--continue"), CHEESE.parent, CHEESE.parent)
     _assert_in_order(
         section,
         "starts with `gated:`",
-        "if the accompanying message contains directives or already answers the gate",
-        "execute them and surface the gate as one line of plain text",
-        "do not raise the structured question",
+        "a live message passes the gate only when it answers the open question",
+        'any other directive, such as "just continue", does not waive the gate',
+        "follow the parts of such a message that do not depend on the gate",
         "ask the user which direction",
     )
+    flow = _section(_text(), "Flow")
+    assert "Only an answer to the open question clears `status: gated:`." in flow
 
 
 def test_declined_gate_is_not_re_raised() -> None:

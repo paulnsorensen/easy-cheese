@@ -195,7 +195,7 @@ Trust the hint only to skip work, never to pick parallel or bypass `validate_cur
 
 ## Publication topology preflight
 
-Run `/plate` in topology-preflight mode when the selected mode is `parallel`, the user supplied `--open-pr`, and no pull request exists.
+Run `/plate` in topology-preflight mode when the selected mode is `parallel`, no pull request exists, and the user did not exclude publication.
 
 Complete this decision before Phase 1 seed or any worker commit.
 
@@ -217,7 +217,7 @@ Do not use a legacy manifest to make this decision.
 
 Preserve the detected topology for existing PRs.
 
-Keep runs without `--open-pr` commit-only.
+Keep a run commit-only when the user excluded publication.
 
 Complete this decision before the Phase 1 seed or any worker commit.
 
@@ -296,7 +296,7 @@ The host must materialize and confirm a diagnosis.
 
 Then the host must bind the diagnosis to the exact curd.
 
-Publish a terminal age only when it writes `next: done`.
+Publish a terminal age only when it writes `next: done`, or when the user deferred every remaining finding.
 
 **Projected dispatch count.**
 
@@ -394,8 +394,7 @@ Wiring rows exist in the manifest, not the curd block.
   Then run the one integrated `acceptance check → age ↔ cure → age` pass.
 
 - `/cook` alone performs harvest.
-  The Cook fan orchestrator owns the terminal `/plate` dispatch.
-  Terminal Cure owns publication only in the linear chain.
+  Cook owns the terminal `/plate` dispatch in every route.
   Never dispatch `/plate` during the run.
 
 After each wave, persist the typed `PlannerResult`, `CurdResult` values, diagnosis bindings, and gate evidence in the handoff artifact.
@@ -463,9 +462,9 @@ The fan pathway and single-coder path use the same final-summary shape.
 
 `SKILL.md` defines this shape in `## Handoff slug` and `## Output`.
 
-Publish a terminal age only when it writes `next: done`.
+Publish a terminal age only when it writes `next: done`, or when the user deferred every remaining finding.
 
-Do not publish a terminal age that writes `next: cure`.
+Otherwise, do not publish a terminal age that writes `next: cure`.
 
 Do not publish a terminal age that omits `next`.
 

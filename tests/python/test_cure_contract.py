@@ -162,18 +162,33 @@ class TestDownstreamDispatch:
         for match in dispatches:
             assert "<slug>" in match, f"cure must send the slug to age: {match!r}"
 
-    def test_write_back_runs_before_plate(self, skill: str) -> None:
-        assert "Run § Post-PR write-back before every `/plate` dispatch." in skill
-        assert "After publication, run § Post-PR learnings write-back." not in skill
+    def test_cure_returns_and_never_publishes(self, skill: str) -> None:
+        assert "Cure only applies fixes. It never publishes, even with an open PR." in skill
+        assert "That skill owns the next review, the replies, and publication." in skill
+        assert "`--open-pr`" not in skill
+        assert "With `--auto`, Cure itself runs the scoped `/age` before it returns." in skill
+        assert "With `--hard`, name `/plate --hard` in that line." in skill
+        assert "Name each `durable_flags:` entry" in skill
+        auto = _read("references/auto-mode.md")
+        assert "Cook, Age, or Affinage runs `/plate`. Cure never does." in auto
+        assert "Copy `publisher` from the incoming `handoff_context`." in auto
+        assert "Otherwise report `no findings meet <floor>; <n> remain`." in auto
 
     def test_write_back_reference_states_the_plate_order(self) -> None:
         writeback = _read("references/post-pr-writeback.md")
-        assert "Run this write-back before Cure dispatches `/plate`." in writeback
+        assert "dispatches the final `/plate` reads this file and runs this write-back first." in writeback
+        assert "Cure runs it only when the user picks **Plate it** in Cure's `--safe` menu." in writeback
         assert "[TBD]" not in writeback, "the deferred move section is superseded"
-
-    def test_hard_gate_stops_only_on_failed_and_non_tty(self, skill: str) -> None:
-        assert "Stop publication on a `FAILED` gate result." in skill
-        assert "fail-open policy" in skill
+        # Each publisher runs the write-back before its own `/plate` dispatch.
+        skills = REPO_ROOT / "skills"
+        for publisher in (
+            "cook/references/auto-mode.md",
+            "age/references/handoff-detail.md",
+            "affinage/SKILL.md",
+        ):
+            text = (skills / publisher).read_text(encoding="utf-8")
+            before, _, after = text.partition("post-pr-writeback.md")
+            assert before and "/plate" in after[:400], publisher
 
 
 # --- reviewer resolution ----------------------------------------------------

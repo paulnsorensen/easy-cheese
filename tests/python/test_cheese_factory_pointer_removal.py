@@ -39,26 +39,29 @@ def test_cheese_factory_absent_from_all_skills() -> None:
     assert not offenders, f"/cheese-factory reintroduced under skills/: {offenders}"
 
 
-def test_cook_gate_carries_dispatch_count_signal() -> None:
-    """The cook-gate wave-plan phrasing must show a projected dispatch count."""
+WAVE_PLAN = re.compile(r'"12 ACs -> 5 curds, 2 waves,[^"]*"')
+
+
+def test_cook_announces_the_dispatch_count_and_starts() -> None:
+    """The wave plan shows a projected dispatch count and asks no question."""
     body = _text(COOK_SKILL)
-    match = re.search(r'"12 ACs -> 5 curds, 2 waves,[^"]*\bGo\?"', body)
-    assert match, "cook gate phrasing missing a dispatch-count clause"
+    match = WAVE_PLAN.search(body)
+    assert match, "cook wave-plan phrasing missing a dispatch-count clause"
     assert re.search(r"up to \d+ agent dispatches", match.group(0)), (
-        f"gate phrasing has no 'up to N agent dispatches' clause: {match.group(0)!r}"
+        f"wave plan has no 'up to N agent dispatches' clause: {match.group(0)!r}"
     )
+    assert "Go?" not in body
+    assert "Ask only with `--safe`." in body
 
 
 def test_routing_policy_cook_gate_matches_cook_skill_phrasing() -> None:
     """Drift guard: routing-policy's cook-gate row must carry the identical
-    gate phrasing as skills/cook/SKILL.md, not a hand-copied variant."""
-    cook_match = re.search(r'"12 ACs -> 5 curds, 2 waves,[^"]*\bGo\?"', _text(COOK_SKILL))
-    policy_match = re.search(
-        r'"12 ACs -> 5 curds, 2 waves,[^"]*\bGo\?"', _text(ROUTING_POLICY)
-    )
-    assert cook_match and policy_match, "gate phrasing missing from one of the two docs"
+    wave-plan phrasing as skills/cook/SKILL.md, not a hand-copied variant."""
+    cook_match = WAVE_PLAN.search(_text(COOK_SKILL))
+    policy_match = WAVE_PLAN.search(_text(ROUTING_POLICY))
+    assert cook_match and policy_match, "wave-plan phrasing missing from one of the two docs"
     assert cook_match.group(0) == policy_match.group(0), (
-        "cook gate phrasing drifted between skills/cook/SKILL.md and "
+        "wave-plan phrasing drifted between skills/cook/SKILL.md and "
         "skills/cheese/references/routing-policy.md"
     )
 
