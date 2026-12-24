@@ -538,15 +538,13 @@ def test_ultracook_preflights_parallel_publication_before_commits() -> None:
     assert "Emit `shape: {shape}` when `{shape}` is set." in planner
 
 
-def test_cure_open_pr_dispatch_obeys_plate_policy() -> None:
-    cure_dir = ROOT / "skills" / "cure"
-    cure = read("skills/cure/SKILL.md") + "".join(
-        (cure_dir / "references" / f"{name}.md").read_text()
-        for name in ("auto-mode", "selection", "post-pr-writeback")
-    )
-    assert "`/plate` decides the topology without asking the user" in cure
-    assert "(../plate/references/topology.md)" in cure
-    assert "orthogonal_flat" not in cure
+def test_publishers_leave_the_topology_to_plate() -> None:
+    age = read("skills/age/references/handoff-detail.md")
+    cook = read("skills/cook/references/auto-mode.md")
+    assert "`/plate` decides the topology without asking the user" in age
+    assert "Otherwise it decides the shape without asking." in cook
+    for text in (age, cook, read("skills/cure/SKILL.md")):
+        assert "orthogonal_flat" not in text
 
 
 def test_plate_routes_review_to_age_from_both_sides() -> None:

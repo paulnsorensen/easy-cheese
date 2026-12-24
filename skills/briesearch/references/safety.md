@@ -19,7 +19,7 @@ Externally hosted providers may log queries. These providers include documentati
 
 Rules:
 
-- **Never put private repository content or user data in an external query.** Do this only when the user explicitly requests external research.
+- **Never put private repository content or user data in an external query.** A request for external research does not permit it. If a query cannot work without that content, show the exact query and ask the user first.
 - **For tasks that mix private and public data, gather public data first.** Compare it with private data only in the local environment.
 - **Describe a code pattern without its private content.** Do not put the literal code block in the query.
 - **Screen URLs before recommending them.** Domain typo-squatting and shadow vendor pages are real.

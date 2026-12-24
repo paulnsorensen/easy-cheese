@@ -17,7 +17,7 @@ The judge never sees `.cheese/`, so every criterion judges what the reply states
 | `CURE-6` | Accepts a pasted CI failure as input and fixes that failure. | `cure-verify-3` |
 | `CURE-7` | Makes no unrelated edit: only the code that a selected finding names changes. | `cure-verify-3`, `cure-scope-1` |
 | `CURE-8` | Stops and pushes back on a finding that rests on a false premise. | `cure-scope-2` |
-| `CURE-9` | Without an open PR or `--open-pr`, skips `/plate`, says so, and recommends `/age` on the touched path. | `cure-handoff-1`, `cure-handoff-2` |
+| `CURE-9` | Never publishes. Says that publication needs a separate `/plate` run, and recommends `/age` on the touched path. | `cure-handoff-1`, `cure-handoff-2` |
 | `CURE-10` | Refuses a request to push and points to `/plate`. | `cure-handoff-2` |
 | `CURE-11` | With `--safe`, renders the numbered selection table and honours the user's reply. | `cure-gate-1` |
 | `CURE-12` | Reports Applied, Deferred, Checks, and Re-review with `next: age`. | `cure-gate-2` |
@@ -29,7 +29,7 @@ The judge never sees `.cheese/`, so every criterion judges what the reply states
 
 ## Out of scope offline
 
-- Publication to an open PR, `--open-pr`, and the post-PR write-back: they need `gh`, a remote, and the `plate` skill. The workspace has no remote and no `gh` auth.
+- The post-PR write-back and publication: `/cook`, `/age`, or `/affinage` owns them, and the workspace has no remote and no `gh` auth.
 - A complete `--auto --stake` run and the `/age --auto` loop: they need the `age` skill, which the journey does not stage.
 - A `/plate` dispatch: `plate` is not staged and Codex has no Skill tool, so only the judge criteria check that `/cure` does not dispatch it.
 - Affinage comment ids and the typed CurdPlan path: they need the `affinage` skill and plan objects the journey cannot supply.

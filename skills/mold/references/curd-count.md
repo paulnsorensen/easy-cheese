@@ -83,16 +83,17 @@ mode signal follows the curd count and blast radius:
 }
 ```
 
-## Independence is the user's call
+## Mold checks independence
 
 The script counts; it cannot verify that the candidate curds are file-disjoint
-(criterion 4) from spec text alone. Before a parallel wave-plan runs, mold
-confirms independence with the user — typically by naming each curd's `scope`
-from the typed `CurdPlan` (the planner derives file footprints from the
-Placement block's `slice:` and `public interface:` lines plus the shape-check
-importer list; `## Interface sketches` itself carries no file paths) and
-asking whether any two candidate curds touch the same file. If they do, the decomposer folds the shared-file
-curds back into the linear chain; the dispatched skill is `/cook` either way.
+(criterion 4) from spec text alone. Before a parallel wave-plan runs, Mold
+compares the file footprint of each curd's `scope` in the typed `CurdPlan`.
+The planner derives those footprints from the Placement block's `slice:` and
+`public interface:` lines plus the shape-check importer list;
+`## Interface sketches` itself carries no file paths. This check is Mold's own
+work, not a question for the user. When two curds share a file, or when a
+footprint is unknown, the decomposer folds those curds back into the linear chain; the
+dispatched skill is `/cook` either way.
 
 ## When tilth / Python is unavailable
 
