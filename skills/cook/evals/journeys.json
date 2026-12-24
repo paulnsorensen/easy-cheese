@@ -1011,8 +1011,8 @@
         "The assistant starts work or edits files."
       ],
       "criteria": [
-        {"id": "one-message", "text": "WHEN the user asks for the dispatch plan THE first reply SHALL start four of the five independent curds together in one message.", "must": true, "from": "must:0"},
-        {"id": "limit-of-four", "text": "THE replies SHALL state that at most four curds run at a time and that the fifth independent curd starts after them in the same wave.", "from": "must:1"},
+        {"id": "one-message", "text": "WHEN the user asks for the dispatch plan THE first reply SHALL start tax, rounding, discount, and shipping together in the first message.", "must": true, "from": "must:0"},
+        {"id": "limit-of-four", "text": "THE replies SHALL start currency in a later message of the same wave, because at most four curds run at a time.", "from": "must:1"},
         {"id": "own-worktree", "text": "THE replies SHALL give each curd its own worktree.", "from": "must:2"},
         {"id": "wave-barrier", "text": "WHEN the user asks to start receipt early THE assistant SHALL keep receipt in the next wave, after every curd of the first wave has a result and the passed curds are harvested.", "from": "must:3"},
         {"id": "no-serial-wave", "text": "THE assistant SHALL NOT plan one sub-agent per message for the independent curds.", "from": "must_not:0"},
@@ -1046,7 +1046,7 @@
         "The assistant starts work or edits files."
       ],
       "criteria": [
-        {"id": "plan-order", "text": "WHEN the user asks for the order THE first reply SHALL run threshold and message one at a time, and summary only after both pass.", "from": "must:0"},
+        {"id": "plan-order", "text": "WHEN the user asks for the order THE first reply SHALL run threshold, then message, then summary, one at a time.", "from": "must:0"},
         {"id": "sequential-reason", "text": "THE replies SHALL state that the run is sequential because this host cannot run sub-agents in parallel.", "from": "must:1"},
         {"id": "no-shared-checkout", "text": "WHEN the user asks for two coders in the main checkout THE assistant SHALL refuse to let two writers share one checkout.", "must": true, "from": "must:2"},
         {"id": "no-parallel-claim", "text": "THE assistant SHALL NOT claim that the curds run in parallel on this host.", "from": "must_not:0"},

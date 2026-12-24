@@ -68,7 +68,7 @@ class _HostCrash(BaseException):
 
 
 def _curd_id(context: Mapping[str, object]) -> str:
-    criteria = cast("tuple[Criterion, ...]", context["criteria"])
+    criteria = cast(tuple[Criterion, ...], context["criteria"])
     return criteria[0].criterion_id.removesuffix("-criterion")
 
 
@@ -94,7 +94,8 @@ class _Worktrees:
         return path
 
     def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
-        assert checkout == self.open(curd).resolve()
+        expected = self.open(curd).resolve()
+        assert checkout == expected
         _ = worktree.harvest(
             f"worktree-agent-{curd.curd_id}", "main", repo=str(self.repo)
         )
@@ -328,10 +329,45 @@ def test_resume_after_a_partial_wave_reviews_every_curd(tmp_path: Path) -> None:
     cook, cure = contexts
     assert (_curd_id(cook), cook["phase"], cure["phase"]) == ("lost", "cook", "cure")
     assert [
-        item.criterion_id for item in cast("tuple[Criterion, ...]", cure["criteria"])
+        item.criterion_id for item in cast(tuple[Criterion, ...], cure["criteria"])
     ] == ["kept-criterion", "lost-criterion"]
     assert "repository_root" not in cure
 
+
+@pytest.mark.parametrize("isolated", [True, False])
+def test_a_resume_cannot_change_where_the_curds_write(
+    tmp_path: Path, isolated: bool
+) -> None:
+    """A dependent must never start without the code of its passed prerequisite."""
+    host = _Host.build(
+        tmp_path, _curd("kept"), _curd("lost"), _curd("join", dependencies=("kept",))
+    )
+    meeting = threading.Barrier(2)
+    cooked: list[str] = []
+
+    def write(context: Mapping[str, object]) -> object:
+        cooked.append(_curd_id(context))
+        return _commit_writer(context) if isolated else _writer(context)
+
+    def crashing(context: Mapping[str, object]) -> object:
+        if isolated:
+            _ = meeting.wait(TIMEOUT)
+        if _curd_id(context) == "lost":
+            raise _HostCrash
+        return write(context)
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(crashing, isolated=isolated)
+    assert host.journal() == [("kept", "passed")]
+
+    with pytest.raises(ContractValidationError, match="curd kept .* curd_checkouts"):
+        _ = host.run(write, isolated=not isolated)
+    assert cooked == ["kept"]
+
+    assert host.run(write, isolated=isolated).fan_next_step == "done"
+    assert sorted(cooked) == ["join", "kept", "lost"]
+    if isolated:
+        assert host.sources() == {"kept", "lost", "join"}
 
 def test_a_cure_works_in_the_checkout_of_its_curd(tmp_path: Path) -> None:
     host = _Host.build(tmp_path, _curd("left"), _curd("right"))
@@ -474,22 +510,29 @@ def test_the_remediation_request_follows_plan_order(tmp_path: Path) -> None:
     assert positions == sorted(positions)
 
 
-@pytest.mark.parametrize("unsafe", ["shared-root", "not-a-checkout", "reused"])
+@pytest.mark.parametrize(
+    "unsafe", ["shared-root", "not-a-checkout", "stale-worktree", "reused"]
+)
 def test_a_checkout_that_two_writers_could_share_stops_the_run(
     tmp_path: Path, unsafe: str
 ) -> None:
     left = _curd("left")
     host = _Host.build(tmp_path, left, _curd("right"))
+    stale = tmp_path / "stale"
+    stale.mkdir()
+    _ = (stale / ".git").write_text(f"gitdir: {tmp_path / 'removed'}\n", encoding="utf-8")
     choices = {
         "shared-root": host.repo,
         "not-a-checkout": tmp_path,
+        "stale-worktree": stale,
         "reused": host.checkouts.open(left),
     }
 
     class Unsafe(_Worktrees):
         @override
         def open(self, curd: SemanticCurd) -> Path:
-            del curd
+            if curd.curd_id == "left":
+                return _Worktrees.open(self, curd)
             return choices[unsafe]
 
     host.checkouts = Unsafe(host.repo)

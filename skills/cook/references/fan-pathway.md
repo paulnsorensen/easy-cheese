@@ -112,10 +112,12 @@ Do not create a preflight helper.
    The writer context names the worktree in `repository_root`.
    The dispatch callbacks can run on several threads at once, so they must be thread-safe.
    Without `curd_checkouts`, all writers share one checkout and `execute_fan` runs one curd at a time.
+   A resume must keep the choice of its first run; the engine refuses a resume that adds or drops `curd_checkouts`.
 
 5. `run_fan` schedules the validated plan in topological waves.
    With `curd_checkouts`, the ready curds of a wave overlap, at most four at a time.
    The wave is a barrier: dependents start after every curd of the wave settles.
+   A resume computes the wave again from the recorded results.
    When one curd raises a host error, its running siblings finish and keep their results, and then the error propagates.
    A blocked prerequisite produces a deterministic blocked `CurdResult` for its dependents.
    Never use declaration order instead of the plan's dependency graph.

@@ -21,6 +21,7 @@ import attrs
 from easy_cheese_schemas import (
     ArtifactRef,
     BoundedScope,
+    CurdDisposition,
     CurdPlan,
     CurdResult,
     CurdResultWriterView,
@@ -75,6 +76,7 @@ from easy_cheese.shared.remediation_artifacts import (
 )
 
 
+CURD_CHECKOUT_ROLE = "curd-checkout"
 CURD_INTEGRATION_ROLE = "curd-integration"
 
 
@@ -83,11 +85,11 @@ class CurdCheckouts(Protocol):
 
     def open(self, curd: SemanticCurd) -> str | Path:
         """Return the curd's own checkout, and the same one after a resume."""
-        ...
+        raise NotImplementedError
 
     def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
         """Bring the passed curd's commits into ``repository_root``."""
-        ...
+        raise NotImplementedError
 
 
 @attrs.define
@@ -146,6 +148,39 @@ class _FanAdapters:
             for curd in self.plan.curds if curd.curd_id in self.scopes
         }
 
+    def _marker(self, role: str, curd: SemanticCurd) -> Path:
+        root = self.artifacts.resolve()
+        return _contained_path(
+            root,
+            root / "remediation" / _path_component(self.run_id)
+            / _path_component(role) / f"{_path_component(curd.curd_id)}.json",
+        )
+
+    def _mark(self, role: str, curd: SemanticCurd) -> None:
+        _ = _persist_runtime_ref(
+            self.artifacts, self.run_id, curd.curd_id, role, {"curd_id": curd.curd_id}
+        )
+
+    def require_same_checkouts(self) -> None:
+        """Refuse a resume that changes where the curds of this run write.
+
+        After such a change, a dependent could start without the code of its
+        passed prerequisite.
+        """
+        for curd in self.plan.curds:
+            isolated = self._marker(CURD_CHECKOUT_ROLE, curd).exists()
+            result = self.journal_results.get(curd.curd_id)
+            passed = result is not None and result.disposition is CurdDisposition.PASSED
+            if self.curd_checkouts is None and isolated:
+                raise ContractValidationError(
+                    f"curd {curd.curd_id} used its own checkout; resume with curd_checkouts"
+                )
+            if self.curd_checkouts is not None and passed and not isolated:
+                raise ContractValidationError(
+                    f"curd {curd.curd_id} used the shared checkout; "
+                    + "resume without curd_checkouts"
+                )
+
     def checkout(self, curd: SemanticCurd) -> Path:
         """Return the directory that the curd's writer may change."""
         if self.curd_checkouts is None:
@@ -155,8 +190,12 @@ class _FanAdapters:
             if known is not None:
                 return known
             path = Path(self.curd_checkouts.open(curd)).resolve()
+            # Git itself must accept the path: a removed worktree can leave a
+            # `.git` file behind.
+            probe = run_git(["rev-parse", "--show-toplevel"], cwd=path)
             if (
-                not (path / ".git").exists()
+                probe.returncode != 0
+                or Path(probe.stdout.strip()).resolve() != path
                 or self.root.resolve().is_relative_to(path)
                 or path in self.checkouts.values()
             ):
@@ -164,6 +203,7 @@ class _FanAdapters:
                     f"curd {curd.curd_id} needs its own Git checkout; got {path}"
                 )
             self.checkouts[curd.curd_id] = path
+            self._mark(CURD_CHECKOUT_ROLE, curd)
             # A new worktree inside the repository can change its identity.
             self.checkpoint_manifest()
             return path
@@ -178,20 +218,13 @@ class _FanAdapters:
         A crash between the host merge and the checkpoint changes the repository
         identity, so the next resume stops instead of merging the curd twice.
         """
-        root = self.artifacts.resolve()
-        marker = _contained_path(
-            root,
-            root / "remediation" / _path_component(self.run_id)
-            / _path_component(CURD_INTEGRATION_ROLE)
-            / f"{_path_component(curd.curd_id)}.json",
-        )
-        if self.curd_checkouts is None or marker.exists():
+        if (
+            self.curd_checkouts is None
+            or self._marker(CURD_INTEGRATION_ROLE, curd).exists()
+        ):
             return
         self.curd_checkouts.integrate(curd, self.checkout(curd))
-        _ = _persist_runtime_ref(
-            self.artifacts, self.run_id, curd.curd_id, CURD_INTEGRATION_ROLE,
-            {"curd_id": curd.curd_id},
-        )
+        self._mark(CURD_INTEGRATION_ROLE, curd)
         self.checkpoint_manifest()
 
     def checkpoint_manifest(self) -> None:
@@ -1135,6 +1168,7 @@ def _execute_fan_locked(
         acceptance_refs=[ref for ref in committed_refs if ref.role == "acceptance-result"],
         curd_checkouts=curd_checkouts,
     )
+    adapters.require_same_checkouts()
     adapters.checkpoint_manifest()
     for curd in plan.curds:
         if results is None or curd.curd_id not in results:

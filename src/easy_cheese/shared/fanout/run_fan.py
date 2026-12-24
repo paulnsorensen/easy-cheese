@@ -22,6 +22,8 @@ remaining gates.
 The ready curds of one dependency wave run at the same time, up to
 ``FanContext.max_parallel``. The wave is a barrier: the next wave starts only
 after every curd of this wave has a result and every passed curd is integrated.
+A resume computes the wave again from the recorded results, so an unfinished
+curd can run beside curds whose own prerequisites are already integrated.
 Callbacks run on worker threads when a wave holds two or more curds. Outputs
 follow plan order, never the order in which curds finish.
 """
