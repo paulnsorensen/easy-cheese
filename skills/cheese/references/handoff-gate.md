@@ -228,7 +228,8 @@ Propagate `--auto` through documented auto chains and the default `/cheese` disp
 See the Escalation section in `skills/cheese/SKILL.md`.
 Propagate `--safe` through runnable implementation options.
 
-`--open-pr` lets a loop open a new pull request when it cannot do so by default, such as a review that the user started without `--auto`. An open pull request needs no flag.
+`--open-pr` lets a loop open a new pull request when it cannot do so by default, such as a review that the user started without `--auto`.
+It also lets that review publish when it applied no fix. With an open pull request, a review that applied a fix needs no flag.
 Cook's chain needs no such flag. Cook adds none to its Age dispatch.
 The flag does not override topology or required questions.
 

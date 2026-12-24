@@ -3,6 +3,7 @@
 The skill that dispatches the final `/plate` reads this file and runs this write-back first.
 That skill is Cook, Age, or Affinage.
 Cure runs it only when the user picks **Plate it** in Cure's `--safe` menu. In every other run, Cure never publishes and never runs it.
+When the user runs `/plate` directly, Plate records the flags itself. See `skills/plate/references/durable-writes.md` § Inventory.
 
 `/plate` requires every durable write before its final gate and commit.
 Give each written path to `/plate` for its artifact inventory.

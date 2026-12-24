@@ -307,7 +307,12 @@ class TestPublicationAndHardFlagPropagation:
         assert "A re-review that Cure started never publishes." in publication
         cure_auto = _text(REFERENCES.parents[1] / "cure" / "references" / "auto-mode.md")
         assert "Set `source_skill: /cure`" in cure_auto
-        assert "when nothing is unpublished, that rule is not met" in publication
+        assert "when nothing is unpublished, a rule above is not met" in publication
+        # A plain review that fixed nothing must not push the user's own work.
+        assert "Publish only when a Cure in this loop applied a fix" in publication
+        assert "leaves uncommitted work and unpushed commits alone, even with an open PR" in publication
+        gate = _text(REFERENCES / "handoff-gate.md")
+        assert "An open pull request needs no flag." not in gate
         assert "With `--safe`, ask through the handoff gate before `/plate`" in publication
         # An empty selection starts no Cure, but the loop still ends.
         assert detail.count("start no Cure. Then follow § Publication.") == 2

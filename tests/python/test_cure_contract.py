@@ -168,7 +168,8 @@ class TestDownstreamDispatch:
         assert "`--open-pr`" not in skill
         assert "With `--auto`, Cure itself runs the scoped `/age` before it returns." in skill
         assert "With `--hard`, name `/plate --hard` in that line." in skill
-        assert "Name each `durable_flags:` entry" in skill
+        # A direct `/plate` records the flags, so Cure does not hand them to the user.
+        assert "does not record it in the wiki" not in skill
         auto = _read("references/auto-mode.md")
         assert "Cook, Age, or Affinage runs `/plate`. Cure never does." in auto
         assert "Copy `publisher` from the incoming `handoff_context`." in auto
