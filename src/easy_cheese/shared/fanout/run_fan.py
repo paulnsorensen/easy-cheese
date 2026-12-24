@@ -19,13 +19,12 @@ A prepared-only dispatch intent blocks with zero applied findings and an
 unknown outcome. A completed intent replays its recorded evidence before the
 remaining gates.
 
-The ready curds of one dependency wave run at the same time, up to
-``FanContext.max_parallel``. The wave is a barrier: the next wave starts only
-after every curd of this wave has a result and every passed curd is integrated.
-A resume computes the wave again from the recorded results, so an unfinished
-curd can run beside curds whose own prerequisites are already integrated.
-Callbacks run on worker threads when a wave holds two or more curds. Outputs
-follow plan order, never the order in which curds finish.
+With ``FanContext.integrate``, the ready curds of one dependency wave run at the
+same time, up to ``MAX_PARALLEL_CURDS``. The wave is a barrier: the next wave
+starts only after every curd of this wave has a result and every passed curd is
+integrated. A resume finishes the interrupted wave first. Callbacks run on worker
+threads when a wave holds two or more curds. Outputs follow plan order, never the
+order in which curds finish.
 """
 from __future__ import annotations
 
@@ -180,10 +179,9 @@ class ScopeRemediationSummary:
 class FanContext:
     """Everything `run_fan` needs beyond the plan: identity, root, and dispatch.
 
-    Raise ``max_parallel`` above one only when each curd has its own checkout
-    and every callback is safe on a worker thread. ``integrate`` publishes a
-    passed curd to later waves. It must be idempotent, because a resume calls
-    it again.
+    ``integrate`` publishes a passed curd to later waves, and it turns on parallel
+    waves. Set it only when each curd has its own checkout and every callback is
+    safe on a worker thread. It must be idempotent, because a resume calls it again.
     """
 
     run_id: str
@@ -198,7 +196,6 @@ class FanContext:
     result_sink: Callable[[CurdResult], None] | None = None
     checkpoint_sink: Callable[[], None] | None = None
     integrate: Callable[[SemanticCurd], None] | None = None
-    max_parallel: int = 1
     max_rounds: int = 8
 
 
@@ -1154,7 +1151,8 @@ def _run_wave(fan: _FanRun, ready: Sequence[SemanticCurd]) -> None:
     # A clear scans every curd's files, so it must finish before any curd writes.
     for curd in ready:
         _clear_press_rounds(fan.context, curd)
-    width = min(fan.context.max_parallel, len(ready))
+    limit = 1 if fan.context.integrate is None else MAX_PARALLEL_CURDS
+    width = min(limit, len(ready))
     if width < 2:
         for curd in ready:
             _finish_curd(fan, curd, fan.context.cook(curd))

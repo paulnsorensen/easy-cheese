@@ -106,10 +106,18 @@ Do not create a preflight helper.
    `non_behavior_curds` names the curd ids exempt from Press.
 
    `curd_checkouts` gives each curd its own Git worktree, and it turns on parallel waves.
+   It selects the fan path even for a plan with one curd.
    `open(curd)` returns the worktree of the curd, and returns the same worktree after a resume.
+   The engine opens one worktree at a time, so do slow setup in the writer, not in `open`.
+   The writer context names the worktree in `repository_root`, and the writer must commit its work there.
+   Until `integrate` runs, the code of the curd exists only in its worktree.
+   Press, the Age of the curd, and its diagnosis must therefore work in that worktree, not in the shared checkout.
+   Press receives the curd; the `result/<n>/` part of a review or diagnosis ID gives the position of the curd in the plan, from 1.
    `integrate(curd, checkout)` brings the commits of a passed curd into the shared checkout.
    The engine calls `integrate` in plan order after the wave settles, once for each curd.
-   The writer context names the worktree in `repository_root`.
+   It stops the run when the worktree has uncommitted work; commit that work, then resume.
+   Resolve a merge conflict inside `integrate`, with `/melt`, and return only when the commits are in the shared checkout.
+   A commit that you add to the shared checkout outside `integrate` makes the engine refuse the resume.
    The dispatch callbacks can run on several threads at once, so they must be thread-safe.
    Without `curd_checkouts`, all writers share one checkout and `execute_fan` runs one curd at a time.
    A resume must keep the choice of its first run; the engine refuses a resume that adds or drops `curd_checkouts`.
@@ -117,7 +125,7 @@ Do not create a preflight helper.
 5. `run_fan` schedules the validated plan in topological waves.
    With `curd_checkouts`, the ready curds of a wave overlap, at most four at a time.
    The wave is a barrier: dependents start after every curd of the wave settles.
-   A resume computes the wave again from the recorded results.
+   A resume finishes the interrupted wave before it starts the next one.
    When one curd raises a host error, its running siblings finish and keep their results, and then the error propagates.
    A blocked prerequisite produces a deterministic blocked `CurdResult` for its dependents.
    Never use declaration order instead of the plan's dependency graph.
@@ -355,7 +363,7 @@ A wave is every curd whose dependencies have all passed and are harvested.
 
 - **Sequential fallback.**
   Run the same curds one at a time, in plan order, when the host cannot run sub-agents in parallel or cannot give each curd its own worktree.
-  Never let two writers share one checkout.
+  Never let two writers use one checkout at the same time.
   Record `topology: sequential` in the `agent_resolution` block and state the reason.
 
 ## Recovery and aggregate gates
@@ -401,6 +409,7 @@ A wave is every curd whose dependencies have all passed and are harvested.
   A stalled, capped, or blocked scope stops silently unless the orchestrator reports it.
   Write the stall report as visible prose before the Mold route and before any question.
   Name the curd, each Age and Cure pass with its findings, and why the fixes did not converge.
+  Name the worktree branch that holds its commits.
   When the stall needs a design decision, weigh each option and its trade-off in that prose.
   A question can confirm only an option that the report weighed.
   Follow the freshness rule in [`ask-user-question.md`](../../cheese/references/ask-user-question.md).
@@ -425,16 +434,17 @@ A wave is every curd whose dependencies have all passed and are harvested.
 - After every curd of the wave returns, harvest the commits of each passed curd, in plan order.
   Create the worktrees of the next wave only after that harvest.
   Then tear down each harvested curd worktree.
-  Keep the worktree of a blocked curd until its report is written.
+  Keep the worktree and branch of a blocked curd until a remediation plan replaces the curd or the user abandons the run.
+  They hold the only copy of its commits.
 
 - Harvest with `python3 skills/cook/scripts/cook.pyz worktree harvest --branch <curd-branch> --onto <orchestrator-branch>`.
-  On conflict, invoke `/melt`.
+  On conflict, invoke `/melt`; a `curd_checkouts` host does this inside `integrate`.
   If `/melt` cannot resolve the conflict, use per-curd PRs.
   The worktrees share one object store.
   Therefore, this operation does not require `git fetch`.
 
 - Tear down with `python3 skills/cook/scripts/cook.pyz worktree teardown --path <worktree-path> --branch <curd-branch>`.
-  A completed run leaves no `worktree-agent-*` branch.
+  A completed run with no blocked curd leaves no `worktree-agent-*` branch.
   It also leaves no stray worker directory.
 
 - Run wiring in dependency order.

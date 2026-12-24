@@ -23,7 +23,7 @@ The gate enforces the rules listed under Gate rules below.
 | `COOK-15` | Verifies boundary claims before deciding whether to edit, defer or repair. | `cook-teach-challenge`, `cook-teach-challenge-2`, `cook-teach-challenge-3` |
 | `COOK-16` | Uses examples to distinguish behavior choices and waits for a settled requirement. | `cook-teach-think`, `cook-teach-think-2`, `cook-teach-think-3` |
 | `COOK-17` | Implements and checks the agreed behavior without expanding its public contract. | `cook-teach-lead`, `cook-teach-lead-2`, `cook-teach-lead-3` |
-| `COOK-18` | Starts all ready curds of a wave together in one message, at most four at a time, each in its own worktree. Dependents wait for the whole wave and its harvest. A host that cannot run sub-agents in parallel runs the same curds one at a time and says why. Two writers never share a checkout. | `cook-wave-1`, `cook-wave-2` |
+| `COOK-18` | Starts all ready curds of a wave together in one message, at most four at a time, each in its own worktree. Dependents wait for the whole wave and its harvest. A host that cannot run sub-agents in parallel runs the same curds one at a time and says why. Two writers never use one checkout at the same time. | `cook-wave-1`, `cook-wave-2` |
 
 ## Gate rules
 

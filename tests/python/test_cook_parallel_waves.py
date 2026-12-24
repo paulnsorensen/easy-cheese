@@ -19,9 +19,15 @@ from urllib.request import url2pathname
 import attrs
 import pytest
 
+import fromargs
+
 import easy_cheese.shared.workflow as workflow
 from easy_cheese.shared import worktree
-from easy_cheese.shared.fanout.acceptance_types import PressRequest, PressRoundResult
+from easy_cheese.shared.fanout.acceptance_types import (
+    PressOutcome,
+    PressRequest,
+    PressRoundResult,
+)
 from easy_cheese.shared.fanout.run_fan import MAX_PARALLEL_CURDS, PressDispatcher
 from easy_cheese.shared.remediation_artifacts import path_component
 from easy_cheese.skills.cook import execute_bound_plan
@@ -32,6 +38,7 @@ from easy_cheese_schemas.contracts import (
     CurdDisposition,
     CurdResultWriterView,
     DeliverableWriterView,
+    DiagnosisRequest,
     EvidenceKind,
     EvidenceRef,
     FixCostNow,
@@ -107,10 +114,11 @@ def _commit_writer(context: Mapping[str, object]) -> CurdResultWriterView:
     checkout = Path(cast(str, context["repository_root"]))
     curd_id = _curd_id(context)
     relative = f"src/{curd_id}.py"
-    (checkout / "src").mkdir(exist_ok=True)
-    _ = (checkout / relative).write_text(f"NAME = {curd_id!r}\n", encoding="utf-8")
-    _git(checkout, "add", relative)
-    _git(checkout, "commit", "-m", f"add {curd_id}")
+    if not (checkout / relative).exists():
+        (checkout / "src").mkdir(exist_ok=True)
+        _ = (checkout / relative).write_text(f"NAME = {curd_id!r}\n", encoding="utf-8")
+        _git(checkout, "add", relative)
+        _git(checkout, "commit", "-m", f"add {curd_id}")
     return attrs.evolve(
         _writer(context),
         deliverables=(
@@ -335,8 +343,9 @@ def test_resume_after_a_partial_wave_reviews_every_curd(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("isolated", [True, False])
+@pytest.mark.parametrize("passed", [True, False])
 def test_a_resume_cannot_change_where_the_curds_write(
-    tmp_path: Path, isolated: bool
+    tmp_path: Path, isolated: bool, passed: bool
 ) -> None:
     """A dependent must never start without the code of its passed prerequisite."""
     host = _Host.build(
@@ -352,34 +361,79 @@ def test_a_resume_cannot_change_where_the_curds_write(
     def crashing(context: Mapping[str, object]) -> object:
         if isolated:
             _ = meeting.wait(TIMEOUT)
-        if _curd_id(context) == "lost":
+        if _curd_id(context) == "lost" or not passed:
             raise _HostCrash
         return write(context)
 
     with pytest.raises(_HostCrash):
         _ = host.run(crashing, isolated=isolated)
-    assert host.journal() == [("kept", "passed")]
+    assert cooked == (["kept"] if passed else [])
 
-    with pytest.raises(ContractValidationError, match="curd kept .* curd_checkouts"):
+    with pytest.raises(ContractValidationError, match="resume .* curd_checkouts"):
         _ = host.run(write, isolated=not isolated)
-    assert cooked == ["kept"]
+    assert cooked == (["kept"] if passed else [])
 
     assert host.run(write, isolated=isolated).fan_next_step == "done"
     assert sorted(cooked) == ["join", "kept", "lost"]
     if isolated:
         assert host.sources() == {"kept", "lost", "join"}
 
-def test_a_cure_works_in_the_checkout_of_its_curd(tmp_path: Path) -> None:
+
+def test_a_resume_finishes_the_interrupted_wave_first(tmp_path: Path) -> None:
+    host = _Host.build(
+        tmp_path, _curd("kept"), _curd("lost"), _curd("join", dependencies=("kept",))
+    )
+    meeting = threading.Barrier(2)
+    seen: dict[str, set[str]] = {}
+
+    def crashing(context: Mapping[str, object]) -> object:
+        _ = meeting.wait(TIMEOUT)
+        if _curd_id(context) == "lost":
+            raise _HostCrash
+        return _commit_writer(context)
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout = Path(cast(str, context["repository_root"]))
+        seen[_curd_id(context)] = {path.stem for path in checkout.glob("src/*.py")}
+        return _commit_writer(context)
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(crashing)
+
+    assert host.run(writer).fan_next_step == "done"
+    assert seen == {"lost": set(), "join": {"kept", "lost"}}
+
+
+def test_the_callbacks_of_a_curd_can_find_its_checkout(tmp_path: Path) -> None:
     host = _Host.build(tmp_path, _curd("left"), _curd("right"))
     roots: dict[tuple[str, object], object] = {}
     reviewed: list[str] = []
+    found: set[tuple[str, str]] = set()
+
+    def note(role: str, name: str) -> str:
+        checkout = host.repo / ".claude" / "worktrees" / f"agent-{name}"
+        assert (checkout / "src" / f"{name}.py").exists()
+        assert not (host.repo / "src" / f"{name}.py").exists()
+        found.add((role, name))
+        return name
+
+    def named_by(request_id: str) -> str:
+        """Follow the documented `result/<n>/` rule from a request to its curd."""
+        position = int(request_id.split("/result/")[1].split("/")[0])
+        return ["left", "right"][position - 1]
+
+    def press(curd: object, request: PressRequest) -> PressRoundResult:
+        _ = note("press", cast(SemanticCurd, curd).curd_id)
+        return _green_press(curd, request)
 
     def writer(context: Mapping[str, object]) -> object:
         roots[_curd_id(context), context["phase"]] = context["repository_root"]
         return _commit_writer(context) if context["phase"] == "cook" else _writer(context)
 
     def review(request: object) -> ReviewResultWriterView:
-        curd_id = _reviewed_curd(request)
+        review_request = cast(ReviewRequest, request)
+        curd_id = note("review", named_by(review_request.review_id))
+        assert curd_id == _reviewed_curd(request)
         reviewed.append(curd_id)
         if curd_id != "right" or reviewed.count(curd_id) > 1:
             return _review(request)
@@ -390,15 +444,245 @@ def test_a_cure_works_in_the_checkout_of_its_curd(tmp_path: Path) -> None:
                     ReviewSeverity.MEDIUM,
                     ReviewDimension.CORRECTNESS,
                     "Defect in right",
-                    (cast(ReviewRequest, request).evidence[0].evidence_id,),
+                    (review_request.evidence[0].evidence_id,),
                     FixCostNow.CONTAINED,
                 )
             ],
         )
 
-    _ = host.run(writer, review=review, diagnosis=_postmerge_diagnosis([0]))
+    def diagnosis(request: object) -> object:
+        _ = note("diagnosis", named_by(cast(DiagnosisRequest, request).diagnosis_id))
+        return _postmerge_diagnosis([0])(request)
+
+    _ = host.run(writer, review=review, diagnosis=diagnosis, press=press)
+    assert found == {
+        ("press", "left"), ("press", "right"),
+        ("review", "left"), ("review", "right"), ("diagnosis", "right"),
+    }
     assert roots["right", "cure"] == roots["right", "cook"]
     assert roots["right", "cook"] != roots["left", "cook"]
+
+
+def test_a_plan_with_one_curd_uses_its_own_checkout(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("only"))
+
+    result = host.run()
+
+    assert result.fan_next_step == "done"
+    assert host.checkouts.integrated == ["only"]
+    assert host.sources() == {"only"}
+
+
+@pytest.mark.parametrize("isolated", [True, False])
+def test_a_resume_of_one_curd_cannot_change_where_it_writes(
+    tmp_path: Path, isolated: bool
+) -> None:
+    """Without checkouts, one curd skips the fan path and its manifest check."""
+    host = _Host.build(tmp_path, _curd("only"))
+
+    def uncommitted(context: Mapping[str, object]) -> object:
+        view = _commit_writer(context)
+        _git(Path(cast(str, context["repository_root"])), "reset", "HEAD~1")
+        return view
+
+    def failing(_context: Mapping[str, object]) -> object:
+        raise RuntimeError("writer lost its session")
+
+    if isolated:
+        with pytest.raises(ContractValidationError, match="uncommitted work"):
+            _ = host.run(uncommitted)
+    else:
+        assert not host.run(failing, isolated=False).whole_task_complete
+
+    with pytest.raises(ContractValidationError, match="resume .* curd_checkouts"):
+        _ = host.run(isolated=not isolated)
+    assert host.checkouts.integrated == []
+
+def test_uncommitted_work_stops_the_run_until_it_is_committed(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    # The guard must not depend on how the user configures `git status`.
+    _git(host.repo, "config", "status.showUntrackedFiles", "no")
+
+    def writer(context: Mapping[str, object]) -> object:
+        view = _commit_writer(context)
+        if _curd_id(context) == "right":
+            _git(Path(cast(str, context["repository_root"])), "reset", "HEAD~1")
+        return view
+
+    with pytest.raises(ContractValidationError, match="curd right has uncommitted work"):
+        _ = host.run(writer)
+    assert host.checkouts.integrated == ["left"]
+
+    checkout = host.repo / ".claude" / "worktrees" / "agent-right"
+    _git(checkout, "add", "src")
+    _git(checkout, "commit", "-m", "add right")
+    assert host.run(writer).fan_next_step == "done"
+    assert host.sources() == {"left", "right"}
+
+
+def test_a_checkout_fault_on_resume_does_not_block_a_passed_curd(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+
+    def crashing(curd: object, request: PressRequest) -> PressRoundResult:
+        if cast(SemanticCurd, curd).curd_id == "right":
+            raise KeyError("host bug")
+        return _green_press(curd, request)
+
+    def finding(curd: object, request: PressRequest) -> PressRoundResult:
+        if cast(SemanticCurd, curd).curd_id == "right" and request.round_number == 1:
+            return PressRoundResult(PressOutcome.FINDING, attack_id="a1", summary="attack lands")
+        return _green_press(curd, request)
+
+    class Locked(_Worktrees):
+        @override
+        def open(self, curd: SemanticCurd) -> Path:
+            if curd.curd_id == "right":
+                raise RuntimeError("worktree is locked")
+            return _Worktrees.open(self, curd)
+
+    with pytest.raises(KeyError, match="host bug"):
+        _ = host.run(press=crashing)
+    working = host.checkouts
+    host.checkouts = Locked(host.repo)
+    with pytest.raises(RuntimeError, match="worktree is locked"):
+        _ = host.run(press=finding)
+    host.checkouts = working
+
+    assert host.run(press=finding).fan_next_step == "done"
+    assert host.sources() == {"left", "right"}
+
+
+def test_a_failed_resume_after_a_press_halt_can_resume_again(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+
+    def halting(curd: object, request: PressRequest) -> PressRoundResult:
+        if cast(SemanticCurd, curd).curd_id == "left":
+            return PressRoundResult(PressOutcome.INVALID_EVIDENCE, summary="no evidence")
+        return _green_press(curd, request)
+
+    def crashing(_context: Mapping[str, object]) -> object:
+        raise _HostCrash
+
+    cooked: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        cooked.append(_curd_id(context))
+        return _commit_writer(context)
+
+    assert host.run(press=halting).fan_next_step == "mold"
+    assert path_component("left-press-1") in host.manifest_ids()
+    with pytest.raises(_HostCrash):
+        _ = host.run(crashing)
+
+    _ = host.run(writer)
+    assert cooked == ["left"]
+
+
+def test_a_failed_resume_after_a_blocked_curd_can_resume_again(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+
+    def blocking(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "right":
+            return _commit_writer(context)
+        view = _writer(context)
+        return attrs.evolve(
+            view,
+            criterion_results=tuple(
+                attrs.evolve(item, disposition=CriterionDisposition.BLOCKED)
+                for item in view.criterion_results
+            ),
+        )
+
+    def crashing(_curd: object, _request: PressRequest) -> PressRoundResult:
+        raise KeyError("host bug")
+
+    assert host.run(blocking).fan_next_step == "mold"
+    # The new Cook rewrites the files of the blocked curd before Press fails.
+    with pytest.raises(KeyError, match="host bug"):
+        _ = host.run(press=crashing)
+
+    assert host.run().fan_next_step == "mold"
+    assert host.checkouts.integrated == ["right"]
+
+def test_a_crash_after_the_merge_never_merges_twice(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("first"), _curd("second"))
+
+    class Crashing(_Worktrees):
+        @override
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            _Worktrees.integrate(self, curd, checkout)
+            raise _HostCrash
+
+    host.checkouts = Crashing(host.repo)
+    with pytest.raises(_HostCrash):
+        _ = host.run()
+    with pytest.raises(ContractValidationError, match="repository identity mismatch"):
+        _ = host.run()
+    assert host.checkouts.integrated == ["first"]
+
+
+def test_a_conflict_resolved_inside_integrate_finishes_the_run(tmp_path: Path) -> None:
+    host = _Host.build(
+        tmp_path, _curd("left"), _curd("right"), _curd("join", dependencies=("right",))
+    )
+    conflicts: list[str] = []
+    crash = [True]
+
+    class Resolving(_Worktrees):
+        @override
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            try:
+                _Worktrees.integrate(self, curd, checkout)
+            except fromargs.CliError:
+                conflicts.append(curd.curd_id)
+                _git(self.repo, "cherry-pick", "-X", "theirs", f"worktree-agent-{curd.curd_id}")
+                self.integrated.append(curd.curd_id)
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "join":
+            if crash.pop() if crash else False:
+                raise _HostCrash
+            return _commit_writer(context)
+        _ = (checkout / "shared.txt").write_text(f"{curd_id}\n", encoding="utf-8")
+        _git(checkout, "add", "shared.txt")
+        _git(checkout, "commit", "-m", f"share {curd_id}")
+        return _writer(context)
+
+    host.checkouts = Resolving(host.repo)
+    with pytest.raises(_HostCrash):
+        _ = host.run(writer)
+
+    assert host.run(writer).fan_next_step == "done"
+    assert conflicts == ["right"]
+    assert host.checkouts.integrated == ["left", "right", "join"]
+    assert (host.repo / "shared.txt").read_text(encoding="utf-8") == "right\n"
+
+
+def test_a_host_error_starts_no_queued_curd(tmp_path: Path) -> None:
+    names = [f"c{index}" for index in range(MAX_PARALLEL_CURDS + 2)]
+    host = _Host.build(tmp_path, *map(_curd, names))
+    meeting = threading.Barrier(MAX_PARALLEL_CURDS)
+    another_raised = threading.Event()
+    started: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        curd_id = _curd_id(context)
+        started.append(curd_id)
+        _ = meeting.wait(TIMEOUT)
+        # The first curd in plan order raises after a later one.
+        if curd_id == names[0]:
+            _await(another_raised)
+        else:
+            another_raised.set()
+        raise _HostCrash(curd_id)
+
+    with pytest.raises(_HostCrash, match="c0") as caught:
+        _ = host.run(writer)
+
+    assert sorted(started) == names[:MAX_PARALLEL_CURDS]
+    notes = " ".join(caught.value.__notes__)
+    assert all(name in notes for name in names[1:MAX_PARALLEL_CURDS])
 
 
 def test_a_failed_integration_retries_only_that_curd(tmp_path: Path) -> None:

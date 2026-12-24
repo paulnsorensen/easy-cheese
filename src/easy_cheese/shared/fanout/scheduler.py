@@ -38,8 +38,9 @@ class WaveDecision:
     ``ready`` curds have every dependency passed and may be dispatched now.
     ``blocked`` curds have at least one resulted, non-passed dependency and must
     be finalized as blocked without dispatch. ``remaining`` curds still wait on
-    dependencies that have no result yet. ``complete`` is true when every
-    in-scope curd already has a result.
+    dependencies that have no result yet, or on an unfinished curd of an earlier
+    dependency level. ``complete`` is true when every in-scope curd already has
+    a result.
     """
 
     ready: tuple[str, ...]
@@ -81,10 +82,21 @@ def schedule_wave(
             )
     order = [curd.curd_id for curd in plan.curds if curd.curd_id in scope]
     done = {curd_id for curd_id in results if curd_id in scope}
+    levels: dict[str, int] = {}
+
+    def level(curd_id: str) -> int:
+        if curd_id not in levels:
+            levels[curd_id] = max(
+                (level(d) + 1 for d in curds[curd_id].dependencies if d in scope), default=0
+            )
+        return levels[curd_id]
 
     ready: list[str] = []
     blocked: list[BlockedCurd] = []
     remaining: list[str] = []
+    # A resume can find an unfinished curd beside curds of the next level. The
+    # earlier level finishes first, as it does in an uninterrupted run.
+    current = min((level(curd_id) for curd_id in order if curd_id not in done), default=0)
     for curd_id in order:
         if curd_id in done:
             continue
@@ -94,7 +106,7 @@ def schedule_wave(
         )
         if blockers:
             blocked.append(BlockedCurd(curd_id=curd_id, blocked_by=blockers))
-        elif all(d in done for d in deps):
+        elif level(curd_id) == current:
             ready.append(curd_id)
         else:
             remaining.append(curd_id)

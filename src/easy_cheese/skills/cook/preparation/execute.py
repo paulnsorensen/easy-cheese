@@ -26,7 +26,7 @@ from easy_cheese.shared.remediation_artifacts import (
 from easy_cheese.shared.fanout.remediation_store import scope_state_path
 from easy_cheese.shared.fanout.run_fan import AcceptanceChecker, PressDispatcher
 
-from .fan_execute import CurdCheckouts, execute_fan
+from .fan_execute import CurdCheckouts, execute_fan, fan_run_exists
 from ._types import CookExecutionOutcome
 
 
@@ -59,7 +59,8 @@ def execute_bound_plan(
 ) -> CookExecutionOutcome:
     """Execute the selected, validated plan without a handoff envelope.
 
-    Pass ``curd_checkouts`` to run the ready curds of a fan wave at the same time.
+    Pass ``curd_checkouts`` to give each curd its own checkout and to run the ready
+    curds of a wave at the same time. It always selects the fan path.
     """
     resolved_artifact_root = Path(artifact_root).resolve()
     plan = validate_bound_execution(
@@ -93,7 +94,14 @@ def execute_bound_plan(
     }
     fan_outcome = None
     remediation_state_refs: tuple[ArtifactRef, ...] = ()
-    if select_mode(plan.curds) == "parallel" or any(curd.dependencies for curd in plan.curds):
+    # A run that started on the fan path resumes there, where the manifest check
+    # refuses a changed `curd_checkouts`.
+    if (
+        curd_checkouts is not None
+        or fan_run_exists(resolved_artifact_root, execution_id)
+        or select_mode(plan.curds) == "parallel"
+        or any(curd.dependencies for curd in plan.curds)
+    ):
         # The fan journal owns the execution record and pins its digest.
         fan_outcome = execute_fan(
             plan,
