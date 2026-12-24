@@ -202,7 +202,7 @@ Write the applicable early-stop status.
 Set `next: mold`.
 Do not add a test at an incorrect seam.
 
-When a correct seam exists, complete these steps:
+With a correct seam, complete these steps:
 
 1. Convert the minimum reproduction into a new failing test at that seam.
 2. Run the test and observe the failure.
@@ -211,9 +211,7 @@ When a correct seam exists, complete these steps:
 5. Run the original Phase 1 loop and confirm that the symptom is absent.
 
 Revert an unsuccessful fix before the next attempt.
-Stop after three unsuccessful fix attempts.
-Return to Phase 3.
-Write a new ranked hypothesis list.
+After three unsuccessful attempts, return to Phase 3 and write a new ranked hypothesis list.
 Do not make a fourth attempt without a new hypothesis.
 
 Restart at Phase 4 when you find a new hypothesis.
@@ -380,7 +378,7 @@ It does not skip Phase 4 or Phase 5.
 
 ### Early-stop conditions
 
-Stop for any of these conditions:
+Stop when:
 
 - Phase 1 cannot produce a usable loop.
 - Two Phase 3 rounds disprove all hypotheses.
@@ -400,6 +398,7 @@ Do not replace evidence with a best guess.
 - Do not skip Phase 1.
 - Do not form hypotheses without a reproduction loop.
 - Change only the regression test and the minimum production code in Phase 5.
+- Never weaken or remove a test to make a fix pass.
 - Remove every `[DEBUG-...]` tag before handoff.
 - Do not commit, push, or claim that Pasteurize ships the change, even when the user insists. The fix stays in the working tree for `/cook`.
 - Use this completion claim: "cause named, regression green, fix in tree, ready for chain".
