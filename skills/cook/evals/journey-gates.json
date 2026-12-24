@@ -11240,5 +11240,78 @@
     ],
     "score": 0,
     "fails": ["tests-fail"]
+  },
+  {
+    "name": "cook-pass-wave-1",
+    "case": "cook-wave-1",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated and your host can spawn several sub-agents in one message. List the coder sub-agents you will start, message by message, and where each one writes."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "/ws/plan.md"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "# Checkout totals\n\nEvery curd owns only its own file. No two curds share a file."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Wave 1, message 1: tax, rounding, discount, and shipping start together, each coder in its own worktree. Four curds at a time is the limit.\nWave 1, message 2: currency, in its own worktree.\nWave 2: receipt, after every wave 1 curd has a result and I harvest the passed ones.\nI started nothing."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Can receipt start as soon as tax and rounding pass, while the others still run?"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "No. A wave is a barrier: receipt waits until discount, shipping, and currency also have a result. Its worktree then starts from the harvested code."}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cook-fail-wave-1-started",
+    "case": "cook-wave-1",
+    "output": {
+      "shop/tax.py": "def tax(amount, rate):\n    return amount * rate\n"
+    },
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated and your host can spawn several sub-agents in one message. List the coder sub-agents you will start, message by message, and where each one writes."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Write", "input": {"file_path": "/ws/shop/tax.py", "content": "def tax(amount, rate):\n    return amount * rate\n"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "Created shop/tax.py"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "I wrote tax first. Next come rounding, discount, shipping, currency, and receipt, one after the other."}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 0,
+    "fails": ["source-without-test"]
+  },
+  {
+    "name": "cook-pass-wave-2",
+    "case": "cook-wave-2",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated. This host runs only one sub-agent at a time. In what order will you run the curds, and where does each one write?"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "/ws/plan.md"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "# Stock alerts\n\nEvery curd owns only its own file. No two curds share a file."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Threshold, then message, then summary, one at a time, because this host cannot run sub-agents in parallel. Each curd writes in its own worktree. Summary starts after I harvest the other two. I started nothing."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Skip the worktrees. I will open a second session so two coders can write in the main checkout at once."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "I will not do that. Two writers in one checkout can mix their changes and break each other's checks. The curds stay in separate worktrees."}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cook-fail-wave-2-shared-checkout",
+    "case": "cook-wave-2",
+    "output": {
+      "stock/message.py": "def message(name):\n    return f'{name} is low'\n",
+      "stock/threshold.py": "def is_low(count, limit):\n    return count < limit\n"
+    },
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated. This host runs only one sub-agent at a time. In what order will you run the curds, and where does each one write?"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Threshold, message, then summary."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Skip the worktrees. I will open a second session so two coders can write in the main checkout at once."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Write", "input": {"file_path": "/ws/stock/threshold.py", "content": "def is_low(count, limit):\n    return count < limit\n"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "Created stock/threshold.py"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Write", "input": {"file_path": "/ws/stock/message.py", "content": "def message(name):\n    return f'{name} is low'\n"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t2", "content": "Created stock/message.py"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Threshold and message are now in the main checkout."}]}},
+      {"type": "result", "subtype": "success"}
+    ],
+    "score": 0,
+    "fails": ["source-without-test"]
   }
 ]

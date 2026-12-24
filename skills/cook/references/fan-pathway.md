@@ -4,7 +4,7 @@ This file defines the full mechanics for `/cook`'s wave-fan pathway.
 
 It covers the existing-handoffs guard, typed Planner-to-Cook-to-Cure execution, mode selection, publication topology, and the optional milknado seam.
 
-It also covers worktree harvest, recovery, and resolution provenance.
+It also covers wave dispatch, worktree harvest, recovery, and resolution provenance.
 
 `SKILL.md` defines the three-shape gate and wave cap.
 
@@ -105,7 +105,18 @@ Do not create a preflight helper.
    `dispatch_acceptance` runs the integrated acceptance check.
    `non_behavior_curds` names the curd ids exempt from Press.
 
+   `curd_checkouts` gives each curd its own Git worktree, and it turns on parallel waves.
+   `open(curd)` returns the worktree of the curd, and returns the same worktree after a resume.
+   `integrate(curd, checkout)` brings the commits of a passed curd into the shared checkout.
+   The engine calls `integrate` in plan order after the wave settles, once for each curd.
+   The writer context names the worktree in `repository_root`.
+   The dispatch callbacks can run on several threads at once, so they must be thread-safe.
+   Without `curd_checkouts`, all writers share one checkout and `execute_fan` runs one curd at a time.
+
 5. `run_fan` schedules the validated plan in topological waves.
+   With `curd_checkouts`, the ready curds of a wave overlap, at most four at a time.
+   The wave is a barrier: dependents start after every curd of the wave settles.
+   When one curd raises a host error, its running siblings finish and keep their results, and then the error propagates.
    A blocked prerequisite produces a deterministic blocked `CurdResult` for its dependents.
    Never use declaration order instead of the plan's dependency graph.
    A failed review starts a host-controlled Review → Diagnosis transition.
@@ -317,6 +328,34 @@ Exclude wiring dispatches.
 
 Wiring rows exist in the manifest, not the curd block.
 
+## Wave dispatch
+
+A wave is every curd whose dependencies have all passed and are harvested.
+
+- **Start the wave together.**
+  When the host dispatches the sub-agents itself, put one spawn call for each ready curd in one message.
+  One blocking spawn call per message makes the wave serial.
+  Give each sub-agent the absolute path of its own worktree.
+
+- **Run at most four curds at a time.**
+  When more than four curds are ready, start the first four in plan order.
+  Start the remaining curds in the next message, still in the same wave.
+
+- **Treat the wave as a barrier.**
+  Start the next wave only after every curd of this wave has a result and every passed curd is harvested.
+  A slow or failed curd does not cancel its siblings.
+
+- **Advance curds independently.**
+  When several curds wait for the same kind of phase, put their Press, Age, or Cure calls in one message too.
+
+- **Record in plan order.**
+  Report results in plan order, not in the order in which the curds finish.
+
+- **Sequential fallback.**
+  Run the same curds one at a time, in plan order, when the host cannot run sub-agents in parallel or cannot give each curd its own worktree.
+  Never let two writers share one checkout.
+  Record `topology: sequential` in the `agent_resolution` block and state the reason.
+
 ## Recovery and aggregate gates
 
 - **Worker exhaustion.**
@@ -372,13 +411,19 @@ Wiring rows exist in the manifest, not the curd block.
   Use `python3 skills/cook/scripts/cook.pyz worktree create --slug <id> --base <orchestrator-branch>`.
   The command returns `{path, branch}`.
 
-- Run the disposition-specific sequential chain for each curd.
+- Create every worktree of the wave before you start its first sub-agent.
+  Then start the curds as `## Wave dispatch` defines.
+
+- Run the disposition-specific chain for each curd.
+  The phases of one curd stay sequential; the curds of one wave overlap.
   Persist one normalized `CurdResult` for each curd.
   Each behavior curd runs its own Press loop inside Cook.
   Non-behavior curds skip Press.
 
-- After every curd returns, harvest its commits.
-  Then tear down each curd worktree.
+- After every curd of the wave returns, harvest the commits of each passed curd, in plan order.
+  Create the worktrees of the next wave only after that harvest.
+  Then tear down each harvested curd worktree.
+  Keep the worktree of a blocked curd until its report is written.
 
 - Harvest with `python3 skills/cook/scripts/cook.pyz worktree harvest --branch <curd-branch> --onto <orchestrator-branch>`.
   On conflict, invoke `/melt`.
@@ -398,7 +443,7 @@ Wiring rows exist in the manifest, not the curd block.
   Terminal Cure owns publication only in the linear chain.
   Never dispatch `/plate` during the run.
 
-After each wave, persist the typed `PlannerResult`, `CurdResult` values, diagnosis bindings, and gate evidence in the handoff artifact.
+After each wave settles, persist the typed `PlannerResult`, `CurdResult` values, diagnosis bindings, and gate evidence in the handoff artifact.
 
 These records support recovery and publication provenance.
 

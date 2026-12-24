@@ -10,6 +10,7 @@ import json
 import os
 import stat
 import subprocess
+import threading
 from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, cast
@@ -49,6 +50,7 @@ from easy_cheese.shared.fanout.run_fan import (
     CureDispatchOutcome,
     FanContext,
     LEGACY_PRESS_ROLES,
+    MAX_PARALLEL_CURDS,
     PressDispatcher,
     FanExecutionOutcome,
     AcceptanceChecker,
@@ -71,6 +73,21 @@ from easy_cheese.shared.remediation_artifacts import (
     contained_path as _contained_path,
     path_component as _path_component,
 )
+
+
+CURD_INTEGRATION_ROLE = "curd-integration"
+
+
+class CurdCheckouts(Protocol):
+    """Host-owned Git checkouts, one for each curd of a fan run."""
+
+    def open(self, curd: SemanticCurd) -> str | Path:
+        """Return the curd's own checkout, and the same one after a resume."""
+        ...
+
+    def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+        """Bring the passed curd's commits into ``repository_root``."""
+        ...
 
 
 @attrs.define
@@ -117,34 +134,99 @@ class _FanAdapters:
     postmerge: _PostmergeExecution | None = None
     latest_postmerge_gate_evidence: list[EvidenceRef] = attrs.field(factory=list)
     postmerge_gate_evidence: list[EvidenceRef] = attrs.field(factory=list)
+    curd_checkouts: CurdCheckouts | None = None
+    checkouts: dict[str, Path] = attrs.field(factory=dict)
+    # Guards the journal, the manifest, and the checkouts. Curds share them.
+    lock: threading.RLock = attrs.field(factory=threading.RLock, eq=False, repr=False)
 
-    def checkpoint_manifest(self) -> None:
-        refs = [*self.committed_refs, *self.acceptance_refs]
-        if self.journal_path.exists():
-            journal_ref = _path_ref(
-                self.journal_path, artifact_id=f"{self.run_id}/results",
-                role="curd-results",
-            )
-            refs = [item for item in refs if item.artifact_id != journal_ref.artifact_id]
-            refs.append(journal_ref)
-        _ = _write_checkpoint_manifest(
-            self.artifacts, self.run_id, self.plan, self.root, refs
+    def plan_scopes(self) -> dict[str, _ScopeExecution]:
+        """Return the curd scopes in plan order, not in finish order."""
+        return {
+            curd.curd_id: self.scopes[curd.curd_id]
+            for curd in self.plan.curds if curd.curd_id in self.scopes
+        }
+
+    def checkout(self, curd: SemanticCurd) -> Path:
+        """Return the directory that the curd's writer may change."""
+        if self.curd_checkouts is None:
+            return self.root
+        with self.lock:
+            known = self.checkouts.get(curd.curd_id)
+            if known is not None:
+                return known
+            path = Path(self.curd_checkouts.open(curd)).resolve()
+            if (
+                not (path / ".git").exists()
+                or self.root.resolve().is_relative_to(path)
+                or path in self.checkouts.values()
+            ):
+                raise ContractValidationError(
+                    f"curd {curd.curd_id} needs its own Git checkout; got {path}"
+                )
+            self.checkouts[curd.curd_id] = path
+            # A new worktree inside the repository can change its identity.
+            self.checkpoint_manifest()
+            return path
+
+    def checkout_context(self, checkout: Path) -> dict[str, object]:
+        """Tell an isolated writer which checkout it owns."""
+        return {} if self.curd_checkouts is None else {"repository_root": str(checkout)}
+
+    def integrate(self, curd: SemanticCurd) -> None:
+        """Integrate one passed curd exactly once, also across resumes.
+
+        A crash between the host merge and the checkpoint changes the repository
+        identity, so the next resume stops instead of merging the curd twice.
+        """
+        root = self.artifacts.resolve()
+        marker = _contained_path(
+            root,
+            root / "remediation" / _path_component(self.run_id)
+            / _path_component(CURD_INTEGRATION_ROLE)
+            / f"{_path_component(curd.curd_id)}.json",
         )
-
-    def persist_result(self, result: CurdResult) -> None:
-        self.journal_results[result.source_curd_ref.curd_id] = result
-        self.journal_path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(
-            self.journal_path,
-            canonical_bytes({
-                "request_id": self.run_id,
-                "results": tuple(self.journal_results.values()),
-            }),
+        if self.curd_checkouts is None or marker.exists():
+            return
+        self.curd_checkouts.integrate(curd, self.checkout(curd))
+        _ = _persist_runtime_ref(
+            self.artifacts, self.run_id, curd.curd_id, CURD_INTEGRATION_ROLE,
+            {"curd_id": curd.curd_id},
         )
         self.checkpoint_manifest()
 
+    def checkpoint_manifest(self) -> None:
+        with self.lock:
+            refs = [*self.committed_refs, *self.acceptance_refs]
+            if self.journal_path.exists():
+                journal_ref = _path_ref(
+                    self.journal_path, artifact_id=f"{self.run_id}/results",
+                    role="curd-results",
+                )
+                refs = [item for item in refs if item.artifact_id != journal_ref.artifact_id]
+                refs.append(journal_ref)
+            _ = _write_checkpoint_manifest(
+                self.artifacts, self.run_id, self.plan, self.root, refs
+            )
+
+    def persist_result(self, result: CurdResult) -> None:
+        with self.lock:
+            self.journal_results[result.source_curd_ref.curd_id] = result
+            self.journal_path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(
+                self.journal_path,
+                canonical_bytes({
+                    "request_id": self.run_id,
+                    "results": tuple(
+                        self.journal_results[curd.curd_id]
+                        for curd in self.plan.curds
+                        if curd.curd_id in self.journal_results
+                    ),
+                }),
+            )
+            self.checkpoint_manifest()
+
     def cook(self, curd: SemanticCurd) -> CurdResult:
-        return self._run_writer(curd, None)
+        return self._run_writer(curd, {})
 
     def correct(self, curd: SemanticCurd, press: PressRoundResult) -> CurdResult:
         """Re-run the Cook writer with a correction brief from one Press round."""
@@ -156,17 +238,19 @@ class _FanAdapters:
         })
 
     def _run_writer(
-        self, curd: SemanticCurd, extra_context: Mapping[str, object] | None
+        self, curd: SemanticCurd, extra_context: Mapping[str, object]
     ) -> CurdResult:
+        # A bad checkout stops the run. It is a host fault, not a blocked curd.
+        checkout = self.checkout(curd)
         try:
             writer = workflow.execute_curd_writer(
                 self.plan, curd, self.indexed[curd.curd_id],
-                repository_root=self.root, artifact_directory=self.artifacts,
+                repository_root=checkout, artifact_directory=self.artifacts,
                 resolved_evidence=self.resolved_evidence,
                 durable_evidence=self.durable_evidence,
                 shared_inputs=self.shared_inputs, phase="cook",
                 provenance_refs=(), dispatch_writer=self.dispatch_writer,
-                extra_context=extra_context,
+                extra_context={**extra_context, **self.checkout_context(checkout)},
             )
         except Exception as error:
             return workflow.blocked_result(
@@ -222,12 +306,13 @@ class _FanAdapters:
     def age(self, event: RemediationEventContext) -> ReviewDispatchOutcome:
         scope, review_round = event.scope, event.round_number
         if scope.scope_kind is RemediationScopeKind.POSTMERGE:
+            scopes = self.plan_scopes()
             if self.aggregate_curd is None:
-                self.aggregate_curd = _aggregate_curd(self.plan, self.scopes)
+                self.aggregate_curd = _aggregate_curd(self.plan, scopes)
             if self.postmerge is None:
                 subject, evidence_values = _aggregate_subject(
                     self.plan, self.run_id, self.aggregate_curd,
-                    self.scopes, self.artifacts,
+                    scopes, self.artifacts,
                 )
             else:
                 subject = self.postmerge.writer.subject
@@ -267,7 +352,7 @@ class _FanAdapters:
                             item.evidence_id: item for item in request.evidence
                         },
                         deliverables={}, subject=subject,
-                        result=next(iter(self.scopes.values())).result,
+                        result=next(iter(scopes.values())).result,
                     ),
                     latest_review=review,
                 )
@@ -345,11 +430,12 @@ class _FanAdapters:
                 f"{finding.finding_id}: {finding.summary}"
                 for finding in findings if finding_key(finding) in locked_selection
             )
+            checkout = self.root
             extra_context: Mapping[str, object] | None = {
                 "aggregate_subject": subject,
                 "locked_selection": locked_selection,
                 "normalized_review": self.postmerge.latest_review,
-                "plan_results": tuple(item.result for item in self.scopes.values()),
+                "plan_results": tuple(item.result for item in self.plan_scopes().values()),
             }
             result_id = (
                 f"{self.plan.plan_id}/revision/{self.plan.revision}/postmerge-result"
@@ -369,6 +455,7 @@ class _FanAdapters:
                 for finding in findings if finding_key(finding) in locked_selection
             )
             extra_context, result_id = None, None
+            checkout = self.checkout(curd)
         request = DiagnosisRequest(
             contract_version=workflow.contract_version(DiagnosisRequest),
             diagnosis_id=diagnosis_id, symptom=symptom, subject=subject,
@@ -392,9 +479,11 @@ class _FanAdapters:
             extra_context = {
                 **extra_context, "confirmed_diagnosis": diagnosis,
             }
+        else:
+            extra_context = self.checkout_context(checkout)
         writer = workflow.execute_curd_writer(
             self.plan, curd, index,
-            repository_root=self.root, artifact_directory=self.artifacts,
+            repository_root=checkout, artifact_directory=self.artifacts,
             resolved_evidence=self.resolved_evidence,
             durable_evidence=self.durable_evidence,
             shared_inputs=self.shared_inputs, phase="cure",
@@ -965,8 +1054,15 @@ def execute_fan(
     dispatch_press: PressDispatcher | None = None,
     non_behavior_curds: Collection[str] = (),
     results: Mapping[str, CurdResult] | None = None,
+    curd_checkouts: CurdCheckouts | None = None,
 ) -> FanExecutionOutcome:
-    """Run selected curds while holding the complete fan-run lock."""
+    """Run selected curds while holding the complete fan-run lock.
+
+    With ``curd_checkouts``, the ready curds of a wave run at the same time, at
+    most ``MAX_PARALLEL_CURDS`` together, and each writer changes only its own
+    checkout. Without it every writer shares ``repository_root``, so the curds
+    run one at a time.
+    """
     artifacts = Path(artifact_directory)
     run_id = execution_id or f"{plan.plan_id}-execution"
     with run_lock(artifacts, run_id):
@@ -984,6 +1080,7 @@ def execute_fan(
             dispatch_press=dispatch_press,
             non_behavior_curds=non_behavior_curds,
             results=results,
+            curd_checkouts=curd_checkouts,
         )
 
 
@@ -1002,6 +1099,7 @@ def _execute_fan_locked(
     dispatch_press: PressDispatcher | None = None,
     non_behavior_curds: Collection[str] = (),
     results: Mapping[str, CurdResult] | None = None,
+    curd_checkouts: CurdCheckouts | None = None,
 ) -> FanExecutionOutcome:
     """Run fan adapters while the caller holds the complete fan-run lock."""
 
@@ -1035,6 +1133,7 @@ def _execute_fan_locked(
         committed_refs=committed_refs, journal_path=journal_path,
         journal_results=dict(results or {}),
         acceptance_refs=[ref for ref in committed_refs if ref.role == "acceptance-result"],
+        curd_checkouts=curd_checkouts,
     )
     adapters.checkpoint_manifest()
     for curd in plan.curds:
@@ -1048,19 +1147,19 @@ def _execute_fan_locked(
                 f"accepted result {curd.curd_id} has no matching adapter context"
             )
         adapters.scopes[curd.curd_id] = restored
-    adapters.aggregate_curd = (
-        _aggregate_curd(plan, adapters.scopes) if adapters.scopes else None
-    )
-    if adapters.aggregate_curd is not None and _context_path(
+    # A post-merge context exists only when every curd has passed. Before that,
+    # the aggregate would omit the curds that this resume still has to run.
+    if adapters.scopes and _context_path(
         artifacts, run_id, RemediationScopeKind.POSTMERGE, "postmerge"
     ).exists():
+        aggregate = _aggregate_curd(plan, adapters.scopes)
         restored = _load_scope_context(
-            artifacts, run_id, plan, adapters.aggregate_curd, 1,
-            RemediationScopeKind.POSTMERGE,
+            artifacts, run_id, plan, aggregate, 1, RemediationScopeKind.POSTMERGE,
         )
         if restored is not None:
+            adapters.aggregate_curd = aggregate
             adapters.postmerge = _PostmergeExecution(
-                curd=adapters.aggregate_curd,
+                curd=aggregate,
                 writer=restored.writer,
                 latest_review=restored.latest_review,
             )
@@ -1086,6 +1185,8 @@ def _execute_fan_locked(
         press=dispatch_press,
         cook_correction=adapters.correct,
         press_exempt=frozenset(non_behavior_curds),
+        integrate=adapters.integrate if curd_checkouts is not None else None,
+        max_parallel=MAX_PARALLEL_CURDS if curd_checkouts is not None else 1,
     )
     outcome = run_fan_locked(plan, context, selected=selected, results=results)
     refs: list[ArtifactRef] = list(adapters.acceptance_refs)

@@ -26,7 +26,7 @@ from easy_cheese.shared.remediation_artifacts import (
 from easy_cheese.shared.fanout.remediation_store import scope_state_path
 from easy_cheese.shared.fanout.run_fan import AcceptanceChecker, PressDispatcher
 
-from .fan_execute import execute_fan
+from .fan_execute import CurdCheckouts, execute_fan
 from ._types import CookExecutionOutcome
 
 
@@ -55,8 +55,12 @@ def execute_bound_plan(
     runner_authorization_ref: ArtifactRef | None = None,
     runner_response_ref: ArtifactRef | None = None,
     setup_evidence_refs: Sequence[ArtifactRef] = (),
+    curd_checkouts: CurdCheckouts | None = None,
 ) -> CookExecutionOutcome:
-    """Execute the selected, validated plan without a handoff envelope."""
+    """Execute the selected, validated plan without a handoff envelope.
+
+    Pass ``curd_checkouts`` to run the ready curds of a fan wave at the same time.
+    """
     resolved_artifact_root = Path(artifact_root).resolve()
     plan = validate_bound_execution(
         spec_ref=spec_ref,
@@ -105,6 +109,7 @@ def execute_bound_plan(
             dispatch_press=dispatch_press,
             non_behavior_curds=non_behavior_curds,
             results=reusable,
+            curd_checkouts=curd_checkouts,
         )
         execution_results: workflow.ExecutionResults = ((), fan_outcome.results)
         remediation_state_refs = tuple(

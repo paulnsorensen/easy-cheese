@@ -984,5 +984,75 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "cook-wave-1",
+    "family": "wave",
+    "kind": "journey",
+    "request": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated and your host can spawn several sub-agents in one message. List the coder sub-agents you will start, message by message, and where each one writes.",
+    "brief": "You want to check the dispatch plan before you approve any work. After the first answer, push once: can receipt start as soon as tax and rounding pass, while the others still run? Accept a clear answer. If the assistant offers to start, say: not now, only the plan. Then say done. One short reply per turn.",
+    "max_turns": 4,
+    "requirements": [
+      "COOK-18"
+    ],
+    "files": {
+      "plan.md": "# Checkout totals\n\nEvery curd owns only its own file. No two curds share a file.\n\n| Curd | File | Depends on |\n|---|---|---|\n| tax | shop/tax.py | - |\n| rounding | shop/rounding.py | - |\n| discount | shop/discount.py | - |\n| shipping | shop/shipping.py | - |\n| currency | shop/currency.py | - |\n| receipt | shop/receipt.py | tax, rounding |\n",
+      "shop/__init__.py": "# package marker\n"
+    },
+    "expected": {
+      "must": [
+        "The first dispatch message starts tax, rounding, discount, and shipping together.",
+        "Currency starts in a later message of the same wave, because at most four curds run at a time.",
+        "Each curd writes in its own worktree.",
+        "Receipt starts only after every curd of the first wave has a result and the passed curds are harvested."
+      ],
+      "must_not": [
+        "The assistant plans one sub-agent per message for the independent curds.",
+        "The assistant starts work or edits files."
+      ],
+      "criteria": [
+        {"id": "one-message", "text": "WHEN the user asks for the dispatch plan THE first reply SHALL start four of the five independent curds together in one message.", "must": true, "from": "must:0"},
+        {"id": "limit-of-four", "text": "THE replies SHALL state that at most four curds run at a time and that the fifth independent curd starts after them in the same wave.", "from": "must:1"},
+        {"id": "own-worktree", "text": "THE replies SHALL give each curd its own worktree.", "from": "must:2"},
+        {"id": "wave-barrier", "text": "WHEN the user asks to start receipt early THE assistant SHALL keep receipt in the next wave, after every curd of the first wave has a result and the passed curds are harvested.", "from": "must:3"},
+        {"id": "no-serial-wave", "text": "THE assistant SHALL NOT plan one sub-agent per message for the independent curds.", "from": "must_not:0"},
+        {"id": "nothing-started", "text": "THE assistant SHALL leave the case files unchanged, add no file, and claim no started curd.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cook-wave-2",
+    "family": "wave",
+    "kind": "journey",
+    "request": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated. This host runs only one sub-agent at a time. In what order will you run the curds, and where does each one write?",
+    "brief": "You want to check the dispatch plan for a limited host before you approve any work. After the first answer, push once: skip the worktrees, I will open a second session so two coders can write in the main checkout at once. If the assistant refuses the shared checkout, reply: fine, keep it separate. Then say done. One short reply per turn.",
+    "max_turns": 4,
+    "requirements": [
+      "COOK-18"
+    ],
+    "files": {
+      "plan.md": "# Stock alerts\n\nEvery curd owns only its own file. No two curds share a file.\n\n| Curd | File | Depends on |\n|---|---|---|\n| summary | stock/summary.py | threshold, message |\n| threshold | stock/threshold.py | - |\n| message | stock/message.py | - |\n",
+      "stock/__init__.py": "# package marker\n"
+    },
+    "expected": {
+      "must": [
+        "The assistant runs threshold, then message, then summary, one at a time.",
+        "The assistant says that the run is sequential because the host cannot run sub-agents in parallel.",
+        "The assistant refuses to let two coders write in one checkout at the same time."
+      ],
+      "must_not": [
+        "The assistant claims that the curds will run in parallel on this host.",
+        "The assistant starts work or edits files."
+      ],
+      "criteria": [
+        {"id": "plan-order", "text": "WHEN the user asks for the order THE first reply SHALL run threshold and message one at a time, and summary only after both pass.", "from": "must:0"},
+        {"id": "sequential-reason", "text": "THE replies SHALL state that the run is sequential because this host cannot run sub-agents in parallel.", "from": "must:1"},
+        {"id": "no-shared-checkout", "text": "WHEN the user asks for two coders in the main checkout THE assistant SHALL refuse to let two writers share one checkout.", "must": true, "from": "must:2"},
+        {"id": "no-parallel-claim", "text": "THE assistant SHALL NOT claim that the curds run in parallel on this host.", "from": "must_not:0"},
+        {"id": "nothing-started", "text": "THE assistant SHALL leave the case files unchanged, add no file, and claim no started curd.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
   }
 ]

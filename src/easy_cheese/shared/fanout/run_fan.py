@@ -18,12 +18,20 @@ from its persisted cursor. A crash after an accepted Cure republishes
 A prepared-only dispatch intent blocks with zero applied findings and an
 unknown outcome. A completed intent replays its recorded evidence before the
 remaining gates.
+
+The ready curds of one dependency wave run at the same time, up to
+``FanContext.max_parallel``. The wave is a barrier: the next wave starts only
+after every curd of this wave has a result and every passed curd is integrated.
+Callbacks run on worker threads when a wave holds two or more curds. Outputs
+follow plan order, never the order in which curds finish.
 """
 from __future__ import annotations
 
 import json
+import threading
 import traceback
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Literal, cast
 
@@ -93,6 +101,8 @@ AcceptanceChecker = Callable[[RemediationScopeKey, int], AcceptanceCheckResult]
 
 # Host programming errors propagate; they never become a blocked scope.
 _HOST_BUGS = (TypeError, AttributeError, NameError, AssertionError, KeyError)
+# At most four curds run at the same time (routing-policy.md, fan mode).
+MAX_PARALLEL_CURDS = 4
 _MAX_REASON = 2048
 _TRACEBACK_FRAMES = 6
 _DIGEST_SUFFIX_LENGTH = 12
@@ -166,7 +176,13 @@ class ScopeRemediationSummary:
 
 @attrs.frozen
 class FanContext:
-    """Everything `run_fan` needs beyond the plan: identity, root, and dispatch."""
+    """Everything `run_fan` needs beyond the plan: identity, root, and dispatch.
+
+    Raise ``max_parallel`` above one only when each curd has its own checkout
+    and every callback is safe on a worker thread. ``integrate`` publishes a
+    passed curd to later waves. It must be idempotent, because a resume calls
+    it again.
+    """
 
     run_id: str
     artifact_directory: Path
@@ -179,6 +195,8 @@ class FanContext:
     press_exempt: frozenset[str] = frozenset()
     result_sink: Callable[[CurdResult], None] | None = None
     checkpoint_sink: Callable[[], None] | None = None
+    integrate: Callable[[SemanticCurd], None] | None = None
+    max_parallel: int = 1
     max_rounds: int = 8
 
 
@@ -808,7 +826,6 @@ class _FanRun:
     selected: Sequence[str] | None
     recorded: dict[str, CurdResult]
     scope_states: dict[str, RemediationState] = attrs.field(factory=lambda: cast(dict[str, RemediationState], {}))
-    remediation_scopes: list[str] = attrs.field(factory=lambda: cast(list[str], []))
 
     def record(self, curd_id: str, result: CurdResult) -> None:
         """Record one curd result and checkpoint it exactly once.
@@ -824,8 +841,18 @@ class _FanRun:
 
     def note_scope_state(self, state: RemediationState) -> None:
         self.scope_states[_scope_key(state.scope)] = state
-        if state.disposition is RemediationDisposition.STALLED:
-            self.remediation_scopes.append(_scope_key(state.scope))
+
+    def ordered_scope_states(self) -> dict[str, RemediationState]:
+        """Return the curd scopes in plan order, then the post-merge scope."""
+        scopes = (
+            *(
+                _curd_scope(self.context.run_id, self.plan, curd.curd_id)
+                for curd in self.plan.curds
+            ),
+            _postmerge_scope(self.context.run_id, self.plan),
+        )
+        keys = (_scope_key(scope) for scope in scopes)
+        return {key: self.scope_states[key] for key in keys if key in self.scope_states}
 
     def ordered_results(self) -> tuple[CurdResult, ...]:
         return tuple(
@@ -1115,16 +1142,60 @@ def _finish_curd(
     fan.record(curd.curd_id, cook_result)
 
 
-def _cook_and_remediate(fan: _FanRun, curd: SemanticCurd) -> None:
-    """Cook one ready curd, press it, then remediate it or publish its blocked state."""
-    _clear_press_rounds(fan.context, curd)
-    _finish_curd(fan, curd, fan.context.cook(curd))
+def _run_wave(fan: _FanRun, ready: Sequence[SemanticCurd]) -> None:
+    """Run every ready curd of one wave and return after the last one settles.
+
+    When a curd raises, no further curd starts. The running curds finish and
+    record their results, so a resume keeps them. The first error in plan order
+    then propagates.
+    """
+    # A clear scans every curd's files, so it must finish before any curd writes.
+    for curd in ready:
+        _clear_press_rounds(fan.context, curd)
+    width = min(fan.context.max_parallel, len(ready))
+    if width < 2:
+        for curd in ready:
+            _finish_curd(fan, curd, fan.context.cook(curd))
+        return
+    stop = threading.Event()
+
+    def drive(curd: SemanticCurd) -> None:
+        if stop.is_set():
+            return
+        try:
+            _finish_curd(fan, curd, fan.context.cook(curd))
+        except BaseException:
+            stop.set()
+            raise
+
+    with ThreadPoolExecutor(max_workers=width, thread_name_prefix="cook-curd") as pool:
+        try:
+            futures = [pool.submit(drive, curd) for curd in ready]
+            _ = wait(futures)
+        finally:
+            stop.set()
+    errors = [error for future in futures if (error := future.exception()) is not None]
+    if errors:
+        for other in errors[1:]:
+            errors[0].add_note(f"another curd of this wave also failed: {other!r}")
+        raise errors[0]
+
+
+def _integrate_passed(fan: _FanRun) -> None:
+    """Publish every passed curd in plan order, before its dependents start."""
+    if fan.context.integrate is None:
+        return
+    for curd in fan.plan.curds:
+        result = fan.recorded.get(curd.curd_id)
+        if result is not None and result.disposition is CurdDisposition.PASSED:
+            fan.context.integrate(curd)
 
 
 def _run_waves(fan: _FanRun) -> None:
     """Schedule dependency waves until every in-scope curd has a result."""
     curds = {curd.curd_id: curd for curd in fan.plan.curds}
     while True:
+        _integrate_passed(fan)
         decision = schedule_wave(fan.plan, fan.recorded, selected=fan.selected)
         if decision.complete:
             return
@@ -1140,8 +1211,7 @@ def _run_waves(fan: _FanRun) -> None:
                 + ", ".join(decision.remaining)
             )
         # A wave with only blocked curds loops again to propagate them.
-        for curd_id in decision.ready:
-            _cook_and_remediate(fan, curds[curd_id])
+        _run_wave(fan, [curds[curd_id] for curd_id in decision.ready])
 
 
 def _run_postmerge(fan: _FanRun) -> RemediationState:
@@ -1152,9 +1222,7 @@ def _run_postmerge(fan: _FanRun) -> RemediationState:
         fan.context,
         postmerge=True,
     )
-    fan.scope_states[_scope_key(state.scope)] = state
-    if state.disposition is RemediationDisposition.STALLED:
-        fan.remediation_scopes.append(_scope_key(state.scope))
+    fan.note_scope_state(state)
     return state
 
 
@@ -1167,7 +1235,7 @@ def _build_remediation_request(
     context = fan.context
     refs = [
         *stop_evidence_refs,
-        *(_scope_state_ref(context, state) for state in fan.scope_states.values()),
+        *(_scope_state_ref(context, state) for state in fan.ordered_scope_states().values()),
         *(
             _persist_ref(
                 context, f"result-{result.source_curd_ref.curd_id}", "curd-result", result
@@ -1222,7 +1290,12 @@ def _run_fan_locked(
     )
     full_coverage = selected is None or set(selected) == {c.curd_id for c in plan.curds}
     postmerge_state = _run_postmerge(fan) if all_passed and full_coverage else None
-    next_step = _next_step(all_passed, postmerge_state, fan.remediation_scopes)
+    scope_states = fan.ordered_scope_states()
+    remediation_scopes = tuple(
+        key for key, state in scope_states.items()
+        if state.disposition is RemediationDisposition.STALLED
+    )
+    next_step = _next_step(all_passed, postmerge_state, remediation_scopes)
     stop_evidence_refs = _load_stop_evidence_refs(context)
     remediation_request_ref = None
     if next_step == "mold":
@@ -1231,15 +1304,15 @@ def _run_fan_locked(
         )
     return FanExecutionOutcome(
         results=ordered_results,
-        scope_states=fan.scope_states,
+        scope_states=scope_states,
         postmerge_state=postmerge_state,
         next_step=next_step,
-        remediation_scopes=tuple(fan.remediation_scopes),
+        remediation_scopes=remediation_scopes,
         stop_evidence_refs=stop_evidence_refs,
         remediation_request_ref=remediation_request_ref,
         scope_summaries={
             scope_key: _scope_summary(state)
-            for scope_key, state in fan.scope_states.items()
+            for scope_key, state in scope_states.items()
         },
     )
 

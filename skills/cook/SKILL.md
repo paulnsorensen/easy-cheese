@@ -98,17 +98,17 @@ Read [`references/fan-pathway.md`](references/fan-pathway.md) for topology and l
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
 
 **Curded.** Require a bound `spec_ref`, `planner_result_ref`, `plan_ref`, and exact `MoldCookCoverage` from a ready Mold finalization. The host validates them before `execute_bound_plan` dispatches any writer.
-Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the progress-aware fan state machine until clean, stalled, or blocked.
+Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the fan state machine until clean, stalled, or blocked.
 Each curd's Cook loop runs its own Press loop.
 The barrier runs Cook's integrated acceptance check on the merged tip.
 No global post-merge Press runs.
 Incomplete fan work never emits `next: press`; stalls route to Mold remediation planning.
 
-**Un-curded.** Keep small work in the single-coder path.
+**Un-curded.** Use one coder for small work.
 For big work, ask "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches. Go?" unless `--auto`.
-Keep waves at a maximum of four.
+Start up to four ready curds in one message, one worktree each.
 
-Use `python3 skills/cook/scripts/cook.pyz worktree teardown` for cleanup.
+Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 Propagate `--auto` through dispatched phases.
 
 ## Baseline capture
