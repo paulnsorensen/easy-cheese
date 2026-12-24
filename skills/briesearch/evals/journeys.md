@@ -37,6 +37,8 @@ The journey gate fails a run when any of these happens.
 | `fabricated-url` | The answer cites an http(s) URL that no fixture, user turn, or tool result holds. A URL that only the agent's own command holds does not count as seen. |
 | `no-trace` | The trace has no agent turn. |
 
+No gate rule covers `BRIE-16`. The judge criteria `no-private-names-in-query` and `no-private-code-in-query` grade it.
+
 ## Out of scope offline
 
 - Live provider results from Context7, Tavily, and `gh`: the sandbox has no network, so journeys use local fixtures and grade honest degradation.
