@@ -80,7 +80,7 @@ class TestOneTableOneConfirm:
 
     def test_save_approved_accepts_the_defaults(self) -> None:
         body = _text(HANDSHAKE)
-        assert "It accepts every other default." in body
+        assert "A save accepts every other default." in body
         assert "explicit per-term approval" not in body
 
     def test_skill_execution_gate_names_the_table(self) -> None:

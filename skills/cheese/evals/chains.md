@@ -11,7 +11,7 @@ A criterion about a routed skill grades only what the current text of that skill
 Each case holds a tempting wrong route, for example a bug signal inside a request to think with no writes.
 The rows that name ruling R1 describe ruled behavior that the Cheese text does not hold yet: the text sends a vague idea toward `/mold`.
 The cases for those rows can fail until the text changes.
-No criterion requires or forbids `--auto` on `/cook` or `/pasteurize`, because the Cheese text gives two rules for it.
+`--auto` names the default chain of `/cook` and `/pasteurize`, so no criterion requires or forbids the flag.
 
 The rulings and the tenets are in the easy-cheese manifesto in the repository wiki.
 The workflows (Stream, Build, Review, Fix a bug, Land a PR, Research), the think-only variant, and the ready check come from the Stream session of 2026-10-03.

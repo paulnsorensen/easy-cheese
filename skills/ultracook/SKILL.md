@@ -11,7 +11,7 @@ metadata: {dispatches-agents: false}
 
 ## Redirect
 
-Any `/ultracook <spec> [flags]` invocation resolves to `/cook <spec> [flags]`. Carry `--open-pr`, `--resume <slug>`, and `--auto` forward verbatim — their semantics are unchanged, just hosted inside `/cook` now.
+Any `/ultracook <spec> [flags]` invocation resolves to `/cook <spec> [flags]`. Carry every flag forward verbatim: `--open-pr`, `--resume <slug>`, `--auto`, `--safe`, and `--hard`. `/cook` now opens the pull request by default.
 
 ## What did not move
 

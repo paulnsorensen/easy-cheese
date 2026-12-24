@@ -30,11 +30,11 @@ Treat an empty selection as `none`.
 ## Reply approval gate
 
 Show one batch gate before every `post-reply` call.
-Show the gate after `/cure` returns.
-Include every drafted reply in the gate.
+Show the gate after `/plate` publishes the fixes, or after publication is skipped or fails.
+Include every drafted reply that Flow step 14 does not hold.
 A drafted reply is an applied reply, a deferred reply, a push-back draft, or an investigation note.
 Use the applied and deferred replies that Flow step 11 drafts from `.cheese/cure/pr-<n>.md`.
-Also list each `## Already-addressed` thread to resolve.
+Also list each `## Already-addressed` thread to resolve, except a thread that step 14 holds.
 Every option except **Skip posting** resolves these threads.
 
 - **Post push-back drafts only** *(recommended)* — Post rejected drafts and hold every other reply.
@@ -49,7 +49,7 @@ Every option except **Skip posting** resolves these threads.
 
 ## Cure dispatch context
 
-When the selection is not empty, send `/cure <slug> [--safe] [--open-pr] [--hard]` immediately.
+When the selection is not empty, send `/cure <slug> [--safe] [--hard]` immediately.
 Include this locked context:
 
 ```yaml
@@ -58,6 +58,7 @@ handoff_context:
   source_report: .cheese/affinage/pr-<n>.md
   selection: "<verb or explicit ids>"
   resolved_ids: [<expanded ids>]
+  publisher: /affinage
 ```
 
 `/cure` confirms each selected identifier and applies the fixes.
@@ -65,6 +66,5 @@ With `--auto`, it runs its scoped `/age --auto` chain.
 Without `--auto`, it only recommends a scoped review.
 Affinage runs that review at Flow step 12.
 For the Flow step 12 `/cure`, set `source_report` to the scoped `/age` report.
-`/cure` does not run terminal `/plate`.
-Affinage owns publication because `source_skill` is `/affinage`.
-Pass `--safe`, `--open-pr`, and `--hard` to `/cure` when they apply.
+`/cure` never runs `/plate`. Affinage owns publication.
+Pass `--safe` and `--hard` to `/cure` when they apply.

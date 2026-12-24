@@ -129,7 +129,7 @@ handoff_gate:
       description: Publish completed work through /plate.
       dispatch: /plate
       context:
-        flags: [<propagated --hard, --open-pr>]
+        flags: [<propagated --hard>]
     - id: checkpoint-and-stop
       label: Checkpoint & stop
       description: Write a durable checkpoint, then pause the pipeline.

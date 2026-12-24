@@ -24,14 +24,25 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def test_auto_mode_never_grants_publication_permission() -> None:
-    """`--open-pr` is user permission; auto mode must not append it."""
+def test_the_build_chain_opens_the_pull_request_without_a_flag() -> None:
+    """The owner's ruling: one approval before building, then a run to a PR."""
     auto = _read(REFERENCES / "auto-mode.md")
+    skill = _read(SKILL)
+    gate = _read(COOK.parent / "cheese" / "references" / "handoff-gate.md")
 
-    assert "Cook appends `--open-pr` only when the user supplied that flag." in auto
-    assert "`--open-pr` is publication permission, and auto mode never creates it." in auto
-    assert "Cook appends `--open-pr` so terminal" not in auto
-    assert "Auto mode never adds this flag." in _read(SKILL)
+    assert "The user's request to build includes permission to open or update the pull request." in auto
+    assert "Skip `/plate` when the user limited the run" in auto
+    assert "Do not dispatch `/plate` when findings remain or the chain stopped early." in auto
+    assert "The user reviews and merges the pull request." in auto
+    # Cook publishes itself, so no phase dispatch carries the permission.
+    assert "Cook does not forward `--open-pr`, because Cook owns publication." in auto
+    assert "Every Age and Cure dispatch also carries `publisher: /cook`." in auto
+    # A clean first review starts no Cure and still reaches publication.
+    assert "start no Cure, surface any holds, and continue at step 6." in auto
+    assert "stop and surface any holds" not in auto
+    assert "Ask for no other approval between phases" in skill
+    assert "## One approval, before building" in gate
+    assert "- **Cure** never publishes." in gate
 
 
 def test_auto_mode_forwards_hard_and_the_slug_to_every_age_dispatch() -> None:
@@ -131,10 +142,12 @@ def test_terminal_plate_dispatch_has_one_owner_per_route() -> None:
     skill = _read(SKILL)
     fan = _read(REFERENCES / "fan-pathway.md")
 
-    assert "In the linear chain, Cook does not invoke `/plate`." in skill
-    assert "In the fan pathway, the Cook orchestrator owns its own terminal `/plate` dispatch." in skill
-    assert "The Cook fan orchestrator owns the terminal `/plate` dispatch." in fan
-    assert "Terminal Cure owns publication only in the linear chain." in fan
+    owner = "Cook owns the one terminal `/plate` dispatch, in the linear chain and in the fan pathway."
+    assert owner in skill
+    assert "Cook owns the terminal `/plate` dispatch in every route." in fan
+    cure = _read(COOK.parent / "cure" / "SKILL.md")
+    assert "Cure never pushes. It starts `/plate` only when the user picks **Plate it**." in cure
+    assert "It never publishes, even with an open PR." in cure
 
 
 def test_the_planner_request_kind_is_defined_for_every_failure_class() -> None:
@@ -176,9 +189,10 @@ def test_the_repair_dispatch_passes_a_handoff_path_not_a_slug() -> None:
     """Cook resolves a bare slug as a spec, so Pasteurize must send a path."""
     gates = _read(REFERENCES / "quality-gates.md")
 
-    assert "/cook <repair-handoff-path> --auto --open-pr" in gates
+    assert "/cook <repair-handoff-path> --auto`" in gates
     assert "Pass the canonical Pasteurize handoff path, not a bare slug." in gates
-    assert "/cook <repair-slug> --auto --open-pr" not in gates
+    assert "/cook <repair-slug> --auto" not in gates
+    assert "The repair chain publishes its own PR." in gates
 
 
 def test_every_relative_reference_link_resolves() -> None:
@@ -248,7 +262,8 @@ def test_cook_flow_dispatches_press_after_the_taste_test_without_a_menu() -> Non
     assert "| `coverage_gap` | Run a coverage addition (`correction = true`)." in loop
     assert "`halt: correction-cap`" in loop
     assert "`halt: coverage-gap`" in loop
-    assert "`--auto` chains `/age → /cure` after the in-Cook Press loop." in skill
+    chain = "after the in-Cook Press loop, Cook chains `/age → /cure → /plate` without a question."
+    assert chain in skill
 
 
 def test_cook_never_publishes_press_or_offers_it_in_a_menu() -> None:
@@ -262,7 +277,8 @@ def test_cook_never_publishes_press_or_offers_it_in_a_menu() -> None:
             assert "never" in line.lower(), line
     assert "Never publish `next: press`" in skill
     assert "/press" not in menu
-    assert "**Review the change** *(recommended)* — `/age <slug>`." in menu
+    assert "**Review the change** *(recommended)* — `/age <slug> --safe --open-pr`." in menu
+    assert "After either review choice, Age owns the loop and its publication." in menu
     assert "`/age <slug> --auto --open-pr`" in menu
     assert "/press" not in gate
     assert "Run one global `/press" not in skill

@@ -1,6 +1,6 @@
 ---
 name: cure
-description: Apply selected fixes from an /age report, findings list, or CI failure. Run the project gates and hand a clean result to /plate. Use when the user wants selected findings resolved. Do not use for review, test authoring, or direct publication.
+description: Apply selected fixes from an /age report, findings list, or CI failure. Run the project gates and return a verified result. Use when the user wants selected findings resolved. Do not use for review, test authoring, or publication.
 license: MIT
 metadata: {dispatches-agents: true}
 ---
@@ -30,15 +30,14 @@ For an older report that omits finding fields, read `references/selection.md` §
 
 Optional flags:
 
-- `--safe` — Restore selection unless locked, and the final publication gate.
-- `--open-pr` — Permit `/plate` to publish when no PR exists.
+- `--safe` — Restore selection unless locked, and the handoff gate.
 - `--auto` — Use automatic mode from `/cook --auto`.
   Skip user selection.
   Require `--stake <floor>`.
 - `--stake <floor>` — Set the severity floor for `--auto`.
   Accept `blocker`, `high`, `medium+`, or `all`.
   Ignore this flag without `--auto`.
-- `--hard` — Pass the metacognitive gate flag to `/plate`.
+- `--hard` — Return this flag to the skill that publishes. When the user started Cure, name `/plate --hard`.
 
 Read `references/selection.md` for selection rules.
 
@@ -80,12 +79,9 @@ Slash commands are host renderings, not the control model.
    It accepts only observation-only `CurdResultWriterView` output.
    It uses `normalize_agent_output` to finalize one `CurdResult` per selected curd.
    It also finalizes executor failures.
-4. **Validate.** Run the narrowest test that proves each fix.
-   Then run the relevant project gates.
-   These gates include lint, type checks, and builds.
-   When the handoff has a `baseline:` block, use [`quality-gates.md`](../cook/references/quality-gates.md).
+4. **Validate.** Run the narrowest test that proves each fix, then the relevant project gates: lint, type checks, and builds.
+   When the handoff has a `baseline:` block, fix only new or changed failures.
    Identical baseline failures do not block a clean cure or trigger a halt.
-   Fix only new or changed failures.
 5. **Taste-test behavioral fixes.** Run the fresh-context taste test before you write the handoff slug.
    Resolve the read-only `reviewer (taste-test)` phase agent through [`agent-resolution.md`](../cheese/references/agent-resolution.md).
    Request `default` minimum power and `medium` effort.
@@ -108,28 +104,20 @@ Slash commands are host renderings, not the control model.
    A new Age report can start a new `/cure` run.
 8. **Write the report.** Record changes, checks, deferred items, and residual risks.
    Put the handoff slug at the top of `.cheese/cure/<slug>.md`.
-9. **Write back the durable facts.** Run § Post-PR write-back before publication.
-   Give each written path to `/plate` for its artifact inventory.
-10. **Hand off for publication.** Dispatch `/plate` after a clean cure.
-    Follow `## Handoff`.
+9. **Return.** Follow `## Handoff`. Cure never pushes. It starts `/plate` only when the user picks **Plate it**.
 
 ## Preferred tools and fallbacks
 
-Route source work through [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md).
-Use its fallback when a preferred tool is absent.
-Stop only when the fallback cannot support a safe fix.
-Report the precision loss.
+Route source work through [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md), and use its fallback when a preferred tool is absent.
+Report the precision loss. Stop only when the fallback cannot support a safe fix.
 
 ## Validation
 
 Record why an unavailable gate cannot run.
 Do not declare readiness while selected findings remain unresolved.
-
 Move a finding to Applied only after its proving test passes.
-Read `references/cure-discipline.md` for the Iron Law.
 
-A **clean cure** has at least one applied fix and all gates pass.
-It also has no false-premise halt.
+A **clean cure** has at least one applied fix, all gates pass, and no false-premise halt.
 Identical `baseline:` failures do not count against green status.
 Read [`quality-gates.md`](../cook/references/quality-gates.md).
 
@@ -156,13 +144,11 @@ baseline: none | <recorded baseline block copied from the upstream handoff — s
 ```
 
 The handback contract defines the `status:` grammar.
-Only `next:` and the additional keyed lines are specific to this phase.
 `artifact:` names the source report that this run consumed.
-Use `handoff_context.source_report` for that value, or the resolved `.cheese/age/<slug>.md` path.
+Use `handoff_context.source_report`, or the resolved `.cheese/age/<slug>.md` path.
 
 Write the report body to a separate file.
-Then let the canonical writer create `.cheese/cure/<slug>.md` once.
-Pass every optional field that this run has.
+Then let the canonical writer create `.cheese/cure/<slug>.md` once, with every optional field that this run has.
 
 ```text
 python3 skills/cure/scripts/cure.pyz write-handoff-artifact \
@@ -186,18 +172,12 @@ python3 skills/cure/scripts/cure.pyz write-handoff-artifact \
 ```
 
 Omit `--baseline` and `--durable-flags` when this run has no such value.
-`phase=cure` controls storage routing.
-`next` declares the following phase, and the writer validates that transition.
+`phase=cure` controls storage routing. `next` declares the following phase, and the writer validates that transition.
 
-Use `status: ok` when at least one finding applies cleanly.
-Use it when no finding meets an unlocked `--auto` severity floor.
-Use `status: halt: <reason>` when every selected fix fails evaluation.
-Use it when a project gate cannot pass.
-Use `next: age` when review follows.
-This value is the default for automatic and interactive runs.
-Use `next: done` only for an interactive run without `--auto`.
-The user must also decline review explicitly.
-Cure does not track the current pass.
+Use `status: ok` when at least one finding applies cleanly, or when no finding meets an unlocked `--auto` severity floor.
+Use `status: halt: <reason>` when every selected fix fails evaluation or a project gate cannot pass.
+Use `next: age` by default, because review follows.
+Use `next: done` only for an interactive run without `--auto` when the user also declines review explicitly.
 The caller of the chain enforces the two-cure-pass cap. See `references/selection.md` § Auto-mode selection.
 
 ## Output
@@ -206,69 +186,41 @@ Use [`formatting.md`](../cheese/references/formatting.md).
 Below the slug, add the exact headings `### Applied`, `### Deferred`, `### Checks`, and `### Re-review`.
 Bind `<slug>` to the stem of the consumed source report.
 When `source_skill` is `/affinage`, end each result line with `[from-comment:<id>]`.
-Include finding IDs, evidence, residual risk, and the next command.
-Use `/age <slug> --scope <touched-path>` or `/plate` as that command.
+Include finding IDs, evidence, residual risk, and the next command, `/age <slug> --scope <touched-path>`.
 
 ## Handoff
 
 **Pipeline:** culture → mold → cook (⇄ press) → age → **[cure]** → plate
 
-After the report exists, decide whether to dispatch `/plate` or ask.
-A clean cure updates an open PR without another gate by default.
-`--safe` restores the handoff gate.
+Cure only applies fixes. It never publishes, even with an open PR. The one exception is the user's **Plate it** choice below.
 
-When `/affinage` started the run, never dispatch `/plate` from Cure.
-This state uses `handoff_context.source_skill: /affinage`.
-Apply the fixes and run the automatic Age loop when required.
-Then return control to `/affinage`.
-It posts the GitHub replies before it dispatches `/plate`.
+- When a skill dispatched Cure, return the report path and the result to that skill.
+  That skill owns the next review, the replies, and publication.
+  With `--auto`, Cure itself runs the scoped `/age` before it returns. See `references/auto-mode.md`.
+- When the user started Cure, end with the report.
+  Name `/age <slug> --scope <touched-path>` as the next review.
+  Add this line to the reply, unless the user picks **Plate it**: `Not published: /cure never publishes. Run /plate to publish.`
+  With `--hard`, name `/plate --hard` in that line.
+  Name each `durable_flags:` entry of the Cook and Age reports, because a direct `/plate` does not record it in the wiki.
+- When the cure is not clean, report the blocker and stop.
 
-**Default without `--safe`:**
-
-- With an open PR, dispatch `/plate [--hard]`.
-  It performs its final write gate, commit, topology update, and publication.
-- With no open PR, use `--open-pr` to dispatch `/plate [--hard]`.
-  `/plate` decides the topology without asking the user. See [`topology.md`](../plate/references/topology.md).
-- Without `--open-pr`, leave the remote unchanged.
-  Report `no open PR — pass --open-pr or run /plate`.
-- Run § Post-PR write-back before every `/plate` dispatch.
-- Skip `/plate` when the cure is not clean.
-  Report the blocker and stop.
-
-With `--safe`, use the shared [handoff gate](../cheese/references/handoff-gate.md).
+With `--safe`, use the shared [handoff gate](../cheese/references/handoff-gate.md) after a run that the user started.
 Offer these choices:
 
 - **Review the touched code.** Run `/age <slug> --scope <touched-path>` with step 7's context.
   Recommend this choice when fixes extend beyond the finding hunk.
-- **Plate it.** Run `/plate [--hard]` to commit and publish.
+  Set `source_skill: /cure`. When the review returns, show this menu again.
+- **Plate it.** The user's choice starts `/plate [--hard]`, after the write-back in `references/post-pr-writeback.md`. Cure never starts it alone.
 - **Checkpoint and stop.** Run `/wheypoint`.
 - **Stop.** Dispatch nothing.
 
 Preselect **Plate it** only when all selected fixes and gates pass.
 Run the selected command immediately.
 
-### Post-PR write-back
-
-Read `references/post-pr-writeback.md` before any path publishes to a PR.
-This includes default, `--open-pr`, `--safe`, and automatic publication paths.
-The file defines candidates, writers, fallback behavior, ownership, and the empty case.
-
-## --hard mode
-
-`/cure --hard` passes `--hard` to `/plate`.
-`/plate` completes and verifies every durable write.
-It then gives `/hard-cheese` the final artifact inventory.
-Stop publication on a `FAILED` gate result.
-Stop publication when a non-TTY environment blocks the gate.
-An `ERROR` result uses the hard-cheese fail-open policy: the chain continues, but `/plate` asks the user before it publishes.
-Review, checkpoint, and stop choices skip this gate.
-Read `skills/hard-cheese/SKILL.md` and `../hard-cheese/references/composition.md`.
-
 ## Auto mode
 
 Read `references/auto-mode.md` before auto mode.
-It defines selection, validation, reversion, Age limits, flag forwarding, publication, and Cook worker exceptions.
-It also defines the `--auto --hard` puncture clause.
+It defines selection, validation, reversion, Age limits, flag forwarding, and Cook worker exceptions.
 
 ## Rules
 
@@ -278,22 +230,15 @@ It also defines the `--auto --hard` puncture clause.
 - Keep fixes within the selected findings.
   Do not fix failures identical to the baseline.
 - Do not remove, skip, or weaken a test to make a fix pass. The test is the evidence that the fix works.
-- Report failed and skipped checks.
+- Report failed and skipped checks, and report an unclean cure as unclean.
   Put reverted automatic findings under `### Deferred`.
-- Follow `## Handoff` for every publication decision.
-  Never publish an unclean cure.
 - Stop before you apply a finding that rests on a false premise.
   Report why the Age claim is wrong or obsolete.
 - Apply the shared voice rules from `../age/references/voice.md`.
-  Lead with the applied changes.
-  Mark residual risk as `certain | speculating | don't know`.
+  Lead with the applied changes, and mark residual risk as `certain | speculating | don't know`.
   Do not invent follow-up work for a correct diff.
-- Identify the gate command before you claim `status: ok`.
-  Run it again in the same turn.
-  Read its full output.
-  Then make the claim.
-  Do not use `should`, `probably`, or `I think` in completion claims.
-  State what the gate output shows.
+- Before you claim `status: ok`, run the gate command again in the same turn and read its full output.
+  State what the output shows. Do not use `should`, `probably`, or `I think` in completion claims.
 
 ## Discipline
 
