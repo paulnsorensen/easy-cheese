@@ -34,7 +34,7 @@ Cook cannot weaken or bypass existing tests.
 
 2. The chain is cook with its Press loop, then age, cure, age, and so on.
    Non-behavior work skips the Press loop.
-   Cook halts on `halt: correction-cap` and `halt: coverage-gap`.
+   Cook halts on `halt: correction-cap`, `halt: coverage-gap`, and `halt: press-round-limit`.
    Press reports `blocked` for invalid evidence or a production change.
 
 3. `/age <slug> --auto` writes the report.

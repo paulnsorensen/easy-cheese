@@ -124,7 +124,7 @@ For source changes, follow [`code-intelligence-routing.md`](../cheese/references
 Run only existing project commands.
 Run the most relevant tests for the changed area.
 Also run lint, type, and build commands when the project defines them.
-Do not remove, skip, or weaken unrelated tests to make the change pass.
+Do not remove, skip, or weaken a test to make the change pass.
 
 Use the baseline for gate failures.
 [`references/quality-gates.md`](references/quality-gates.md) defines the policy, the classification terms, and the baseline artifact.
