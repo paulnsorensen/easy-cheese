@@ -23,7 +23,7 @@ Accept anything the user supplies as `$ARGUMENTS`:
 Optional flags:
 
 - `--safe` — gate dispatch behind a confirmation prompt.
-- `--open-pr` — let a review that the user started open a new PR. `/cook` opens its PR without this flag.
+- `--open-pr` — let a review that the user started open a new PR, or publish when it fixed nothing. `/cook` opens its PR without this flag.
   `/plate` accepts no `--open-pr` flag of its own.
 - `--continue <slug-or-note-path>` — resume an in-flight pipeline from a handoff slug or note.
 - `--hard` — propagate to `/plate`, which runs the final artifact-writing gate before `/hard-cheese` and publication.

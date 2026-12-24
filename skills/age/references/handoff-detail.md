@@ -130,11 +130,15 @@ For an owned loop, publish when the last Age reports `next: done` with no open h
 After a Cure that applied a fix, run the scoped re-review first. Its report is the last Age.
 Run at most two Cure passes. When eligible findings remain after the last review, report them and do not publish.
 
+Publish only when a Cure in this loop applied a fix, or when the user passed `--auto` or `--open-pr` or chose **Plate it**.
+A plain review that fixed nothing leaves uncommitted work and unpushed commits alone, even with an open PR.
+It reports `not published: this review applied no fix — pass --open-pr or run /plate`.
+
 - With an open PR, run the write-back in [`post-pr-writeback.md`](../../cure/references/post-pr-writeback.md), then dispatch `/plate [--hard]` once.
-- With no open PR, do the same only with `--open-pr` or `--auto`. `/plate` decides the topology without asking the user.
+- With no open PR, do the same only with `--open-pr`, `--auto`, or the **Plate it** choice. `/plate` decides the topology without asking the user.
   Otherwise leave the remote unchanged and report `no open PR — pass --open-pr or run /plate`.
 - With `--safe`, ask through the handoff gate before `/plate`, unless the user already chose **Plate it**.
-- Do not dispatch `/plate` when nothing is unpublished, that rule is not met, the cure is not clean, or the user limited the run.
+- Do not dispatch `/plate` when nothing is unpublished, a rule above is not met, the cure is not clean, or the user limited the run.
   Report the reason.
 
 ## Within cook's own fan pathway
