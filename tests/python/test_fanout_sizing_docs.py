@@ -8,7 +8,7 @@ from easy_cheese.shared.fanout import pasteurize_route
 ROOT = Path(__file__).resolve().parents[2]
 
 COOK_SKILL = ROOT / "skills" / "cook" / "SKILL.md"
-PASTEURIZE_SKILL = ROOT / "skills" / "pasteurize" / "SKILL.md"
+PASTEURIZE_SIZING = ROOT / "skills" / "pasteurize" / "references" / "fanout-sizing.md"
 ROUTING_POLICY = ROOT / "skills" / "cheese" / "references" / "routing-policy.md"
 
 MODE_PY = ROOT / "src" / "easy_cheese" / "shared" / "fanout" / "mode.py"
@@ -39,18 +39,18 @@ class TestCookModeSelection:
 
 class TestPasteurizeFanoutSizing:
     def test_documents_size_pasteurize_fanout(self) -> None:
-        text = read(PASTEURIZE_SKILL)
+        text = read(PASTEURIZE_SIZING)
         assert "size_pasteurize_fanout" in text
 
     def test_documents_descending_score_over_suspect_range(self) -> None:
-        text = read(PASTEURIZE_SKILL)
+        text = read(PASTEURIZE_SIZING)
         assert "descending" in text
         assert "suspect range" in text
 
     def test_flags_constants_as_unvalidated(self) -> None:
-        text = read(PASTEURIZE_SKILL)
+        text = read(PASTEURIZE_SIZING)
         assert "reasoned" in text and "not measured" in text, (
-            "pasteurize/SKILL.md does not flag its fan-out constants as "
+            "pasteurize/references/fanout-sizing.md does not flag its fan-out constants as "
             "unvalidated / reasoned-not-measured"
         )
 
@@ -81,7 +81,7 @@ class TestThresholdCodeDocsAgreement:
         )
 
     def test_pasteurize_skill_fanout_table_matches_live_constants(self) -> None:
-        pasteurize_text = read(PASTEURIZE_SKILL)
+        pasteurize_text = read(PASTEURIZE_SIZING)
 
         assert f"score < {pasteurize_route.WIDE_RANGE_THRESHOLD}" in pasteurize_text
         assert f"score > {pasteurize_route.WIDE_RANGE_THRESHOLD}" in pasteurize_text
@@ -91,7 +91,7 @@ class TestThresholdCodeDocsAgreement:
             pasteurize_text,
             re.DOTALL,
         )
-        assert table, "pasteurize/SKILL.md's fan-out sizing table is missing"
+        assert table, "pasteurize/references/fanout-sizing.md's fan-out sizing table is missing"
         rows = table.group(0)
 
         tight_deterministic_n = pasteurize_route._REGRESSION_TIGHT_DETERMINISTIC_N  # pyright: ignore[reportPrivateUsage]
@@ -119,19 +119,19 @@ class TestThresholdCodeDocsAgreement:
                 + r"\b"
             )
             assert re.search(row_pattern, rows), (
-                f"pasteurize/SKILL.md's table does not show n={expected_n} for "
+                f"pasteurize/references/fanout-sizing.md's table does not show n={expected_n} for "
                 f"regression/{range_word}/{repro_word}"
             )
 
         assert re.search(r"heisenbug.*?\| " + str(unstable_repro_n) + r"\b", rows), (
-            f"pasteurize/SKILL.md's table does not show n="
+            f"pasteurize/references/fanout-sizing.md's table does not show n="
             f"{unstable_repro_n} for the heisenbug row"
         )
         assert re.search(
             r"cold bug.*?deterministic \| " + str(cold_bug_deterministic_n) + r"\b",
             rows,
         ), (
-            f"pasteurize/SKILL.md's table does not show n="
+            f"pasteurize/references/fanout-sizing.md's table does not show n="
             f"{cold_bug_deterministic_n} for the deterministic cold-bug row"
         )
         assert re.search(
@@ -140,7 +140,7 @@ class TestThresholdCodeDocsAgreement:
             + r"\b",
             rows,
         ), (
-            f"pasteurize/SKILL.md's table does not show n="
+            f"pasteurize/references/fanout-sizing.md's table does not show n="
             f"{cold_bug_nondeterministic_n} for the non-deterministic "
             f"cold-bug row"
         )

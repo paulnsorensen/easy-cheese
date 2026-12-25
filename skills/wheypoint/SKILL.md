@@ -75,24 +75,19 @@ Phase skills resolve with their own `wheypoint-resolve --ref <slug>` command; fo
 ## What the runtime enforces
 
 The runtime refuses an intent instead of dropping data.
+It names the problem; fix the intent and run `checkpoint` again.
+[`references/intent-contract.md`](references/intent-contract.md) lists every limit and refusal code.
 
-- It refuses an unknown key and names its path.
-- It refuses a first checkpoint that carries no entry and no notes.
-- It refuses `next: affinage` without a PR reference in `artifact`.
-- It refuses `next: cook` without an `artifact`.
-- It refuses text that matches a credential pattern and names the field.
-- It refuses an empty `artifact_links` or `remove_artifact_links` list.
-- It derives `status:` from the gating entries per the [handback contract](../cheese/references/handback-contract.md); no author sets it.
+These rules change what you write:
+
+- `next: affinage` needs a PR reference in `artifact`, and `next: cook` needs an `artifact`.
+- It requires a rationale for each blocking question a delta adds, and it refuses `notes` over 6000 characters.
+- The runtime derives `status:` from the gating entries per the [handback contract](../cheese/references/handback-contract.md), and it derives every identifier, digest, and revision; no author sets them.
 - It refuses a `baseline` key rather than drop it; a Cook baseline stays in the Cook handoff.
-- It requires a rationale for each blocking question a delta adds.
-- It derives every identifier, digest, and revision.
 - It refuses an agent-authored `fork` transition and a `forked_from` edge in a delta.
-- It refuses `notes` over 6000 characters.
-- It pins a bare `path:line` in `working_context` or an artifact link to `path:line@<short HEAD sha>` when `HEAD` holds the file, and otherwise warns with `unpinned-line-ref` (no checkout or commit, or an untracked, ignored, or absent file).
+- It pins a bare `path:line` to `path:line@<short HEAD sha>` when `HEAD` holds the file, and otherwise warns with `unpinned-line-ref`.
 - It lists each local reference (an `xdg:` ref, an absolute path outside the checkout, or a Git-ignored path) under `## Local references`.
-- It warns with `stale-notes` when a decision changes and `notes` stay as they were, marks that drift at the top of `## Notes`, and lists an entry that `checkpoint --supersede <old> [--by <new>] --rationale <why>` replaced under `## Superseded`.
-
-Fix a refused intent and run `checkpoint` again.
+- It warns with `stale-notes` when a decision changes and `notes` stay as they were, and it lists an entry that `checkpoint --supersede <old> [--by <new>] --rationale <why>` replaced under `## Superseded`.
 
 ## Handoff slug
 

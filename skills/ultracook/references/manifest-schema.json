@@ -141,7 +141,7 @@
     "plate_layout": {
       "type": "string",
       "enum": ["single", "stacked"],
-      "description": "Authoritative /plate topology-preflight resolution. Required by the parallel --open-pr flow before any seed, curd, or wiring commit; comes from an explicit choice or topology decision."
+      "description": "Authoritative /plate topology-preflight resolution. Required by the parallel flow before any seed, curd, or wiring commit, unless a pull request exists or the user excluded publication; comes from an explicit choice or topology decision."
     },
     "seed": {
       "type": "object",

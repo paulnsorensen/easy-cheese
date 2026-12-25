@@ -41,17 +41,15 @@ A caller in a pipeline always passes the pipeline slug.
 In conversation, summarize ten or more low findings unless `--full` is set.
 
 `--safe` re-introduces cure selection.
-`--open-pr` propagates through `/cure` to terminal `/plate`.
-A new PR follows `/plate`'s explicit-choice and review-shape policy.
+`--open-pr` lets Age run `/plate` after a clean loop with no open PR or no applied fix. See `references/handoff-detail.md` § Publication.
 
 After phase entry, use `.cheese/press/<slug>.md` (if present) as Press context.
 
-Review the current working diff.
-For a `<ref-or-range>`, review that range.
-Review the current working diff when the user supplies neither input.
+Review the current working diff. For a `<ref-or-range>`, review that range instead.
 If the base branch is unclear, ask or use the repository's documented default.
 
 `--auto` is the propagated autonomous-mode flag from `/cook --auto`.
+It also gives Age the publication permission of `--open-pr`.
 See `## Handoff` and `references/handoff-detail.md` § Auto mode for the cap rule and the full chain.
 
 `handoff_context.wiki_hits` is optional routed input from `/cheese`.
@@ -59,22 +57,15 @@ Each hit carries `page`, `line`, and `why`.
 Reuse each valid hit before you ground the review again.
 Render the reused hits in `## Wiki context`.
 
-`--hard` propagates through `/cure` to `/plate`.
+`--hard` reaches `/plate`, which gives `/hard-cheese` the final verified artifact state before publication.
 Age never fires the gate.
-`/plate` gives `/hard-cheese` the final verified artifact state before publication.
 
-`--html` emits a static HTML copy alongside `.cheese/age/<slug>.md`.
+`--html` emits a static, offline HTML copy alongside `.cheese/age/<slug>.md`.
 Write the markdown first.
 Then run `python3 skills/age/scripts/age.pyz html-report --report .cheese/age/<slug>.md --slug <slug>`.
-Print the returned path.
-The HTML groups findings by severity into the shared HTML shell.
-The output is offline and uses no CDN or JS.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
-Prefer the bundled or repo-local helper.
-Treat `${CLAUDE_SKILL_DIR}` as an optional fallback.
 Slash commands are host renderings, not the control model.
-The handoff blocks below define the portable contract.
 
 ## Review effort and scope
 
@@ -118,9 +109,8 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
 3. Review every dimension.
    Omit empty dimensions. Report every defect, however minor. Verify after reconciliation.
    Check decision records. Cite a still-applicable accepted trade-off as context, not a finding. Do not reopen it.
-   Do not report a gate failure that matches the diff's recorded `baseline:` block.
-   Read [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md) for the baseline rules.
-   Report only new or changed failures.
+   Do not raise a finding for a gate failure that matches the recorded `baseline:` block; report only new or changed failures.
+   See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md).
 4. Compute severity per finding (base + location bump + compounding bump, capped at `blocker`).
    Group findings by severity (`## Blocker → ## High → ## Medium → ## Low`).
    Order findings by file within each severity group.
@@ -148,17 +138,12 @@ Call each source-code backend through the shared [`code-intelligence-routing.md`
 
 ## Output
 
-Use [`../cheese/references/formatting.md`](../cheese/references/formatting.md) for cross-cutting house style and citation form.
-This section defines the findings-report shape.
-`formatting.md` defines the voice rules and footnote primitive.
+Use [`../cheese/references/formatting.md`](../cheese/references/formatting.md) for house style and citation form.
 
-The gated writer writes `.cheese/age/<slug>.md`.
-It puts the minimum handoff slug at the top.
-The slug carries `status`, `next`, `artifact`, `durable_flags`, `baseline`, and one-line orientation.
-Supply each value through the step 5 command.
-Write the body below into `.cheese/age/<slug>-body.md`, with no preamble.
-`references/report-example.md` § Body order defines the section order, the exact
-finding format, and the full skeleton. Read it before you write the body.
+The gated writer writes `.cheese/age/<slug>.md` with the minimum handoff slug at the top:
+`status`, `next`, `artifact`, `durable_flags`, `baseline`, and one-line orientation, each from the step 5 command.
+Write the body into `.cheese/age/<slug>-body.md`, with no preamble.
+Read `references/report-example.md` § Body order first; it defines the section order, the exact finding format, and the full skeleton.
 
 Use the voice-kernel scale for per-finding `confidence:` (`references/voice.md` § Reasoning posture).
 Use `certain` for direct evidence from a diff/code read or command output.
@@ -182,7 +167,6 @@ Print `Age report: .cheese/age/<slug>.md`.
 When `press: skipped` is set, print the following warning:
 `Warning: no .cheese/press/<slug>.md. Re-run /cook or /press <slug>, or continue with /cure.`
 When the user passes `--html`, print the HTML path that `html-report` returns.
-The render command appears under `--html` in `## Inputs`.
 
 ## Handoff
 
@@ -194,11 +178,12 @@ Never offer, ask about or dispatch `excluded_ids`, even after renumbering.
 Hold choices, design changes, conflicts and `ask` rows until decided. Ask only on new holds (see `references/handoff-detail.md` § Held-out findings).
 
 - **Clear pick** — Honor it even with `--safe`. “High only” includes blockers (`all-high`).
-- **Empty** — Lock `none`, ask about new holds, print the path and stop. Keep `next:`.
+- **Empty** — Lock `none`, ask about new holds, print the path, and start no Cure. Keep `next:`.
 - **`--safe`** — Render the [gate](../cheese/references/handoff-gate.md) with the eligible composite preselected.
 - **Otherwise** — Announce the selection. Don't ask approval or suggest running `/cure`.
 
 Lock per `references/handoff-detail.md` § Dispatch; the lock is the handoff gate. Start only its `dispatch`, plus forwarded flags, in the reply asking about holds.
+After Cure returns, or when an empty selection starts no Cure, follow `references/handoff-detail.md` § Publication. After a stop or checkpoint choice, end.
 Before source or test edits, load `/cure` via Skill or read installed `../cure/SKILL.md` if unavailable.
 
 `--auto` floors never override picks.
@@ -207,38 +192,24 @@ That file also defines the no-chain override under `/cook`'s fan pathway.
 
 ## Rules
 
-Review is not a verdict.
-Explain where to look and why.
-Do not edit production files or start a `coder`.
+Review is not a verdict. Explain where to look and why.
+Do not edit production files or start a `coder`; `/cure` applies each fix.
 The review lock and the handoff gate enforce this rule.
-`/cure` applies each fix.
-Do not raise a finding for a gate failure that matches the recorded `baseline:` block.
-Default to acting, as `## Handoff` says.
-Do not invent evidence.
-Cite files, diffs, commands, or unavailable-source notes.
-Agree when the diff is fine.
-Treat an empty dimension as a valid outcome, not a gap to fill.
-Keep confidence qualitative (`certain | speculating | don't know`) in the report and each finding.
-Never use a numeric score.
-Give each finding a location and recommendation.
-Write `recommendation:` and optional `invariants:` per `references/report-example.md`.
-Do not add JSON sidecars or tag-anchored fix payloads.
-`/cure` reads the markdown directly.
-Apply `references/voice.md` (output discipline, reasoning posture, confidence vocabulary).
+Do not invent evidence. Cite files, diffs, commands, or unavailable-source notes.
+Agree when the diff is fine. An empty dimension is a valid outcome, not a gap to fill.
+Keep confidence qualitative (`certain | speculating | don't know`); never use a numeric score.
+Give each finding a location, a `recommendation:`, and optional `invariants:` per `references/report-example.md`.
+Do not add JSON sidecars or tag-anchored fix payloads, because `/cure` reads the markdown directly.
 
 ## References
 
-- Read the generated command inventory in [`references/commands.md`](references/commands.md).
 - Read `references/dimensions.md` before grading a finding.
-- Read `references/fan-out.md` before every review.
-- Read `references/packet.md` before assembling a fan-out context packet.
+- Read `references/packet.md` before assembling a fan-out context packet, and its § Evidence tools and fallbacks before gathering evidence.
 - Read `references/sub-agent-gate.md` before a sub-agent dispatch.
 - Read `references/handoff-detail.md` before the selection gate or a `/cure` dispatch.
-- Read `references/report-example.md` § Body order before writing the report body.
-- Read `references/packet.md` § Evidence tools and fallbacks before gathering evidence.
-- Read `references/handoff-detail.md` § Auto mode before an `--auto` run.
 - Read `references/voice.md` before writing the report.
 - Read the applicable [Rust](references/deslop-rust.md), [TypeScript](references/deslop-typescript.md), [Python](references/deslop-python.md), [Shell](references/deslop-shell.md), or [Go](references/deslop-go.md) catalog before grading `deslop`.
+- [`references/commands.md`](references/commands.md) is the generated command inventory.
 
 ## Agent resolution
 

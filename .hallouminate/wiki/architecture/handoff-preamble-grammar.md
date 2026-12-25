@@ -57,7 +57,7 @@ The prose contract lives in the "Base revision" section of `skills/cheese/refere
 
 ## Publication flags travel only in dispatch text
 
-`--open-pr` and `--hard` have no field in any payload. They survive a chain only when each hop copies them into the next `/skill` command. `--open-pr` is publication permission: auto mode forwards it when the user supplied it and never creates it (`skills/cook/references/auto-mode.md:23-30`). `--hard` reaches Plate the same way; see [hard-cheese-gate-contract](./hard-cheese-gate-contract.md).
+`--open-pr` and `--hard` have no field in any payload. They survive a chain only when each hop copies them into the next `/skill` command. `--open-pr` is publication permission for a review that the user started, and only the user supplies it. Cook does not forward it, because Cook owns the publication of a build (`skills/cook/references/auto-mode.md` § What auto mode does). `handoff_context.publisher` names the skill that publishes the loop (`skills/cheese/references/handoff-gate.md` § Context payloads). `--hard` reaches Plate the same way; see [hard-cheese-gate-contract](./hard-cheese-gate-contract.md).
 
 ## Interactive gate transport
 

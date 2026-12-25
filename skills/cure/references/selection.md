@@ -20,6 +20,7 @@ handoff_context:
   selection: "all-high"
   resolved_ids: [1, 2]
   pick: "<pick>"  # /age only
+  publisher: <the skill that publishes this loop>  # absent when Age owns the loop
 ```
 
 Require `selection` and `resolved_ids` in context (no `--select`), plus Age's session-only `pick` for Age.
@@ -172,7 +173,7 @@ The chain limits passes. Age neither starts nor counts them.
   Match decisions, not renumbered ids. Keep selections, exclusions and holds. Apply the same floor only to unlocked rows. Never relock or restart.
   No eligible work: surface holds and stop.
 - At two passes report unresolved work and holds. Never run a third pass or claim clean with unresolved work.
-- `next: done` follows `auto-mode.md` final publication rules.
+- `next: done` returns control per `auto-mode.md` § End of the chain.
 
 `--auto` is not an interactive verb.
 If `/cure --auto` lacks `--stake`, return one error line.

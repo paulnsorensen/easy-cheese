@@ -50,7 +50,8 @@ class TestSketchIsPlacement:
 
     def test_curd_count_reads_footprints_from_the_typed_plan(self) -> None:
         body = _text(SKILLS / "mold" / "references" / "curd-count.md")
-        assert "naming each curd's `scope`" in body
+        assert "compares the file footprint of each curd's `scope` in the typed `CurdPlan`" in body
+        assert "not a question for the user" in body
         assert "`## Interface sketches` itself carries no file paths" in body
         assert "file footprints\ncaptured in `## Interface sketches`" not in body
 
