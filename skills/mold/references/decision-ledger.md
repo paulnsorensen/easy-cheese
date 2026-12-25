@@ -11,15 +11,31 @@ This reference owns the shape of each ledger line.
 | --- | --- |
 | `Goal:` | The pinned goal sentence, verbatim from the bounds pass. |
 | `G-n` | One outcome clause of the goal, in the user's words (`handshake.md` § Goal coverage). |
+| `Lead:` | The setting in force, printed every round right after `Goal:` and its `G-n` clauses: `Lead: ask`, or `Lead: take the lead ("<the user's words>")`. |
 | `Evidence:` | `ev-n (<confidence>, <source>): <finding>`, or the grounding record `hallouminate: absent`. |
 | `Decided:` | `F-n: <EARS requirement> (<basis ids>)` for each fork that the user settled. |
-| `Asking:` | `F-n: <question> Basis: <ids>. Moves: <target>.` for each open consequential fork. |
-| `[AGENT-DECIDED]` | `AD-n: <EARS requirement> · veto: <alternative> (<basis ids>)` for each call below the leverage line. |
+| `Asking:` | `F-n [step n]: <question> Basis: <ids>. Moves: <target>.` for each open consequential fork. |
+| `[AGENT-DECIDED]` | `AD-n [step n]: <EARS requirement> · veto: <alternative> (<basis ids>)` for each choice that the scale lets the agent decide. |
 | `Non-goals:` | One scope exclusion per item. |
+
+The step comes from [the choice scale](../../cheese/references/leverage-scale.md); `choice-step` computes it:
+
+```bash
+python3 skills/mold/scripts/mold.pyz choice-step --location {class|module|cross-module|contract} \
+  --later-cost {contained|spreading|structural} [--precedent CITATION] [--trigger ID]... \
+  [--kind {code|scope|grand-plan|delivery-plan}] [--lead {ask|take-the-lead}]
+```
+
+It prints `{"step", "action", "reasons", "line"}`. A precedent is a citation; `none`, `n/a`, and `-` are refused.
 
 The `Asking` line keeps the altitude tag (`Moves:`) and the basis of its fork card ([`fork-questions.md`](fork-questions.md) § Basis).
 A claim that is not settled keeps its `[?]` marker on every line that uses it.
 Each `ev-n` keeps its confidence: `certain`, `speculating`, or `don't know`.
+
+## The `Lead:` setting
+
+The setting is `ask` or `take-the-lead`. The rules for when it holds and when it changes are in [the choice scale](../../cheese/references/leverage-scale.md) § The setting.
+The ledger prints it each round on the `Lead:` line.
 
 ## Open questions stay the user's
 
@@ -66,13 +82,14 @@ Six lines stay out of EARS:
 - The `Evidence:` and `Asking:` lines record evidence and open forks, not outcomes.
 
 At curdle, each `Decided` entry seeds the Acceptance line that carries its fork id.
-Each `[AGENT-DECIDED]` entry becomes one `_Minor decisions:_` item with its veto alternative.
+Each `[AGENT-DECIDED]` entry becomes one row of the choices table in `## Decisions` (`curdle.md` § Spec template), with its step and its veto alternative.
 
 Example:
 
 ```text
 Goal: Give the agent CLI a file-only database: no server, one directory, safe under concurrent agent writes.
   G-1 no server process · G-2 one directory under the repo · G-3 concurrent writes never corrupt
+Lead: ask
 Evidence:
   ev-1 (certain, explorer digest): each CLI command runs in its own process; no daemon exists.
   ev-2 (certain, sqlite3 docs): WAL mode lets readers run while one writer commits.
@@ -80,9 +97,9 @@ Decided:
   F-1: THE store SHALL keep every record in one SQLite file at `.cheese/db/store.sqlite`. (ev-1, G-1, G-2)
   F-2: WHEN two agents write at once THE store SHALL serialize the writes through one lock file. (ev-2, G-3)
 Asking:
-  F-3: Which shape does the public interface take? Basis: F-1, F-2, ev-1. Moves: the Store seam, AC-4.
+  F-3 [step 3]: Which shape does the public interface take? Basis: F-1, F-2, ev-1. Moves: the Store seam, AC-4.
 [AGENT-DECIDED]:
-  AD-1: THE store SHALL import only the Python standard library. · veto: an ORM (ev-1)
+  AD-1 [step 1]: THE store SHALL import only the Python standard library. · veto: an ORM (ev-1)
 Non-goals: no remote sync · no encryption at rest
 ```
 

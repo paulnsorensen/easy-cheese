@@ -56,7 +56,8 @@
       "items": [
         {
           "id": "F-1",
-          "text": "Storage format · basis: ev-1, ev-2, G-3"
+          "text": "Storage format · basis: ev-1, ev-2, G-3",
+          "step": 4
         }
       ]
     },
@@ -65,7 +66,15 @@
       "items": [
         {
           "id": "AD-1",
-          "text": "THE store SHALL keep its files under `.cheese/db/`. · veto: a path from an environment variable"
+          "text": "THE store SHALL keep its files under `.cheese/db/`. · veto: a path from an environment variable",
+          "step": 2,
+          "facts": {
+            "location": "the `.cheese/` directory the repo already ignores",
+            "later_cost": "low: moving the directory is one config line",
+            "precedent": "other cheese state already lives under `.cheese/`",
+            "blast_radius": "the store module only",
+            "confidence": "high"
+          }
         }
       ]
     },
