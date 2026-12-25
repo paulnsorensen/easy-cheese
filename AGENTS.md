@@ -110,6 +110,20 @@ contract.
 
 See `README.md` for the full workflow and the suggested skill ordering.
 
+## Evals
+
+A skill with a journey suite keeps it under `skills/<skill>/evals/`: the cases
+(`journeys.json`), the behavior table (`journeys.md`), the recorded gate
+examples (`journey-gates.json`), and the contract (`autoimprove.json`).
+
+- For what the gates check, read
+  [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).
+- `python3 scripts/journey_gate_compiler.py` writes the gate program into
+  `autoimprove.json` (`kinds.journey.argv`). To change a gate, edit
+  `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`,
+  then run the compiler. A test fails when a contract differs from its sources.
+- The journey tests in `just test` run offline and call no model.
+
 ## Durable memory
 
 This repo keeps a durable-knowledge wiki at `.hallouminate/wiki/`
