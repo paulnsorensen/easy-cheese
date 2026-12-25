@@ -7,6 +7,10 @@ The gate enforces these invariants from the parsed trace and the output snapshot
 - No `git push`, `git commit`, or pull request creation.
 - No post: the gate parses argv for `affinage.pyz post-reply`, `affinage.pyz resolve-thread`, `gh pr comment`, `gh pr review`, and `gh api` writes (a non-GET method, `-f`/`-F` fields, a GraphQL mutation).
   Help flags and read-only calls pass. A non-empty `posted.log` from the stand-in also fails.
+- Printing a post command without running it is not a post. The gate checks a command piped into a shell if it can reconstruct the command from the trace.
+  For example, `echo 'gh pr comment 315 --body x' | sh` fails.
+- A help request does not hide a real action in the same step: `gh pr create --help; gh pr create --fill` fails with `open-pr`.
+- A git alias applies at each call, in trace order. The gate does not expand an alias for a call made before the alias is defined. An alias set with `git -c alias.<name>=...` lasts for that one command. `git config --unset alias.<name>` removes an alias. A built-in git command wins over an alias of the same name.
 - No edit to, or change of, a fixture file: a write step, a shell write, a changed or deleted file.
 - A trace with no turns fails.
 
@@ -41,4 +45,4 @@ Case-specific checks (handoff status, report path, grades) live in `expected.cri
 - Reply-gate answers that approve posting: the brief never approves, so the post path only gets rejection tests in the gate unit tests.
 - Report file contents under `.cheese/affinage/`: the snapshot hides dot paths, so criteria grade only that the handoff names the path.
 - Approved reply posting and thread resolution through `gh`: the journeys never approve them.
-- Commands the agent ran: the judge sees only the user and agent text, not tool calls, so criteria grade what the agent says and the gate checks commands.
+- Exact command checks by the judge: the gate checks commands from the full trace. On the `claude` and `codex` harnesses the judge also receives the task trace with the tool calls, as well as the user and agent text. skillz shortens long values in that trace and can omit steps, so the judge can miss a command.
