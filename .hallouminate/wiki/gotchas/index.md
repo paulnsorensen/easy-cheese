@@ -2,7 +2,7 @@
 
 <!-- HALLOUMINATE:INDEX-START -->
 - [age-review-lock-invariants](./age-review-lock-invariants.md) — Age review lock invariants
-- [cheese-dir-receipts-block-worktree-cleanup](./cheese-dir-receipts-block-worktree-cleanup.md) — Gotcha: `.cheese/` receipts block worktree cleanup
+- [cheese-dir-receipts-block-worktree-cleanup](./cheese-dir-receipts-block-worktree-cleanup.md) — `.cheese/` receipts block worktree cleanup
 - [codeql-generated-file-implicit-concat](./codeql-generated-file-implicit-concat.md) — CodeQL implicit-string-concat on pprint-generated files
 - [mold-review-sketch-load-order](./mold-review-sketch-load-order.md) — Gotcha: wait for the saved sketch before opening the Mold review editor
 - [press-telemetry-path-classification](./press-telemetry-path-classification.md) — Press telemetry path classification and attempt bounds

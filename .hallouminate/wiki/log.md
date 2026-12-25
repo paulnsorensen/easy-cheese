@@ -2,6 +2,8 @@
 
 ## Log
 
+- 2026-12-21 · leverage-scale · new-page · analytics/mold-questions-per-run.md · questions per Mold run before the choice scale (median 3, mean 3.43, n=7 Claude runs 2026-10-18 to 2026-12-20), query text, link to issue 978 for the after-count.
+- 2026-12-21 · leverage-scale · merged · decisions/leverage-is-the-ceremony-axis.md · the consequential-fork definition now points at the choice scale for Mold and Culture; Open item links the before-count.
 - 2026-09-27 · wedge-migration · merged · architecture/pyz-bundling-pipeline.md, architecture/skill-python-bundle-doctrine.md, tooling.md, architecture.md, architecture/bundle-command-dispatch.md, architecture/ultracook-runtime-retirement.md, gotchas/stacked-pr-restack.md · wedge replaces the committed Shiv archives: launcher + lock per skill, assets on the `wedge` release, gates in scripts/runtime_gates.py; pyz-pipeline-contracts ADRs and spec marked superseded
 - 2026-07-22 · cook+age:baseline-repair-pathway · merged · adr/baseline-repair-pathway-004.md · dispatch-brief-level override (chain forward with `--auto --open-pr` via prompt instruction, not a SKILL.md edit) added to the Decision bullet.
 - 2026-07-22 · cook+age:baseline-repair-pathway · merged · adr/plate-publication-boundary-001.md · new pre-check ahead of New-PR topology policy: a `worktree-agent-repair-*` branch resolves through the repair pathway's mechanical file-overlap check first.
@@ -165,17 +167,18 @@
 - 2026-12-20 · 6d421b1038840498 · ingested · — · 20 claims: 16 written, 4 skipped as outside the requested deltas (CodeHealth token cost, TDD-Agent refinement, Gherkin v43 releases, METR listing). 29 frozen probes pass, 23 at rank 1.
 - 2026-12-20 · — · findability-measure · — · 22/22
 
-
+- 2026-12-24 · cook:one-gate-followups · curated · architecture/hard-cheese-gate-contract.md, adr/plate-publication-boundary-001.md, architecture/handoff-preamble-grammar.md, workflow-invariants.md, post-pr-wiki-writeback.md · one approval before the build and one publisher per loop (PR #996); a plain `/age` that fixed nothing does not publish; a direct `/plate` records `durable_flags:` itself.
 
 - 2026-12-19 · journey-eval-docs · curated · architecture/journey-eval-gates.md, easy-cheese-manifesto.md · back-fill for #918: the gates page gained the Chain suites section with the run records of 2026-12-13 and 2026-12-14, and the manifesto gained the rulings rows "Mold entry" and "Culture exits".
 - 2026-12-19 · journey-eval-docs · curated · architecture.md, easy-cheese-manifesto.md, workflow-invariants.md · back-fill for #920: the Culture and Mold roles state the new routing, and the two rulings rows name their skill text.
 - 2026-12-19 · journey-eval-docs · curated · architecture/journey-eval-gates.md · back-fill for #932: all five chain suites replace the single-skill gate and rubric with the chain gate and one shared rubric.
 - 2026-12-20 · journey-eval-docs · curated · easy-cheese-manifesto.md · back-fill for #964: Hard-cheese is opt-in in tenet 5, tenet 13 allows an offered quiz, and the rulings table gained the "Quizzes" row.
 
-- 2026-12-21 · journey-eval-docs · merged · architecture/journey-eval-gates.md · measured gate sizes (melt fails first, not plate), the indentation shortening for affinage and hard-cheese, the draft state of three contracts, the criteria check that needs `--draft` (skillz #694 is closed), the chain gate split into rules with the failed-read rule (#954) and the Cure order rule for Age (#937), the staging refusals (#923), the Melt restore-script rule (#959), the corrected Hard-cheese `ERROR` rule, and the bound on the judge trace (skillz #689).
+- 2026-12-21 · journey-eval-docs · curated · architecture/journey-eval-gates.md · measured gate sizes (plate is largest after #991), the indentation shortening for affinage, hard-cheese, and melt, the draft state of three contracts, the criteria check that needs `--draft` (skillz #694 is closed), the chain gate split into rules with the failed-read rule (#954) and the Cure load and granted selection lock rule for Age (#937 and #989), the staging refusals (#923), the Melt restore-script rule (#959), the corrected Hard-cheese `ERROR` rule, and the bound on the judge trace (skillz #689).
 - 2026-12-21 · journey-eval-docs · new-page · architecture/journey-case-authoring.md · how to write a journey case, add a passing and a failing example, run the offline checks, and stay under the size limit.
 - 2026-12-21 · journey-eval-docs · new-page · chain-suite-run-history.md · the dated chain run records moved from the gates page, the hand edits of #920, and the offline checks of #923 to #954; no live chain run is recorded after 2026-12-14.
 - 2026-12-21 · journey-eval-docs · new-page · age-selection-recheck.md · how the Age pick reaches Cure and the second review (#936), and how the chain gate and the observer check it (#937).
 - 2026-12-21 · journey-eval-docs · new-page · draft-grader-rules.md · the gate rules of the three draft contracts after #958 and #959.
 - 2026-12-21 · journey-eval-docs · new-page · gotchas/mold-review-sketch-load-order.md · the Mold review editor mounts only after the working copy loads (#957), and the tests hold the request to prove the order (#930).
 
+- 2026-12-25 · journey-eval-docs · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md · checked gate sizes and example coverage on main after #987, #988, #990, and #991; no gate, example, or contract changes.

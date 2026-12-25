@@ -153,9 +153,14 @@ def test_hard_flag_mentioned_in_pipeline_skill(skill: str) -> None:
     assert "--hard" in body, f"`--hard` missing from skills/{skill}/SKILL.md"
 
 
-def test_cure_forwards_hard_to_plate() -> None:
-    body = (SKILLS / "cure" / "SKILL.md").read_text(encoding="utf-8")
-    assert "`/cure --hard` passes `--hard` to `/plate`." in body
+@pytest.mark.parametrize(
+    "publisher",
+    ["cook/references/auto-mode.md", "age/references/handoff-detail.md"],
+)
+def test_each_publisher_passes_hard_to_plate(publisher: str) -> None:
+    """Cure never publishes, so the skill that owns the loop passes the flag."""
+    body = (SKILLS / publisher).read_text(encoding="utf-8")
+    assert "dispatch `/plate [--hard]` once" in body
 
 
 def test_plate_invokes_hard_cheese_at_publication_boundary() -> None:
@@ -287,18 +292,12 @@ def test_attribution_uniform_across_artifacts() -> None:
     assert "github.com/sreecharansankaranarayanan/vibecheck" in judge
 
 
-def test_cure_auto_puncture_clause_lives_in_auto_section() -> None:
-    """Placement matters: the auto-puncture clause must live inside cure's
-    `## Auto mode` section, not as a free-floating paragraph elsewhere.
-    A future reader looking at auto mode must see it without searching.
-    """
-    cure = (SKILLS / "cure" / "SKILL.md").read_text(encoding="utf-8")
-    auto_idx = cure.find("\n## Auto mode\n")
-    assert auto_idx >= 0, "cure must have an `## Auto mode` section"
-    rules_idx = cure.find("## Rules", auto_idx)
-    auto_section = cure[auto_idx:rules_idx if rules_idx >= 0 else len(cure)]
-    assert "--hard" in auto_section, "--hard puncture clause must live inside `## Auto mode`"
-    assert "puncture" in auto_section.lower()
+def test_plate_owns_the_single_puncture_point() -> None:
+    """Terminal Plate pauses the chain once, and a failed gate stops it."""
+    composition = (HARD / "references" / "composition.md").read_text(encoding="utf-8")
+    assert "Terminal `/plate` pauses `--auto` once." in composition
+    plate = (SKILLS / "plate" / "SKILL.md").read_text(encoding="utf-8")
+    assert "| `FAILED` | Halt at `quality gate`. Do not publish. Fix the work |" in plate
 
 
 def test_judge_prompt_demands_diff_grounded_grading(judge_prompt: str) -> None:

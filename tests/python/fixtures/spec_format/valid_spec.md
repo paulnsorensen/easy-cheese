@@ -35,7 +35,10 @@ Hand-roll a validator that consumes the generated document rules.
 
 ## Decisions
 
-- hand-rolled-validator — no maintained tool covers content-schema rules.
+| Id | Step | Requirement | Alternative | Location | Later cost | Precedent | Blast radius | Confidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F-1 | 2 | WHEN the validator runs on a spec THE SYSTEM SHALL check its structure by hand-rolled rules. | Adopt a maintained schema tool | module | contained | none | low | certain |
+| AD-1 | 2 | WHEN a spec is read THE SYSTEM SHALL accept the old form with a notice. | Reject the old form on read | contract | spreading | tests/python/test_validate_spec.py:30 | medium | speculating |
 
 ## Acceptance
 

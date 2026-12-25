@@ -1,8 +1,8 @@
 # Journey case authoring
 
-A complete journey case change holds four things. It holds the case in `journeys.json`, its row in `journeys.md`, one passing and one failing example in `journey-gates.json`, and a compiled gate that still fits in one argument string. Every check on this page runs offline and makes no model call. No test requires a passing and a failing example for each case. The stager in step 6 (`scripts/stage_journey_proofs.py`) stops on a missing example, but only for the one case and the two example names that you give it, and only for a skill with an approved contract. The size limit is tight: five gates have under 1 KB of room.
+A complete journey case change holds the case, its behavior-table row, one passing and one failing example, and a compiled gate that fits in one argument string. The offline tests check the case format and replay the recorded examples. They make no model calls.
 
-All files live in `skills/<skill>/evals/`. For the gate rules, the two trace shapes, and the chain suites, read [journey eval gates](./journey-eval-gates.md).
+The suite files live in `skills/<skill>/evals/`. Ordinary suites use `journeys.json`, `journeys.md`, and `journey-gates.json`. Chain suites use `chains.json` and `chains.md` and have separate synthetic gate tests. For the gate rules and trace formats, read [journey eval gates](./journey-eval-gates.md).
 
 ## 1. Write the case
 
@@ -30,7 +30,7 @@ Two habits are conventions only. Case ids look like `<skill>-<family>-<number>`,
 
 ## 3. Add a passing and a failing example
 
-Add objects to the JSON list in `journey-gates.json`. Each object replays the compiled gate on a recorded run.
+Add objects to the JSON list in `journey-gates.json`. Each object supplies a trace and output for gate replay.
 
 - `name`: a string that is unique in the file.
 - `case`: the id of a case in the same skill.
@@ -39,15 +39,15 @@ Add objects to the JSON list in `journey-gates.json`. Each object replays the co
 - `trace`: a list of event objects, in Claude stream-json or Codex App Server shape.
 - `score`: 0 or 1. `fails`: a sorted list of unique fail codes. The score is 1 exactly when `fails` is empty.[^fixture]
 
-The replay writes the case files, then the final tree under `output/`, then `trace/events.jsonl`. It runs the compiled gate and expects exactly the recorded `score` and `fails`.[^replay]
+The replay writes the case files, then the final tree under `output/`, then `trace/events.jsonl`. It runs the corresponding gate and expects exactly the recorded `score` and `fails`.[^replay]
 
-Record the trace in the Claude shape. The test replays every Claude fixture a second time, converted to the Codex shape, and requires the same verdict.[^both] Each skill also needs at least one native Codex trace.[^native] Age, Cure, Plate, and Wheypoint need a native Codex pass and a native Codex fail.[^native]
+Record the trace in the Claude shape. The ordinary replay tests run every Claude fixture a second time, converted to the Codex shape, and require the same verdict.[^both] Each ordinary suite also needs at least one native Codex trace. Age, Cure, Plate, and Wheypoint need a native Codex pass and a native Codex fail.[^native]
 
-A pair is two examples for the same case. One scores 1 with no fail codes. One scores 0 with sorted, nonempty fail codes, and no code is `no-trace`. Both need a trace with an agent turn, in the same format.[^pair] The failing example should isolate one violation. A near miss of the passing example works best, as in the Press and Mold pairs.[^isolate]
+A pair is two examples for the same case. One scores 1 with no fail codes. One scores 0 with nonempty fail codes, and no code is `no-trace`. Both need a well-formed trace in a single format with an agent turn. The separate proof stager in step 6 also requires the pair to share a trace format.[^pair] The failing example should isolate one violation. A near miss of the passing example works best, as in the Press and Mold pairs.[^isolate]
 
 A development journey is a case that the skillz plan lists as scored, from the seed suite, in the train or validation split.[^dev] Holdout cases are not development journeys. The proof check in step 6 uses the development cases.
 
-No test or list requires a pair for each case. At commit `cf6f57af`, 211 of the 325 cases have a passing and a failing example, 11 have examples of one score only, and 103 have no example. These numbers count the `case` and `score` fields of each `journey-gates.json`. The count rises as pull requests add examples: #967 paired all 21 hard-cheese cases, and #968 (affinage) and #986 (melt) were open on 2026-12-21. The stager, `scripts/stage_journey_proofs.py` (step 6), stops when a named example is missing.[^nopair] Name each example freely. The stager takes both names from its options.
+At `cf6f57af`, the ordinary fixture inventory was 211 paired, 11 with one score only, and 103 with neither. At `e2e2ce36`, 328 of 338 ordinary cases have both scores and 10 have neither: five Mold cases and five Culture cases added in #990. The default test requires both scores per suite, not per case.[^coverage] The stager in step 6 checks the single case and two example names you supply.
 
 ## 4. Change a gate rule
 
@@ -58,11 +58,11 @@ Keep the code stdlib only and Python 3.9 syntax. The gate prints one JSON line t
 ## 5. Run the offline checks
 
 - `python3 scripts/journey_gate_compiler.py --check` exits 1 when a contract differs from its sources. It exits 2 on a source error, such as an unpaired strip marker or CRLF line endings.[^check]
-- `python3 -m pytest tests/python/test_journey_evals.py` checks the case rules in step 1 and the behavior table.
-- `python3 -m pytest tests/python/test_journey_gates.py tests/python/test_journey_gates_core_loop.py` replays every example, checks the compiled source, and checks the size limit. Add `-k <name>` to narrow a run.
+- `python3 -m pytest tests/python/test_journey_evals.py` checks case rules, behavior-table coverage, and pass and fail traces for each suite.[^coverage]
+- `python3 -m pytest tests/python/test_journey_gates.py tests/python/test_journey_gates_core_loop.py` replays ordinary examples, checks the compiled source, and checks the size limit. Add `-k <name>` to narrow a run.
 - `just check` is the single quality gate in `AGENTS.md`. Its `test` step runs `just wedge-build` itself, then `pytest tests/python`.[^just] Run it before any commit.
 
-The journey tests read the eval files under `skills/<skill>/evals/` and the gate sources under `scripts/journey_gates/`, not an archive, so they need no archive build.
+These tests read the eval files under `skills/<skill>/evals/` and the gate sources under `scripts/`, not an archive, so they need no archive build.
 
 ## 6. Check the pair with the skillz proof check
 
@@ -93,15 +93,15 @@ For criteria: skillz `validate` checks criteria only when you pass `--draft`.[^v
 
 ## 7. Stay under the size limit
 
-`test_compiled_gate_fits_one_argv_string` requires `kinds.journey.argv[3]` to be under 65,536 UTF-8 bytes for every gate skill.[^size] Measured at commit `ea4560f7` as the UTF-8 byte length of `kinds.journey.argv[3]`, the five largest gates are:
+`test_compiled_gate_fits_one_argv_string` requires `kinds.journey.argv[3]` to be under 65,536 UTF-8 bytes for every gate skill.[^size] Measured at commit `e2e2ce36` as the UTF-8 byte length of `kinds.journey.argv[3]`, the five largest gates are:
 
-- melt: 65,533 bytes
 - plate: 65,511 bytes
 - affinage: 65,470 bytes
 - hard-cheese: 64,883 bytes
 - age: 64,766 bytes
+- wheypoint: 61,315 bytes
 
-Melt can grow by 2 bytes. The compiler already removes `gate:strip` blocks and lines that hold only a comment. For Affinage and Hard-cheese only, it also shortens leading indentation.[^compiler]
+Plate is the largest and can grow by 24 bytes while staying below the limit. At `ea4560f7`, Melt was 65,533 bytes. Pull request #991 shortened its indentation, bringing it to 55,684 bytes without changing the limit or gate logic. The compiler drops `gate:strip` blocks and comment-only lines for every gate. It also shortens leading indentation for Affinage, Hard-cheese, and Melt.[^compiler]
 
 When a gate is near the limit, write notes as comments, not docstrings. A docstring stays in the compiled string, and a comment line does not. Code added to `common.py` costs every gate, because every gate includes all of it. Keep code in `<skill>.py` unless many gates need it. Adding a skill to the shortened-indentation list changes its contract. It needs a compiler change (`scripts/journey_gate_compiler.py:99`) and a matching test change (`tests/python/test_journey_gates.py:2217`).
 
@@ -139,7 +139,7 @@ These checks test the case format, the compiled grader, and the recorded example
 [^pair]: `scripts/stage_journey_proofs.py:213-224,257-264`
 [^isolate]: Pull request #949 and #950 bodies, "Non-obvious changes" and "What changed"
 [^dev]: `scripts/stage_journey_proofs.py:92-113`; pull request #940 body ("At seed `20261006`")
-[^nopair]: `tests/python/test_journey_evals.py:306-312` requires only that the file holds a score 0 and a score 1 and that each `case` exists; `scripts/stage_journey_proofs.py:85-89,253-256`; pull request #950 body ("staging the first case stopped at the missing `mold-forks-1-pass` example")
+[^coverage]: `tests/python/test_journey_evals.py`, `test_journey_gate_has_pass_and_fail_traces`.
 [^compiler]: `scripts/journey_gate_compiler.py:23-25,33-60,73-114`
 [^emit]: `scripts/journey_gates/common.py:1198-1199`; `tests/python/test_journey_gates.py:352-366`
 [^check]: `scripts/journey_gate_compiler.py:117-147`; `tests/python/test_journey_gates.py:369`; `tests/python/test_journey_gates_core_loop.py:172-179`
@@ -153,7 +153,7 @@ These checks test the case format, the compiled grader, and the recorded example
 [^approved]: skillz `skills/skillz/references/development-test.md:13-14`; skillz `packages/skillz/src/skillz_experiments/_validate.py:57-58`; `scripts/stage_journey_proofs.py:243-244`
 [^draft]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`
 [^validate]: skillz `packages/skillz/src/skillz_experiments/_validate.py:210-212` (`if draft is not None:` guards the criteria check)
-[^size]: `tests/python/test_journey_gates.py:57,2205-2207`
+[^size]: `tests/python/test_journey_gates.py:57,2206-2208`
 [^template]: `scripts/journey_gates/mold.py:1-40`; `scripts/journey_gate_compiler.py:63-70`
 [^derive]: `tests/python/test_journey_gates.py:2171-2175`
 

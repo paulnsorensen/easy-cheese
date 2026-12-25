@@ -8,6 +8,7 @@ from pathlib import Path
 
 import fromargs
 
+from easy_cheese.shared.choices_table import CHOICES_COLUMNS
 from easy_cheese.shared.git_utils import run_git
 from easy_cheese.shared.publication import BoundedReadOverflow, read_bounded
 from easy_cheese.skills.plate.diagram_trigger import FLOW_DIAGRAM, DiagramNeed, decide, parse_name_status
@@ -166,6 +167,61 @@ def check_body(
     return errors
 
 
+def _section_lines(text: str, heading: str) -> list[str]:
+    """Return the stripped lines under the `## <heading>` section, which ends at the next `##` heading.
+
+    A heading matches in any case and without trailing `.!?:;`, as in the spec gate.
+    """
+    lines: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line[3:].strip().rstrip(".!?:;").strip().lower() == heading.lower()
+        elif inside:
+            lines.append(line.strip())
+    return lines
+
+
+def _decisions_rows(spec: str) -> list[dict[str, str]] | None:
+    """Return the choices-table rows under the spec's `## Decisions`, or None for a spec in the old form."""
+    cells = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in _section_lines(spec, "Decisions")
+        if line.startswith("|")
+    ]
+    for index, header in enumerate(cells):
+        if tuple(header) == CHOICES_COLUMNS:
+            return [
+                dict(zip(CHOICES_COLUMNS, row))
+                for row in cells[index + 1 :]
+                if len(row) == len(header) and not set("".join(row)) <= set("-: ")
+            ]
+    return None
+
+
+def check_spec_choices(body: str, spec: str, spec_path: str) -> list[str]:
+    """Return the answered questions, shown choices, and spec link that the body's `## Non-obvious changes` lacks."""
+    text = "\n".join(_section_lines(body, "Non-obvious changes"))
+    errors: list[str] = []
+    for row in _decisions_rows(spec) or []:
+        choice_id, step = row["Id"], row["Step"]
+        if choice_id.startswith("F-"):
+            message = f"missing answered question {choice_id} from the spec"
+        elif choice_id.startswith("AD-") and step == "4":
+            errors.append(f"Non-obvious changes: step-4 choice {choice_id} must be an asked question (F-n)")
+            continue
+        elif choice_id.startswith("AD-") and step in ("2", "3"):
+            message = f"missing shown choice {choice_id}"
+        else:
+            continue
+        if re.search(rf"(?<![\w-]){re.escape(choice_id)}(?![\w-])", text) is None:
+            errors.append(f"Non-obvious changes: {message}")
+    name = Path(spec_path).name
+    if not any(re.search(rf"(?<![\w.-]){re.escape(ref)}(?![\w-])", text) for ref in (spec_path, name)):
+        errors.append(f"Non-obvious changes: missing a link to the spec {name}")
+    return errors
+
+
 def _read(path: str) -> str:
     try:
         return read_bounded(Path(path), _MAX_BODY_BYTES).decode("utf-8")
@@ -206,6 +262,7 @@ def check_cmd(
     stack_layer: bool = False,
     template_file: str | None = None,
     diagram_base: str | None = None,
+    spec: str | None = None,
 ) -> dict[str, object]:
     """Check a drafted PR body against the mechanical rules of the body contract.
 
@@ -219,6 +276,8 @@ def check_cmd(
         Path to the repository PR template; its `##` headings replace the defaults.
     diagram_base
         Base ref; require the diagram that the paths changed in `<base>...HEAD` call for.
+    spec
+        Path to the spec; require each answered question and shown choice in `## Non-obvious changes`, and a link.
     """
     template = _read(template_file) if template_file is not None else None
     body = _read(body_file)
@@ -226,6 +285,8 @@ def check_cmd(
     if need is not None and need.kind is None:
         print(f"diagram not required: {need.reason}", file=sys.stderr)
     errors = check_body(body, stack_layer=stack_layer, template=template, need=need)
+    if spec is not None:
+        errors.extend(check_spec_choices(body, _read(spec), spec))
     if errors:
         raise fromargs.CliError("\n".join(errors), exit_code=2)
     return {"valid": True}

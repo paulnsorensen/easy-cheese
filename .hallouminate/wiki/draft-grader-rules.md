@@ -76,27 +76,27 @@ Melt does not copy the alias rules of the other two gates. A search of `melt.py`
 
 ## Size
 
-The compiler writes each gate into one argument string. A test requires fewer than 65,536 UTF-8 bytes.[^34] Measured at commit `ea4560f7` as the UTF-8 byte length of `kinds.journey.argv[3]`:
+The compiler writes each gate into one argument string. A test requires fewer than 65,536 UTF-8 bytes.[^34] Measured at commit `e2e2ce36` as the UTF-8 byte length of `kinds.journey.argv[3]`:
 
-- melt 65,533 bytes
-- affinage 65,470 bytes
-- hard-cheese 64,883 bytes
+- affinage: 65,470 bytes
+- hard-cheese: 64,883 bytes
+- melt: 55,684 bytes
 
-Melt can grow by 2 bytes. Growth of the shared `common.py` helper (55,830 bytes stripped) can fail melt first. The compiler shortens indentation only for affinage and hard-cheese.[^35] Its comment says "the two draft graders", but three contracts are draft.
+The compiler shortens indentation for all three gates.[^35] Pull request #991 added Melt, which was 65,533 bytes at `ea4560f7`. Plate is now the largest gate at 65,511 bytes. It can grow by 24 bytes while staying below the unchanged limit. A change to the shared `common.py` adds code to every gate.
 
 ## Examples
 
-At commit `cf6f57af`, the suites hold these counts (cases in `journeys.json`, examples in `journey-gates.json`):
+At `e2e2ce36`, each case in the three draft suites has a passing and a failing example. Counts distinguish all rows in `journey-gates.json` from examples with a usable trace.
 
-| Suite | Cases | Examples | Cases with a passing and a failing example |
-|---|---|---|---|
-| affinage | 22 | 13 | 1 |
-| hard-cheese | 21 | 57 | 21 |
-| melt | 22 | 19 | 3 |
+| Suite | Cases paired | Rows recorded | Usable pass / fail examples |
+| --- | ---: | ---: | ---: |
+| affinage | 22/22 | 55 | 23 / 31 |
+| hard-cheese | 21/21 | 57 | 24 / 32 |
+| melt | 22/22 | 57 | 24 / 32 |
 
-The last column counts the cases whose examples in `journey-gates.json` include both score 1 and score 0.
+Each suite has one negative control without a usable trace. Those rows are not proof examples. The replay checks the deterministic gate. It does not approve the contract, establish a baseline, or test live behavior.
 
-PRs #940 to #952 added example pairs for other skills. None of them changed an affinage, hard-cheese, or melt file.[^36] #967 then paired all 21 hard-cheese cases. #968 (affinage) and #986 (melt) were open on 2026-12-21.
+PRs #940 to #952 added pairs for other skills.[^36] At `cf6f57af`, before the last pair PRs landed, Affinage had 1 of 22 cases paired, Hard-cheese had 21 of 21, and Melt had 3 of 22. The later merges #968 and #986 completed the remaining Affinage and Melt pairs.
 
 ## Not recorded
 
@@ -135,9 +135,9 @@ No live baseline for these three suites is recorded. The search covered the thre
 [^31]: `scripts/journey_gates/melt.py:161-269`.
 [^32]: `tests/python/test_journey_gates_melt.py:230,334,339-437`.
 [^33]: `scripts/journey_gates/melt.py` (search for `BUILTINS` and `--unset` found nothing).
-[^34]: `tests/python/test_journey_gates.py:2206-2207`.
+[^34]: `tests/python/test_journey_gates.py:2206-2208`.
 [^35]: `scripts/journey_gate_compiler.py:73-99`.
 [^36]: #940 to #952 (file lists).
 [^37]: #958 and #959 bodies.
 
-_Source: scripts/journey_gates/{affinage,hard-cheese,melt}.py, their rule tests, the compiler, skillz contract code, and PRs #824, #958, #959 · Updated: 2026-12-21 · Supersedes: nothing_
+_Source: scripts/journey_gates/{affinage,hard-cheese,melt}.py, their rule tests, the compiler, skillz contract code, and PRs #824, #958, #959, #967, #968, #986, #991 · Updated: 2026-12-21 · Supersedes: nothing_

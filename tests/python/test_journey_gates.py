@@ -55,6 +55,7 @@ GATE_SKILLS = (
 CORE_LOOP_SKILLS = ("age", "cure", "plate", "wheypoint")
 # Every skill with a compiled journey gate.
 ALL_GATE_SKILLS = GATE_SKILLS + CORE_LOOP_SKILLS
+SHORT_INDENT_SKILLS = ("affinage", "hard-cheese", "melt")
 SHAPES = ("claude", "codex")
 OLD_GATES = REPO_ROOT / ".cheese" / "scratch" / "gates"
 ABS = "/work/ws/"
@@ -2214,7 +2215,7 @@ def test_compiler_preserves_gate_program(skill: str) -> None:
     prefix = compiler.stripped(gates / "common.py").strip("\n") + "\n\n"
     original = prefix + compiler.stripped(gates / f"{skill}.py").strip("\n") + "\n"
     emitted = contract_argv(skill)[3]
-    if skill not in ("affinage", "hard-cheese"):
+    if skill not in SHORT_INDENT_SKILLS:
         assert emitted == original
         return
 
@@ -2239,7 +2240,7 @@ def test_compiler_preserves_gate_program(skill: str) -> None:
     )
 
 
-@pytest.mark.parametrize("skill", ["affinage", "hard-cheese"])
+@pytest.mark.parametrize("skill", SHORT_INDENT_SKILLS)
 def test_compiler_preserves_multiline_literals_and_continuations(
     tmp_path: Path, skill: str
 ) -> None:

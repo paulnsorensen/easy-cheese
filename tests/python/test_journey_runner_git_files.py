@@ -63,4 +63,8 @@ def test_restore_keeps_runner_files_out_of_status_and_history(tmp_path: Path, ca
     assert bool(conflicts) == melt
     if case_id == "melt-structured-1":
         assert conflicts == {"package.json", "package-lock.json"}
+    if case_id in {"melt-structured-2", "melt-safety-3"}:
+        assert conflicts == {"src/helpers.py"}
+        with (work / "src/app.py").open(encoding="utf-8") as app:
+            assert app.readline().removesuffix("\n") == "from src.helpers import slugify"
     assert [line for line in status if not line.startswith("UU ")] == expected

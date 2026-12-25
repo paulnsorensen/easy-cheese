@@ -8,12 +8,12 @@ Mount the Excalidraw sketch editor only after the working copy of the review has
 - The next edit then overwrote the saved sketch. Each save returned HTTP 200, so no error showed the loss.[^957]
 - Before the fix, the switch button stayed enabled during a switch. A test that clicked it two times sent two requests, and the duplicate erased a saved edit.[^957]
 
-## The rules in the code
+## The rules in the code at `7f50609e`
 
-- `hydrate` copies the working copy into the page state and then increases `hydrationVersion` (`frontend/mold-review/src/main.jsx:37-51`).
-- The editor renders only when `hydrationVersion > 0`, and `hydrationVersion` is its React `key`. So each load mounts a new editor with the loaded scene (`frontend/mold-review/src/main.jsx:456-459`).
+- `hydrate` copies the working copy into the page state and then increases `hydrationVersion` (`frontend/mold-review/src/main.jsx:39-51`).
+- The editor renders only when `hydrationVersion > 0`, and `hydrationVersion` is its React `key`. So each load mounts a new editor with the loaded scene (`frontend/mold-review/src/main.jsx:466-469`).
 - A failed first load never calls `hydrate`, so the editor stays closed (`frontend/mold-review/src/main.jsx:53-61`).
-- `switchRevision` sets `switching` while its request runs, and the switch button is disabled while `switching` is true. A failed switch clears `switching`, so the user can try again (`frontend/mold-review/src/main.jsx:375-394,417`).
+- `switchRevision` sets `switching` while its request runs, and the switch button is disabled while `switching` is true. A failed switch clears `switching`, so the user can try again (`frontend/mold-review/src/main.jsx:385-403,427`).
 
 ## How the tests hold the order
 

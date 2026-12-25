@@ -10,7 +10,7 @@ The pipeline's one page on how code is shaped. Mold's Sketch places a change wit
 | **Spine** | The path a request travels: entry → use case → domain → infra. A spine step is where a change sits. Entry lives in `entrypoints/` (one driving adapter per medium — CLI, HTTP, worker, scheduler), use cases and the composition root in `app/`, domain in `domains/*`, infra in `adapters/`. |
 | **Crust** | A slice's public seam in the language's native form: exported identifiers in Go, the package `__init__` surface in Python, an index module in TypeScript. Consumers import the crust only; internals may be renamed or split freely. Where the language has no visibility form (e.g. GDScript), the crust is positional — root files public, nested files internal. |
 | **Deep module** | A small, stable crust hiding substantial implementation. The goal of every slice. |
-| **Crust delta** | Any change to a crust: a new export, a cross-slice import, or a contract change. Always a consequential fork. |
+| **Crust delta** | Any change to a crust: a new export, a cross-slice import, or a contract change. In Mold and Culture, a `contract` location on [the choice scale](leverage-scale.md); in other skills, always a consequential fork. |
 | **Arrow** | A permitted dependency direction. See the quick-check below. |
 
 Cross-cutting concerns (auth, logging, caching) live in `app/` or `adapters/`, never sprinkled across slices.

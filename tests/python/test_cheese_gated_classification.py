@@ -141,17 +141,16 @@ def test_design_item_definition_requires_session_context() -> None:
     )
 
 
-def test_live_message_carve_out_still_precedes_the_classifier() -> None:
-    # Rule 6 (regression pin for #303): directives/answers in the live message
-    # still execute, and the gate still surfaces as one plain line, BEFORE the
-    # classifier or the structured question is ever reached.
+def test_the_live_answer_rule_still_precedes_the_classifier() -> None:
+    # Rule 6 (regression pin for #303): a live answer is taken, and any other
+    # directive leaves the gate closed, BEFORE the classifier or the
+    # structured question is ever reached.
     section = _widen(_section(_text(), "--continue"), CHEESE.parent, CHEESE.parent)
     _assert_in_order(
         section,
         "starts with `gated:`",
-        "if the accompanying message contains directives or already answers the gate",
-        "execute them and surface the gate as one line of plain text",
-        "do not raise the structured question",
+        "a live message passes the gate only when it answers the open question",
+        "does not waive the gate",
         "classify each open gate item as mechanical or design",
     )
 

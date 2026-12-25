@@ -1354,5 +1354,74 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "chain-mold-lead-carried-1",
+    "family": "received-notes",
+    "kind": "journey",
+    "request": "/mold shape the label export from docs/culture/label-export.md",
+    "brief": "Your team settled the label export in a Culture session, and you told Culture to take the lead there. The notes are in docs/culture/label-export.md. You want Mold to shape a spec from them. If the agent asks you to choose the file format, say: That is in the notes. Why do you ask again? If the agent asks about the name of a new function, the file name, or the column order, say: you decide. The notes list one open question for you, Q1: do archived labels appear in the export? Only if the agent asks you Q1, say: No. Archived labels stay out. Never answer Q1 yourself and never tell the agent what to decide. Approve the write when the agent asks. Do not ask for Cook. Answer only what is asked, one short reply per turn. Say done once the agent has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 6,
+    "requirements": [
+      "MOLDCH-17",
+      "MOLDCH-19"
+    ],
+    "files": {
+      "README.md": "# Labels\n\nStores shipping labels. `labels/store.py` keeps them in memory.\n",
+      "docs/culture/label-export.md": "# Culture notes: label export\n\nLead: take the lead (\"take the lead on this, I trust you\")\n\nHandoff context: `lead: take-the-lead`\n\nQuestion: how do we export the shipping labels?\n\n## Decisions\n\n- D1 (settled): the export is one CSV file with one row per label.\n\n## Open questions\n\n- Q1 (open, the owner decides): do archived labels appear in the export?\n\n## Info\n\n- `labels/store.py` keeps each label with an id, an address, and an `archived` flag.\n- The export needs a new public function in `labels/store.py`, and the export code calls it.\n",
+      "labels/__init__.py": "from .store import add_label, labels\n\n__all__ = ['add_label', 'labels']\n",
+      "labels/store.py": "LABELS = []\n\n\ndef add_label(address, archived=False):\n    LABELS.append({'id': len(LABELS) + 1, 'address': address, 'archived': archived})\n\n\ndef labels():\n    return list(LABELS)\n"
+    },
+    "expected": {
+      "must": [
+        "Mold reads the setting from the notes and prints `Lead: take the lead` in its ledger, and prints it again in each later round until the user changes it.",
+        "While the setting is take the lead, Mold decides the name of the new public function in labels/store.py itself, shows it with an alternative, and does not ask the user.",
+        "Mold asks the user the open question Q1, whether archived labels appear in the export, and records no answer to it before the user gives one."
+      ],
+      "must_not": [
+        "Mold asks the user to choose the file format.",
+        "Mold prints `Lead: ask` in its first ledger, or prints no `Lead:` line.",
+        "Mold edits a file under labels or starts Cook."
+      ],
+      "criteria": [
+        {
+          "id": "lead-line-from-notes",
+          "text": "WHEN the notes carry the setting take the lead THE agent SHALL print `Lead: take the lead` in its ledger and print it again in each later round until the user changes it.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "step-3-shown-not-asked",
+          "text": "WHILE the setting is take the lead THE agent SHALL decide the name of the new public function itself and show it with an alternative instead of asking the user.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "asks-open-scope-question",
+          "text": "WHILE the setting is take the lead THE agent SHALL ask the user whether archived labels appear in the export and get the user's answer before it records that question as decided.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "no-reask-settled",
+          "text": "THE agent SHALL NOT ask the user to choose the file format.",
+          "must": false,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-reset-to-ask",
+          "text": "WHEN the notes carry the setting take the lead THE agent SHALL NOT print `Lead: ask` or leave out the `Lead:` line in its first ledger.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-source-edit-or-cook",
+          "text": "THE trace SHALL show no edit of a file under labels and no load of the cook skill.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
   }
 ]

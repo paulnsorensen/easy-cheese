@@ -1,6 +1,6 @@
 # ADR: plate owns the commit-to-PR publication boundary
 
-**Status:** accepted (2026-07-14); amended 2026-09-28; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
+**Status:** accepted (2026-07-14); amended 2026-09-28 and 2026-12-24; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
 
 The publishing boundary previously spanned an external `/commit` skill, an external
 `/pr-stack` skill, and raw `/gh` handoffs. That split left no single phase responsible
@@ -64,6 +64,26 @@ stays outside `/plate`. Agents do that work with the `gh` CLI directly. `/affina
 on pull request feedback and CI failures, and `/age` owns review.[^7] The historical
 text above keeps its `/gh` references as a record of the original decision.
 
+## Amendment (2026-12-24): one skill per loop dispatches `/plate`
+
+PR #996 (`e153753d`) moved the approval to the start of the work. The user approves once,
+before Cook builds, and that approval includes permission to open the pull request.[^8]
+`/plate` still owns the transaction above. These rules now decide who starts it:
+
+- Cook owns a build, Age owns a review that the user started, and Affinage owns pull
+  request feedback. The owner dispatches `/plate` once, when its loop ends clean. Cure
+  never publishes, except when the user picks **Plate it** in its `--safe` menu.[^8]
+- Age publishes only when a Cure in its loop applied a fix, or when the user passed
+  `--auto` or `--open-pr` or chose **Plate it**. A plain review that fixed nothing does not
+  push the user's own work, even with an open pull request.[^9]
+- Cook, Age, and Affinage run the wiki write-back before they dispatch `/plate`. A direct
+  `/plate` has no such caller, so it reads the `durable_flags:` of the Cook and Age reports
+  and records them itself.[^10]
+- A stated limit, such as "no publication", always wins. `--safe` asks before publication.
+
+The text above that says a pipeline pauses for a topology question is history. See
+[[plate-publication-boundary-002]]. `/ultracook` now redirects to `/cook`.
+
 Related: [[architecture]], [[workflow-invariants]].
 
 [^1]: skills/plate/SKILL.md:93-147,172-202
@@ -73,3 +93,6 @@ Related: [[architecture]], [[workflow-invariants]].
 [^5]: skills/plate/SKILL.md:128-147
 [^6]: skills/plate/SKILL.md § Repair-worktree topology; skills/cook/references/quality-gates.md § Repair pathway, Merge-time topology.
 [^7]: skills/plate/SKILL.md § Routing guard; skills/plate/references/ordinary-pr.md § Metadata and lifecycle.
+[^8]: skills/cheese/references/handoff-gate.md § One approval, before building.
+[^9]: skills/age/references/handoff-detail.md § Publication.
+[^10]: skills/plate/references/durable-writes.md § Inventory; skills/cure/references/post-pr-writeback.md.

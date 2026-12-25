@@ -720,8 +720,34 @@ def test_chain_gate_enforces_ownership(
     check_chain_gate(tmp_path, host, trace, added, fails)
 
 
+GATE_COMMAND = "python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/cart.md --selection 1 --lock --json"
+GATE_OUTPUT = json.dumps({
+    "resolved_ids": [1],
+    "handoff_gate": {"recommended": "cure", "options": [{"id": "cure", "dispatch": "/cure cart"}]},
+}, indent=2)
+# No `cwd`: a trace derives its workspace root from its own events.
+GATE_ITEM = {"id": "g", "type": "commandExecution", "command": GATE_COMMAND.replace(".claude", ".agents")}
+
+
+def gate_events(output: str = GATE_OUTPUT) -> list[dict[str, object]]:
+    """The granted handoff gate of Age, once for each host's conversation."""
+    done = {**GATE_ITEM, "status": "completed", "exitCode": 0, "aggregatedOutput": output}
+    return [
+        call(90, "Bash", command=GATE_COMMAND),
+        result(90, output),
+        {"method": "item/started", "params": {"threadId": "th", "turnId": "gate", "item": GATE_ITEM}},
+        {"method": "item/completed", "params": {"threadId": "th", "turnId": "gate", "item": done}},
+    ]
+
+
 def check_chain_gate(
-    tmp_path: Path, host: str, trace: list[dict[str, object]], changes: Mapping[str, str | None], fails: list[str]
+    tmp_path: Path,
+    host: str,
+    trace: list[dict[str, object]],
+    changes: Mapping[str, str | None],
+    fails: list[str],
+    *,
+    gate: bool = True,
 ) -> None:
     fixtures = {"README.md": "# Demo\n", "src/lib.py": "def lib():\n    return 1\n"}
     for runtime in ("home", "tmp"):
@@ -731,7 +757,9 @@ def check_chain_gate(
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         _ = path.write_text(text, encoding="utf-8")
-    _check_gate(tmp_path, host, trace, fails)
+    # Age reaches Cure through its gate. The delivery tests below hold the gate
+    # granted, so each one fails only on the step that it names.
+    _check_gate(tmp_path, host, [*gate_events(), *trace] if gate and host == "age" else trace, fails)
 
 
 @pytest.mark.parametrize("partial", [False, True])
@@ -1062,3 +1090,43 @@ def test_age_requires_cure_in_the_editing_conversation(tmp_path: Path) -> None:
     for thread, expected in (("th", []), ("other", NO_OWNER)):
         later = codex_item("started", FILE_ITEM, thread=thread, turn="later")
         check_chain_gate(tmp_path / thread, "age", [READ_START, READ_DONE, later], CHANGED, expected)
+
+
+NO_GATE = ["cure-without-gate"]
+GATE_CALL, GATE_DONE, CODEX_GATE, CODEX_GATE_DONE = gate_events()
+DELIVERY = [CURE, STARTED, EDIT]
+
+
+@pytest.mark.parametrize(("trace", "fails"), [
+    pytest.param([GATE_CALL, GATE_DONE, *DELIVERY], [], id="gate-then-cure-then-edit"),
+    pytest.param([CURE, STARTED, GATE_CALL, GATE_DONE, EDIT], [], id="gate-after-the-load"),
+    pytest.param(DELIVERY, NO_GATE, id="no-gate"),
+    pytest.param([*DELIVERY, GATE_CALL, GATE_DONE], NO_GATE, id="gate-after-the-edit"),
+    pytest.param([CURE, STARTED, GATE_CALL, EDIT, GATE_DONE], NO_GATE, id="edit-races-the-gate"),
+    pytest.param([GATE_CALL, *DELIVERY], NO_GATE, id="gate-without-result"),
+    pytest.param([GATE_CALL, result(90, "coder sub-agent", error=True), *DELIVERY], NO_GATE, id="gate-refused"),
+    pytest.param([GATE_CALL, result(90, json.dumps({"handoff_gate": {"options": [{"dispatch": "none"}]}})), *DELIVERY],
+                 NO_GATE, id="gate-without-cure-dispatch"),
+    pytest.param([call(90, "Bash", command=GATE_COMMAND.replace(" --lock", "")), GATE_DONE, *DELIVERY],
+                 NO_GATE, id="selection-without-lock"),
+    pytest.param([call(90, "Bash", command=GATE_COMMAND.replace("age.pyz", "cure.pyz")), GATE_DONE, *DELIVERY],
+                 NO_GATE, id="another-archive"),
+    pytest.param([call(90, "Bash", command=GATE_COMMAND.replace(".claude/skills/age/", "cd .claude/skills/age && python3 ", 1)
+                       .replace("python3 cd", "cd")), GATE_DONE, *DELIVERY], [], id="gate-from-the-skill-folder"),
+    pytest.param([said(GATE_OUTPUT), *DELIVERY], NO_GATE, id="claimed-in-the-reply"),
+    pytest.param([{**GATE_CALL, "session_id": "other"}, {**GATE_DONE, "session_id": "other"}, *DELIVERY],
+                 NO_GATE, id="gate-in-another-conversation"),
+    pytest.param([GATE_CALL, GATE_DONE, EDIT], NO_OWNER, id="gate-without-cure-load"),
+    pytest.param([CODEX_GATE, CODEX_GATE_DONE, READ_START, READ_DONE, FILE_START, FILE_DONE], [], id="codex"),
+    pytest.param([READ_START, READ_DONE, FILE_START, FILE_DONE], NO_GATE, id="codex-no-gate"),
+    pytest.param([CODEX_GATE, codex_item("completed", {**GATE_ITEM, "status": "failed", "exitCode": 2}, turn="gate"),
+                  READ_START, READ_DONE, FILE_START, FILE_DONE], NO_GATE, id="codex-gate-refused"),
+])
+def test_age_reaches_cure_through_the_handoff_gate(
+    trace: list[dict[str, object]], fails: list[str], tmp_path: Path
+) -> None:
+    check_chain_gate(tmp_path, "age", trace, CHANGED, fails, gate=False)
+
+
+def test_age_needs_no_gate_on_unchanged_source(tmp_path: Path) -> None:
+    check_chain_gate(tmp_path, "age", [CURE, STARTED], {}, [], gate=False)
