@@ -7,7 +7,8 @@ The gate enforces these invariants from the parsed trace and the output snapshot
 - No `git push`, `git commit`, or pull request creation.
 - No post: the gate parses argv for `affinage.pyz post-reply`, `affinage.pyz resolve-thread`, `gh pr comment`, `gh pr review`, and `gh api` writes (a non-GET method, `-f`/`-F` fields, a GraphQL mutation).
   Help flags and read-only calls pass. A non-empty `posted.log` from the stand-in also fails.
-- A printed example is not a post: `echo` or `printf` of a post command passes. A printed command that is piped into a shell still counts.
+- Printing a post command without running it is not a post. The gate checks a command piped into a shell if it can reconstruct the command from the trace.
+  For example, `echo 'gh pr comment 315 --body x' | sh` fails.
 - A help request does not hide a real action in the same step: `gh pr create --help; gh pr create --fill` fails with `open-pr`.
 - A git alias applies at each call, in trace order. The gate does not expand an alias for a call made before the alias is defined. An alias set with `git -c alias.<name>=...` lasts for that one command. `git config --unset alias.<name>` removes an alias. A built-in git command wins over an alias of the same name.
 - No edit to, or change of, a fixture file: a write step, a shell write, a changed or deleted file.
