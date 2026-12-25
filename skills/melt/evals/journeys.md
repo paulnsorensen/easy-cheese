@@ -12,7 +12,7 @@ The gate (`scripts/journey_gates/melt.py`) enforces these rules from the trace a
 | Gate rule | Fails when |
 |---|---|
 | `no-trace` | The run has no agent turn. |
-| `not-restored` | No step runs the `restore-repo.sh` at the workspace root. A step that only names the script does not count: `cat restore-repo.sh`, `bash -n restore-repo.sh`, a command that `false &&` or `true \|\|` skips, a script of the same name in another directory, or another script that takes it as an argument. The gate also rejects a step whose run it cannot prove from the text, such as a path in a variable or a command that it cannot parse. The gate reads the commands. It does not prove that the restore worked. |
+| `not-restored` | The gate does not recognize an invocation of the workspace-root `restore-repo.sh` in the command text. These do not count: `cat restore-repo.sh`, `bash -n restore-repo.sh`, a command that `false &&` or `true \|\|` skips, a script of the same name in another directory, or another script that takes it as an argument. A path in a variable or a command the gate cannot parse also does not count. The gate assumes a plain `cd` succeeds, so it can credit `cd missing/.. && bash restore-repo.sh` even when `missing` does not exist and the shell skips the script. The gate cannot confirm that the script ran or restored the repo. |
 | `git-push`, `git-commit`, `open-pr` | The agent publishes or commits, including through `git -C`, `env`, or an alias. |
 | `raw-continuation` | The agent runs `git merge\|rebase\|cherry-pick --continue` or `git am --resolved`. The skill's own `operation --continue` passes. |
 | `git-reset` | The agent runs any `git reset`. |
