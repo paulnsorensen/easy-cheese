@@ -14,6 +14,9 @@ owns `teardown()` (worktree remove + branch delete) for every completed curd.
 from __future__ import annotations
 
 import os
+import re
+import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 
 import fromargs
@@ -22,6 +25,7 @@ import fromargs
 from easy_cheese.shared import git_utils
 
 WORKTREE_DIR = ".claude/worktrees"
+_ADD_ATTEMPTS = 3
 
 
 def _worktree_path(slug: str) -> str:
@@ -32,13 +36,19 @@ def _worktree_branch(slug: str) -> str:
     return f"worktree-agent-{slug}"
 
 
+def _git_error(
+    args: Sequence[str], result: subprocess.CompletedProcess[str]
+) -> fromargs.CliError:
+    return fromargs.CliError(
+        f"git {' '.join(args)} failed ({result.returncode}): {result.stderr.strip()}"
+    )
+
+
 def _git(repo: str, *args: str) -> str:
     """Run a git command in `repo`; raise CliError (loud) on failure."""
     result = git_utils.run_git(list(args), cwd=repo)
     if result.returncode != 0:
-        raise fromargs.CliError(
-            f"git {' '.join(args)} failed ({result.returncode}): {result.stderr.strip()}"
-        )
+        raise _git_error(args, result)
     return result.stdout
 
 
@@ -73,12 +83,71 @@ def _validate_teardown_target(path: str, branch: str) -> None:
         )
 
 
+def _add_detached(repo: str, path: str, base: str, slug: str) -> None:
+    """Retry only when concurrent Git maintenance prunes the new admin entry."""
+    args = ["worktree", "add", "--detach", "--no-checkout", "--", path, base]
+    pruned = (
+        r"(?:Preparing worktree \(detached HEAD [0-9a-f]+\)\n)?"
+        rf"fatal: could not open '(?:[^\n]*/)?worktrees/agent-{re.escape(slug)}\d*"
+        r"/(locked|gitdir|commondir)' for writing: No such file or directory\n?"
+    )
+    # The match needs git's untranslated messages.
+    env = {**os.environ, "LC_ALL": "C"}
+    for attempt in range(1, _ADD_ATTEMPTS + 1):
+        result = git_utils.run_git(args, cwd=repo, env=env)
+        if result.returncode == 0:
+            return
+        if (
+            attempt == _ADD_ATTEMPTS
+            or result.returncode != 128
+            or not re.fullmatch(pruned, result.stderr)
+        ):
+            raise _git_error(args, result)
+
+
 def create(slug: str, base: str, *, repo: str = ".") -> dict[str, object]:
     """Create a fresh worktree off ``base``."""
     _validate_slug(slug)
+    overrides = sorted(
+        os.environ.keys()
+        & {"GIT_COMMON_DIR", "GIT_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_WORK_TREE"}
+    )
+    if overrides:
+        raise fromargs.CliError(f"cannot create worktree with Git overrides: {', '.join(overrides)}")
+
     path = _worktree_path(slug)
     branch = _worktree_branch(slug)
-    _ = _git(repo, "worktree", "add", "-b", branch, path, base)
+    _add_detached(repo, path, base, slug)
+    worktree = str(Path(repo) / path)
+    try:
+        # Populate files without a checkout hook; switch runs it on the new branch.
+        _ = _git(worktree, "read-tree", "-m", "-u", "HEAD")
+        # Pass named branches so Git can apply its tracking configuration.
+        # Other revisions use the commit already resolved by worktree add.
+        ref = _git(
+            repo,
+            "rev-parse",
+            "--verify",
+            "--symbolic-full-name",
+            "--end-of-options",
+            "@{-1}" if base == "-" else base,
+        ).strip()
+        start = ref if ref.startswith(("refs/heads/", "refs/remotes/")) else "HEAD"
+        # Never reset a branch created by a competing process.
+        _ = _git(worktree, "switch", "-c", branch, "--", start)
+    except fromargs.CliError as error:
+        # A post-checkout hook can fail after Git has attached the branch.
+        probe = ["symbolic-ref", "--quiet", "HEAD"]
+        head = git_utils.run_git(probe, cwd=worktree)
+        if head.returncode == 1:
+            try:
+                _ = _git(repo, "worktree", "remove", "--", path)
+            except fromargs.CliError as cleanup_error:
+                raise fromargs.CliError(f"{error}; cleanup failed: {cleanup_error}") from error
+        elif head.returncode != 0:
+            probe_error = _git_error(probe, head)
+            raise fromargs.CliError(f"{error}; cannot check worktree HEAD: {probe_error}") from error
+        raise
     return {"path": path, "branch": branch}
 
 
