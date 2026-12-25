@@ -9,9 +9,9 @@ This split comes from [Rethinking Claude Code best practices](../sources/rethink
 | Stage | The person | The agent | The deterministic control |
 | --- | --- | --- | --- |
 | Shape (`/culture`, `/mold`) | Chooses each high-leverage fork. Reads the acceptance checks and the non-goals. | Writes the spec, the checks, and the non-goals. Decides low-leverage points and logs them as `[AGENT-DECIDED]`. | Spec validation refuses a malformed spec; `gated:` status stops the next phase. |
-| Build (`/cook`, `/press`, `/pasteurize`) | Nothing for routine steps. Answers a blocker. | Implements, runs the checks, stops when a check looks wrong or a needed thing is not reachable. | Existing tests, type checks, and lint; typed handoffs; caps on Press rounds. |
-| Review (`/age`, `/cure`) | Decides held findings: choices, design changes, conflicts. | A fresh reviewer finds problems. The author context fixes them. | The review lock refuses a report after a `coder` started; `findings` renders only the picked ids. |
-| Publish (`/plate`, `/affinage`) | Nothing for the PR of an approved build. Approves public replies, force-pushes, and history rewrites. | Commits, pushes, writes the PR body with the evidence and the risk. | `check-pr-body`, `validate-publication`, and CI. |
+| Build (`/cook`, `/press`, `/pasteurize`) | Nothing for routine steps. Answers a blocker. | Implements, runs the checks, stops when a check looks wrong or a needed thing is not reachable. In a linear run, Cook counts Press rounds and passes the number to Press (`skills/cook/references/press-loop.md:35-42`). | Existing tests, type checks, lint and typed handoffs. The fan runner enforces the Press round limit (`src/easy_cheese/shared/fanout/run_fan.py:1095-1096`). |
+| Review (`/age`, `/cure`) | Decides held findings: choices, design changes, conflicts. | A fresh reviewer finds problems. The author context fixes them. | The review lock verifies the tree before it allows the report. A separate check refuses the report for pending top-level `coder` spawns under `/age` on a supported Claude transcript. It cannot see nested spawns or spawns on unsupported hosts (`src/easy_cheese/skills/age/review_lock.py:705-725`, `src/easy_cheese/skills/age/coder_spawn.py:28-32,192-199`). `findings` renders only the picked ids. |
+| Publish (`/plate`, `/affinage`) | Nothing for the PR of an approved build. Approves public replies unless `/affinage` was explicitly given `--auto` or its `--plate` alias (`skills/affinage/SKILL.md:50-61,133-137`). Force-pushes and history rewrites always require approval. | Commits, pushes, writes the PR body with the evidence and the risk. | `check-pr-body`, `validate-publication`, and CI. |
 | Merge | Reviews by risk, then merges or queues. | Does not merge its own work. | The `main` ruleset and the Mergify queue. |
 | Resume (`/wheypoint`, `/cheese`) | Answers each blocking question. | Records and restores state. Does not guess a gated answer. | The checkpoint command derives `status:` and refuses a stale base. |
 
@@ -48,13 +48,13 @@ The owner settled the first and fourth rows on 2026-12-22. The recorded decision
 
 | Topic | The post | The recorded decision |
 | --- | --- | --- |
-| Gates between phases | Do not approve each step. | Settled: [one approval, before building](../decisions/one-gate-before-build.md). No other phase asks by default, which matches the [manifesto](../easy-cheese-manifesto.md). |
+| Gates between phases | Do not approve each step. | Settled: [one approval, before building](../decisions/one-gate-before-build.md). By default, routine steps in an approved build need no further approval. Blockers stop the run, and held decisions still need an answer. This matches the [manifesto](../easy-cheese-manifesto.md). |
 | Tests before code | A person reviews the acceptance tests first, then a deny rule locks them. | [Acceptance demonstration ADR 001](../adr/acceptance-demonstration-press-fold-001.md) retired the RED gate. Cook reports first coverage as an obligation, not a gate. The protection against weakened tests is prose plus the eval gates, not a lock. |
-| Low findings | Report at most five nits, and limit the rounds. | `/age` hides low findings by default, but its default selection sends contained lows to `/cure`. The two-Cure-pass cap ends the loop. |
+| Low findings | Report at most five nits, and limit the rounds. | The `/age` report includes all low findings. In conversation, `/age` summarizes ten or more lows unless `--full` is set (`skills/age/SKILL.md:41`). Separately, the default selection sends contained lows to `/cure`. The two-Cure-pass cap ends the loop. |
 | Repair of a red baseline | Keep the consequential decisions with a person. | Settled: the approved build covers the repair, and the repair opens its own PR. See [one approval, before building](../decisions/one-gate-before-build.md) and [baseline repair ADR 002](../adr/baseline-repair-pathway-002.md). |
 | What the person must understand | The person reviews what comes out. | The manifesto goes further: the person must understand the change, and `/hard-cheese` can test it. This is compatible, not opposed. |
 
-The measured record agrees with the post on one point. [Leverage is the ceremony axis](../decisions/leverage-is-the-ceremony-axis.md) found that agents follow preconditions every run and numbered steps in about 1% of runs.
+In the [2026-08-30 adherence sample](../analytics/skill-adherence-2026-08-30.md) (lines 7–9), Claude followed rules phrased as requirements every time in the cases measured. It followed numbered steps with a clause that let it proceed without them about 1% of the time. Codex read the same skill files and gave different results: it made 26 grounding calls across 32 Mold runs and spawned sub-agents 46 times.
 
 ## Repository controls measured on 2026-12-22
 
@@ -66,4 +66,4 @@ Read with `gh api` from the `main-protection` ruleset. These are facts, not reco
 - The repository has no `CODEOWNERS` file, so no path is marked as riskier than another.
 - No page or checklist tells a maintainer to review the skills again when the default model changes.
 
-_Source: [Rethinking Claude Code best practices](../sources/rethinking-claude-code-best-practices.md) (ingest hash fdccaebec6490340), compared with `main` at `7f50609e` and the repository ruleset · Updated: 2026-12-22 · Supersedes: none_
+_Source: [Rethinking Claude Code best practices](../sources/rethinking-claude-code-best-practices.md) (ingest hash fdccaebec6490340), compared with `main` at `7f50609e` and the repository ruleset · Updated: 2026-12-25 · Supersedes: none_

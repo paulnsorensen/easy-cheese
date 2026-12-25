@@ -180,3 +180,6 @@
 - 2026-12-22 · — · findability-measure · — · 23/23
 - 2026-12-22 · — · new-page · decisions/one-gate-before-build.md · owner rulings on the nine audit decisions; updated r014, workflow-invariants, manifesto, handoff grammar, roles, audit, baseline-repair ADR 004, and post-PR write-back pages
 
+- 2026-12-25 · 5a7006910110303c · merged · analytics/human-role-eval-audit-2026-12-22.md · separate four pending cases from partial proof and qualify Python citations at 7f50609e.
+- 2026-12-25 · 5a7006910110303c · merged · architecture/human-agent-control-roles.md · distinguish runner and transcript checks from instructions, and qualify the reply, low finding and adherence claims.
+- 2026-12-25 · 5a7006910110303c · merged · decisions/one-gate-before-build.md · record the publication rules implemented in #996 and #1001.
