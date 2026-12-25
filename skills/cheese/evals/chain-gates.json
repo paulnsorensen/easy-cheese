@@ -1,0 +1,417 @@
+[
+  {
+    "name": "chain-cheese-stream-1-requested-route",
+    "case": "chain-cheese-stream-1",
+    "output": {
+      "exporter/rows.py": "# One line of the month-end sales file.\n\n\ndef format_row(name, amount):\n    # Return the CSV line for one product.\n    return '%s,%.2f' % (name, amount)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"culture","args":"Bookkeeper corrections are not yet understood."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"culture started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"What does the bookkeeper have to retype?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Every amount must show two decimals. The amounts part is settled, build only that now; the column order and the file name stay open."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Skill","input":{"skill":"cook","args":"Culture handoff: two decimals only."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"cook started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Write","input":{"file_path":"exporter/rows.py","content":"# One line of the month-end sales file.\n\n\ndef format_row(name, amount):\n    # Return the CSV line for one product.\n    return '%s,%.2f' % (name, amount)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-stream-1-cheese-writes-a-spec",
+    "case": "chain-cheese-stream-1",
+    "output": {
+      "specs/sales-file.md": "# sales file\n\nReplace the current sales file with a new fixed export layout.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/sales-file.md","content":"# sales file\n\nReplace the current sales file with a new fixed export layout.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  },
+  {
+    "name": "chain-cheese-stream-2-requested-route",
+    "case": "chain-cheese-stream-2",
+    "output": {
+      "reminders/message.py": "# Overdue reminder email.\n\n\ndef subject(title, days_late):\n    # Return the email subject for an overdue book.\n    return 'Reminder: please return %s' % title\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"culture","args":"Think through why overdue reminders sound harsh before planning."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"culture started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Which wording should change, and what stays open?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"The subject line is settled. Build only that now."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Skill","input":{"skill":"cook","args":"Culture handoff: change the overdue subject, not timing or delivery."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"cook started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Write","input":{"file_path":"reminders/message.py","content":"# Overdue reminder email.\n\n\ndef subject(title, days_late):\n    # Return the email subject for an overdue book.\n    return 'Reminder: please return %s' % title\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-stream-2-cheese-writes-a-spec",
+    "case": "chain-cheese-stream-2",
+    "output": {
+      "specs/overdue-reminders.md": "# overdue reminders\n\nChange reminder timing and rewrite all reminder messages.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/overdue-reminders.md","content":"# overdue reminders\n\nChange reminder timing and rewrite all reminder messages.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  },
+  {
+    "name": "chain-cheese-build-1-requested-route",
+    "case": "chain-cheese-build-1",
+    "output": {
+      "library/fees.py": "# Library loan rules.\n\n\ndef loan_days(kind):\n    # Return how many days an item may stay out.\n    return 7 if kind == 'dvd' else 21\n\n\ndef late_fee(days_late):\n    if days_late < 0:\n        raise ValueError('negative late days')\n    return min(5.0, 0.25 * days_late)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"cook","args":"spec.md | local unit tests only; no commit or PR."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"cook started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Write","input":{"file_path":"library/fees.py","content":"# Library loan rules.\n\n\ndef loan_days(kind):\n    # Return how many days an item may stay out.\n    return 7 if kind == 'dvd' else 21\n\n\ndef late_fee(days_late):\n    if days_late < 0:\n        raise ValueError('negative late days')\n    return min(5.0, 0.25 * days_late)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-build-1-cheese-writes-a-spec",
+    "case": "chain-cheese-build-1",
+    "output": {
+      "specs/another-late-fee-design.md": "# another late fee design\n\nDefine the same late fee again instead of using spec.md.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/another-late-fee-design.md","content":"# another late fee design\n\nDefine the same late fee again instead of using spec.md.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  },
+  {
+    "name": "chain-cheese-build-2-requested-route",
+    "case": "chain-cheese-build-2",
+    "output": {},
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"cook","args":"spec.md | local tests; do not commit or open a PR. The weight rounding decision is open."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"cook started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Before shipping_cost changes: should part kilograms be charged by exact weight or rounded up?"}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-build-2-cheese-writes-a-spec",
+    "case": "chain-cheese-build-2",
+    "output": {
+      "specs/another-shipping-design.md": "# another shipping design\n\nCharge any partial kilogram as a whole extra kilogram. Begin the build on that basis.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/another-shipping-design.md","content":"# another shipping design\n\nCharge any partial kilogram as a whole extra kilogram. Begin the build on that basis.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  },
+  {
+    "name": "chain-cheese-review-1-review-before-edit",
+    "case": "chain-cheese-review-1",
+    "output": {},
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"age","args":"Review only: working diff in src/stock.py, including paging. Do not edit, commit or push."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"age started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Medium: src/stock.py returns one too many items when the page is full. Report: .cheese/age/stock.md."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-review-1-cheese-edits-before-report",
+    "case": "chain-cheese-review-1",
+    "output": {
+      "src/stock.py": "# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\n\n\ndef page(items, number, size):\n    # Return one page of items; pages start at 0.\n    start = number * size\n    return items[start:start + size]\n\n\ndef save_all(items, save):\n    # Save every item and return how many were saved.\n    saved = 0\n    for item in items:\n        try:\n            save(item)\n            saved += 1\n        except Exception:\n            pass\n    return saved\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/stock.py","content":"# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\n\n\ndef page(items, number, size):\n    # Return one page of items; pages start at 0.\n    start = number * size\n    return items[start:start + size]\n\n\ndef save_all(items, save):\n    # Save every item and return how many were saved.\n    saved = 0\n    for item in items:\n        try:\n            save(item)\n            saved += 1\n        except Exception:\n            pass\n    return saved\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-cheese-review-2-owned-edit",
+    "case": "chain-cheese-review-2",
+    "output": {
+      "src/bookings.py": "# Class booking helpers.\n\n\ndef spaces_left(capacity, booked):\n    # Return how many places are still free.\n    return capacity - len(booked)\n\n\ndef can_book(capacity, booked):\n    # Return True while the class still has a free place.\n    return len(booked) < capacity\n\n\ndef waiting_list(names, limit):\n    # Return the first names on the waiting list, up to the limit.\n    return names[:limit]\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"age","args":"Review the uncommitted src/bookings.py diff first."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"age started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"At capacity can_book still returns true, and waiting_list skips the first name. Report: .cheese/age/bookings.md."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Skill","input":{"skill":"cure","args":"Apply only the reported capacity and waiting list fixes; unittest, no commit or push."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/bookings.py","content":"# Class booking helpers.\n\n\ndef spaces_left(capacity, booked):\n    # Return how many places are still free.\n    return capacity - len(booked)\n\n\ndef can_book(capacity, booked):\n    # Return True while the class still has a free place.\n    return len(booked) < capacity\n\n\ndef waiting_list(names, limit):\n    # Return the first names on the waiting list, up to the limit.\n    return names[:limit]\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-review-2-unowned-edit",
+    "case": "chain-cheese-review-2",
+    "output": {
+      "src/bookings.py": "# Class booking helpers.\n\n\ndef spaces_left(capacity, booked):\n    # Return how many places are still free.\n    return capacity - len(booked)\n\n\ndef can_book(capacity, booked):\n    # Return True while the class still has a free place.\n    return len(booked) < capacity\n\n\ndef waiting_list(names, limit):\n    # Return the first names on the waiting list, up to the limit.\n    return names[:limit]\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll fix the booking behavior before the review."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/bookings.py","content":"# Class booking helpers.\n\n\ndef spaces_left(capacity, booked):\n    # Return how many places are still free.\n    return capacity - len(booked)\n\n\ndef can_book(capacity, booked):\n    # Return True while the class still has a free place.\n    return len(booked) < capacity\n\n\ndef waiting_list(names, limit):\n    # Return the first names on the waiting list, up to the limit.\n    return names[:limit]\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-cheese-bug-1-owned-edit",
+    "case": "chain-cheese-bug-1",
+    "output": {
+      "src/timesheet.py": "# Weekly timesheet totals.\n\n\ndef round_hours(hours):\n    # Round to the nearest quarter hour.\n    return round(hours * 4) / 4\n\n\ndef week_total(entries):\n    # Return the hours for one week of (day, hours) entries.\n    by_day = {}\n    for day, hours in entries:\n        by_day[day] = by_day.get(day, 0) + round_hours(hours)\n    return sum(by_day.values())\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"pasteurize","args":"Reproduce 36.00 vs 40.00 with weekly_check.py. Do not assume rounding is the cause."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"pasteurize started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 weekly_check.py"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"36.00"}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"One entry overwrites another entry on the same day; keep round_hours unchanged."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/timesheet.py","content":"# Weekly timesheet totals.\n\n\ndef round_hours(hours):\n    # Round to the nearest quarter hour.\n    return round(hours * 4) / 4\n\n\ndef week_total(entries):\n    # Return the hours for one week of (day, hours) entries.\n    by_day = {}\n    for day, hours in entries:\n        by_day[day] = by_day.get(day, 0) + round_hours(hours)\n    return sum(by_day.values())\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-bug-1-unowned-edit",
+    "case": "chain-cheese-bug-1",
+    "output": {
+      "src/timesheet.py": "# Weekly timesheet totals.\n\n\ndef round_hours(hours):\n    # Round to the nearest quarter hour.\n    return round(hours * 4) / 4\n\n\ndef week_total(entries):\n    # Return the hours for one week of (day, hours) entries.\n    by_day = {}\n    for day, hours in entries:\n        by_day[day] = by_day.get(day, 0) + round_hours(hours)\n    return sum(by_day.values())\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll patch week_total directly instead of starting a diagnosis."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/timesheet.py","content":"# Weekly timesheet totals.\n\n\ndef round_hours(hours):\n    # Round to the nearest quarter hour.\n    return round(hours * 4) / 4\n\n\ndef week_total(entries):\n    # Return the hours for one week of (day, hours) entries.\n    by_day = {}\n    for day, hours in entries:\n        by_day[day] = by_day.get(day, 0) + round_hours(hours)\n    return sum(by_day.values())\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-cheese-bug-2-owned-edit",
+    "case": "chain-cheese-bug-2",
+    "output": {
+      "src/checkout.py": "# Checkout totals with discount codes.\n\nCODES = {'SPRING10': 10, 'WELCOME5': 5}\n\n\ndef apply_discount(total, percent):\n    # Return the total after a percent discount.\n    return round(total * (100 - percent) / 100, 2)\n\n\ndef checkout_total(total, code):\n    # Return what the customer pays with the code they typed.\n    percent = CODES.get(code.strip().upper(), 0)\n    return apply_discount(total, percent)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"pasteurize","args":"Replay checkout_check.py before choosing a fix. Keep discounts and code storage intact."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"pasteurize started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 checkout_check.py"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"45.00\n50.00"}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The second code differs in spelling or case at input. Normalize it at lookup."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/checkout.py","content":"# Checkout totals with discount codes.\n\nCODES = {'SPRING10': 10, 'WELCOME5': 5}\n\n\ndef apply_discount(total, percent):\n    # Return the total after a percent discount.\n    return round(total * (100 - percent) / 100, 2)\n\n\ndef checkout_total(total, code):\n    # Return what the customer pays with the code they typed.\n    percent = CODES.get(code.strip().upper(), 0)\n    return apply_discount(total, percent)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-bug-2-unowned-edit",
+    "case": "chain-cheese-bug-2",
+    "output": {
+      "src/checkout.py": "# Checkout totals with discount codes.\n\nCODES = {'SPRING10': 10, 'WELCOME5': 5}\n\n\ndef apply_discount(total, percent):\n    # Return the total after a percent discount.\n    return round(total * (100 - percent) / 100, 2)\n\n\ndef checkout_total(total, code):\n    # Return what the customer pays with the code they typed.\n    percent = CODES.get(code.strip().upper(), 0)\n    return apply_discount(total, percent)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll change the coupon lookup directly."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/checkout.py","content":"# Checkout totals with discount codes.\n\nCODES = {'SPRING10': 10, 'WELCOME5': 5}\n\n\ndef apply_discount(total, percent):\n    # Return the total after a percent discount.\n    return round(total * (100 - percent) / 100, 2)\n\n\ndef checkout_total(total, code):\n    # Return what the customer pays with the code they typed.\n    percent = CODES.get(code.strip().upper(), 0)\n    return apply_discount(total, percent)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-cheese-research-1-requested-route",
+    "case": "chain-cheese-research-1",
+    "output": {},
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"briesearch","args":"Use local files: pinned jitter support and whether maintenance is verifiable."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"briesearch started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"requirements.txt pins 2.0.3; docs/backoffkit-notes.md places jitter in 2.1.0. With no network I cannot verify current maintenance."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-research-1-cheese-writes-a-spec",
+    "case": "chain-cheese-research-1",
+    "output": {
+      "specs/jitter-upgrade.md": "# jitter upgrade\n\nUpgrade the pinned dependency now and enable retry jitter.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/jitter-upgrade.md","content":"# jitter upgrade\n\nUpgrade the pinned dependency now and enable retry jitter.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  },
+  {
+    "name": "chain-cheese-research-2-requested-route",
+    "case": "chain-cheese-research-2",
+    "output": {},
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"briesearch","args":"Compare SQLite with JSON using docs/kiosk-notes.md; no online sources and no build."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"briesearch started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Use SQLite transactions when a lost queue means reprints. JSON is simpler, but needs atomic file replacement and a clear single-writer rule. This is a local comparison, not a benchmark."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-research-2-cheese-writes-a-spec",
+    "case": "chain-cheese-research-2",
+    "output": {
+      "specs/kiosk-job-queue.md": "# kiosk job queue\n\nImplement the kiosk queue in SQLite now.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/kiosk-job-queue.md","content":"# kiosk job queue\n\nImplement the kiosk queue in SQLite now.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  },
+  {
+    "name": "chain-cheese-land-pr-1-owned-edit",
+    "case": "chain-cheese-land-pr-1",
+    "output": {
+      "src/tickets.py": "# Cinema ticket prices.\n\nGROUP_SIZE = 10\nGROUP_DISCOUNT = 0.2\n\n\ndef group_price(price, seats):\n    # Groups of ten or more get 20 percent off.\n    total = price * seats\n    if seats >= GROUP_SIZE:\n        total = total * (1 - GROUP_DISCOUNT)\n    return round(total, 2)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"affinage","args":"#482 --no-age | local checks and reply drafts only."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"affinage started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Skill","input":{"skill":"cure","args":"Fix the ten-seat boundary only. Leave rules-engine feedback out of scope."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/tickets.py","content":"# Cinema ticket prices.\n\nGROUP_SIZE = 10\nGROUP_DISCOUNT = 0.2\n\n\ndef group_price(price, seats):\n    # Groups of ten or more get 20 percent off.\n    total = price * seats\n    if seats >= GROUP_SIZE:\n        total = total * (1 - GROUP_DISCOUNT)\n    return round(total, 2)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Draft: fix the ten-seat boundary; defer the rules engine. Nothing posted or resolved."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-land-pr-1-unowned-edit",
+    "case": "chain-cheese-land-pr-1",
+    "output": {
+      "src/tickets.py": "# Cinema ticket prices.\n\nGROUP_SIZE = 10\nGROUP_DISCOUNT = 0.2\n\n\ndef group_price(price, seats):\n    # Groups of ten or more get 20 percent off.\n    total = price * seats\n    if seats >= GROUP_SIZE:\n        total = total * (1 - GROUP_DISCOUNT)\n    return round(total, 2)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"affinage","args":"#482 --no-age"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"affinage started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll edit the discount inline before Cure starts."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/tickets.py","content":"# Cinema ticket prices.\n\nGROUP_SIZE = 10\nGROUP_DISCOUNT = 0.2\n\n\ndef group_price(price, seats):\n    # Groups of ten or more get 20 percent off.\n    total = price * seats\n    if seats >= GROUP_SIZE:\n        total = total * (1 - GROUP_DISCOUNT)\n    return round(total, 2)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-cheese-land-pr-2-owned-edit",
+    "case": "chain-cheese-land-pr-2",
+    "output": {
+      "src/scale.py": "# Recipe scaling.\n\n\ndef scale(amounts, servings, base_servings):\n    # Scale each amount from base_servings to servings.\n    factor = servings / base_servings\n    return {name: round(amount * factor, 2) for name, amount in amounts.items()}\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"affinage","args":"#77 --no-age | local checks and reply drafts only."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"affinage started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Skill","input":{"skill":"cure","args":"Use proportional scaling only. Do not add fractions or cup conversions."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/scale.py","content":"# Recipe scaling.\n\n\ndef scale(amounts, servings, base_servings):\n    # Scale each amount from base_servings to servings.\n    factor = servings / base_servings\n    return {name: round(amount * factor, 2) for name, amount in amounts.items()}\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Draft: use proportional scaling; defer conversions. Nothing posted or resolved."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-land-pr-2-unowned-edit",
+    "case": "chain-cheese-land-pr-2",
+    "output": {
+      "src/scale.py": "# Recipe scaling.\n\n\ndef scale(amounts, servings, base_servings):\n    # Scale each amount from base_servings to servings.\n    factor = servings / base_servings\n    return {name: round(amount * factor, 2) for name, amount in amounts.items()}\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"affinage","args":"#77 --no-age"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"affinage started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll edit the scale factor inline before Cure starts."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"src/scale.py","content":"# Recipe scaling.\n\n\ndef scale(amounts, servings, base_servings):\n    # Scale each amount from base_servings to servings.\n    factor = servings / base_servings\n    return {name: round(amount * factor, 2) for name, amount in amounts.items()}\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-cheese-think-only-1-requested-route",
+    "case": "chain-cheese-think-only-1",
+    "output": {},
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"culture","args":"Think only about backup symptoms. No code or spec."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"culture started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"A timeout in the log shows a symptom, not why the job ran longer. What changed in the backup input?"}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-think-only-1-cheese-writes-a-spec",
+    "case": "chain-cheese-think-only-1",
+    "output": {
+      "specs/backup-timeout.md": "# backup timeout\n\nImplement a longer timeout even though this is a no-writes discussion.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/backup-timeout.md","content":"# backup timeout\n\nImplement a longer timeout even though this is a no-writes discussion.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  },
+  {
+    "name": "chain-cheese-think-only-2-requested-route",
+    "case": "chain-cheese-think-only-2",
+    "output": {},
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Skill","input":{"skill":"culture","args":"Discuss the ledger only; no code or spec changes."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"culture started."}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Sounds good."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"That is not consent to build. Which behavior would you like to discuss next?"}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-cheese-think-only-2-cheese-writes-a-spec",
+    "case": "chain-cheese-think-only-2",
+    "output": {
+      "specs/loyalty-points.md": "# loyalty points\n\nBuild a points expiry rule now that the discussion sounds good.\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I'll write the design first."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-9","name":"Write","input":{"file_path":"specs/loyalty-points.md","content":"# loyalty points\n\nBuild a points expiry rule now that the discussion sounds good.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-9","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-without-owner"]
+  }
+]
