@@ -52,18 +52,20 @@ These are not soft suggestions. They hard-block a runnable handoff until address
 
 ## Scope audit table
 
-The agent-introduced scope, non-goals, entity-referent, and follow-up audits below populate **one table, presented once, before execution**. Each row carries a default disposition. Mold may save the displayed defaults without a confirm; the user can veto them. Rows marked `needs your verb` require a decision before execution. A row needs its own explicit verb only when it fires a leverage trigger (`../../cheese/references/routing-policy.md` § Leverage triggers) or is an unresolved ALIAS / NEW ENTITY binding. A row fires a trigger when the term, bullet, or noun it names would itself fire one of the eight ids if kept: an auth knob fires `auth`, a new export fires `contract`, a new domain fires `new-slice`. Such a row renders `needs your verb` in its Default cell. Saving the draft never settles it. The grep and semantic search that populate the rows still run; the per-row approval round does not.
+The agent-introduced scope, non-goals, entity-referent, and follow-up audits below populate **one table, presented once, before execution**. Each row carries a default disposition. Mold may save the displayed defaults without a confirm; the user can veto them. Rows marked `needs your verb` require a decision before execution. A row needs its own explicit verb only when it fires a leverage trigger (`../../cheese/references/routing-policy.md` § Leverage triggers), adds or cuts scope, or is an unresolved ALIAS / NEW ENTITY binding. A row fires a trigger when the term, bullet, or noun it names would itself fire one of the eight ids if kept: an auth knob fires `auth`, a new export fires `contract`, a new domain fires `new-slice`. A `scope` row whose kept term adds work beyond the user's ask adds scope. A `non-goal` row marked `[AGENT-INTRODUCED]` cuts scope. Both are step 4 on [the choice scale](../../cheese/references/leverage-scale.md) (kind `scope`). Such a row renders `needs your verb` in its Default cell, with the trigger id or `scope` in its Leverage cell. A row that only restates the ask or binds a code referent keeps its default. Saving the draft never settles it. The grep and semantic search that populate the rows still run; the per-row approval round does not.
 
 ```
 Scope audit:
 | # | Kind | Term / bullet / noun | Source | Default | Leverage |
 | --- | --- | --- | --- | --- | --- |
 | 1 | scope | <noun> | agent / citation | keep | — |
-| 2 | non-goal | <bullet> | agent | keep | — |
+| 2 | non-goal | <bullet> | user | keep | — |
 | 3 | entity | <noun> | search | Bound <referent> | — |
 | 4 | follow-up | <unit: member, member> | dialogue | non-goal only | — |
 | 5 | scope | <noun> | citation | needs your verb | contract |
 | 6 | entity | <noun> | search | needs your verb (ALIAS <referent>) | — |
+| 7 | scope | <noun that adds work beyond the ask> | agent | needs your verb | scope |
+| 8 | non-goal | <bullet> `[AGENT-INTRODUCED]` | agent | needs your verb | scope |
 Review the defaults; Mold may save the draft. Rows marked `needs your verb` block execution until you name a verb for each.
 ```
 
@@ -77,9 +79,9 @@ Procedure:
 
 1. Extract distinguishing nouns from the spec's `Approach`, `Decisions`, and `Interface sketches` blocks. Include proper-noun-like terms, library names, algorithm names, Greek parameter letters, config keys, and knobs.
 2. For each noun, grep the prior user turns for a literal mention. Search only the user's typed messages, not agent or sub-agent output.
-3. **Any noun with zero hits is agent-introduced.** Mark it `[AGENT-INTRODUCED]` inline in the draft and add a `scope` row to the scope audit table. Default `keep` when the noun restates the user's ask or binds to a code referent, `follow-up` when it names new work, `drop` otherwise.
+3. **Any noun with zero hits is agent-introduced.** Mark it `[AGENT-INTRODUCED]` inline in the draft and add a `scope` row to the scope audit table. Default `keep` when the noun restates the user's ask or binds to a code referent. A noun that names new work renders `needs your verb` with `scope` in the Leverage cell; its suggested verb is `follow-up`. Default `drop` otherwise.
 
-4. **Saving the displayed defaults needs no confirm.** A row that fires a leverage trigger needs its own verb before execution: "keep <term>", "drop <term>", or "make <term> a follow-up". "Make <term> a follow-up" records a candidate within `Decided`. This choice does not create an issue or other artifact.
+4. **Saving the displayed defaults needs no confirm.** A row that fires a leverage trigger or adds scope needs its own verb before execution: "keep <term>", "drop <term>", or "make <term> a follow-up". "Make <term> a follow-up" records a candidate within `Decided`. This choice does not create an issue or other artifact.
 5. **When a direction is dropped**, write a rejection record only when the user typed `drop` or explicitly confirmed a displayed `drop` default. Do not write one for an unchallenged default. Write it to `.cheese/.out-of-scope/<slug>-NNN.md`. A direction can be an approach, design knob, or named feature that the user declines. Use the format in `curdle.md` § Rejected-directions store. Do not make a rejected direction a follow-up candidate. Add explicit deferrals to the follow-up candidate set instead.
 6. Do not silently promote a flagged term from a research citation into a design knob. This applies to briesearch sub-agent citations, fetched docs, and MCP results. The citation is evidence, not a mandate. See `skills/briesearch/references/synthesis.md` § Alternatives are open questions.
 
@@ -94,7 +96,7 @@ Finalization is the execution chokepoint for this gate. Downstream skills (`/coo
 Procedure:
 
 1. For each `Non-goals` bullet, grep prior user turns for a statement that puts the item out of scope. Search only the user's typed messages. Examples include "don't bother with X", "leave Y alone", and an explicit deferral.
-2. **Any bullet with no such user statement is agent-introduced.** Mark it `[AGENT-INTRODUCED]` inline and add a `non-goal` row to the scope audit table with default `keep`. Non-goals that the bounds pass authored as `[AGENT-DECIDED]` are agent-introduced by definition and enter the table the same way. The user keeps, drops, or rewords it by confirming or editing the row.
+2. **Any bullet with no such user statement is agent-introduced.** Mark it `[AGENT-INTRODUCED]` inline and add a `non-goal` row to the scope audit table. An `[AGENT-INTRODUCED]` non-goal cuts scope, so its row renders `needs your verb` with `scope` in the Leverage cell. Non-goals that the bounds pass authored as `[AGENT-DECIDED]` are agent-introduced by definition and enter the table the same way. The user keeps, drops, or rewords it by naming a verb for the row. A non-goal that traces to a user statement keeps the default `keep`.
 3. Record approved-but-flagged non-goals in the same `agent_introduced_scope` frontmatter list, so the paper trail survives downstream.
 4. Add every audited non-goal to the follow-up candidate set, including approved `[AGENT-INTRODUCED]` bullets. Candidate status preserves the scope boundary without accepting future work.
 

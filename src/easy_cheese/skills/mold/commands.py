@@ -88,6 +88,13 @@ def _validate_spec(argv: list[str]) -> int:
     return main(argv)
 
 
+@bundle_command("choice-step")
+def _choice_step(argv: list[str]) -> int:
+    from easy_cheese.skills.mold.choice_step import main
+
+    return main(argv)
+
+
 @bundle_command("tier")
 def _tier(argv: list[str]) -> int:
     from easy_cheese.skills.mold.tier import main
@@ -133,6 +140,10 @@ COMMANDS = (
         + " --precheck runs the lexical pre-check on the draft without a verdict",
     ),
     derive_command(_tier, "Pick the Mold tier from the Bounds-pass facts"),
+    derive_command(
+        _choice_step,
+        "Compute the step and action of one design choice on the choice scale",
+    ),
     derive_command(
         _validate_spec,
         "Check a spec against the current Mold specification requirements",
