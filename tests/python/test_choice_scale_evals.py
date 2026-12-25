@@ -13,9 +13,12 @@ from typing import cast
 
 import pytest
 
+from easy_cheese.skills.mold import validate_spec
+
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ("mold", "culture")
 EVAL_FILES = ("journeys.json", "chains.json")
+MOLD_GATES = ROOT / "skills" / "mold" / "evals" / "journey-gates.json"
 
 # behavior -> (case id for Mold, case id for Culture, phrase one criterion of the case must hold)
 SHOWN = ("mold-lead-shown-1", "culture-lead-shown-1", "step 2")
@@ -51,3 +54,33 @@ def test_shown_carried_and_named_handover_cases_exist(behavior: tuple[str, str, 
 @pytest.mark.parametrize("behavior", (HOLD, ASK_AGAIN, PLANS_ARE_MINE), ids=("hold", "ask-again", "plans-are-mine"))
 def test_setting_hold_ask_again_and_plans_are_mine_cases_exist(behavior: tuple[str, str, str]) -> None:
     _assert_cases(behavior)
+
+
+def _written_specs() -> list[tuple[str, str]]:
+    """Return (fixture name, spec text) for each spec whose trace records a passing validation."""
+    specs: list[tuple[str, str]] = []
+    for fixture in cast(list[dict[str, object]], json.loads(MOLD_GATES.read_text(encoding="utf-8"))):
+        if '\\"valid\\":true' not in json.dumps(fixture["trace"]):
+            continue
+        for event in cast(list[dict[str, dict[str, object]]], fixture["trace"]):
+            content = event.get("message", {}).get("content")
+            for part in cast(list[dict[str, object]], content if isinstance(content, list) else []):
+                if part.get("name") != "Write":
+                    continue
+                text = cast(dict[str, str], part["input"]).get("content", "")
+                if text.startswith("---\nslug:"):
+                    specs.append((cast(str, fixture["name"]), text))
+    return specs
+
+
+def test_specs_in_mold_gate_traces_pass_strict_validation(tmp_path: Path) -> None:
+    specs = _written_specs()
+    assert len(specs) >= 42
+    failures: dict[str, list[str]] = {}
+    for name, text in specs:
+        path = tmp_path / "spec.md"
+        _ = path.write_text(text, encoding="utf-8")
+        errors, _ = validate_spec.validate(path, strict=True)
+        if errors:
+            failures[name] = errors
+    assert not failures, failures

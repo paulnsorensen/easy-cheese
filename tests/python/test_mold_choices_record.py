@@ -36,8 +36,17 @@ def test_post_save_reprint_precedes_cook_offer() -> None:
         "count of recorded (step-1) choices and the spec path",
     ):
         assert phrase in text[rule:], phrase
-    assert rule < text.index("Read this after the user selects Cook")
+    assert rule < text.index("This menu is the one approval before a build.")
     assert rule < text.index("/cook --auto")
     hand_off = _read("curdle.md")
     hand_off = hand_off[hand_off.index("## Hand-off") :]
     assert hand_off.index("print the choices again") < hand_off.index("suggest the next step")
+
+
+def test_the_mini_spec_path_prints_choices_before_cheese_starts_cook() -> None:
+    """This path has no Cook menu, so the reprint needs its own instruction."""
+    text = _read("mini-spec-mode.md")
+    rule = text.index("Print the shown choices and the count of recorded choices")
+    assert rule < text.index("`/cheese` starts Cook, because no trigger fired")
+    escalation = (REPO_ROOT / "skills" / "cheese" / "references" / "escalation.md").read_text(encoding="utf-8")
+    assert "Announce its path and those choices, then dispatch `/cook --auto" in escalation

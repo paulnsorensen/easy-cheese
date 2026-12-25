@@ -61,7 +61,7 @@ When two locations or two later costs fit, choose the higher one.
 ## Kinds of choice
 
 - **code** — a choice in the code. The step table computes its step from the facts.
-- **scope** — a choice that cuts scope. Always step 4.
+- **scope** — a choice that adds or cuts scope. Always step 4.
 - **grand plan** — a plan choice that moves a goal clause, an acceptance criterion, or a non-goal. Always step 4.
 - **delivery plan** — a plan choice that moves only order, grouping, or pull request shape. A Cook plan is a delivery plan. Step 2: the agent decides it and shows it.
 

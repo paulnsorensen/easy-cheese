@@ -792,12 +792,12 @@ def _choices_missing_error(path: Path) -> str:
 def _expected_steps(cells: dict[str, str]) -> tuple[int, ...] | None:
     """Return the steps the row's facts allow, or None when the facts are not checkable.
 
-    A fired trigger raises any code row to the highest step.
+    A fired trigger raises any row to the highest step.
     """
     location, later_cost = cells["Location"], cells["Later cost"]
     fixed = choice_step.KIND_STEPS.get(location)
     if fixed is not None:
-        return (fixed,)
+        return tuple(sorted({fixed, choice_step.TRIGGER_STEP}))
     if location not in _LOCATIONS or later_cost not in _LATER_COSTS:
         return None
     precedent = cells["Precedent"]

@@ -1530,7 +1530,7 @@ def _row(choice_id: str, step: str, location: str, later_cost: str, precedent: s
         _row("AD-1", "4", "scope", "n/a"),
         _row("F-1", "2", "scope", "n/a"),
         _row("F-1", "3", "grand-plan", "n/a"),
-        _row("F-1", "4", "delivery-plan", "n/a"),
+        _row("F-1", "3", "delivery-plan", "n/a"),
         _row("F-1", "3", "class", "contained"),
         _row("F-1", "1", "module", "contained"),
         _row("F-1", "3", "module", "structural", "src/a.py:1"),
@@ -1541,7 +1541,7 @@ def _row(choice_id: str, step: str, location: str, later_cost: str, precedent: s
         "ad-step-4-scope",
         "scope-at-2",
         "grand-plan-at-3",
-        "delivery-plan-at-4",
+        "delivery-plan-at-3",
         "class-contained-at-3",
         "module-contained-at-1",
         "cited-precedent-ignored",
@@ -1561,8 +1561,16 @@ def test_choices_row_step_that_contradicts_its_facts_fails_strict(tmp_path: Path
         _row("AD-1", "2", "module", "structural", "src/a.py:1"),
         _row("F-1", "4", "scope", "n/a"),
         _row("F-1", "2", "delivery-plan", "n/a"),
+        _row("F-1", "4", "delivery-plan", "n/a"),
     ],
-    ids=["trigger-raises-code-row", "computed-3", "cited-precedent-lowers", "scope-at-4", "delivery-plan-at-2"],
+    ids=[
+        "trigger-raises-code-row",
+        "computed-3",
+        "cited-precedent-lowers",
+        "scope-at-4",
+        "delivery-plan-at-2",
+        "trigger-raises-delivery-plan",
+    ],
 )
 def test_choices_row_step_that_matches_its_facts_passes_strict(tmp_path: Path, row: str) -> None:
     result = _run_direct(_write(tmp_path, "c.md", _with_choices(BASE_SPEC, row)), "--strict")

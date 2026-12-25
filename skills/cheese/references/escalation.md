@@ -15,7 +15,7 @@ A fired trigger dispatches `/mold`'s user mode with the trigger ids in the hando
 When zero triggers fire, invoke `/mold`'s agent mode to write a mini-specification.
 `/mold` owns that write target and resolves it through `artifact-path specs <slug>`.
 Never name a literal specification path for `/mold`.
-`/mold` returns the spec. Announce its path, then dispatch `/cook --auto --spec <spec-path>` in the same turn.
+`/mold` returns the spec and any choices that it decided and shows. Announce its path and those choices, then dispatch `/cook --auto --spec <spec-path>` in the same turn.
 The user's request for this small change is the approval, so ask no Cook question. With `--safe`, show the gate first.
 Tier 1 is standalone work with no finalize step. The coherence self-check in [`../../mold/references/handshake.md`](../../mold/references/handshake.md) and Cook's spec-hold refusal still apply.
 Bound curd work belongs to `/mold`'s Full path.
