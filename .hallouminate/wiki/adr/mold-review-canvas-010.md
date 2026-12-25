@@ -1,6 +1,6 @@
 # ADR: Keep requirements and fork settlement visible in the review canvas
 
-Status: accepted (2026-11-01). Amends [mold-review-canvas-008](./mold-review-canvas-008.md).
+Status: accepted (2026-11-01). Amends [mold-review-canvas-008](./mold-review-canvas-008.md). The layout and scroll rules, on phone and desktop, are superseded by [mold-review-canvas-012](./mold-review-canvas-012.md).
 
 ## Context
 
@@ -48,15 +48,9 @@ The check warns and does not reject.
 A rejection breaks the ADR 008 rule that `review.py` stores any JSON object.
 A rejection also stops the browser tests from publishing broken documents, so the browser defence becomes untestable.
 
-### Open defect: desktop shell does not scroll
+### Resolved defect: desktop shell does not scroll
 
-The rule "the page scrolls on short screens" holds on a phone, not on a short desktop viewport.
-`.mc-shell` sets `block-size: 100dvh` (`frontend/mold-review/src/style.css:16`), so the document is never taller than the viewport.
-The requirements pane takes up to `min(42dvh, 420px)` (`style.css:24`), and the nested scroll panes get the remainder.
-Issue #900 measured the result at 1280x640: the page did not scroll, the shapes pane was 0 px tall, and the fork pane was 160 px tall.
-Issue #900 carries the label `triage/clear-fix`.
-Issues #901 to #904 cover related phone-layout and fork-card readability work, and each is `triage/needs-design`.
-Do not cite the scroll rule as a guarantee for desktop widths until #900 closes.
+[mold-review-canvas-012](./mold-review-canvas-012.md) resolves this defect (#900): the page now scrolls on desktop and on phone.
 
 ## Related records
 
@@ -65,8 +59,8 @@ Do not cite the scroll rule as a guarantee for desktop widths until #900 closes.
 [^1]: `skills/mold/references/review-canvas.md:41-82`; `frontend/mold-review/src/main.jsx:260`
 [^2]: `frontend/mold-review/src/main.jsx:243-255`; `frontend/mold-review/tests/canvas.spec.js:258-322`, `:325-357`, and `:463-504`
 [^3]: `frontend/mold-review/src/main.jsx:215-217`; `frontend/mold-review/tests/canvas.spec.js:531-557`
-[^4]: `frontend/mold-review/src/style.css:125-131`; `frontend/mold-review/tests/canvas.spec.js:359-390`, `:392-437`, and `:439-461`
-[^5]: `frontend/mold-review/tests/canvas.spec.js:506-529`
+[^4]: Historical, code as of 2026-11-01: `frontend/mold-review/src/style.css:125-131`; `frontend/mold-review/tests/canvas.spec.js:359-390`, `:392-437`, and `:439-461`. [mold-review-canvas-012](./mold-review-canvas-012.md) replaced this code.
+[^5]: Historical, code as of 2026-11-01: `frontend/mold-review/tests/canvas.spec.js:506-529`. The legacy bottom-sheet test is deleted; see [mold-review-canvas-012](./mold-review-canvas-012.md).
 [^6]: `src/easy_cheese/skills/mold/review.py:505-603`; `tests/python/test_mold_review.py:382-531`; broken documents in `frontend/mold-review/tests/canvas.spec.js:325-357` and `:463-504`
 
 _Source: PR #848, issues #849 and #900; `skills/mold/references/review-canvas.md`, `src/easy_cheese/skills/mold/review.py`, `frontend/mold-review/src/main.jsx`, `frontend/mold-review/src/style.css`, `frontend/mold-review/tests/canvas.spec.js` · Updated: 2026-11-22_

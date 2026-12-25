@@ -34,7 +34,7 @@ After phase entry, Press reads `.cheese/cook/<slug>.md` for the Cook handoff.
 
 `--hard` requests the optional final gate. Press forwards this flag to Age.
 
-`--open-pr` is publication permission. Only the user supplies it. Press forwards this flag to Age. Press never adds it.
+`--open-pr` is publication permission for a review that Press starts. Only the user supplies it. Press forwards this flag to Age. Press never adds it.
 
 Press preserves the Cook `durable_flags:` value without change. Press ignores the Cook `taste_test:` value.
 
@@ -53,11 +53,9 @@ Press has no global `dispatch: /cook` action.
 
 ## Baseline-aware gates
 
-Press preserves baseline-aware readiness for project gates. The Cook `baseline:` line names one artifact. That artifact holds the settled state.
-
-Read the artifact through the `baseline:` path. Do not re-flag a failure when its test and signature match the artifact. New or changed failures block the route.
-
-See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md). Also see [`references/gap-analysis.md`](references/gap-analysis.md).
+The Cook `baseline:` line names one artifact. That artifact holds the settled state of the project gates.
+Do not re-flag a failure when its test and signature match the artifact. New or changed failures block the route.
+See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md) and [`references/gap-analysis.md`](references/gap-analysis.md).
 
 ## Flow
 
@@ -69,19 +67,13 @@ See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md)
 6. **Report** — Write `.cheese/press/<slug>.md`. Include the question, the selected attack, why it threatens the claim, the attempts, evidence, test shape, and review follow-ups.
 7. **Hand off** — Send GREEN to `/age`. Send a finding or `coverage_gap` to Cook.
 
-Use [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md) for source changes.
+Use [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md) for source changes and [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for portability.
+Slash commands are host renderings, not the control model.
 
-Use [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for portability.
-The reference states that slash commands are host renderings, not the control model.
-
-Press reports one readiness value. Map `ready for /age` to `status: ok` and `next: age`.
-
-Map `follow-up recommended` to `status: ok-with-concerns: <concern>` and `next: age`. Use this status for a GREEN pass that also records a review follow-up. Age owns each recorded concern.
-
-Map `finding` to `status: ok-with-concerns: <defect>` and `next: cook`.
-Map `coverage_gap` to `status: ok-with-concerns: coverage-gap: <gap>` and `next: cook`.
-
-Map `blocked` to `status: halt: <reason>` and `next: done`. `blocked` means invalid evidence or a production change.
+Press reports one readiness value: `ready for /age`, `follow-up recommended`, `finding`, `coverage_gap`, or `blocked`.
+Use `follow-up recommended` for a GREEN pass that also records a review follow-up. Age owns each recorded concern.
+`blocked` means invalid evidence or a production change.
+The outcome table below maps each value to its `status:` and `next:`.
 
 ## Auto mode
 
@@ -164,13 +156,11 @@ Forward `--hard`, `--auto`, and `--open-pr` to `/age` when the caller supplied t
 - Do not edit production code, production fixtures, or production adapters.
 - Do not create a `test_press_*` file when a test file for the module exists.
 - Do not change the attack between replays.
-- Do not treat out-of-contract behavior as an implementation request. Record it under `## Review follow-ups`. Report the run as `ok-with-concerns` on a GREEN pass.
-- Preserve baseline-aware readiness.
+- Do not treat out-of-contract behavior as an implementation request. Record it under `## Review follow-ups`.
 
 ## Discipline
 
-Press uses evidence first. An unverified failure is not a finding.
-
-Name the outcome before each handoff decision. Name the attack digest. Stop if one value is missing. Do not guess.
+An unverified failure is not a finding.
+Name the outcome and the attack digest before each handoff decision. Stop if one value is missing. Do not guess.
 
 Generated bundle command inventory: [`references/commands.md`](references/commands.md).

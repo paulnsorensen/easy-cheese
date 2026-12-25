@@ -80,7 +80,7 @@ The `## Needs-investigation` and `## Reviewer-rejected` sections do not use this
 Send the recommended findings to `/cure`.
 Hold prepared replies for the reply approval gate.
 Post directly only in `--auto` mode.
-Post replies before terminal `/plate` publishes fixes.
+Post replies only after terminal `/plate` publishes the fixes.
 Show the cure selection gate when `--safe` is active or an ask reason exists.
 ```
 
