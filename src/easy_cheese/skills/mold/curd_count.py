@@ -5,7 +5,7 @@ Reads a mold-generated spec — the path `scripts/mold.pyz artifact-path specs <
 resolves (`.cheese/specs/<slug>.md` by default) — counts distinct behavioural
 goals under `## Goals`, and emits a JSON digest naming the recommended downstream skill
 based on that count plus the shape-check blast-radius verdict. The `## Quality
-gates` (acceptance criteria) and `## Decisions` bullets are reported as signals
+gates` (acceptance criteria) and the `## Decisions` bullets or choices-table rows are reported as signals
 but do NOT drive the count: they are facets of one coherent change, not
 independent file-disjoint curds, so counting them inflates the recommendation
 toward fan-out for specs that are emphatically not decomposable (issue #111).
@@ -39,6 +39,7 @@ from easy_cheese_schemas.contracts import Landing, LandingShape, landing_mapping
 
 HEADING_RE = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
 BULLET_RE = re.compile(r"^\s*[-*+]\s+\S", re.MULTILINE)
+TABLE_LINE_RE = re.compile(r"^\s*\|.*\|\s*$", re.MULTILINE)
 
 GOALS_HEADINGS = {"goals", "goal"}
 QUALITY_GATES_HEADINGS = {
@@ -64,6 +65,15 @@ def _count_bullets(section: str | None) -> int:
     if not section:
         return 0
     return sum(1 for _ in BULLET_RE.finditer(section))
+
+
+def _count_table_rows(section: str | None) -> int:
+    """Count the data rows of a pipe table: every table line except the header and delimiter rows."""
+    if not section:
+        return 0
+    lines = [match.group(0).strip().strip("|") for match in TABLE_LINE_RE.finditer(section)]
+    data = [line for line in lines if not set(line.replace("|", "")) <= set("-: ")]
+    return max(len(data) - 1, 0)
 
 
 def _recommend(
@@ -127,7 +137,8 @@ def analyze(spec_path: Path, blast_radius: str | None) -> dict[str, object]:
     goals = _count_bullets(_extract_section(body, GOALS_HEADINGS))
     quality_gates = _count_bullets(_extract_section(body, QUALITY_GATES_HEADINGS))
     candidate_curds = goals
-    decisions = _count_bullets(_extract_section(body, DECISIONS_HEADINGS))
+    decisions_section = _extract_section(body, DECISIONS_HEADINGS)
+    decisions = _count_bullets(decisions_section) + _count_table_rows(decisions_section)
 
     recommended, mode, rationale = _recommend(candidate_curds, blast_radius)
     try:

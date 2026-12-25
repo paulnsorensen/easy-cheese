@@ -36,9 +36,11 @@ import fromargs
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Protocol, TypedDict, cast
+from typing import TYPE_CHECKING, Protocol, TypedDict, cast, get_args
 
+from easy_cheese.shared.choices_table import CHOICES_COLUMNS
 from easy_cheese.shared.document_rules import DOCUMENT_RULES
+from easy_cheese.skills.mold import choice_step
 from easy_cheese.shared.frontmatter_lists import (
     frontmatter_mapping_list,
     frontmatter_string_list,
@@ -195,6 +197,31 @@ def _rule_id(rule_id: str) -> str:
         f"undeclared cross-field rule id: {rule_id}"
     )
     return rule_id
+
+
+# Choices table (leverage scale): the shape of the `## Decisions` table.
+CHOICE_ID_RE = re.compile(r"(?:F|AD)-\d+")
+CHOICE_STEPS: tuple[str, ...] = tuple(
+    str(step) for step in range(choice_step.LOWEST_STEP, choice_step.HIGHEST_STEP + 1)
+)
+_LOCATIONS: tuple[str, ...] = get_args(choice_step.Location)
+_LATER_COSTS: tuple[str, ...] = get_args(choice_step.LaterCost)
+_KINDS: tuple[str, ...] = get_args(choice_step.Kind)
+CHOICE_NON_CODE_KINDS: tuple[str, ...] = tuple(kind for kind in _KINDS if kind != "code")
+CHOICE_CLOSED_SETS: dict[str, tuple[str, ...]] = {
+    "Location": (*_LOCATIONS, *CHOICE_NON_CODE_KINDS),
+    "Later cost": (*_LATER_COSTS, "n/a"),
+    "Blast radius": ("low", "medium", "high"),
+    "Confidence": ("certain", "speculating", "don't know"),
+}
+CHOICES_MISSING_RULE = "choices-table-missing"
+CHOICES_SHAPE_RULE = "choices-table-shape"
+CHOICES_STEP_RULE = "choices-row-step"
+CHOICES_FACTS_RULE = "choices-row-facts"
+CHOICES_ABSENT_NOTICE = (
+    "NOTICE: choices-table-absent this spec predates the choices table and is "
+    + "accepted on read; a new or rewritten spec must hold it"
+)
 
 
 DEMONSTRATION_RULE = _rule_id("acceptance-demonstration-complete")
@@ -729,6 +756,106 @@ def _validate_typed_document(
         errors.extend(_typed_errors(str(error), path))
 
 
+def _validate_choices(
+    found_sections: Mapping[str, list[str]],
+    strict: bool,
+    path: Path,
+    errors: list[str],
+) -> str | None:
+    """Check the ``## Decisions`` choices table; return a tolerant-read notice.
+
+    A tolerant read treats a table with other columns as the old form.
+    """
+    lines = found_sections.get(_canonical_heading("Decisions"), [])
+    table = _parse_table(lines)
+    if table is None:
+        if not strict:
+            return CHOICES_ABSENT_NOTICE
+        errors.append(_choices_missing_error(path))
+        return None
+    if not strict and tuple(table[0]) != CHOICES_COLUMNS:
+        return CHOICES_ABSENT_NOTICE
+    for row in _declared_table_rows(
+        lines, CHOICES_COLUMNS, "Decisions", CHOICES_SHAPE_RULE, path, errors
+    ):
+        _check_choice_row(row, path, errors)
+    return None
+
+
+def _choices_missing_error(path: Path) -> str:
+    return (
+        f"ERROR: {CHOICES_MISSING_RULE} '## Decisions' must hold the "
+        + f"choices table with columns {list(CHOICES_COLUMNS)} in {path}"
+    )
+
+
+def _expected_steps(cells: dict[str, str]) -> tuple[int, ...] | None:
+    """Return the steps the row's facts allow, or None when the facts are not checkable.
+
+    A fired trigger raises any row to the highest step.
+    """
+    location, later_cost = cells["Location"], cells["Later cost"]
+    fixed = choice_step.KIND_STEPS.get(location)
+    if fixed is not None:
+        return tuple(sorted({fixed, choice_step.TRIGGER_STEP}))
+    if location not in _LOCATIONS or later_cost not in _LATER_COSTS:
+        return None
+    precedent = cells["Precedent"]
+    computed, _ = choice_step.compute_step(
+        location=cast(choice_step.Location, location),
+        later_cost=cast(choice_step.LaterCost, later_cost),
+        precedent=None if choice_step.is_no_precedent(precedent) else precedent,
+    )
+    return (computed, choice_step.TRIGGER_STEP)
+
+
+def _check_choice_row(row: list[str], path: Path, errors: list[str]) -> None:
+    cells = dict(zip(CHOICES_COLUMNS, row))
+    choice_id, step = cells["Id"], cells["Step"]
+    if not CHOICE_ID_RE.fullmatch(choice_id):
+        errors.append(
+            f"ERROR: {CHOICES_SHAPE_RULE} Decisions row id '{choice_id}' must be "
+            + f"F-n or AD-n in {path}"
+        )
+    if step not in CHOICE_STEPS:
+        errors.append(
+            f"ERROR: {CHOICES_STEP_RULE} Decisions row '{choice_id}' has Step "
+            + f"'{step}'; it must be one of {list(CHOICE_STEPS)} in {path}"
+        )
+    for column in ("Requirement", "Alternative", "Precedent"):
+        if not cells[column]:
+            errors.append(
+                f"ERROR: {CHOICES_FACTS_RULE} Decisions row '{choice_id}' has an "
+                + f"empty {column} in {path}"
+            )
+    for column, allowed in CHOICE_CLOSED_SETS.items():
+        value = cells[column]
+        if value not in allowed:
+            errors.append(
+                f"ERROR: {CHOICES_FACTS_RULE} Decisions row '{choice_id}' has "
+                + f"{column} '{value}'; it must be one of {list(allowed)} in {path}"
+            )
+    location = cells["Location"]
+    if cells["Later cost"] == "n/a" and location not in CHOICE_NON_CODE_KINDS:
+        errors.append(
+            f"ERROR: {CHOICES_FACTS_RULE} Decisions row '{choice_id}' has Later "
+            + f"cost 'n/a' on code Location '{location}' in {path}"
+        )
+    if step not in CHOICE_STEPS:
+        return
+    if choice_id.startswith("AD-") and int(step) == choice_step.HIGHEST_STEP:
+        errors.append(
+            f"ERROR: {CHOICES_STEP_RULE} Decisions row '{choice_id}' is an AD-n "
+            + f"row at Step {step}; a step 4 choice is a question, so it is an F-n row in {path}"
+        )
+    expected = _expected_steps(cells)
+    if expected is not None and int(step) not in expected:
+        errors.append(
+            f"ERROR: {CHOICES_STEP_RULE} Decisions row '{choice_id}' has Step "
+            + f"'{step}' but its facts give Step {' or '.join(map(str, expected))} in {path}"
+        )
+
+
 def validate(path: Path, *, strict: bool = False) -> tuple[list[str], str | None]:
     """Return Markdown-shape errors and an optional legacy-format notice."""
     errors: list[str] = []
@@ -842,7 +969,13 @@ def validate(path: Path, *, strict: bool = False) -> tuple[list[str], str | None
         path,
         errors,
     )
-    return errors, policy.notice
+    choices_notice = _validate_choices(found_sections, strict, path, errors)
+    notices = [
+        f"{notice} in {path}"
+        for notice in (policy.notice, choices_notice)
+        if notice is not None
+    ]
+    return errors, "; ".join(notices) or None
 
 
 def validate_spec_cmd(spec_path: str, *, strict: bool = False) -> dict[str, object]:
@@ -867,7 +1000,7 @@ def validate_spec_cmd(spec_path: str, *, strict: bool = False) -> dict[str, obje
 
     result: dict[str, object] = {"spec_path": str(path), "valid": True}
     if notice is not None:
-        result["notice"] = f"{notice} in {path}"
+        result["notice"] = notice
     return result
 
 

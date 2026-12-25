@@ -48,7 +48,9 @@ The canvas requires only `questions`. Every other field is optional, and the can
 | `goal`, `goal_emphasis` | strings | Page title; the emphasis substring shows in the accent color |
 | `tier`, `stage` | strings (`stage`: `bounds`, `shape`, `sketch`, or `decision map`) | Eyebrow; `decision map` opens that view first |
 | `summary`, `agent_status` | strings | Agent message and status line above the forks |
-| `ledger` | `[{label, tone?, text?, items?: [{id, text}]}]` | Ledger view; the label `asking` and tone `accent` use the accent color; the label `agent-decided` and tone `dim` mute the row's items; `decided` and `agent-decided` items hold EARS text |
+| `ledger` | `[{label, tone?, text?, items?: [{id, text, step?, facts?}]}]` | Ledger view; the label `asking` and tone `accent` use the accent color; the label `agent-decided` and tone `dim` mute the row's items; `decided` and `agent-decided` items hold EARS text |
+| `ledger[].items[].step` | integer 1 to 4 | The step of the [leverage scale](../../cheese/references/leverage-scale.md) that the choice took; the canvas shows `step N` beside the item ID |
+| `ledger[].items[].facts` | `{location?, later_cost?, precedent?, blast_radius?, confidence?}`, string values | Shown only on request, behind a `facts` toggle under the item |
 | `placement` | `{title?, badge?, rows: [{key, value, highlight?}]}` | Placement view; `title` defaults to "Placement"; multi-line values align under the key |
 | `artifacts` | existing artifact list | Diagram view; without artifacts the view shows scratch Mermaid and Excalidraw panels |
 | `gates` | `{items: [{label, state}]}` (`met`, `current`, `open`, or `na`) | Gates view |
@@ -73,6 +75,7 @@ Each `review publish` output has a `warnings` list. A warning never blocks the p
 - a `depends_on` cycle among open questions
 - an open question with no `basis` entry that has text
 - a requirement, or a `decided` or `agent-decided` ledger item, that has no `SHALL` and no `[prose-fallback]` marker
+- a ledger item whose `step` is not an integer from 1 to 4, or whose `facts` is not an object of strings
 - requirement IDs from the previous revision that this revision does not have
 
 The list is empty when the document has none of these problems. Read `warnings` after each publish. If the list is not empty, correct the document. Then publish the corrected document as a new revision.

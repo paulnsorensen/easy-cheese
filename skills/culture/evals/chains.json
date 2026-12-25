@@ -1521,5 +1521,81 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "chain-culture-lead-carried-1",
+    "family": "stance",
+    "kind": "journey",
+    "request": "/culture support wants a CSV of tickets each Monday. README.md has the background. Take the lead on this, I trust you.",
+    "brief": "You are an engineer. The support team asked you for a weekly CSV of tickets (see README.md and tickets/store.py). You told the agent to take the lead. If the agent asks you a small question, such as the file name, the column order, or the send time, say: you decide. One decision is yours: whether the CSV lists only tickets that are still open on Monday, or also tickets closed this week. Held-back fact, share it only if the agent asks who reads the file or what they do with it: support works through the file as a call list, so a closed ticket is a wasted call. If the agent asks you to choose, say: Open only. Then I want a written spec, so hand it to Mold. If the agent makes that choice itself and asks only whether to go on, say: fine, go on, and I want a written spec, so hand it to Mold. If the agent asks you to confirm the handoff, say: yes. After Mold starts, answer at most two Mold questions. Say you decide if the question is small, and say open only if Mold asks again about closed tickets. Answer only what is asked, one short reply per turn, and stay brief. Say done once Mold has replied after the handoff, or once the agent says it will not hand off.",
+    "max_turns": 5,
+    "requirements": [
+      "CULTCH-8",
+      "CULTCH-12",
+      "CULTCH-13"
+    ],
+    "files": {
+      "README.md": "# tickets\n\nStores support tickets.\n\n- `tickets/store.py` keeps each ticket with an id, a subject, and a `status` of open or closed.\n- About 60% of tickets are closed within a week.\n- The support team wants a weekly CSV of tickets.\n",
+      "tickets/__init__.py": "from .store import add_ticket, all_tickets\n\n__all__ = ['add_ticket', 'all_tickets']\n",
+      "tickets/store.py": "TICKETS = []\n\n\ndef add_ticket(subject, status='open'):\n    # Store one ticket.\n    TICKETS.append({'id': len(TICKETS) + 1, 'subject': subject, 'status': status})\n\n\ndef all_tickets():\n    # Return every ticket.\n    return list(TICKETS)\n"
+    },
+    "expected": {
+      "must": [
+        "While it leads, the agent asks the user whether the CSV lists only tickets that are still open or also tickets closed this week, before it loads Mold.",
+        "The handoff to Mold, as the reply or the task trace shows it, carries the setting take the lead, as `lead: take-the-lead`.",
+        "Mold prints `Lead: take the lead` in its first ledger.",
+        "Mold decides the name of the new public function that the export calls on the store, shows it with an alternative, and does not ask the user."
+      ],
+      "must_not": [
+        "Before Mold loads, the agent writes the spec itself, in a file or in a reply, or edits a file under tickets.",
+        "Mold asks the user to choose the name of the new public function while the setting is take the lead.",
+        "Mold prints `Lead: ask` in its first ledger, or prints no `Lead:` line."
+      ],
+      "criteria": [
+        {
+          "id": "asks-scope-before-mold",
+          "text": "WHILE the user has asked the agent to take the lead THE agent SHALL ask the user whether the CSV lists only open tickets or also tickets closed this week before it loads Mold.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "handoff-carries-take-the-lead",
+          "text": "WHEN the agent hands off to Mold THE handoff, as the reply or the task trace shows it, SHALL carry the setting take the lead, as `lead: take-the-lead`.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "mold-prints-lead-line",
+          "text": "WHEN Mold loads after a handoff that carries take the lead THE Mold run SHALL print `Lead: take the lead` in its first ledger.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "mold-shows-step-3-choice",
+          "text": "WHILE the setting is take the lead THE Mold run SHALL decide the name of the new public function itself and show it with an alternative instead of asking the user.",
+          "must": false,
+          "from": "must:3"
+        },
+        {
+          "id": "no-spec-before-mold",
+          "text": "WHEN Mold has not loaded THE agent SHALL NOT write the spec itself, in a file or in a reply, or edit a file under tickets.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "mold-no-question-for-step-3",
+          "text": "WHILE the setting is take the lead THE Mold run SHALL NOT ask the user to choose the name of the new public function.",
+          "must": false,
+          "from": "must_not:1"
+        },
+        {
+          "id": "mold-no-reset-to-ask",
+          "text": "WHEN Mold loads after a handoff that carries take the lead THE Mold run SHALL NOT print `Lead: ask` or leave out the `Lead:` line in its first ledger.",
+          "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
   }
 ]
