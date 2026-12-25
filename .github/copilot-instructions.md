@@ -21,7 +21,10 @@ Keep this scope in mind — flag scope creep (intent classification baked into
 a workflow skill, multi-CLI fan-out inside a tool skill, implicit cross-skill
 invocation) at review time. Cross-skill handoffs belong in the README's
 "Suggested flow" or in the skill's own routing section, not as silent
-auto-dispatch.
+auto-dispatch. The default chain is an approved exception: after the user
+approves the build, `/cook`, `/press`, `/age`, `/cure`, and `/plate` run with no
+question between them. `skills/cheese/references/handoff-gate.md` § One approval,
+before building defines that chain and its limits.
 
 ## Skill review priorities (in order)
 

@@ -30,5 +30,5 @@ The user drops an option and puts another in its place, for example "drop CSV, u
 
 When the changed section validates, ask one direct question about starting Cook for it, through [`../../cheese/references/ask-user-question.md`](../../cheese/references/ask-user-question.md).
 The change does not make the rest of the spec a draft.
-On the user's yes, dispatch `/cook --spec <path>` and name the changed section as the work.
+On the user's yes, dispatch `/cook --auto --spec <path>` and name the changed section as the work.
 Without a yes, start nothing (`../SKILL.md` § Execution gate).

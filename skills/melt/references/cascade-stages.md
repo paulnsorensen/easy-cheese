@@ -65,15 +65,15 @@ git check-attr merge -- <path>          # Confirm that Git uses mergiraf.
 
 Common causes:
 
-- The extension is absent from `~/.gitattributes`. Regenerate the file after an upgrade.
+- The extension is absent from `~/.gitattributes`. Tell the user. See step 7.
 - One of the three versions has a parse failure. Mergiraf then uses text merge.
 - Mergiraf skips files larger than 1 MB.
 
 ## Step 7 — Maintain resolution data
 
 ```bash
-# Regenerate attributes after an upgrade.
-mergiraf languages --gitattributes > ~/.gitattributes
+# Show the attributes that the installed mergiraf version supports.
+mergiraf languages --gitattributes
 
 # Show paths with recorded resolutions.
 git rerere status
@@ -90,6 +90,9 @@ git rerere gc
 # List the resolution database.
 ls .git/rr-cache/
 ```
+
+Never write `~/.gitattributes`. It is the user's global Git file and can hold unrelated rules.
+Report the missing lines, and let the user add them.
 
 ## Special cases
 

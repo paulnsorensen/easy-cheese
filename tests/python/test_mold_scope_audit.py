@@ -34,7 +34,7 @@ class TestOneTableOneConfirm:
     def test_only_leverage_rows_and_unresolved_bindings_need_a_verb(self) -> None:
         body = _text(HANDSHAKE)
         assert "A row needs its own explicit verb only when it fires a leverage trigger" in body
-        assert "A row that fires a leverage trigger needs its own verb" in body
+        assert "A row that fires a leverage trigger or adds scope needs its own verb" in body
         assert "A `Bound` row needs no approval" in body
 
     def test_leverage_rows_render_as_blocking_in_the_template(self) -> None:
@@ -80,7 +80,7 @@ class TestOneTableOneConfirm:
 
     def test_save_approved_accepts_the_defaults(self) -> None:
         body = _text(HANDSHAKE)
-        assert "It accepts every other default." in body
+        assert "A save accepts every other default." in body
         assert "explicit per-term approval" not in body
 
     def test_skill_execution_gate_names_the_table(self) -> None:
@@ -88,3 +88,17 @@ class TestOneTableOneConfirm:
         assert "scope audit table before presenting any Cook option" in gate
         assert "save a validated parent spec or early curd mini-spec without an approval turn" in gate
         assert "Require explicit approval for each term" not in gate
+
+
+class TestScopeChangingRowsNeedAVerb:
+    """AC-21: a row that adds or cuts scope needs its own verb."""
+
+    def test_needs_your_verb_covers_rows_that_add_or_cut_scope(self) -> None:
+        body = _text(HANDSHAKE)
+        flat = " ".join(body.split())
+        assert "adds or cuts scope" in flat
+        section = _section(body, "## Scope audit table")
+        assert "| needs your verb | scope |" in section
+        audit = _section(body, "## Non-goals audit")
+        assert "`[AGENT-INTRODUCED]` non-goal cuts scope" in " ".join(audit.split())
+        assert "renders `needs your verb`" in " ".join(audit.split())

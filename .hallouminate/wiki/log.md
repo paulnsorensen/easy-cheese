@@ -2,6 +2,8 @@
 
 ## Log
 
+- 2026-12-21 · leverage-scale · new-page · analytics/mold-questions-per-run.md · questions per Mold run before the choice scale (median 3, mean 3.43, n=7 Claude runs 2026-10-18 to 2026-12-20), query text, link to issue 978 for the after-count.
+- 2026-12-21 · leverage-scale · merged · decisions/leverage-is-the-ceremony-axis.md · the consequential-fork definition now points at the choice scale for Mold and Culture; Open item links the before-count.
 - 2026-09-27 · wedge-migration · merged · architecture/pyz-bundling-pipeline.md, architecture/skill-python-bundle-doctrine.md, tooling.md, architecture.md, architecture/bundle-command-dispatch.md, architecture/ultracook-runtime-retirement.md, gotchas/stacked-pr-restack.md · wedge replaces the committed Shiv archives: launcher + lock per skill, assets on the `wedge` release, gates in scripts/runtime_gates.py; pyz-pipeline-contracts ADRs and spec marked superseded
 - 2026-07-22 · cook+age:baseline-repair-pathway · merged · adr/baseline-repair-pathway-004.md · dispatch-brief-level override (chain forward with `--auto --open-pr` via prompt instruction, not a SKILL.md edit) added to the Decision bullet.
 - 2026-07-22 · cook+age:baseline-repair-pathway · merged · adr/plate-publication-boundary-001.md · new pre-check ahead of New-PR topology policy: a `worktree-agent-repair-*` branch resolves through the repair pathway's mechanical file-overlap check first.
@@ -164,6 +166,8 @@
 - 2026-12-20 · 6d421b1038840498 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · adoption status from git log and git blame at a2dd965d: suggestion 1 in part by #786 and #892, suggestions 2 and 3 in part by #787, suggestion 4's admission question in part by #866 (in Press and Cook, not Age); suggestions 5 to 7 stay candidates. Replaces "None of these is adopted".
 - 2026-12-20 · 6d421b1038840498 · ingested · — · 20 claims: 16 written, 4 skipped as outside the requested deltas (CodeHealth token cost, TDD-Agent refinement, Gherkin v43 releases, METR listing). 29 frozen probes pass, 23 at rank 1.
 - 2026-12-20 · — · findability-measure · — · 22/22
+
+- 2026-12-24 · cook:one-gate-followups · curated · architecture/hard-cheese-gate-contract.md, adr/plate-publication-boundary-001.md, architecture/handoff-preamble-grammar.md, workflow-invariants.md, post-pr-wiki-writeback.md · one approval before the build and one publisher per loop (PR #996); a plain `/age` that fixed nothing does not publish; a direct `/plate` records `durable_flags:` itself.
 
 
 - 2026-12-22 · fdccaebec6490340 · new-page · sources/rethinking-claude-code-best-practices.md · Anthropic post (2026-12-16): each job of the person in the loop needs a new owner; tests first and locked, deny rules for what cannot be taken back, risk-tiered review, capped nits.

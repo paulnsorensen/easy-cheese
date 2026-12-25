@@ -42,6 +42,11 @@ body {
 .mc-accent { color: var(--accent); }
 .mc-mono-dim { color: var(--text-dim); font: 400 12px/1.5 var(--font-mono); }
 .mc-chip-accent { background: var(--accent-low); color: var(--accent-high); }
+.mc-facts { margin-block-start: var(--space-2); color: var(--text-dim); font-size: 13px; }
+.mc-facts summary { cursor: pointer; font: 400 12px/1.5 var(--font-mono); }
+.mc-facts dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 var(--space-3); margin: var(--space-2) 0 0; }
+.mc-facts dt { font: 400 12px/1.5 var(--font-mono); }
+.mc-facts dd { margin: 0; }
 .mc-ledger { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--space-3) var(--space-5); align-items: baseline; }
 .mc-ledger-items { display: grid; gap: var(--space-2); }
 .mc-panel-head { display: flex; align-items: baseline; gap: var(--space-3); }
@@ -89,7 +94,7 @@ body {
 .mc-convo-body { display: grid; gap: var(--space-5); align-content: start; }
 .mc-summary { margin: 0; overflow-wrap: anywhere; color: var(--text-dim); }
 .mc-fork { display: grid; gap: var(--space-3); min-inline-size: 0; }
-.mc-fork-basis { margin: 0; color: var(--text); }
+.mc-fork-basis { max-inline-size: 32em; margin: 0; color: var(--text); }
 .mc-question { padding: var(--space-5); }
 .mc-question .ec-options { margin-block-end: var(--space-3); }
 .mc-trail { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); color: var(--text-dim); font: 400 0.8rem/1.4 var(--font-mono); }

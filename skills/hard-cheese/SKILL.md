@@ -18,9 +18,9 @@ The gate reduces **epistemic debt**. This debt exists when code passes checks, b
 Arguments:
 
 - `<slug>` identifies the artifact at `.cheese/hard-cheese/<slug>.md`. This argument is optional. Without it, use the short SHA of `HEAD`. An explicit slug overrides the SHA.
-- `--socratic-cap N` sets the maximum number of retries. The gate then marks the artifact `FAILED` and returns a non-zero status. The default is `3`. Vibecheck has no limit, but easy-cheese prevents infinite loops.
+- `--socratic-cap N` sets the maximum number of retries. The gate then marks the artifact `FAILED` and returns a non-zero status. The default is `3`.
 - `--passing-score N` sets the minimum SOLO score for PASS. Use a value from `1` through `5`. The default is `3`. The gate treats a previous PASS below this value as stale.
-- `--no-judge` enables log-only mode. Record the user's explanation with `status: LOGGED`. Do not start the judge sub-agent. This mode is the easy-cheese equivalent of the optional JSONL telemetry mode in vibecheck. It retains more content. See `## Divergence from the paper`.
+- `--no-judge` enables log-only mode. Record the user's explanation with `status: LOGGED`. Do not start the judge sub-agent. See `## Divergence from the paper`.
 
 ## Invocation modes
 
@@ -31,9 +31,8 @@ Arguments:
 
 `--hard` passes through `/cheese → /mold → /cook (⇄ /press) → /age → /cure → /plate`. Only `/plate` runs `/hard-cheese`.
 
-See [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for portability requirements. It covers helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
-Use the bundle or repository helper first. Use `${CLAUDE_SKILL_DIR}` only as an optional host fallback.
-The handoff blocks define the portable contract because slash commands are host renderings, not the control model.
+See [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for portability requirements.
+Slash commands are host renderings, not the control model.
 
 ## Flow
 
@@ -138,46 +137,27 @@ Each invocation appends attempts and does not overwrite rows. If `HEAD` changes,
 ## Sub-agent contract — fresh judge
 
 - **Use fresh context for every invocation.** The code-writing context can bias the judge.
-- Resolve a no-tool or read-only `reviewer` at `powerful` power and `high` effort. Use the shared agent resolver.
-- The shared resolver pins each reviewer to `powerful`. Do not lower this value for the judge.
+- Resolve a no-tool or read-only `reviewer` at `powerful` power and `high` effort through the shared agent resolver. Do not lower this value for the judge.
 - Use a general worker only with no-write enforcement. Set `degraded: true`.
-- Use `references/judge-prompt.md` as the system prompt.
-- Give the judge the diff summary, the optional spec excerpt, the `targets` JSON, and the explanation. Require a JSON reply. Prohibit repository writes.
 - **Parse the JSON output.** On a parse error, log an `ERROR` attempt and fail open.
 
-The gate requires a host sub-agent feature. Without this feature, recommend `/hard-cheese --no-judge` to record the explanation without a grade.
+Without a host sub-agent feature, recommend `/hard-cheese --no-judge` to record the explanation without a grade.
 
 ## Attribution
 
 > Sankaranarayanan, S. (2026). *Mitigating 'Epistemic Debt' in Generative AI-Scaffolded Novice Programming using Metacognitive Scripts.* Proceedings of the 13th ACM Conference on Learning at Scale. <https://arxiv.org/abs/2602.20206>
 
-The implementation uses the open-source VS Code extension from the paper's author:
-
-<https://github.com/sreecharansankaranarayanan/vibecheck>
-
-This `SKILL.md`, `references/judge-prompt.md`, and each artifact include the attribution. Thus, the citation stays with the audit trail.
+The implementation uses the open-source VS Code extension from the paper's author: <https://github.com/sreecharansankaranarayanan/vibecheck>. Keep the attribution in each artifact.
 
 ## Divergence from the paper
 
-Hard-cheese has three differences from vibecheck:
+Hard-cheese has three differences from vibecheck. Add each new difference to this section.
 
-**1. Judge errors.** Vibecheck fails closed. The modal blocks code application until the judge recovers or the user retries.
+**1. Judge errors.** Vibecheck fails closed: the modal blocks code application until the judge recovers. Hard-cheese fails open, so an API failure cannot block pull request work. The gate records an `ERROR`, prints a warning, and returns `0`.
 
-Hard-cheese fails open. The gate records an `ERROR`, prints a warning, and returns `0`.
+**2. Telemetry content.** Vibecheck never records the text of an explanation, only its length. Hard-cheese records the complete text of every explanation in the local artifact, which `.gitignore` keeps on the author's machine. Tell the user about this retention before `--no-judge` records the first explanation.
 
-This policy prevents API failures from blocking pull request work.
-
-**2. Telemetry content.** Vibecheck records the length of an explanation. It never records the text of an explanation.
-
-Hard-cheese records the complete text of every explanation in the local artifact. The `.gitignore` file excludes `.cheese/`, so this text remains on the author's machine.
-
-Tell the user about this retention before `--no-judge` records the first explanation.
-
-**3. Prompt wording.** Vibecheck's prompt states its three questions without a lead sentence.
-
-Hard-cheese adds a purpose-first lead sentence and a pointer to the ranked regions. The paper's three questions stay verbatim.
-
-Add each new difference to this section.
+**3. Prompt wording.** Hard-cheese adds a purpose-first lead sentence and a pointer to the ranked regions. The paper's three questions stay verbatim.
 
 ## Composition with `--auto`
 
@@ -214,17 +194,12 @@ Then print one applicable message:
 | Ranking the hunks for the prompt | `rank-hunks` bundle command | none — skip the ranked regions and note the gap |
 | Reading the spec (when present) | bounded file read per [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md) | host file read |
 | Spawning the judge | host sub-agent primitive (`Agent()` or harness equivalent) | none — without sub-agent spawn, run `--no-judge` mode and tell the user the judge is unavailable |
-| GitHub / PR context (out of scope here) | n/a | n/a |
 
 ## Rules
 
-- Run the judge sub-agent in fresh context. Do not use the code-writing context to grade the author's understanding.
-- Do not coach the user before the answer. The explanation is the artifact under test.
-- Show only the judge's Socratic questions after a FAIL. Do not add hints.
-- Show the ranked regions; add no question or hint before the first attempt.
+- Do not coach the user. Show only the ranked regions before the first attempt, and only the judge's Socratic questions after a FAIL.
 - Pass the user's explanation to the judge unchanged.
-- Always run the freshness check. A changed `HEAD` requires a new attempt sequence.
-- Record every ERROR attempt. Show a warning for each judge failure.
+- Record every ERROR attempt, and show a warning for each judge failure.
 - Do not call a GitHub tool or a pull request tool. The gate operates before code enters review.
 - Apply the shared voice rules from `../age/references/voice.md`. Report the result. Classify the residual risk as `certain | speculating | don't know`.
 - Do not describe FAILED as `"almost passing"`.

@@ -173,7 +173,7 @@ For every new PR, an explicit topology choice is authoritative. Otherwise `/plat
 decides the shape without asking: `single`, `orthogonal_flat`, `stacked_linear`, or a
 dependent chain plus independent PRs ([[plate-publication-boundary-002]]). It never
 stacks parts that do not depend on each other. Dependency and cohesion decide the shape;
-size never decides it alone. `/cook`'s parallel fan pathway (`--open-pr`) runs that policy
+size never decides it alone. `/cook`'s parallel fan pathway runs that policy
 before seed or worker commits, records `plate_layout` and `shape` in its manifest and PR
 plan, and reuses the resolution at terminal publication. A supplied plan cannot override an
 explicit choice. Existing PR updates preserve detected topology. A stack runs the write,

@@ -21,6 +21,33 @@ function Chip({id, accent}) {
   return <><span className={`ec-chip${accent ? ' mc-chip-accent' : ''}`}>{id}</span>&nbsp; </>;
 }
 
+const FACT_LABELS = [
+  ['location', 'location'],
+  ['later_cost', 'later cost'],
+  ['precedent', 'precedent'],
+  ['blast_radius', 'blast radius'],
+  ['confidence', 'confidence'],
+];
+
+function StepChip({step}) {
+  if (!Number.isInteger(step) || step < 1 || step > 4) return null;
+  return <><span className="ec-chip mc-chip-step">step {step}</span>&nbsp; </>;
+}
+
+function Facts({facts}) {
+  if (!facts || typeof facts !== 'object' || Array.isArray(facts)) return null;
+  const rows = FACT_LABELS.filter(([key]) => typeof facts[key] === 'string' && facts[key]);
+  if (!rows.length) return null;
+  return (
+    <details className="mc-facts">
+      <summary>facts</summary>
+      <dl>
+        {rows.map(([key, label]) => <React.Fragment key={key}><dt>{label}</dt><dd>{facts[key]}</dd></React.Fragment>)}
+      </dl>
+    </details>
+  );
+}
+
 export function LedgerPanel({ledger}) {
   return (
     <section className="ec-panel mc-ledger" aria-label="Ledger">
@@ -36,8 +63,10 @@ export function LedgerPanel({ledger}) {
                 <span key={item.id || index}>
                   <Pinnable anchor={itemAnchor('ledger', item)} highlight={Boolean(item.highlight)}>
                     <Chip id={item.id} accent={accent} />
+                    <StepChip step={item.step} />
                     <Inline text={item.text} />
                   </Pinnable>
+                  <Facts facts={item.facts} />
                 </span>
               ))}
             </div>

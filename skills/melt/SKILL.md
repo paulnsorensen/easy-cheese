@@ -129,7 +129,7 @@ handoff_gate:
       description: Publish completed work through /plate.
       dispatch: /plate
       context:
-        flags: [<propagated --hard, --open-pr>]
+        flags: [<propagated --hard>]
     - id: checkpoint-and-stop
       label: Checkpoint & stop
       description: Write a durable checkpoint, then pause the pipeline.
@@ -142,6 +142,7 @@ handoff_gate:
 
 Omit `rerun-upstream` and recommend `stop` when its invocation is unknown.
 Wait for the user's selection. Run a selected non-stop action immediately.
-Melt never commits or pushes. `/plate` owns publication.
+`operation --continue` lets Git record the commit that completes the operation.
+Melt makes no other commit and never pushes. `/plate` owns publication.
 
 See the [generated command inventory](references/commands.md) for all Melt commands.

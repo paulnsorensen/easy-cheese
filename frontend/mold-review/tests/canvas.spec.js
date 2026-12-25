@@ -29,7 +29,7 @@ async function serveExample(name) {
 }
 
 async function serveDocument(document) {
-  const state = await mkdtemp(join(tmpdir(), 'mold-canvas-'));
+  const state = await mkdtemp(test.info().outputPath('mold-canvas-'));
   const input = join(state, 'revision.json');
   await writeFile(input, JSON.stringify(document));
   execFileSync('python3', [archive, 'review', 'publish', '--state-dir', state, '--input', input], {cwd: root});
@@ -90,6 +90,24 @@ test('evidence leads into each fork and the ledger decisions read as EARS requir
     await expect(ledger).toContainText('WHEN two agents write at once THE store SHALL serialize the writes');
     await expect(ledger).toContainText('THE store SHALL import only the Python standard library.');
     await expect(page.getByRole('region', {name: 'Requirements'})).toContainText('F-3 · Which shape does the public interface take?');
+  } finally {
+    s.child.kill();
+  }
+});
+
+test('a ledger item shows its step beside the id and keeps its facts behind a toggle', async ({page}) => {
+  const s = await serveExample('01-bounds.json');
+  try {
+    await page.goto(s.url);
+    const ledger = page.getByRole('region', {name: 'Ledger'});
+    const item = ledger.locator('span', {has: page.locator('.ec-chip', {hasText: /^AD-1$/})}).last();
+    await expect(item.locator('.ec-chip').nth(0)).toHaveText('AD-1');
+    await expect(item.locator('.ec-chip').nth(1)).toHaveText('step 2');
+    await expect(ledger.getByText('step 4')).toBeVisible();
+    await expect(ledger.getByText('blast radius')).toBeHidden();
+    await ledger.getByText('facts', {exact: true}).click();
+    await expect(ledger.getByText('blast radius')).toBeVisible();
+    await expect(ledger).toContainText('the store module only');
   } finally {
     s.child.kill();
   }
@@ -754,6 +772,39 @@ test('unbroken summary leaves send controls inside the desktop viewport', async 
     const bounds = await sendEnd.boundingBox();
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(1280);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  } finally {
+    s.child.kill();
+  }
+});
+
+test('mouse click selects a radio just above the pinned desktop composer', async ({page}) => {
+  const s = await serveDocument(denseDocument({requirements: false, artifacts: false}));
+  try {
+    await page.setViewportSize({width: 1280, height: 640});
+    await page.goto(s.url);
+    await expect(page.locator('.mc-composer')).toHaveCSS('position', 'sticky');
+    const fork = page.getByRole('group', {name: 'Fork 2: where does the retry count live?'});
+    const radio = fork.getByRole('radio', {name: /Fork 2 option a/});
+    await expect(radio).not.toBeChecked();
+    const point = await radio.evaluate(node => {
+      const composer = document.querySelector('.mc-composer');
+      const center = () => {
+        const box = node.getBoundingClientRect();
+        return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+      };
+      window.scrollBy(0, center().y - composer.getBoundingClientRect().top + 4);
+      const {x, y} = center();
+      return {
+        x, y,
+        hitsRadio: document.elementFromPoint(x, y) === node,
+        cardBottom: node.closest('.ec-option').getBoundingClientRect().bottom,
+        composerTop: composer.getBoundingClientRect().top,
+      };
+    });
+    expect(point.hitsRadio).toBe(true);
+    expect(point.cardBottom).toBeGreaterThan(point.composerTop);
+    await page.mouse.click(point.x, point.y);
+    await expect(radio).toBeChecked();
   } finally {
     s.child.kill();
   }
