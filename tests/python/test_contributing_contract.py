@@ -21,9 +21,10 @@ def test_does_not_teach_the_rejected_command_pattern() -> None:
 
 def test_names_every_toolchain_the_full_gate_requires() -> None:
     assert "node --test" in JUSTFILE
-    assert "cargo test" in JUSTFILE
+    assert "cargo test" not in JUSTFILE
     assert "corepack pnpm" in JUSTFILE
-    for prerequisite in ("Corepack", "Cargo", "bats-core", "ShellCheck", "uv"):
+    assert "Cargo" not in CONTRIBUTING
+    for prerequisite in ("Corepack", "bats-core", "ShellCheck", "uv"):
         assert prerequisite in CONTRIBUTING, f"CONTRIBUTING.md must name {prerequisite}"
 
 
