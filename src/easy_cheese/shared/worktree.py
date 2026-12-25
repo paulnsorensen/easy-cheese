@@ -14,6 +14,9 @@ owns `teardown()` (worktree remove + branch delete) for every completed curd.
 from __future__ import annotations
 
 import os
+import re
+import subprocess
+from collections.abc import Sequence
 from pathlib import Path
 
 import fromargs
@@ -22,6 +25,7 @@ import fromargs
 from easy_cheese.shared import git_utils
 
 WORKTREE_DIR = ".claude/worktrees"
+_ADD_ATTEMPTS = 3
 
 
 def _worktree_path(slug: str) -> str:
@@ -32,13 +36,19 @@ def _worktree_branch(slug: str) -> str:
     return f"worktree-agent-{slug}"
 
 
+def _git_error(
+    args: Sequence[str], result: subprocess.CompletedProcess[str]
+) -> fromargs.CliError:
+    return fromargs.CliError(
+        f"git {' '.join(args)} failed ({result.returncode}): {result.stderr.strip()}"
+    )
+
+
 def _git(repo: str, *args: str) -> str:
     """Run a git command in `repo`; raise CliError (loud) on failure."""
     result = git_utils.run_git(list(args), cwd=repo)
     if result.returncode != 0:
-        raise fromargs.CliError(
-            f"git {' '.join(args)} failed ({result.returncode}): {result.stderr.strip()}"
-        )
+        raise _git_error(args, result)
     return result.stdout
 
 
@@ -74,11 +84,32 @@ def _validate_teardown_target(path: str, branch: str) -> None:
 
 
 def create(slug: str, base: str, *, repo: str = ".") -> dict[str, object]:
-    """Create a fresh worktree off ``base``."""
+    """Create a fresh worktree off ``base``.
+
+    A sibling curd's `git commit` starts `git maintenance run --auto`, which can
+    prune the half-created `.git/worktrees/<name>` entry of a concurrent add.
+    Only that failure is retried."""
     _validate_slug(slug)
     path = _worktree_path(slug)
     branch = _worktree_branch(slug)
-    _ = _git(repo, "worktree", "add", "-b", branch, path, base)
+    args = ["worktree", "add", "-b", branch, path, base]
+    pruned = (
+        rf"could not open '[^']*worktrees/agent-{re.escape(slug)}\d*"
+        r"/(locked|gitdir|commondir)' for writing: No such file or directory"
+    )
+    # The match needs git's untranslated messages.
+    env = {**os.environ, "LC_ALL": "C"}
+    for attempt in range(1, _ADD_ATTEMPTS + 1):
+        result = git_utils.run_git(args, cwd=repo, env=env)
+        if result.returncode == 0:
+            break
+        error = _git_error(args, result)
+        if not re.search(pruned, result.stderr):
+            raise error
+        # git reaches this step only after `-b` made the branch, so it is ours.
+        _ = _git(repo, "branch", "-D", branch)
+        if attempt == _ADD_ATTEMPTS:
+            raise error
     return {"path": path, "branch": branch}
 
 

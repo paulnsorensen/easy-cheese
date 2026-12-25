@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
 
 import fromargs
 
-from easy_cheese.shared import worktree
+from easy_cheese.shared import git_utils, worktree
 
 
 def _run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -45,6 +46,91 @@ class TestCreate:
         assert (repo / str(info["path"])).is_dir()
         branches = _run(repo, "branch", "--list", "worktree-agent-curd1").stdout
         assert "worktree-agent-curd1" in branches
+
+def _fail_adds_as_pruned(
+    monkeypatch: pytest.MonkeyPatch, *, failures: int, admin_file: str = "locked"
+) -> list[list[str]]:
+    """Fail the first `failures` calls to `git worktree add` as git does when a
+    concurrent `git maintenance` prunes the half-created admin entry: the `-b`
+    branch exists, the admin file cannot be opened, and git has removed its own
+    worktree dir. Returns the argv of every `worktree add` call."""
+    real_run_git = git_utils.run_git
+    adds: list[list[str]] = []
+
+    def run_git(
+        args: list[str], *, cwd: str, env: Mapping[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        if args[:2] != ["worktree", "add"]:
+            return real_run_git(args, cwd=cwd, env=env)
+        adds.append(args)
+        if len(adds) > failures:
+            return real_run_git(args, cwd=cwd, env=env)
+        _, _, _, branch, path, base = args
+        _ = real_run_git(["branch", branch, base], cwd=cwd)
+        stderr = (
+            f"Preparing worktree (new branch '{branch}')\n"
+            f"fatal: could not open '.git/worktrees/{Path(path).name}/{admin_file}'"
+            " for writing: No such file or directory\n"
+        )
+        return subprocess.CompletedProcess(args, 128, "", stderr)
+
+    monkeypatch.setattr(git_utils, "run_git", run_git)
+    return adds
+
+
+class TestCreateSurvivesPrune:
+    """Parallel curds: a sibling's commit starts `git maintenance`, which can
+    prune an entry that a concurrent `git worktree add` has only half made."""
+
+    @pytest.mark.parametrize("admin_file", ["locked", "gitdir", "commondir"])
+    def test_pruned_add_is_retried(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch, admin_file: str
+    ) -> None:
+        adds = _fail_adds_as_pruned(monkeypatch, failures=1, admin_file=admin_file)
+
+        info = worktree.create("curd9", "main", repo=str(repo))
+
+        assert len(adds) == 2
+        wt = repo / str(info["path"])
+        assert _run(wt, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == (
+            "worktree-agent-curd9"
+        )
+
+    def test_retries_are_bounded_and_leave_no_branch(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        adds = _fail_adds_as_pruned(monkeypatch, failures=100)
+
+        with pytest.raises(fromargs.CliError, match="could not open"):
+            _ = worktree.create("curd10", "main", repo=str(repo))
+
+        assert len(adds) == 3
+        assert _run(repo, "branch", "--list", "worktree-agent-*").stdout == ""
+
+    def test_other_failure_is_not_retried(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        adds = _fail_adds_as_pruned(monkeypatch, failures=0)
+
+        with pytest.raises(fromargs.CliError, match="invalid reference"):
+            _ = worktree.create("curd11", "no-such-base", repo=str(repo))
+
+        assert len(adds) == 1
+
+    def test_existing_branch_is_neither_deleted_nor_reset(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _ = _run(repo, "branch", "worktree-agent-curd12", "main")
+        before = _run(repo, "rev-parse", "worktree-agent-curd12").stdout
+        _ = _run(repo, "commit", "--allow-empty", "-m", "move main")
+        adds = _fail_adds_as_pruned(monkeypatch, failures=0)
+
+        with pytest.raises(fromargs.CliError, match="already exists"):
+            _ = worktree.create("curd12", "main", repo=str(repo))
+
+        assert len(adds) == 1
+        assert _run(repo, "rev-parse", "worktree-agent-curd12").stdout == before
+
 
 class TestHarvest:
     def test_cherry_picks_curd_commit_without_fetch(
