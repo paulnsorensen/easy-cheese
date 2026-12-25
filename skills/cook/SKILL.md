@@ -47,10 +47,11 @@ Resolve a bare slug to `path` from `python3 skills/cook/scripts/cook.pyz artifac
 A Mold spec path or finalized direct inputs enter through § Mold-to-Cook ingress.
 Flags:
 
-- `--auto` chains `/age → /cure` after the in-Cook Press loop.
+- `--auto` names the default: after the in-Cook Press loop, Cook chains `/age → /cure → /plate` without a question.
+- `--safe` shows the `## Handoff` menu instead of the default chain.
 - `--prototype` runs a plan → spike → check loop, then stabilizes; read [`references/prototype-mode.md`](references/prototype-mode.md).
 - `--hard` propagates through `/plate`.
-- `--open-pr` lets terminal `/plate` publish. Auto mode never adds this flag.
+- `--open-pr` stays accepted. The default chain already opens the pull request.
 - `--resume <slug>` resumes a typed fan handoff and its referenced artifacts.
 - `--result <path>` runs a ready Mold result.
 - `--spec <spec-path>` names the selected Mold spec. A plan whose `dependencies` cross `landing.layers` is refused before coder dispatch.
@@ -63,7 +64,7 @@ Optional context payload:
   Show every accepted hit in the **Contract** step so the user can challenge a stale decision; prefer these decisions over an invented approach.
   [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md) defines the payload.
 
-Read `references/auto-mode.md`, `references/fan-pathway.md`, and `../cheese/references/formatting.md` for these policies.
+Use the house style in `../cheese/references/formatting.md`.
 
 ### Standalone fast-path
 
@@ -88,7 +89,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 5. **Press loop** — For behavior work, Cook dispatches a fresh-context Press agent; no menu.
    Read [`references/press-loop.md`](references/press-loop.md).
    Non-behavior work skips this step.
-6. **Hand off** — Write the package report and slug, then route to `/age → /cure`.
+6. **Hand off** — Write the package report and slug, then follow `## Handoff`.
 
 ## Fan pathway
 
@@ -98,18 +99,17 @@ Read [`references/fan-pathway.md`](references/fan-pathway.md) for topology and l
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
 
 **Curded.** Require a bound `spec_ref`, `planner_result_ref`, `plan_ref`, and exact `MoldCookCoverage` from a ready Mold finalization. The host validates them before `execute_bound_plan` dispatches any writer.
-Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the progress-aware fan state machine until clean, stalled, or blocked.
+Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the fan state machine until clean, stalled, or blocked.
 Each curd's Cook loop runs its own Press loop.
 The barrier runs Cook's integrated acceptance check on the merged tip.
 No global post-merge Press runs.
 Incomplete fan work never emits `next: press`; stalls route to Mold remediation planning.
 
-**Un-curded.** Keep small work in the single-coder path.
-For big work, ask "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches. Go?" unless `--auto`.
-Keep waves at a maximum of four.
+**Un-curded.** Use one coder for small work.
+For big work, announce "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches." and start. Ask only with `--safe`.
+Start up to four ready curds in one message, one worktree each.
 
-Use `python3 skills/cook/scripts/cook.pyz worktree teardown` for cleanup.
-Propagate `--auto` through dispatched phases.
+Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 
 ## Baseline capture
 
@@ -121,13 +121,9 @@ For source changes, follow [`code-intelligence-routing.md`](../cheese/references
 
 ## Quality gates
 
-Run only existing project commands.
-Run the most relevant tests for the changed area.
-Also run lint, type, and build commands when the project defines them.
-Do not remove, skip, or weaken unrelated tests to make the change pass.
-
-Use the baseline for gate failures.
-[`references/quality-gates.md`](references/quality-gates.md) defines the policy, the classification terms, and the baseline artifact.
+Run only existing project commands: the most relevant tests, then lint, type, and build commands.
+Do not remove, skip, or weaken a test to make the change pass.
+Judge gate failures against the baseline; [`references/quality-gates.md`](references/quality-gates.md) defines the policy and the baseline artifact.
 
 [`references/writer-views.md`](references/writer-views.md) generates schemas for writer-view payloads inline.
 The `normalize` and `validate` CLIs apply these schemas before agent-authored JSON reaches host-owned identifiers.
@@ -156,9 +152,8 @@ baseline: none | <path to the baseline artifact — shape in references/quality-
 The handback contract defines the canonical `status:` grammar, including `ok` and `halt`.
 Only `next:` and the additional keyed lines are specific to a phase.
 
-`artifact:` names the upstream artifact that this run consumed.
-For a Mold route, use the approved spec path.
-Leave `artifact:` empty when this run consumed no upstream artifact.
+`artifact:` names the upstream artifact that this run consumed. For a Mold route, use the approved spec path.
+Leave it empty when there is none.
 Do not point `artifact:` at this Cook report.
 
 Use the canonical boundary writer when you emit this handoff for the typed fan result.
@@ -179,17 +174,12 @@ Without that flag, the writer emits the preamble alone and removes the report.
 
 For a replan or a specification failure, use `--next mold` with the `https://schemas.easy-cheese.dev/planner-request` payload.
 [`references/fan-pathway.md`](references/fan-pathway.md) defines the request kind for each failure class.
-These `phase` and `next` values route only the legacy handoff file.
-The validated `CurdPlan` and normalized `CurdResult` remain the live fan state.
+These `phase` and `next` values route only the legacy handoff file; the validated `CurdPlan` and normalized `CurdResult` remain the live fan state.
+In a fan run, read each phase's handoff slug file from disk, not from stdout.
 
-In a fan run, read each phase's handoff slug file from disk.
-Do not infer the handoff from stdout.
-
-Set `next:` to the next runnable phase.
-Use `age` after the Press loop returns `green`, and after non-behavior work.
+Set `next:` to the next runnable phase:
+use `age` after the Press loop returns `green` and after non-behavior work, `mold` after a spec failure, and `done` only at true completion.
 Never publish `next: press` or `next: cook`; `needs-context` is a parent-owned same-phase retry.
-Use `mold` after a spec failure.
-Use `done` only at true completion.
 Omit `taste_test:` when its cost gate does not apply.
 
 Set `durable_flags:` to `none` by default.
@@ -204,38 +194,35 @@ The preamble accepts one physical line for each key, so never inline the mapping
 
 **Pipeline:** culture → mold → cook (⇄ press) → age → cure → plate
 
-After you write the report and slug, use the shared handoff gate.
-Read its **Standard forward-step menu** in [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md).
-The menu never offers Press.
-Behavior work reaches it only after the Press loop returns `green`.
-Start each option with the verb.
-Use these options for behavior and non-behavior work:
+The user's request to build was the approval. Ask for no other approval between phases; see [`handoff-gate.md`](../cheese/references/handoff-gate.md) § One approval, before building.
+After you write the report and slug, follow `## Auto mode` in the same turn.
+Obey a limit in the user's request, such as "stop after the build" or "no publication".
 
-- **Review the change** *(recommended)* — `/age <slug>`.
+With `--safe`, show the **Standard forward-step menu** from the handoff gate instead:
+
+- **Review the change** *(recommended)* — `/age <slug> --safe --open-pr`.
 - **Plate it** — `/age <slug> --auto --open-pr`: run the remaining review chain, then `/plate` resolves topology and publishes.
 - **Checkpoint & stop** — `/wheypoint`.
 - **Stop** — dispatch none.
 
+After either review choice, Age owns the loop and its publication.
+The menu never offers Press.
 Do not dispatch before selection.
 Run the selected command immediately.
-When the user invokes `--auto`, skip this gate.
-Take the route to `/age` directly.
 
 ## Auto mode
 
-Read [`references/auto-mode.md`](references/auto-mode.md) before auto mode.
-It defines validation, phase chains, early stops, Cure limits, publication ownership, fan isolation, and failure handling.
+Read [`references/auto-mode.md`](references/auto-mode.md), then start `/age <slug> --auto`.
+The file defines validation, phase chains, early stops, Cure limits, fan isolation, and failure handling.
+Cook owns the one terminal `/plate` dispatch, in the linear chain and in the fan pathway.
+A terminal Age is publishable only with `next: done`.
+`next: cure` or a missing `next` halts the chain, unless the user deferred every remaining finding.
 Show each stopping report and reason; never downgrade the result.
-In the linear chain, Cook does not invoke `/plate`.
-In the fan pathway, the Cook orchestrator owns its own terminal `/plate` dispatch.
 Fan progress state, not the legacy phase tables, decides each next action.
 
 ## No-chain isolation directive
 
 A spawned phase agent does not chain forward by itself; the orchestrator controls the chain.
-
-A terminal Age is publishable only with `next: done`.
-`next: cure` or a missing `next` halts the chain.
 
 ## Rules
 
@@ -250,9 +237,7 @@ A terminal Age is publishable only with `next: done`.
 - Do not use an incorrect approach to satisfy the request literally.
 - Apply the shared voice kernel in `../age/references/voice.md`; start the report with the answer and name loaded assumptions in the contract.
 - Mark residual risk as `certain | speculating | don't know`.
-- **Verification before `status: ok`:** Identify the gate command, run it during the current turn, and read the complete output before you make the claim.
-- Do not use `should`, `probably`, or `I think`.
-- State what the gate output shows.
+- **Verification before `status: ok`:** Identify the gate command, run it during the current turn, and read the complete output before you make the claim. State what the output shows. Do not use `should`, `probably`, or `I think`.
 
 ## Agent resolution
 

@@ -167,3 +167,5 @@
 - 2026-12-20 · 6d421b1038840498 · ingested · — · 20 claims: 16 written, 4 skipped as outside the requested deltas (CodeHealth token cost, TDD-Agent refinement, Gherkin v43 releases, METR listing). 29 frozen probes pass, 23 at rank 1.
 - 2026-12-20 · — · findability-measure · — · 22/22
 
+- 2026-12-24 · cook:one-gate-followups · curated · architecture/hard-cheese-gate-contract.md, adr/plate-publication-boundary-001.md, architecture/handoff-preamble-grammar.md, workflow-invariants.md, post-pr-wiki-writeback.md · one approval before the build and one publisher per loop (PR #996); a plain `/age` that fixed nothing does not publish; a direct `/plate` records `durable_flags:` itself.
+

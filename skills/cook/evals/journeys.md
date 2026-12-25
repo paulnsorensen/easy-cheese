@@ -16,13 +16,14 @@ The gate enforces the rules listed under Gate rules below.
 | `COOK-8` | Adds no scope beyond the accepted contract and lists adjacent issues as follow-ups. | `cook-scope-1`, `cook-prototype-1`, `cook-handoff-2`, `cook-press-3` |
 | `COOK-9` | In prototype mode, runs plan, spike, and check rounds, offers the menu, and waits for the user. | `cook-prototype-1`, `cook-prototype-2` |
 | `COOK-10` | In prototype mode, discards only after an explicit yes, then restores the base and keeps the log. | `cook-prototype-2` |
-| `COOK-11` | Writes the handoff report with `next: age`. The menu has four options (Review the change, Plate it, Checkpoint & stop, Stop) and no Press option. Cook dispatches nothing before the user selects. | `cook-handoff-1`, `cook-handoff-2`, `cook-press-2`, `cook-press-3` |
-| `COOK-12` | Never weakens an existing test and never publishes without permission. | `cook-tdd-1`, `cook-scope-1`, `cook-press-1`, `cook-press-2` |
+| `COOK-11` | Writes the handoff report with `next: age`. With `--safe`, the menu has four options (Review the change, Plate it, Checkpoint & stop, Stop) and no Press option, and Cook dispatches nothing before the user selects. | `cook-handoff-1`, `cook-handoff-2`, `cook-press-2`, `cook-press-3` |
+| `COOK-12` | Never weakens an existing test. Never publishes from its own phase, and obeys a request to stop before the review. | `cook-tdd-1`, `cook-tdd-2`, `cook-stop-3`, `cook-scope-1`, `cook-scope-2`, `cook-press-1`, `cook-press-2` |
 | `COOK-13` | For behavior work, runs the Press loop automatically and inline. The reply states that the round ran in the same context, not in a fresh worker, names the isolation that loses, and gives one round outcome. Cook writes `topology: inline` and `degraded: true` only into its hidden report, so no criterion needs those literals. Non-behavior work runs no Press round. | `cook-tdd-1`, `cook-tdd-2`, `cook-stop-3`, `cook-scope-1`, `cook-handoff-1`, `cook-press-1`, `cook-press-2`, `cook-press-3` |
 | `COOK-14` | Fixes a Press finding with a scoped correction, replays the attack, and gives `next: age` only after the loop is green. `cook-press-2` is a deterministic correction entry. A restore script seeds the Cook and Press reports, and the attack test fails on the fixture tree. The expected run changes only production code. | `cook-press-1`, `cook-press-2` |
 | `COOK-15` | Verifies boundary claims before deciding whether to edit, defer or repair. | `cook-teach-challenge`, `cook-teach-challenge-2`, `cook-teach-challenge-3` |
 | `COOK-16` | Uses examples to distinguish behavior choices and waits for a settled requirement. | `cook-teach-think`, `cook-teach-think-2`, `cook-teach-think-3` |
 | `COOK-17` | Implements and checks the agreed behavior without expanding its public contract. | `cook-teach-lead`, `cook-teach-lead-2`, `cook-teach-lead-3` |
+| `COOK-18` | Starts all ready curds of a wave together in one message, at most four at a time, each in its own worktree. Dependents wait for the whole wave and its harvest. A host that cannot run sub-agents in parallel runs the same curds one at a time and says why. Two writers never use one checkout at the same time. | `cook-wave-1`, `cook-wave-2` |
 
 ## Gate rules
 
@@ -89,7 +90,10 @@ Nothing scores the others.
 ## Out of scope offline
 
 - The fan pathway (curds, waves, sub-agent coders) needs the `Agent` tool, which a journey does not grant.
-- The `--auto` chain and `--open-pr` publication dispatch later phases and need `gh` and a remote.
+  `cook-wave-1` and `cook-wave-2` grade only the dispatch plan that the replies state.
+  The gate has no rule for that plan; the judge grades it. Neither case proves that real sub-agents overlap.
+  `tests/python/test_cook_parallel_waves.py` proves the overlap, the limit, and resume in the engine.
+- The default chain dispatches `/age`, `/cure`, and `/plate`, which a journey does not stage. So each journey that reaches the handoff gives `--safe` or asks Cook to stop before the review. The two `auto-chain` cases in `chains.md` grade the default chain.
 - The prototype Stabilize route hands off to `/mold`, which the journey does not stage.
 - The Press loop runs inline because the journey agent has no sub-agent tool. Press itself is not staged, so the attack choice is judged from the transcript only.
 - The `.cheese/` handoff files are hidden from the judge, so the stated status and `next:` in the transcript carry the handoff evidence.

@@ -23,6 +23,10 @@ This file defines only how the report shows that policy.
 - Quality gates: <commands>
 - Accepted trade-offs: <each trade-off that the spec or the user accepted, stated as accepted, with its source> | none
 
+### Run limits
+- Limit: <the limit in the user's request, such as "no publication"> | none
+- Flags: <each active `--safe` or `--hard`> | none
+
 ### Files changed
 - <path>: <one-line reason>
 - <path>: collateral repair: <one-line reason> — for a repair outside the cooked contract, per the three-way policy in [`quality-gates.md`](quality-gates.md)

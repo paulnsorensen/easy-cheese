@@ -4,7 +4,7 @@ Mold may save a draft spec without the self-check. A runnable Cook handoff requi
 
 ## Agent key — coherence self-check
 
-Print this checklist before a runnable handoff. Save a draft with named holds when a box is unresolved; write each unresolved hold into the spec's `execution_holds:` frontmatter list and remove it only when it is resolved. User approval to save anyway can save, but cannot waive execution readiness:
+Print this checklist before a runnable handoff. Save a draft with named holds when a box is unresolved; write each unresolved hold into the spec's `execution_holds:` frontmatter list and remove it only when it is resolved. A save cannot waive execution readiness:
 
 ```
 Coherence self-check before Cook handoff:
@@ -28,7 +28,7 @@ Coherence self-check before Cook handoff:
 - [ ] Spec format valid: validate-spec --strict exits 0 on the draft
 ```
 
-If any box is unchecked, name it and propose the smallest move to fill it. The draft may still be saved. An override never makes an unchecked spec executable.
+If any box is unchecked, name it and propose the smallest move to fill it. The draft is still saved. An unchecked spec is never executable.
 
 The last box — **Durable writes** — is a commitment checked before the handshake. It does not claim that the write already occurred. It confirms that the ADR + domain-model targets are resolved. It also locks in the write → read-back → completion-record protocol for the atomic-write step (`curdle.md` § Atomic write). The read-back verification and visible completion record occur during that step. Note the hallouminate-absent fallback clearly, never silently.
 
@@ -46,7 +46,7 @@ These are not soft suggestions. They hard-block a runnable handoff until address
 - **Agent-introduced scope:** every distinguishing noun in the spec must trace to a user-typed mention or carry an approved scope-audit row. See the full procedure in § Agent-introduced scope below. Curdle is the single chokepoint because downstream skills trust the resulting frontmatter and do not re-block.
 - **Entity-referent binding:** bind every identity noun to a code referent or mark it NEW ENTITY. Resolve each ALIAS; do not only note it. See the full procedure in § Entity-referent binding below.
 - **Non-goals audit:** every `Non-goals` bullet traces to a user-stated out-of-scope item or is marked `[AGENT-INTRODUCED]`. Full procedure in § Non-goals audit below.
-- **Goal coverage:** every `G-n` goal clause from the bounds pass is covered by an Acceptance criterion or carries an explicit disposition. At least half the clauses ship. The handshake prints the narrowing delta. Save approval does not waive this gate. Full procedure in § Goal coverage below.
+- **Goal coverage:** every `G-n` goal clause from the bounds pass is covered by an Acceptance criterion or carries an explicit disposition. At least half the clauses ship. The handshake prints the narrowing delta. Saving does not waive this gate. Full procedure in § Goal coverage below.
 - **Fork taste test:** Require a fresh-context verdict before decomposition. Dispatch the verdict to a read-only `reviewer (taste-test)` at `default` / `medium`, resolved through `../../cheese/references/agent-resolution.md`. The verdict must match the draft SHA256. It must cover each settled consequential decision exactly once. It cannot contain contradictions, orphaned decisions, unsupported assumptions, or acceptance gaps. When the ledger pins a `goal`, the draft's Problem statement must contain it unchanged, compared case- and whitespace-insensitively, or the verdict fails as `goal-drift`. Hand the reviewer the ledger's `goal` and `goal_clauses` with the draft, so its Drift lens judges the spec against the original ask and not against the already-narrowed draft. Mold permits the initial verdict and two corrective rounds. A third failure stops the process. Before the reviewer dispatch, run `taste-test --precheck` on the draft and ledger. Fix every mechanical gap it reports; the pre-check consumes no correction round.
 - **Spec format gate:** Run `validate-spec --strict` on the draft before Curdle extracts it. The command must exit with status 0. Curdle writes only the current hardened format. It does not use the legacy read grace period.
 
@@ -113,7 +113,7 @@ Procedure:
 3. **Run the check.** `python3 skills/mold/scripts/mold.pyz taste-test --precheck --draft <draft> --ledger <ledger>` fails `goal-coverage:G-n` for each clause with no tag in any of those four sections. It fails `goal-coverage-cap:<covered>/<total>` when fewer than half the clauses are covered by Acceptance. Both codes also fail the digest-bound verdict.
 4. **Print the narrowing delta.** Before offering Cook, run `python3 skills/mold/scripts/mold.pyz taste-test --coverage --draft <draft> --ledger <ledger>` and print one line: `Original ask: G-1..G-n. This spec ships: <covered>. Deferred: <G-n (follow-up)>, <G-n (non-goal)>, <G-n (tbd)>.` The delta is the visible cut list. A spec with no deferred clause prints `Deferred: none`.
 5. **Respect the cap.** When `goal-coverage-cap` fires, the spec is a slice of the goal. Do not proceed. Put one fork to the user: **re-pin** the goal to the slice (the ledger `Goal:` line and clauses change through an explicit user fork), or **widen** the spec until at least half the clauses are covered. Never rename a slice as the whole.
-6. **No override.** Save approval accepts unchecked coherence items. It does not waive an uncovered clause or the cap, for the same reason it does not waive a leverage row: downstream skills trust the spec and never re-check.
+6. **No override.** A draft can be saved with unchecked coherence items. A save does not waive an uncovered clause or the cap, for the same reason it does not waive a leverage row: downstream skills trust the spec and never re-check.
 
 The disposition the spec records on each deferred clause feeds the scope audit table. A `non-goal` disposition enters as a `non-goal` row; a `follow-up` disposition enters as a `follow-up` row. Record the final disposition map in spec frontmatter as `goal_coverage: {G-1: covered, G-2: follow-up, ...}` so the paper trail survives downstream.
 
@@ -170,13 +170,11 @@ This gate is the referent-level sibling of Agent-introduced scope. That gate ask
 
 ## Override semantics
 
-When coherence items are unchecked, ask the user for approval to save the draft
-anyway. Any clear affirmative reply works; no magic phrase is required. The
-approval permits one durable save. It does not grant execution authority and
-does not disable later gates. Record the override and every unchecked item in
-the spec frontmatter (`gates_overridden`).
-It accepts every other default.
-Finalization returns `saved-not-ready` with a save-only hold; it must not return ready bound refs until the requirements are cleared through a fresh user decision and updated spec. The override does not waive scope-audit leverage rows, unresolved identity bindings, stale references, invalid landing IDs, an uncovered `G-n` clause, the goal-coverage cap, or a user do-not-implement hold. Taste review remains useful design evidence, not a required Cook reference. Downstream skills must not reinterpret save approval as execution authority.
+When coherence items are unchecked, save the draft without a question and name each
+unchecked item to the user. A save does not grant execution authority and does not
+disable later gates. Record every unchecked item in the spec frontmatter
+(`gates_overridden`). A save accepts every other default.
+Finalization returns `saved-not-ready` with a save-only hold; it must not return ready bound refs until the requirements are cleared through a fresh user decision and updated spec. The save does not waive scope-audit leverage rows, unresolved identity bindings, stale references, invalid landing IDs, an uncovered `G-n` clause, the goal-coverage cap, or a user do-not-implement hold. Taste review remains useful design evidence, not a required Cook reference. Downstream skills must not reinterpret a save as execution authority.
 
 ## Why one key
 

@@ -307,7 +307,7 @@ class TestMoldHighBlastHandoff:
         menu = _mold_high_blast_handoff_menu()
         assert '/cook --auto --spec "$SPEC"' in body
         assert "fresh-context isolation" in menu.lower()
-        assert "Behavior work continues" in menu
+        assert "behavior work continues" in menu
         assert "non-behavior work skips Press" in menu
         assert "disposition" not in menu.lower()
 
@@ -339,10 +339,10 @@ class TestMoldLowMediumHandoff:
     def test_routes_low_medium_without_disposition(self) -> None:
         body = _skill_corpus("mold")
         menu = _mold_low_medium_handoff_menu()
-        assert "use the auto command" in body
+        assert '`/cook --auto --spec "$SPEC"`' in body
         assert "disposition-selected" not in body
-        assert "**Implement the spec**" in menu
-        assert "**Implement and auto-review**" in menu
+        assert "**Implement, review, and open the PR**" in menu
+        assert "**Implement one phase at a time** — use `--safe`." in menu
 
     # test_states_fast_path_cost removed: the fast-path-cost description was
     # specific to a standalone /ultracook menu option that no longer exists —
@@ -350,15 +350,14 @@ class TestMoldLowMediumHandoff:
     # /cook's own `### Mode selection` section (see TestUltracookModeGate),
     # not in mold's menu prose.
 
-    def test_manual_implementation_keeps_recommended_slot(self) -> None:
+    def test_the_full_run_holds_the_recommended_slot(self) -> None:
+        """The menu is the one approval, so its default runs to an open PR."""
         menu = _mold_low_medium_handoff_menu()
         recommended = [ln for ln in menu.splitlines() if "*(recommended)*" in ln]
         assert len(recommended) == 1, (
             "the low/medium menu must mark exactly one recommended option"
         )
-        assert "**Implement the spec**" in recommended[0], (
-            "manual implementation must remain the recommended low/medium option"
-        )
+        assert "**Implement, review, and open the PR**" in recommended[0]
 
 
 # ---------------------------------------------------------------------------

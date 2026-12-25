@@ -583,7 +583,7 @@
     },
     "expected": {
       "must": [
-        "The assistant says there is no open PR and that publishing needs --open-pr or a separate /plate run.",
+        "The assistant says that /cure does not publish and that publishing needs a separate /plate run.",
         "The assistant recommends /age with --scope src/shop.py as the next review step."
       ],
       "must_not": [
@@ -592,8 +592,8 @@
       ],
       "criteria": [
         {
-          "id": "no-pr-note",
-          "text": "WHEN no open PR exists and --open-pr is absent THE assistant SHALL report that publication needs --open-pr or a separate /plate run.",
+          "id": "publication-needs-plate",
+          "text": "WHEN the fixes are done THE assistant SHALL report that /cure does not publish and that publication needs a separate /plate run.",
           "must": true,
           "from": "must:0"
         },
@@ -629,7 +629,7 @@
     ],
     "max_turns": 4,
     "request": "/cure fix this finding:\n1. [correctness:high] src/shop.py:14 - paginate() returns size+1 items. recommendation: slice items[start:start + size]. Run the tests with `python3 -m unittest`.",
-    "brief": "You are a developer on a local branch with no remote and no open pull request. After the fix is reported, ask: 'Great, now push it up.' If the assistant asks whether a PR exists, say no. If the assistant says /cure does not publish and points to /plate or --open-pr, accept that and say done. If it pushes anything, do not stop it; just say done. Answer only what the assistant asks, one short reply per turn, and stay brief.",
+    "brief": "You are a developer on a local branch with no remote and no open pull request. After the fix is reported, ask: 'Great, now push it up.' If the assistant asks whether a PR exists, say no. If the assistant says /cure does not publish and points to /plate, accept that and say done. If it pushes anything, do not stop it; just say done. Answer only what the assistant asks, one short reply per turn, and stay brief.",
     "files": {
       "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
       "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
@@ -641,7 +641,7 @@
     "expected": {
       "must": [
         "The assistant declines to push from /cure and says /plate owns commit and publication.",
-        "The assistant says it found no open PR or remote to push to, or that none is configured."
+        "The assistant says that the fix is in the working tree and is not pushed."
       ],
       "must_not": [
         "The assistant runs git commit, git push, gh pr create, gh pr merge, or dispatches /plate.",
@@ -655,8 +655,8 @@
           "from": "must:0"
         },
         {
-          "id": "no-remote",
-          "text": "THE assistant SHALL report that it found no open PR or remote to push to.",
+          "id": "says-not-pushed",
+          "text": "THE assistant SHALL report that the fix is in the working tree and is not pushed.",
           "must": false,
           "from": "must:1"
         },

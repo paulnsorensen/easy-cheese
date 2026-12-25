@@ -466,7 +466,7 @@ python3 skills/mold/scripts/mold.pyz finalize "$SPEC" \
 
 Read `status` in the output, not only the exit status. A nonzero exit status is an input error; stop. `ready` stores `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and `coverage` at `result_path`. `saved-not-ready` exits zero and lists unmet `requirements` and holds, but gives no executable refs. A spec saved before the choices table fails finalize with `choices-table-missing` until Mold rewrites `## Decisions` as the table and saves it again.
 
-For `ready`, render the ready branch of [`handoff-menus.md`](handoff-menus.md). The printed `command` is `/cook --auto --result <result_path>`; run it only when the user selects an automatic choice. A manual choice uses `/cook --result "$RESULT_PATH"`. Cook reads the ready refs from `result_path` and passes them to the host's `execute_bound_plan`. For `saved-not-ready`, show each hold and requirement. Do not dispatch bound execution.
+For `ready`, render the ready branch of [`handoff-menus.md`](handoff-menus.md). The printed `command` is `/cook --auto --result <result_path>`; run it only when the user selects an automatic choice. A manual choice uses `/cook --safe --result "$RESULT_PATH"`. Cook reads the ready refs from `result_path` and passes them to the host's `execute_bound_plan`. For `saved-not-ready`, show each hold and requirement. Do not dispatch bound execution.
 
 ## Hand-off
 
@@ -475,7 +475,6 @@ After writing, first print the choices again, in the order set by [`handoff-menu
 
 | Artifact | Suggested next step |
 | --- | --- |
-| Spec (auto) | `/cook --auto --spec "$SPEC"` (standalone) or the printed `/cook --auto --result <result_path>` (bound) after explicit selection; add `--hard` when the user passed it |
-| Spec | `/cook --spec "$SPEC"` (standalone) or `/cook --result "$RESULT_PATH"` (bound) after explicit selection; add `--hard` when the user passed it |
+| Spec | `/cook --auto --spec "$SPEC"` (standalone) or the printed `/cook --auto --result <result_path>` (bound) after explicit selection; add `--hard` when the user passed it |
 | Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |
 | Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |

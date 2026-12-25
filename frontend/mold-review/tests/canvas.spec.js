@@ -29,7 +29,7 @@ async function serveExample(name) {
 }
 
 async function serveDocument(document) {
-  const state = await mkdtemp(join(tmpdir(), 'mold-canvas-'));
+  const state = await mkdtemp(test.info().outputPath('mold-canvas-'));
   const input = join(state, 'revision.json');
   await writeFile(input, JSON.stringify(document));
   execFileSync('python3', [archive, 'review', 'publish', '--state-dir', state, '--input', input], {cwd: root});
@@ -271,27 +271,6 @@ test('decision map example opens on the decision map view', async ({page}) => {
   }
 });
 
-test('phone width turns the conversation into a bottom sheet', async ({page}) => {
-  // The bottom sheet is the legacy layout: a document without requirements.
-  const {requirements, ...legacy} = JSON.parse(await readFile(example('01-bounds.json'), 'utf8'));
-  expect(requirements.length).toBeGreaterThan(0);
-  const s = await serveDocument(legacy);
-  try {
-    await page.setViewportSize({width: 390, height: 844});
-    await page.goto(s.url);
-    const sheet = page.getByRole('complementary', {name: 'Conversation'});
-    await expect(sheet).toHaveCSS('position', 'fixed');
-    await expect(sheet.getByText('Which storage format?')).toBeVisible();
-    await page.getByRole('button', {name: 'Lower sheet'}).click();
-    await expect(sheet.getByText('Which storage format?')).toBeHidden();
-    await page.getByRole('button', {name: 'Raise sheet'}).click();
-    await expect(sheet.getByText('Which storage format?')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  } finally {
-    s.child.kill();
-  }
-});
-
 test('malformed agent field types still render the question and rail', async ({page}) => {
   const s = await serveDocument({
     goal: 42,
@@ -421,7 +400,7 @@ test('declared settlement does not unlock an open prerequisite', async ({page}) 
 test('narrow requirements and conversation never overlap, even with a long list', async ({page}) => {
   const requirements = Array.from({length: 24}, (_, index) => ({
     id: `R-${index + 1}`,
-    text: `WHEN event ${index + 1} occurs THE SYSTEM SHALL keep its full requirement text visible in the scrollable list.`,
+    text: `WHEN event ${index + 1} occurs THE SYSTEM SHALL keep its full requirement text visible in the page flow.`,
     status: index % 2 ? 'draft' : 'settled',
   }));
   const s = await serveDocument({requirements, questions: [{id: 'F-1', prompt: 'Choose one', options: [{id: 'a', label: 'A'}]}]});
@@ -434,9 +413,8 @@ test('narrow requirements and conversation never overlap, even with a long list'
     await expect(conversation).toHaveCSS('position', 'static');
     const [paneBox, conversationBox] = await Promise.all([pane.boundingBox(), conversation.boundingBox()]);
     expect(paneBox.y + paneBox.height).toBeLessThanOrEqual(conversationBox.y);
-    expect(await pane.locator('.mc-requirements-scroll').evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
-    await pane.locator('.mc-requirements-scroll').evaluate(node => { node.scrollTop = node.scrollHeight; });
-    await expect(pane.getByText(requirements[23].text)).toBeVisible();
+    expect(await nestedScrollPanes(page)).toEqual([]);
+    await expectReachableByPageScroll(page, pane.getByText(requirements[23].text));
     await tab(page, 'diagram').click();
     await conversation.getByRole('radio', {name: 'A'}).check();
     const sent = submitResponse(page);
@@ -473,20 +451,10 @@ test('short phone keeps a requirement and a whole question card usable under a l
     const shapes = page.locator('section.mc-shapes');
     const conversation = page.getByRole('complementary', {name: 'Conversation'});
     await expect(conversation.getByRole('group', {name: 'Which shape does the public interface take?'})).toBeAttached();
-    const fit = await page.evaluate(() => {
-      const scroll = document.querySelector('.mc-requirements-scroll');
-      const convo = document.querySelector('.mc-convo-scroll');
-      return {
-        requirement: scroll.clientHeight - scroll.querySelector('.mc-requirement').offsetHeight,
-        question: convo.clientHeight - convo.querySelector('.mc-question').offsetHeight,
-      };
-    });
-    expect(fit.requirement).toBeGreaterThanOrEqual(0);
-    expect(fit.question).toBeGreaterThanOrEqual(0);
     const [paneBox, shapesBox, conversationBox] = await Promise.all([pane.boundingBox(), shapes.boundingBox(), conversation.boundingBox()]);
     expect(paneBox.y + paneBox.height).toBeLessThanOrEqual(shapesBox.y);
     expect(shapesBox.y + shapesBox.height).toBeLessThanOrEqual(conversationBox.y);
-    expect(conversationBox.height).toBeLessThanOrEqual(667);
+    expect(await nestedScrollPanes(page)).toEqual([]);
     await conversation.getByRole('radio', {name: /Raw sqlite3 connection/}).check({timeout: 5000});
     const sent = submitResponse(page);
     await page.getByRole('button', {name: 'Send to agent'}).click();
@@ -507,7 +475,7 @@ for (const viewport of [{width: 375, height: 667}, {width: 844, height: 390}]) {
     try {
       await page.setViewportSize(viewport);
       await page.goto(s.url);
-      await expect(page.locator('main.mc-shell--requirements')).toBeAttached();
+      await expect(page.getByRole('region', {name: 'Requirements'})).toBeAttached();
       const stack = page.locator('.mc-shapes > .mc-stack');
       await stack.scrollIntoViewIfNeeded();
       expect(await stack.evaluate(element => element.clientHeight)).toBeGreaterThanOrEqual(160);
@@ -567,31 +535,6 @@ test('invalid dependencies report errors and restored waiting answers never subm
   }
 });
 
-test('requirements revision restores feedback after a lowered legacy phone sheet', async ({page}) => {
-  const s = await serveDocument({questions: [{id: 'F-1', prompt: 'Choose one', options: [{id: 'a', label: 'A'}]}]});
-  try {
-    await page.setViewportSize({width: 390, height: 844});
-    await page.goto(s.url);
-    await page.getByRole('button', {name: 'Lower sheet'}).click();
-    await expect(page.getByRole('button', {name: 'Raise sheet'})).toBeVisible();
-    const input = join(s.state, 'revision.json');
-    await writeFile(input, JSON.stringify({
-      requirements: [{id: 'R-1', text: 'THE SYSTEM SHALL keep feedback available.', status: 'draft'}],
-      questions: [{id: 'F-1', prompt: 'Choose one', options: [{id: 'a', label: 'A'}]}],
-    }));
-    execFileSync('python3', [archive, 'review', 'publish', '--state-dir', s.state, '--input', input, '--base-revision', '1'], {cwd: root});
-    await page.getByRole('button', {name: /new revision available/i}).click();
-    await expect(page.getByRole('region', {name: 'Requirements'})).toBeVisible();
-    await page.getByRole('radio', {name: 'A a', exact: true}).check();
-    const sent = submitResponse(page);
-    await page.getByRole('button', {name: 'Send to agent'}).click();
-    await sent;
-    expect(poll(s.state).feedback.answers['F-1'].selected).toEqual(['a']);
-  } finally {
-    s.child.kill();
-  }
-});
-
 test('malformed requirement records preserve valid requirements and feedback', async ({page}) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -615,6 +558,309 @@ test('malformed requirement records preserve valid requirements and feedback', a
     await sent;
     expect(poll(s.state).feedback.answers['F-1'].selected).toEqual(['a']);
     expect(errors).toEqual([]);
+  } finally {
+    s.child.kill();
+  }
+});
+
+// A dense review: three forks with long option text and a long basis, six requirements, and three diagrams.
+function denseDocument({requirements = true, artifacts = true} = {}) {
+  const tradeoff = n => `Option ${n} keeps the retry count with the job record, so a crash loses nothing; it costs one schema migration and one more write for each attempt, and every reader must accept the new column before rollout. Old workers ignore it, which is safe, but the dashboards read the old field until a later release moves them.`;
+  const basis = 'ev-2: workers crash about once a week and lose their in-memory state, so any count kept only in memory resets; F-1: jobs stay in Postgres as the single source of truth, so a column on the jobs table is cheap to add and to read back after a restart.';
+  const document = {
+    goal: 'Give the agent CLI a file-only database: no server, one directory, safe under concurrent agent writes, and simple to back up.',
+    questions: [1, 2, 3].map(f => ({
+      id: `F-${f}`,
+      prompt: `Fork ${f}: where does the retry count live?`,
+      meta: 'Decides whether a job keeps its retry count after a worker crash',
+      basis: [{ref: 'ev-2', text: basis}],
+      options: ['a', 'b', 'c'].map(o => ({id: `f${f}${o}`, label: `Fork ${f} option ${o}`, tradeoff: tradeoff(`${f}${o}`)})),
+    })),
+  };
+  if (requirements) {
+    document.requirements = Array.from({length: 6}, (_, index) => ({
+      id: `R-${index + 1}`,
+      text: `WHEN event ${index + 1} occurs THE SYSTEM SHALL keep its full requirement text visible.`,
+      status: index < 3 ? 'settled' : 'draft',
+      fork_ids: [`F-${(index % 3) + 1}`],
+    }));
+  }
+  if (artifacts) {
+    document.artifacts = [1, 2, 3].map(n => ({id: `d-${n}`, type: 'mermaid', title: `Diagram ${n}`, source: `graph TD; A${n}-->B${n}; B${n}-->C${n}; C${n}-->D${n}`}));
+  }
+  return document;
+}
+
+// The page is the only vertical scroller: no layout pane clips its content behind an inner scroll bar.
+// Only content widgets (diagrams, embeds, code, tables, terminals) and text fields may scroll by design.
+async function nestedScrollPanes(page) {
+  return page.evaluate(() => {
+    const allowed = '.ec-diagram, .ec-embed, .ec-callout pre, .ec-term, .ec-code, .ec-table-wrap, .ec-dist, pre, textarea';
+    return [...document.querySelectorAll('.mc-shell, .mc-shell *')]
+      .filter(node => getComputedStyle(node).overflowY !== 'visible')
+      .filter(node => node.scrollHeight > node.clientHeight + 1)
+      .filter(node => !node.closest(allowed))
+      .map(node => `${node.className} ${node.clientHeight}/${node.scrollHeight}`);
+  });
+}
+
+// Scroll the page (never an inner pane) to each target and require the whole target inside the viewport.
+async function expectReachableByPageScroll(page, locator) {
+  const count = await locator.count();
+  expect(count).toBeGreaterThan(0);
+  for (let index = 0; index < count; index += 1) {
+    const target = locator.nth(index);
+    await target.evaluate(node => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 8));
+    const fit = await target.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return {top: box.top, bottom: box.bottom, height: window.innerHeight};
+    });
+    expect(fit.top, `target ${index} top`).toBeGreaterThanOrEqual(0);
+    expect(Math.min(fit.bottom, fit.height) - fit.top, `target ${index} visible height`).toBeGreaterThan(0);
+  }
+}
+
+for (const viewport of [{width: 1280, height: 640}, {width: 1440, height: 900}]) {
+  test(`desktop page scrolls to every fork option, diagram, and the composer at ${viewport.width}x${viewport.height}`, async ({page}) => {
+    const s = await serveDocument(denseDocument());
+    try {
+      await page.setViewportSize(viewport);
+      await page.goto(s.url);
+      const conversation = page.getByRole('complementary', {name: 'Conversation'});
+      await expect(conversation.getByRole('group', {name: 'Fork 3: where does the retry count live?'})).toBeAttached();
+      await tab(page, 'diagram').click();
+      await expect(page.getByRole('heading', {name: 'Diagram 3'})).toBeAttached();
+      expect(await nestedScrollPanes(page)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+      await expectReachableByPageScroll(page, conversation.locator('.ec-option'));
+      await expectReachableByPageScroll(page, page.locator('section.mc-shapes .ec-panel'));
+      await expectReachableByPageScroll(page, page.getByRole('textbox', {name: 'Message the agent'}));
+      // One whole fork card fits the viewport height or the page scrolls past it, so no fork hides behind a short pane.
+      const fork = conversation.locator('.mc-question').first();
+      await fork.evaluate(node => window.scrollTo(0, node.getBoundingClientRect().bottom + window.scrollY - window.innerHeight));
+      expect(await fork.evaluate(node => node.getBoundingClientRect().bottom), 'fork card bottom reachable in the viewport').toBeLessThanOrEqual(viewport.height + 1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    } finally {
+      s.child.kill();
+    }
+  });
+}
+
+for (const viewport of [{width: 390, height: 844}, {width: 320, height: 640}]) {
+  for (const requirements of [true, false]) {
+    test(`phone ${viewport.width}x${viewport.height} ${requirements ? 'with' : 'without'} requirements uses one page scroll and no overlapping pane`, async ({page}) => {
+      const s = await serveDocument(denseDocument({requirements, artifacts: requirements}));
+      try {
+        await page.setViewportSize(viewport);
+        await page.goto(s.url);
+        const conversation = page.getByRole('complementary', {name: 'Conversation'});
+        await expect(conversation.getByRole('group', {name: 'Fork 3: where does the retry count live?'})).toBeAttached();
+        await expect(conversation).not.toHaveCSS('position', 'fixed');
+        await expect(conversation.locator('.mc-composer')).toHaveCSS('position', 'static');
+        expect(await nestedScrollPanes(page)).toEqual([]);
+        const panes = await page.evaluate(() => ['.mc-requirements', 'section.mc-shapes', 'aside.mc-convo']
+          .map(selector => document.querySelector(selector))
+          .filter(Boolean)
+          .map(node => {
+            const box = node.getBoundingClientRect();
+            return {top: box.top + window.scrollY, bottom: box.bottom + window.scrollY};
+          }));
+        expect(panes.length).toBe(requirements ? 3 : 2);
+        for (let index = 1; index < panes.length; index += 1) {
+          expect(panes[index].top).toBeGreaterThanOrEqual(panes[index - 1].bottom);
+        }
+        await expectReachableByPageScroll(page, conversation.locator('.ec-option'));
+        await expectReachableByPageScroll(page, page.getByRole('textbox', {name: 'Message the agent'}));
+        await conversation.getByRole('radio', {name: /Fork 3 option c/}).check();
+        const sent = submitResponse(page);
+        await page.getByRole('button', {name: 'Send to agent'}).click();
+        await sent;
+        expect(poll(s.state).feedback.answers['F-3'].selected).toEqual(['f3c']);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      } finally {
+        s.child.kill();
+      }
+    });
+  }
+}
+
+test('fork cards read at body size with separate ids, an inset legend, and gains, costs, and risks', async ({page}) => {
+  const document = denseDocument({requirements: false, artifacts: false});
+  document.questions[0].options[0] = {
+    id: 'attempts', label: 'Column on jobs',
+    gains: ['The count survives a worker crash.'],
+    costs: ['One schema migration.'],
+    risks: ['Old dashboards read the old field until they move.'],
+  };
+  const s = await serveDocument(document);
+  try {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto(s.url);
+    const fork = page.getByRole('group', {name: 'Fork 1: where does the retry count live?'});
+    await expect(fork).toBeVisible();
+    const textColor = await page.evaluate(() => getComputedStyle(document.body).color);
+    const detail = fork.locator('.ec-option-detail').first();
+    const style = await detail.evaluate(node => ({size: parseFloat(getComputedStyle(node).fontSize), color: getComputedStyle(node).color}));
+    expect(style.size).toBeGreaterThanOrEqual(14);
+    expect(style.color).toBe(textColor);
+    // The option id sits in its own element, never joined to the detail text.
+    await expect(fork.locator('.ec-option-id')).toHaveText(['attempts', 'f1b', 'f1c']);
+    await expect(fork.locator('.ec-option-detail').first()).not.toContainText('f1b');
+    await expect(fork).not.toContainText('f1b ·');
+    // The legend sits inside the card, below its top border.
+    const [legendTop, cardTop] = await Promise.all([fork.locator('legend').evaluate(node => node.getBoundingClientRect().top), fork.evaluate(node => node.getBoundingClientRect().top)]);
+    expect(legendTop).toBeGreaterThan(cardTop);
+    // Fork text holds about 45-75 characters on a line.
+    const perLine = await page.evaluate(() => ['.mc-question .ec-option-detail', '.mc-fork-basis'].map(selector => {
+      const node = document.querySelectorAll(selector)[1] || document.querySelector(selector);
+      const context = document.createElement('canvas').getContext('2d');
+      const style = getComputedStyle(node);
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const text = node.textContent;
+      return Math.round(node.clientWidth / (context.measureText(text).width / text.length));
+    }));
+    for (const chars of perLine) {
+      expect(chars).toBeGreaterThanOrEqual(45);
+      expect(chars).toBeLessThanOrEqual(75);
+    }
+    const points = fork.locator('label.ec-option', {hasText: 'Column on jobs'}).getByRole('listitem');
+    await expect(points).toHaveText([/^✔\s*gain:\s*The count survives a worker crash\.$/, /^✘\s*cost:\s*One schema migration\.$/, /^⚠\s*risk:\s*Old dashboards read the old field until they move\.$/]);
+    // The label holds phrasing content only; the radio is named by its head and described by the points.
+    expect(await fork.locator('label.ec-option').locator('ul, ol, p, div').count()).toBe(0);
+    const radio = fork.getByRole('radio', {name: 'Column on jobs attempts', exact: true});
+    await expect(radio).toHaveAccessibleName('Column on jobs attempts');
+    await expect(radio).toHaveAccessibleDescription(/gain: The count survives a worker crash\. .*cost: One schema migration\. .*risk: Old dashboards read the old field until they move\./);
+    expect(await radio.evaluate(node => node.getAttribute('aria-describedby').split(' ').every(id => document.getElementById(id)))).toBe(true);
+  } finally {
+    s.child.kill();
+  }
+});
+
+
+test('malformed option details do not blank the canvas or block submission', async ({page}) => {
+  const document = denseDocument({requirements: false, artifacts: false});
+  document.questions[0].options[0] = {id: 'fallback', label: 'Fallback', tradeoff: {invalid: true}, description: 'Use the valid description.'};
+  document.questions[0].options[1] = {id: 'omitted', label: 'Omitted', tradeoff: {invalid: true}, description: '  '};
+  const s = await serveDocument(document);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(s.url);
+    const fork = page.getByRole('group', {name: 'Fork 1: where does the retry count live?'});
+    await expect(fork.getByText('Use the valid description.')).toBeVisible();
+    await expect(fork.locator('.ec-option-detail')).toHaveCount(2);
+    await fork.getByRole('radio', {name: /Fallback/}).check();
+    const sent = submitResponse(page);
+    await page.getByRole('button', {name: 'Send to agent'}).click();
+    await sent;
+    expect(poll(s.state).feedback.answers['F-1'].selected).toEqual(['fallback']);
+    expect(errors).toEqual([]);
+  } finally {
+    s.child.kill();
+  }
+});
+
+test('unbroken summary leaves send controls inside the desktop viewport', async ({page}) => {
+  const document = denseDocument({requirements: false, artifacts: false});
+  document.summary = 'S'.repeat(2000);
+  const s = await serveDocument(document);
+  try {
+    await page.setViewportSize({width: 1280, height: 640});
+    await page.goto(s.url);
+    const sendEnd = page.getByRole('button', {name: 'send & end'});
+    await expect(sendEnd).toBeVisible();
+    const bounds = await sendEnd.boundingBox();
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(1280);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  } finally {
+    s.child.kill();
+  }
+});
+
+test('mouse click selects a radio just above the pinned desktop composer', async ({page}) => {
+  const s = await serveDocument(denseDocument({requirements: false, artifacts: false}));
+  try {
+    await page.setViewportSize({width: 1280, height: 640});
+    await page.goto(s.url);
+    await expect(page.locator('.mc-composer')).toHaveCSS('position', 'sticky');
+    const fork = page.getByRole('group', {name: 'Fork 2: where does the retry count live?'});
+    const radio = fork.getByRole('radio', {name: /Fork 2 option a/});
+    await expect(radio).not.toBeChecked();
+    const point = await radio.evaluate(node => {
+      const composer = document.querySelector('.mc-composer');
+      const center = () => {
+        const box = node.getBoundingClientRect();
+        return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+      };
+      window.scrollBy(0, center().y - composer.getBoundingClientRect().top + 4);
+      const {x, y} = center();
+      return {
+        x, y,
+        hitsRadio: document.elementFromPoint(x, y) === node,
+        cardBottom: node.closest('.ec-option').getBoundingClientRect().bottom,
+        composerTop: composer.getBoundingClientRect().top,
+      };
+    });
+    expect(point.hitsRadio).toBe(true);
+    expect(point.cardBottom).toBeGreaterThan(point.composerTop);
+    await page.mouse.click(point.x, point.y);
+    await expect(radio).toBeChecked();
+  } finally {
+    s.child.kill();
+  }
+});
+
+test('Tab keeps normal and tall option focus clear of the pinned desktop composer', async ({page}) => {
+  const document = denseDocument({requirements: false, artifacts: false});
+  document.questions[2].options[0].tradeoff = document.questions[2].options[0].tradeoff.repeat(20);
+  const s = await serveDocument(document);
+  try {
+    await page.setViewportSize({width: 1280, height: 640});
+    await page.goto(s.url);
+    await expect(page.locator('.mc-composer')).toHaveCSS('position', 'sticky');
+    const fork = page.getByRole('group', {name: 'Fork 1: where does the retry count live?'});
+    const other = fork.getByRole('button', {name: 'other…'});
+    await other.evaluate(node => window.scrollTo(0, window.scrollY + node.getBoundingClientRect().top - window.innerHeight + 28));
+    await fork.getByRole('radio', {name: /Fork 1 option c/}).focus();
+    await page.keyboard.press('Tab');
+    await expect(other).toBeFocused();
+    const geometry = await page.evaluate(() => {
+      const button = document.activeElement.getBoundingClientRect();
+      const composer = document.querySelector('.mc-composer').getBoundingClientRect();
+      return {buttonBottom: button.bottom, composerTop: composer.top, composerBottom: composer.bottom, height: window.innerHeight};
+    });
+    expect(geometry.composerBottom).toBeLessThanOrEqual(geometry.height);
+    expect(geometry.buttonBottom).toBeLessThanOrEqual(geometry.composerTop);
+    const composerInput = page.getByRole('textbox', {name: 'Message the agent'});
+    await composerInput.evaluate(node => { node.style.height = '260px'; });
+    const nextRadio = page.getByRole('group', {name: 'Fork 2: where does the retry count live?'}).getByRole('radio', {name: /Fork 2 option a/});
+    await nextRadio.evaluate(node => window.scrollTo(0, window.scrollY + node.getBoundingClientRect().top - window.innerHeight + 28));
+    await page.keyboard.press('Tab');
+    await expect(nextRadio).toBeFocused();
+    const resized = await nextRadio.evaluate(node => ({
+      cardBottom: node.closest('.ec-option').getBoundingClientRect().bottom,
+      composerTop: document.querySelector('.mc-composer').getBoundingClientRect().top,
+      composerHeight: document.querySelector('.mc-composer').getBoundingClientRect().height,
+    }));
+    expect(resized.composerHeight).toBeGreaterThan(260);
+    expect(resized.cardBottom).toBeLessThanOrEqual(resized.composerTop);
+    const tallRadio = page.getByRole('group', {name: 'Fork 3: where does the retry count live?'}).getByRole('radio', {name: /Fork 3 option a/});
+    await page.getByRole('group', {name: 'Fork 2: where does the retry count live?'}).getByRole('button', {name: 'other…'}).focus();
+    await tallRadio.evaluate(node => {
+      const composerTop = document.querySelector('.mc-composer').getBoundingClientRect().top;
+      window.scrollBy(0, node.getBoundingClientRect().top - composerTop + 28);
+    });
+    await page.keyboard.press('Tab');
+    await expect(tallRadio).toBeFocused();
+    const tall = await tallRadio.evaluate(node => ({
+      radioTop: node.getBoundingClientRect().top,
+      radioBottom: node.getBoundingClientRect().bottom,
+      cardHeight: node.closest('.ec-option').getBoundingClientRect().height,
+      composerTop: document.querySelector('.mc-composer').getBoundingClientRect().top,
+    }));
+    expect(tall.cardHeight).toBeGreaterThan(tall.composerTop);
+    expect(tall.radioTop).toBeGreaterThanOrEqual(0);
+    expect(tall.radioBottom).toBeLessThanOrEqual(tall.composerTop);
   } finally {
     s.child.kill();
   }
