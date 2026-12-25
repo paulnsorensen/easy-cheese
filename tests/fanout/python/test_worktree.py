@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
 
 import fromargs
 
-from easy_cheese.shared import worktree
+from easy_cheese.shared import git_utils, worktree
 
 
 def _run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -25,8 +26,9 @@ def _run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 @pytest.fixture
-def repo(tmp_path: Path) -> Path:
-    r = tmp_path / "repo"
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("LC_ALL", "C")
+    r = tmp_path / "repo's admin path"
     r.mkdir()
     _ = _run(r, "init", "-b", "main")
     _ = _run(r, "config", "user.email", "t@example.com")
@@ -45,6 +47,242 @@ class TestCreate:
         assert (repo / str(info["path"])).is_dir()
         branches = _run(repo, "branch", "--list", "worktree-agent-curd1").stdout
         assert "worktree-agent-curd1" in branches
+
+    def test_repository_override_is_rejected_before_registration(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        with monkeypatch.context() as env:
+            env.setenv("GIT_DIR", str(repo / ".git"))
+            env.setenv("GIT_WORK_TREE", str(repo))
+            with pytest.raises(fromargs.CliError, match="GIT_DIR.*GIT_WORK_TREE"):
+                _ = worktree.create("override", "main", repo=str(repo))
+
+        assert _run(repo, "branch", "--show-current").stdout.strip() == "main"
+        assert _run(repo, "branch", "--list", "worktree-agent-*").stdout == ""
+        assert not (repo / ".claude/worktrees/agent-override").exists()
+
+    def test_tracks_remote_base(self, repo: Path) -> None:
+        _ = _run(repo, "remote", "add", "origin", str(repo))
+        _ = _run(repo, "fetch", "origin")
+        _ = _run(repo, "config", "branch.autoSetupMerge", "true")
+        _ = _run(repo, "commit", "--allow-empty", "-m", "move local branch")
+
+        info = worktree.create("tracking", "origin/main", repo=str(repo))
+
+        wt = repo / str(info["path"])
+        assert _run(wt, "rev-parse", "--abbrev-ref", "@{upstream}").stdout.strip() == "origin/main"
+        assert _run(wt, "rev-parse", "HEAD").stdout == _run(repo, "rev-parse", "origin/main").stdout
+
+    def test_tracks_local_base_when_configured(self, repo: Path) -> None:
+        _ = _run(repo, "config", "branch.autoSetupMerge", "always")
+
+        info = worktree.create("local-tracking", "main", repo=str(repo))
+
+        wt = repo / str(info["path"])
+        assert _run(wt, "rev-parse", "--abbrev-ref", "@{upstream}").stdout.strip() == "main"
+
+    def test_relative_base_is_resolved_in_parent(self, repo: Path) -> None:
+        initial = _run(repo, "rev-parse", "HEAD").stdout
+        _ = _run(repo, "commit", "--allow-empty", "-m", "move main")
+
+        info = worktree.create("relative", "HEAD~1", repo=str(repo))
+
+        assert _run(repo / str(info["path"]), "rev-parse", "HEAD").stdout == initial
+
+    @pytest.mark.parametrize("hook_status", [0, 1])
+    def test_checkout_hook_runs_once_on_attached_branch(self, repo: Path, hook_status: int) -> None:
+        hook = repo / ".git/hooks/post-checkout"
+        _ = hook.write_text(
+            "#!/bin/sh\n"
+            + "git rev-parse --abbrev-ref HEAD >> checkout.log\n"
+            + "test -f base.txt || exit 2\n"
+            + f"exit {hook_status}\n",
+            encoding="utf-8",
+        )
+        hook.chmod(0o755)
+        _ = _run(repo, "config", "core.hooksPath", str(hook.parent))
+        wt = repo / ".claude/worktrees/agent-hook"
+
+        if hook_status:
+            with pytest.raises(fromargs.CliError, match="git switch"):
+                _ = worktree.create("hook", "main", repo=str(repo))
+        else:
+            _ = worktree.create("hook", "main", repo=str(repo))
+
+        assert _run(wt, "branch", "--show-current").stdout.strip() == "worktree-agent-hook"
+        assert (wt / "checkout.log").read_text(encoding="utf-8") == "worktree-agent-hook\n"
+
+
+def _fail_adds_as_pruned(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    failures: int,
+    admin_file: str = "locked",
+    absolute: bool = False,
+    competing_branch: str | None = None,
+) -> list[list[str]]:
+    """Simulate maintenance pruning the admin entry before a branch exists."""
+    real_run_git = git_utils.run_git
+    adds: list[list[str]] = []
+
+    def run_git(
+        args: list[str], *, cwd: str, env: Mapping[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        if args[:2] != ["worktree", "add"]:
+            return real_run_git(args, cwd=cwd, env=env)
+        adds.append(args)
+        if len(adds) > failures:
+            return real_run_git(args, cwd=cwd, env=env)
+        if competing_branch is not None and len(adds) == 1:
+            _ = _run(Path(cwd), "branch", competing_branch, "main^")
+        admin = Path(".git/worktrees") / Path(args[-2]).name / admin_file
+        if absolute:
+            admin = Path(cwd) / admin
+        stderr = (
+            "Preparing worktree (detached HEAD 1234567)\n"
+            f"fatal: could not open '{admin}' for writing: No such file or directory\n"
+        )
+        return subprocess.CompletedProcess(args, 128, "", stderr)
+
+    monkeypatch.setattr(git_utils, "run_git", run_git)
+    return adds
+
+
+class TestCreateSurvivesPrune:
+    """Parallel curds: a sibling's commit starts `git maintenance`, which can
+    prune an entry that a concurrent `git worktree add` has only half made."""
+
+    @pytest.mark.parametrize(
+        ("admin_file", "absolute"), [("locked", False), ("gitdir", False), ("commondir", True)]
+    )
+    def test_pruned_add_is_retried(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch, admin_file: str, absolute: bool
+    ) -> None:
+        adds = _fail_adds_as_pruned(
+            monkeypatch, failures=1, admin_file=admin_file, absolute=absolute
+        )
+
+        info = worktree.create("curd9", "main", repo=str(repo))
+
+        assert len(adds) == 2
+        wt = repo / str(info["path"])
+        assert _run(wt, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == (
+            "worktree-agent-curd9"
+        )
+
+    def test_retries_are_bounded_and_leave_no_branch(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        adds = _fail_adds_as_pruned(monkeypatch, failures=100)
+
+        with pytest.raises(fromargs.CliError, match="could not open"):
+            _ = worktree.create("curd10", "main", repo=str(repo))
+
+        assert len(adds) == 3
+        assert _run(repo, "branch", "--list", "worktree-agent-*").stdout == ""
+
+    @pytest.mark.parametrize("base", ["no-such-base", "--orphan"])
+    def test_other_failure_is_not_retried(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch, base: str
+    ) -> None:
+        adds = _fail_adds_as_pruned(monkeypatch, failures=0)
+        with pytest.raises(fromargs.CliError, match="invalid reference"):
+            _ = worktree.create("curd11", base, repo=str(repo))
+
+        assert len(adds) == 1
+
+    @pytest.mark.parametrize("prefix", ["", "no-such-base\nfatal: "])
+    def test_invalid_base_diagnostic_does_not_retry_or_delete_branch(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch, prefix: str
+    ) -> None:
+        branch = "worktree-agent-curd12"
+        _ = _run(repo, "branch", branch, "main")
+        before = _run(repo, "rev-parse", branch).stdout
+        adds = _fail_adds_as_pruned(monkeypatch, failures=0)
+        base = (
+            f"{prefix}could not open '.git/worktrees/agent-curd12/locked'"
+            " for writing: No such file or directory"
+        )
+
+        with pytest.raises(fromargs.CliError, match="invalid reference"):
+            _ = worktree.create("curd12", base, repo=str(repo))
+
+        assert _run(repo, "rev-parse", branch).stdout == before
+        assert len(adds) == 1
+
+    def test_existing_branch_is_neither_deleted_nor_reset(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _ = _run(repo, "branch", "worktree-agent-curd12", "main")
+        before = _run(repo, "rev-parse", "worktree-agent-curd12").stdout
+        _ = _run(repo, "commit", "--allow-empty", "-m", "move main")
+        adds = _fail_adds_as_pruned(monkeypatch, failures=0)
+
+        with pytest.raises(fromargs.CliError, match="already exists"):
+            _ = worktree.create("curd12", "main", repo=str(repo))
+
+        assert len(adds) == 1
+        assert _run(repo, "rev-parse", "worktree-agent-curd12").stdout == before
+
+        assert not (repo / ".claude/worktrees/agent-curd12").exists()
+
+    def test_competing_branch_created_during_prune_is_preserved(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        branch = "worktree-agent-curd13"
+        before = _run(repo, "rev-parse", "main").stdout
+        _ = _run(repo, "commit", "--allow-empty", "-m", "move main")
+        adds = _fail_adds_as_pruned(monkeypatch, failures=1, competing_branch=branch)
+
+        with pytest.raises(fromargs.CliError, match="already exists"):
+            _ = worktree.create("curd13", "main", repo=str(repo))
+
+        assert _run(repo, "rev-parse", branch).stdout == before
+        assert len(adds) == 2
+        assert not (repo / ".claude/worktrees/agent-curd13").exists()
+
+    def test_dirty_worktree_cleanup_preserves_both_errors(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        wt = repo / ".claude/worktrees/agent-curd12"
+        _ = _run(repo, "branch", "worktree-agent-curd12", "main")
+        real_run_git = git_utils.run_git
+
+        def run_git(
+            args: list[str], *, cwd: str, env: Mapping[str, str] | None = None
+        ) -> subprocess.CompletedProcess[str]:
+            if args[:2] == ["worktree", "remove"]:
+                _ = (wt / "uncommitted.txt").write_text("keep\n", encoding="utf-8")
+            return real_run_git(args, cwd=cwd, env=env)
+
+        monkeypatch.setattr(git_utils, "run_git", run_git)
+        with pytest.raises(fromargs.CliError, match="already exists") as caught:
+            _ = worktree.create("curd12", "main", repo=str(repo))
+
+        assert "contains modified or untracked files" in str(caught.value)
+        assert (wt / "uncommitted.txt").read_text(encoding="utf-8") == "keep\n"
+
+    def test_failed_head_probe_preserves_worktree_and_both_errors(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        wt = repo / ".claude/worktrees/agent-probe"
+        _ = _run(repo, "branch", "worktree-agent-probe", "main")
+        real_run_git = git_utils.run_git
+
+        def run_git(
+            args: list[str], *, cwd: str, env: Mapping[str, str] | None = None
+        ) -> subprocess.CompletedProcess[str]:
+            if args == ["symbolic-ref", "--quiet", "HEAD"]:
+                return subprocess.CompletedProcess(args, 128, "", "fatal: cannot read HEAD")
+            return real_run_git(args, cwd=cwd, env=env)
+
+        monkeypatch.setattr(git_utils, "run_git", run_git)
+        with pytest.raises(fromargs.CliError, match="already exists") as caught:
+            _ = worktree.create("probe", "main", repo=str(repo))
+
+        assert "fatal: cannot read HEAD" in str(caught.value)
+        assert (wt / "base.txt").read_text(encoding="utf-8") == "base\n"
+
 
 class TestHarvest:
     def test_cherry_picks_curd_commit_without_fetch(
