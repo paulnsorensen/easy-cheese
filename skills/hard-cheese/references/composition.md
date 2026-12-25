@@ -39,7 +39,7 @@ Do not pass `--hard` in automated CI. Otherwise, the gate returns `"--hard requi
 | Gate status | Gate exit status | Plate decision |
 | --- | --- | --- |
 | `PASS` | `0` | Publish. |
-| `LOGGED` | `0` | Publish. The user chose `--no-judge`. |
+| `LOGGED` | `0` | Publish. The answer was logged without a judge, by `--no-judge` or because no sub-agent was available. |
 | `ERROR` | `0` | Ask the user before you publish. The fail-open divergence applies. |
 | `FAILED` | non-zero | Do not publish. Stop the chain. |
 

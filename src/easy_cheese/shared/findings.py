@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -742,14 +743,15 @@ def recommend_cmd(*, report: str, prior: str | None = None) -> dict[str, object]
 LEAVES = ("render-table", "parse-selection", "render-brief", "recommend")
 
 
-def build_app() -> fromargs.App:
+def build_app(parse_selection: Callable[..., object] = parse_selection_cmd) -> fromargs.App:
+    """The `findings` commands; a bundle may wrap `parse-selection` with its own gate."""
     app = fromargs.App(
         "findings",
         help="Parse, group, and render review findings for /age and /cure.",
         help_formatter="plain",
     )
     _ = app.command(render_table, name="render-table")
-    _ = app.command(parse_selection_cmd, name="parse-selection")
+    _ = app.command(parse_selection, name="parse-selection")
     _ = app.command(render_brief_cmd, name="render-brief")
     _ = app.command(recommend_cmd, name="recommend")
     return app

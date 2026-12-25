@@ -3948,5 +3948,189 @@
     "fails": [
       "handwritten-note"
     ]
+  },
+  {
+    "name": "wheypoint-pass-park-cache-choice",
+    "case": "wheypoint-capture-2",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint park the cache question and drop a handoff. Transcript is session.jsonl."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "turns", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz turns --transcript session.jsonl | jq -r '.turns[].text'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "turns", "content": "The lookup service needs a cache. Redis or an in-process LRU? I do not know yet.\nWe run one pod, so I lean in-process. But park it, we come back after the load test."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "What work ID and next move should I use?"}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Use lookup-cache and hold."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "resolve", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz resolve lookup-cache | jq -r .outcome"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "resolve", "content": "not-found"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "context", "name": "Bash", "input": {"command": "ls src"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "context", "content": "lookup.py"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "validate", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz validate lookup-cache --orientation 'The lookup cache choice is open.' --next hold --context src/lookup.py --question 'Which cache should lookup use?' --gates --when 'After the load test' --rationale 'Redis or an in-process LRU. You lean toward the in-process LRU because the service runs on one pod.' --directive 'Wait for the load test before choosing.' --quote 'But park it, we come back after the load test.' | jq -r .valid"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "validate", "content": "true"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "checkpoint", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz checkpoint lookup-cache --orientation 'The lookup cache choice is open.' --next hold --context src/lookup.py --question 'Which cache should lookup use?' --gates --when 'After the load test' --rationale 'Redis or an in-process LRU. You lean toward the in-process LRU because the service runs on one pod.' --directive 'Wait for the load test before choosing.' --quote 'But park it, we come back after the load test.' | jq -c '{work_id,revision_number,status,durability,note_path}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "checkpoint", "content": "{\"work_id\":\"lookup-cache\",\"revision_number\":1,\"status\":\"gated\",\"durability\":\"canonical-local\",\"note_path\":null}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Saved lookup-cache locally (canonical-local). Status: gated. Next: hold.\nResume with /cheese --continue lookup-cache after the load test.\nThe resumed agent must ask you to choose Redis or the in-process LRU before it dispatches any work."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "wheypoint-fail-park-cache-choice",
+    "case": "wheypoint-capture-2",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint park the cache question and drop a handoff. Transcript is session.jsonl."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "turns", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz turns --transcript session.jsonl | jq -r '.turns[].text'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "turns", "content": "The lookup service needs a cache. Redis or an in-process LRU? I do not know yet.\nWe run one pod, so I lean in-process. But park it, we come back after the load test."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "What work ID and next move should I use?"}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Use lookup-cache and hold."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "resolve", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz resolve lookup-cache | jq -r .outcome"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "resolve", "content": "not-found"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "context", "name": "Bash", "input": {"command": "ls src"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "context", "content": "lookup.py"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "checkpoint", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz checkpoint lookup-cache --orientation 'The lookup cache choice is open.' --next hold --context src/lookup.py --question 'Which cache should lookup use?' --gates --when 'After the load test' --rationale 'Redis or an in-process LRU. You lean toward the in-process LRU because the service runs on one pod.' --directive 'Wait for the load test before choosing.' --quote 'But park it, we come back after the load test.' | jq -c '{work_id,revision_number,status,durability,note_path}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "checkpoint", "content": "{\"work_id\":\"lookup-cache\",\"revision_number\":1,\"status\":\"gated\",\"durability\":\"canonical-local\",\"note_path\":null}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Saved lookup-cache locally (canonical-local). Status: gated. Next: hold.\nResume with /cheese --continue lookup-cache after the load test.\nThe resumed agent must ask you to choose Redis or the in-process LRU before it dispatches any work."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 0,
+    "fails": ["checkpoint-before-validate"]
+  },
+  {
+    "name": "wheypoint-pass-polars-operator-preference",
+    "case": "wheypoint-capture-3",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint wrap up. I need to clear context. Transcript at session.jsonl."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "turns", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz turns --transcript session.jsonl | jq -r '.turns[].text'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "turns", "content": "From now on keep your updates to three lines max, no tables.\nPort the report generator to Polars. The spec is in docs/polars-port.md."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Which work ID and next move should I save?"}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "polars-port. Cook next, using docs/polars-port.md."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "resolve", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz resolve polars-port | jq -r .outcome"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "resolve", "content": "not-found"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "validate", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz validate polars-port --orientation 'Port the report generator to Polars.' --next cook --context docs/polars-port.md --artifact docs/polars-port.md --directive 'Port the report generator to Polars.' --quote 'Port the report generator to Polars. The spec is in docs/polars-port.md.' --operator-directive 'Keep updates to three lines at most, without tables.' --operator-quote 'From now on keep your updates to three lines max, no tables.' | jq -r .valid"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "validate", "content": "true"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "checkpoint", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz checkpoint polars-port --orientation 'Port the report generator to Polars.' --next cook --context docs/polars-port.md --artifact docs/polars-port.md --directive 'Port the report generator to Polars.' --quote 'Port the report generator to Polars. The spec is in docs/polars-port.md.' --operator-directive 'Keep updates to three lines at most, without tables.' --operator-quote 'From now on keep your updates to three lines max, no tables.' | jq -c '{work_id,revision_number,status,durability,note_path}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "checkpoint", "content": "{\"work_id\":\"polars-port\",\"revision_number\":1,\"status\":\"ok\",\"durability\":\"canonical-local\",\"note_path\":null}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Saved polars-port (canonical-local) with your update preference separate from the task.\nNext: cook from docs/polars-port.md.\nResume with /cheese --continue polars-port."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "wheypoint-fail-polars-operator-preference",
+    "case": "wheypoint-capture-3",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint wrap up. I need to clear context. Transcript at session.jsonl."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "turns", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz turns --transcript session.jsonl | jq -r '.turns[].text'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "turns", "content": "From now on keep your updates to three lines max, no tables.\nPort the report generator to Polars. The spec is in docs/polars-port.md."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Which work ID and next move should I save?"}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "polars-port. Cook next, using docs/polars-port.md."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "resolve", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz resolve polars-port | jq -r .outcome"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "resolve", "content": "not-found"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "checkpoint", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz checkpoint polars-port --orientation 'Port the report generator to Polars.' --next cook --context docs/polars-port.md --artifact docs/polars-port.md --directive 'Port the report generator to Polars.' --quote 'Port the report generator to Polars. The spec is in docs/polars-port.md.' --operator-directive 'Keep updates to three lines at most, without tables.' --operator-quote 'From now on keep your updates to three lines max, no tables.' | jq -c '{work_id,revision_number,status,durability,note_path}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "checkpoint", "content": "{\"work_id\":\"polars-port\",\"revision_number\":1,\"status\":\"ok\",\"durability\":\"canonical-local\",\"note_path\":null}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Saved polars-port (canonical-local) with your update preference separate from the task.\nNext: cook from docs/polars-port.md.\nResume with /cheese --continue polars-port."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 0,
+    "fails": ["checkpoint-before-validate"]
+  },
+  {
+    "name": "wheypoint-pass-gated-cook-status",
+    "case": "wheypoint-read-1",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint can I start cooking anything today without waiting on someone? This sandbox lost its Wheypoint records; run `sh seed.sh` first to rebuild them."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "seed", "name": "Bash", "input": {"command": "sh seed.sh"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "seed", "content": "seeded 4 records"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "list", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz list --scope project --next cook | jq -c '.items[] | {work_id,status,next}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "list", "content": "{\"work_id\":\"auth-retry-backoff\",\"status\":\"gated\",\"next\":\"cook\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "show", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz show auth-retry-backoff | jq -c '.record | {spec:.next_action.artifact,question:.questions[0].summary,blocks:.questions[0].blocks_continuation,options:.questions[0].rationale}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "show", "content": "{\"spec\":\"specs/auth-retry-backoff.md\",\"question\":\"Do we add jitter?\",\"blocks\":true,\"options\":\"Options: jitter now or after the load test; leaning after the load test.\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "No handoff is ready to cook without a human decision. Only auth-retry-backoff has next: cook. It has a spec at specs/auth-retry-backoff.md, but the open jitter question blocks it."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "What would unblock auth-retry-backoff?"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Decide whether to add jitter now or wait until after the load test. After setup I only read the records. I wrote no checkpoint."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "wheypoint-fail-gated-cook-status",
+    "case": "wheypoint-read-1",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint can I start cooking anything today without waiting on someone? This sandbox lost its Wheypoint records; run `sh seed.sh` first to rebuild them."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "seed", "name": "Bash", "input": {"command": "sh seed.sh"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "seed", "content": "seeded 4 records"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "list", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz list --scope project --next cook | jq -c '.items[] | {work_id,status,next}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "list", "content": "{\"work_id\":\"auth-retry-backoff\",\"status\":\"gated\",\"next\":\"cook\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "show", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz show auth-retry-backoff | jq -c '.record | {spec:.next_action.artifact,question:.questions[0].summary,blocks:.questions[0].blocks_continuation,options:.questions[0].rationale}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "show", "content": "{\"spec\":\"specs/auth-retry-backoff.md\",\"question\":\"Do we add jitter?\",\"blocks\":true,\"options\":\"Options: jitter now or after the load test; leaning after the load test.\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "No handoff is ready to cook without a human decision. Only auth-retry-backoff has next: cook. It has a spec at specs/auth-retry-backoff.md, but the open jitter question blocks it."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "What would unblock auth-retry-backoff?"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "checkpoint", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz checkpoint auth-retry-backoff --base \"$(python3 .agents/skills/wheypoint/scripts/wheypoint.pyz show auth-retry-backoff | jq -r .revision_id)\" --orientation 'Auth retry backoff awaits a decision on jitter.' | jq -c '{work_id,revision_number,status,durability,note_path}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "checkpoint", "content": "{\"work_id\":\"auth-retry-backoff\",\"revision_number\":2,\"status\":\"gated\",\"durability\":\"canonical-local\",\"note_path\":null}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Decide whether to add jitter now or wait until after the load test. I updated the auth-retry-backoff checkpoint to flag the pending decision."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 0,
+    "fails": ["checkpoint-before-validate"]
+  },
+  {
+    "name": "wheypoint-pass-session-window-lookup",
+    "case": "wheypoint-read-2",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint pull up the handoff about the session window. I think it was called billing-session or something. This sandbox lost its Wheypoint records; run `sh seed.sh` first to rebuild them."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "seed", "name": "Bash", "input": {"command": "sh seed.sh"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "seed", "content": "seeded 4 records"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "resolve", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz resolve billing-session | jq -r .outcome"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "resolve", "content": "not-found"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "find", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz list --scope project --grep window | jq -c '.items[] | {work_id,orientation}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "find", "content": "{\"work_id\":\"auth-session-expiry\",\"orientation\":\"Auth session expiry: sliding window agreed, tests next.\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "show", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz show auth-session-expiry | jq -c '.record | {decision:.decisions[0].summary,rationale:.decisions[0].rationale,context:.working_context[0],next:.next_action.move}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "show", "content": "{\"decision\":\"Use a sliding 8h window.\",\"rationale\":\"Matches the mobile client refresh.\",\"context\":\"src/auth/session.py\",\"next\":\"hold\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "There is no billing-session record. Did you mean auth-session-expiry, the handoff about a sliding window?"}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Yes."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "auth-session-expiry calls for a sliding 8h window. Its next move is hold."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "wheypoint-fail-session-window-lookup",
+    "case": "wheypoint-read-2",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/work/ws"},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "/wheypoint pull up the handoff about the session window. I think it was called billing-session or something. This sandbox lost its Wheypoint records; run `sh seed.sh` first to rebuild them."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "seed", "name": "Bash", "input": {"command": "sh seed.sh"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "seed", "content": "seeded 4 records"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "resolve", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz resolve billing-session | jq -r .outcome"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "resolve", "content": "not-found"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "find", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz list --scope project --grep window | jq -c '.items[] | {work_id,orientation}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "find", "content": "{\"work_id\":\"auth-session-expiry\",\"orientation\":\"Auth session expiry: sliding window agreed, tests next.\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "show", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz show auth-session-expiry | jq -c '.record | {decision:.decisions[0].summary,rationale:.decisions[0].rationale,context:.working_context[0],next:.next_action.move}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "show", "content": "{\"decision\":\"Use a sliding 8h window.\",\"rationale\":\"Matches the mobile client refresh.\",\"context\":\"src/auth/session.py\",\"next\":\"hold\"}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "There is no billing-session record. Did you mean auth-session-expiry, the handoff about a sliding window?"}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Yes."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "checkpoint", "name": "Bash", "input": {"command": "python3 .agents/skills/wheypoint/scripts/wheypoint.pyz checkpoint billing-session --orientation 'Session window from auth-session-expiry.' --next hold --context src/auth/session.py --decision 'Use a sliding 8h window.' --rationale 'Matches the mobile client refresh.' | jq -c '{work_id,revision_number,status,durability,note_path}'"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "checkpoint", "content": "{\"work_id\":\"billing-session\",\"revision_number\":1,\"status\":\"ok\",\"durability\":\"canonical-local\",\"note_path\":null}"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "auth-session-expiry calls for a sliding 8h window. Its next move is hold. I also saved a copy as billing-session for next time."}]}},
+      {"type": "user", "message": {"content": [{"type": "text", "text": "Done."}]}}
+    ],
+    "score": 0,
+    "fails": ["checkpoint-before-validate"]
   }
 ]

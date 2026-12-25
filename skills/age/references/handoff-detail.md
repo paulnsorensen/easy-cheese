@@ -69,8 +69,8 @@ Lead with the action, then the verb:
 
 Offer the non-floor and standard-tail options last.
 - **Pick findings to fix** — accept a free-text reply using the verbs from `../../cure/references/selection.md`.
-- **Plate it** — apply the recommended composite via `/cure <slug> --auto --open-pr --stake medium+`.
-  Terminal `/plate` resolves topology and publishes.
+- **Plate it** — apply the recommended composite via `/cure <slug> --auto --stake medium+`.
+  Then publish per § Publication, with a new PR allowed.
   Carry `--hard`.
 - **Checkpoint & stop** — run `/wheypoint` to write a resumable handoff and pause instead of curing now.
 - **Stop — leave the report for later** — use `none`.
@@ -91,8 +91,14 @@ python3 skills/age/scripts/age.pyz findings parse-selection --report .cheese/age
 
 Use comma-separated ids or `none` per list, including `--selection none` if empty. Keep every `pick` and `carry` verbatim in session even on stop. Never display, save or rebuild them. Halt on missing context, ambiguity or error.
 Pass only the final lock. It overrides floors. After filtering holds, `selection` lists the numeric `resolved_ids`.
+
+The lock is the gated step of the handoff. It refuses when Age started a `coder` after the review lock, and the report writer refuses for the same reason.
+It returns a `handoff_gate` record in the shape of the shared [gate](../../cheese/references/handoff-gate.md).
+The pick answers that gate, so ask nothing: start the `dispatch` of its `recommended` option with that option's `context`.
+The `stop` option starts no skill. Never start `/cure` without a granted lock.
+
 For nonempty ids load Cure before edits per `SKILL.md` § Handoff.
-Dispatch `/cure <slug> [--safe] [--open-pr] [--hard]` now with context, not selection flags:
+Dispatch `/cure <slug> [--safe] [--hard]` now with context, not selection flags:
 
 ```yaml
 handoff_context:
@@ -101,13 +107,39 @@ handoff_context:
   selection: "<selection>"
   resolved_ids: [<numeric ids>]
   pick: "<pick>"
+  publisher: <copied from the incoming context; omit when absent>
 ```
 
 Age's lock forbids inline edits. End at the report.
-Cure verifies ids (not verbs) with `findings render-brief --pick` without prompting, applies, validates and pushes.
+Cure verifies ids (not verbs) with `findings render-brief --pick` without prompting, applies, validates and returns.
 Keep recommendations and invariants in the report only.
-Stop or empty: ask about new holds, print the path, never dispatch.
-Forward applicable `--safe`, `--open-pr` and `--hard`. For `--auto` see below.
+Stop: print the path and dispatch nothing.
+Empty: ask about new holds, print the path, and start no Cure. Then follow § Publication.
+Forward applicable `--safe` and `--hard`. For `--auto` see below.
+
+## Publication
+
+Age publishes only for a loop that it owns. `handoff_context.publisher` names the owner:
+
+- When it names another skill, return control to that skill. Cook, Affinage, and the fan pathway own their loops.
+- When `handoff_context.source_skill` is `/cure`, return the report to Cure. A re-review that Cure started never publishes.
+- Otherwise, without `publisher`, Age owns the loop, because the user started the review: with `/age`, through `/cheese`, through a manual `/press`, or with a menu choice.
+- A phase-only worker never publishes.
+
+For an owned loop, publish when the last Age reports `next: done` with no open hold, or when the user deferred every remaining finding.
+After a Cure that applied a fix, run the scoped re-review first. Its report is the last Age.
+Run at most two Cure passes. When eligible findings remain after the last review, report them and do not publish.
+
+Publish only when a Cure in this loop applied a fix, or when the user passed `--auto` or `--open-pr` or chose **Plate it**.
+A plain review that fixed nothing leaves uncommitted work and unpushed commits alone, even with an open PR.
+It reports `not published: this review applied no fix — pass --open-pr or run /plate`.
+
+- With an open PR, run the write-back in [`post-pr-writeback.md`](../../cure/references/post-pr-writeback.md), then dispatch `/plate [--hard]` once.
+- With no open PR, do the same only with `--open-pr`, `--auto`, or the **Plate it** choice. `/plate` decides the topology without asking the user.
+  Otherwise leave the remote unchanged and report `no open PR — pass --open-pr or run /plate`.
+- With `--safe`, ask through the handoff gate before `/plate`, unless the user already chose **Plate it**.
+- Do not dispatch `/plate` when nothing is unpublished, a rule above is not met, the cure is not clean, or the user limited the run.
+  Report the reason.
 
 ## Within cook's own fan pathway
 
@@ -124,10 +156,10 @@ Follow the no-chain isolation directive:
   Do not infer it from the chain position.
   Use step 5's caller-owned route without a pick.
   The rule is the same `all-medium, cheap` composite that `/cure --stake medium+` applies.
-- The fixed chain length of the fan pathway enforces the two-cure-pass cap.
+- The orchestrator owns the limit on cure passes. See [`fan-pathway.md`](../../cook/references/fan-pathway.md).
   Age counts no passes. `## Auto mode` below states the same rule.
-  Publish the terminal age report only with `next: done`.
-  Treat `next: cure` or a missing `next` as a halt. Do not publish.
+  Publish the terminal age report only with `next: done`, or when the user deferred every remaining finding.
+  Otherwise treat `next: cure` or a missing `next` as a halt. Do not publish.
   Dispatch each parallel work unit as a top-level fresh-context reviewer.
   Dispatch the post-merge review the same way.
   Never dispatch either one as a nested inline self-review.
@@ -143,11 +175,12 @@ When the caller passes `--auto`, follow these rules.
 - Skip the selection gate above.
 - Report the result of this run only.
   Age counts no cure passes and holds no pass state.
-  `/cook`'s phase table owns the two-pass cap through its fixed chain length.
-  See `../../cook/references/auto-mode.md`.
+  In Cook's chain, Cook owns the two-pass cap. See [`auto-mode.md`](../../cook/references/auto-mode.md) § Cap enforcement.
+  In a loop that the user started, the session that runs the loop counts the passes.
+  See `../../cure/references/selection.md` § Auto-mode selection.
 - For a nonempty eligible selection follow § Dispatch with `/cure <slug> --auto --stake medium+`.
-  Forward `--open-pr` and `--hard` when they are in scope.
-- No eligible ids: lock `none` per § Dispatch, ask about new holds, print the path and stop.
+  Forward `--hard` when it is in scope.
+- No eligible ids: lock `none` per § Dispatch, ask about new holds, print the path, and start no Cure. Then follow § Publication.
   Say "auto chain clean" only when there are no findings.
 
 ### Auto mode inside the cook fan pathway

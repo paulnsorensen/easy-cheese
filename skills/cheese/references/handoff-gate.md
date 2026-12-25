@@ -1,6 +1,28 @@
 # Handoff gate
 
-Use this reference whenever a workflow skill asks the user to choose the next step after a gate.
+Use this reference for the approval before a build, for publication ownership, and for each question about the next step.
+
+## One approval, before building
+
+The user approves the work once, before Cook writes code:
+
+- A direct request for a small clear change is the approval, when no leverage trigger fires.
+- A Mold spec needs the user's choice to start Cook.
+
+After that approval, Cook, Press, Age, Cure, and Plate run without a question between them.
+The run stops only for a blocker or for a decision that the user owns, such as a held Age finding.
+`--safe` shows the gate below between skills.
+A limit in the user's request, such as "stop after the build" or "no publication", always wins.
+
+Publication has one owner, which dispatches `/plate` once when the loop ends clean:
+
+- **Cook** owns a build. Mold and Pasteurize pass ownership to Cook.
+- **Age** owns a review that the user started.
+- **Affinage** owns pull request feedback.
+- **Cure** never publishes. It returns its result to its caller. The one exception is the user's **Plate it** choice in Cure's `--safe` menu.
+
+Approval to build includes permission to open the pull request.
+The user reviews and merges it.
 
 ## Contract
 
@@ -9,7 +31,7 @@ It does not stop work after the user selects an option.
 A non-stop selection starts the action in the current turn.
 The action dispatches another skill or continues the current skill.
 
-"Never auto-invoke" means no downstream skill starts before an explicit user selection. It is not permission to answer only with "next: /some-skill" after the user has already selected that option.
+When a skill shows a gate, no downstream skill starts before an explicit user selection. That rule is not permission to answer only with "next: /some-skill" after the user has already selected that option.
 
 ## Vocabulary
 
@@ -34,11 +56,11 @@ handoff_gate:
     - id: review-change
       label: Review the change
       description: Review the diff after Cook's Press loop passes.
-      dispatch: /age <slug>
+      dispatch: /age <slug> --safe --open-pr
       context:
         slug: <slug>
         source_report: .cheese/cook/<slug>.md
-        flags: []
+        flags: [--safe, --open-pr]
     - id: plate-it
       label: Plate it
       description: Run the remaining review chain, then publish through /plate.
@@ -119,6 +141,14 @@ change presentation.
 5. Do not re-run `/cheese` classification unless the selected option explicitly
    says to do so.
 
+## A gate that a recorded decision answers
+
+A skill can compute the gate record in code and answer it from a decision that the user already made.
+`/age` does this. Its `findings parse-selection --lock` command returns the `handoff_gate` record, and the locked pick selects the `recommended` option.
+The skill then starts the `dispatch` of that option and asks nothing.
+The command refuses when the skill broke its own boundary, so the skill never starts a dispatch that the command did not return.
+The record keeps every field of the gate shape, so a host can still render it.
+
 ## Context payloads
 
 Use context payloads when command-line flags would create an unstable mini-language. Payloads ride alongside the gate under the key `handoff_context:` so the downstream skill can tell them apart from the gate shape itself:
@@ -135,6 +165,8 @@ handoff_context:
 ```
 
 `leverage:` carries the fired trigger ids from `routing-policy.md` § Leverage triggers. `/cheese -> /mold` sets it on every dispatch, empty when nothing fired; `/mold` copies it into the spec's `leverage:` frontmatter.
+
+`publisher:` names the skill that publishes the loop. Affinage sets it to itself in each Age and Cure dispatch. Cook does the same in its default chain and fan pathway, but omits it for a `--safe` menu choice. Age and Cure copy it. When it is absent, Age owns a review loop.
 
 Examples of when to attach a `handoff_context:` block:
 
@@ -191,18 +223,15 @@ It only checks that the fields are present and valid.
 
 ## Flag propagation
 
-Propagate `--hard` through each runnable downstream option.
+Propagate `--hard` through each runnable downstream option. `/plate` consumes it after its final artifact gate.
 Propagate `--auto` through documented auto chains and the default `/cheese` dispatch path.
 See the Escalation section in `skills/cheese/SKILL.md`.
+Propagate `--safe` through runnable implementation options.
 
-Propagate `--safe`, `--open-pr`, and `--hard` through runnable implementation options.
-`--open-pr` reaches terminal `/plate`.
-It does not override topology or required questions.
-`/plate` consumes `--hard` after its final artifact gate.
-
-Outside autonomous paths, do not add `--auto` unless the selected option includes it.
-Inside them, the auto variant is the recommended target.
-`--safe` adds confirmation before dispatch.
+`--open-pr` lets a loop open a new pull request when it cannot do so by default, such as a review that the user started without `--auto`.
+It also lets that review publish when it applied no fix. With an open pull request, a review that applied a fix needs no flag.
+Cook's chain needs no such flag. Cook adds none to its Age dispatch.
+The flag does not override topology or required questions.
 
 ## Standard forward-step menu
 
@@ -215,7 +244,7 @@ It includes one forward step, Plate it, Checkpoint and stop, and Stop.
 - **Checkpoint & stop** — `/wheypoint`.
 - **Stop** — `dispatch: none`.
 
-Propagate in-scope `--hard` and `--open-pr`. `/plate`, not an upstream auto chain, owns final durable writes, commit, topology resolution, any required question, and publication.
+Propagate in-scope `--hard` and `--open-pr`. `/plate`, not an upstream chain, performs final durable writes, commit, topology resolution, any required question, and publication.
 
 When a gate carries a richer *core* decision, keep every gate-specific alternative as an explicit `handoff_gate.options` record, then append the
 standard tail. The shared question transport decides whether to use structured

@@ -88,10 +88,10 @@ The durable rationale and migration boundary live in
 |---|---|
 | `/cheese` | Unified entry — classifies input and routes to the right downstream skill |
 | `/briesearch` | External research router (Context7, Tavily, gh, local code) |
-| `/mold` | Iterative dialogue that saves validated parent specs and early curd mini-specs; Cook starts only on a user request |
+| `/mold` | Iterative dialogue that saves validated parent specs and early curd mini-specs; starting Cook from a spec is the one approval gate |
 | `/culture` | No-code thinking partner that records the session's ideas, decisions, and info to the durable knowledge lane |
 | `/pasteurize` | Hard-bug diagnosis — feedback-loop-first investigation, regression test, minimal fix, then handoff to `/cook` |
-| `/cook` | Single implementation orchestrator: TDD-disciplined single-coder execution or fresh-context fan-out of an approved curd block |
+| `/cook` | Single implementation orchestrator: TDD-disciplined single-coder execution or fresh-context fan-out of an approved curd block, then review, fixes, and an open PR |
 | `/press` | Adversarial test hardening after `/cook` |
 | `/age` | Seventeen-dimension code review producing a severity-grouped findings report |
 | `/affinage` | Triages a PR's review comments and CI failures through the `/age` lens, routes fixes to `/cure`, posts replies |

@@ -7,7 +7,7 @@ metadata: {dispatches-agents: true}
 
 # /mold
 
-Ceremony scales to the job. The Bounds pass picks one of three tiers from `references/tiers.md`: **Quick** writes a validated mini-spec, **Light** runs only the dialogue modes the open forks need, and **Full** runs the whole Flow below. Saving a spec needs no extraction approval. Cook still needs an explicit user request. `/cheese`'s tier-1 escalation enters mini-spec mode; see `## Agent-invoked mini-spec mode`.
+Ceremony scales to the job. The Bounds pass picks one of three tiers from `references/tiers.md`: **Quick** writes a validated mini-spec, **Light** runs only the dialogue modes the open forks need, and **Full** runs the whole Flow below. Saving a spec needs no approval. Starting Cook from a spec is the one approval gate. `/cheese`'s tier-1 escalation enters mini-spec mode; see `## Agent-invoked mini-spec mode`.
 
 ## Flow
 
@@ -40,9 +40,9 @@ Modes: references/modes.md. Evals: references/evals.md. Canvas: [review-canvas.m
 
 ## Agent-invoked mini-spec mode
 
-`/cheese`'s tier-1 escalation calls `/mold` after the call site passes all Cook fast-path checks. The Quick tier enters the same mode without a write-approval turn. It produces a validated draft without design dialogue. Return the spec path. After the spec validates, show it and ask one direct Cook question. On explicit selection, dispatch `/cook --spec <path>` for clear standalone work; do not invent a pointer or require a planner. Append `--hard` when the user passed it.
+`/cheese`'s tier-1 escalation calls `/mold` after the call site passes all Cook fast-path checks. The Quick tier enters the same mode without a write-approval turn. It produces a validated draft without design dialogue. For a `/cheese` call, return the spec path and ask nothing; the user's request was the approval. Otherwise show the spec and ask one direct Cook question. On explicit selection, dispatch `/cook --auto --spec <path>` for clear standalone work; do not invent a pointer or require a planner. Append `--hard` when the user passed it.
 
-The full coherence checklist does not run in this mode. The agent-introduced-scope check still runs implicitly. Every distinguishing noun must come from the user's input or tier-2 `/culture`/`/briesearch` synthesis. Never add one silently.
+The full coherence checklist does not run in this mode. The agent-introduced-scope check still runs implicitly: every distinguishing noun must come from the user's input or tier-2 `/culture`/`/briesearch` synthesis.
 
 Full procedure, the mini-spec schema, and the `## Provenance` rules: `references/mini-spec-mode.md`.
 
@@ -61,7 +61,7 @@ Mold-specific tools beyond source-code routing:
 
 ## Sub-agent context gate
 
-`/mold` owns the dialogue, contradictions, and save-approval state. Do not delegate these items. Delegate evidence-heavy code work to a fresh-context `explorer` and external research to a `researcher`. **Shape uses an explorer digest as input.** Record parent-context exploration as a degraded path. See `references/context-budget.md` for budgets and checkpoints.
+`/mold` owns the dialogue, contradictions, and approval state. Do not delegate these items. Delegate evidence-heavy code work to a fresh-context `explorer` and external research to a `researcher`. **Shape uses an explorer digest as input.** Record parent-context exploration as a degraded path. See `references/context-budget.md` for budgets and checkpoints.
 
 ### Gate graph
 
@@ -75,13 +75,11 @@ Every Mold-produced spec carries a provenance marker in frontmatter:
 source: mold-handshake | agent-mini-spec | mold-curd-mini-spec
 ```
 
-A spec has no `disposition` field. `## Test Contracts` is optional: a spec may
-include it, and no gate requires it. Row-level rules: `references/curdle.md`
-§ Test Contracts.
+A spec has no `disposition` field. `## Test Contracts` is optional, and no gate requires it; see `references/curdle.md` § Test Contracts.
 
 ### Fork taste gate
 
-`python3 skills/mold/scripts/mold.pyz taste-test` binds the verdict to draft SHA256 and each settled fork. Stale, partial, or blocked verdicts fail; a failure reopens only named forks, with two rounds. Approved specs pass unchanged metadata to `/cook --spec <spec-path>` (add `--auto` only when the user chose it) for standalone work; bound curd work uses `/cook --auto --result <result-path>`.
+`python3 skills/mold/scripts/mold.pyz taste-test` binds the verdict to draft SHA256 and each settled fork. Stale, partial, or blocked verdicts fail; a failure reopens only named forks, with two rounds. Approved specs pass unchanged metadata to `/cook --auto --spec <spec-path>` for standalone work; bound curd work uses `/cook --auto --result <result-path>`.
 
 Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Contracts when the draft has them. Do not rename sections. Tag reflecting lines with fork id and run `taste-test --precheck` before dispatch. `goal` must survive verbatim in Problem statement (`goal-drift`); each `G-n` clause carries an Acceptance or disposition tag (`goal-coverage`). See `references/curdle.md` § Spec template and `references/gate-graph.md`.
 
@@ -89,7 +87,7 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 Mold may save a validated parent spec or early curd mini-spec without an approval turn. Print the narrowing delta (`taste-test --coverage`) and the scope audit table before presenting any Cook option. Unresolved decisions remain visible holds, not implicit approvals. See `references/handshake.md`.
 
-Never start Cook from a saved spec, silence, `--auto`, or a general design approval. The user must select the exact curd or parent scope and a Cook route. A changed scope or plan needs a new selection. A failed bound finalization leaves a saved draft without executable refs. See `references/early-curds.md`.
+Never start Cook from a saved spec, silence, `--auto`, or a general design approval. The user must select the exact curd or parent scope. That choice is the only approval: Cook then runs to an open pull request. A changed scope or plan needs a new selection. A failed bound finalization leaves a saved draft without executable refs. See `references/early-curds.md`.
 
 ## --hard
 
@@ -102,9 +100,9 @@ See `../hard-cheese/references/composition.md`.
 
 **Pipeline:** culture → **[mold]** → cook (⇄ press) → age → cure → plate
 
-After Curdle's phase two finishes, run [`python3 skills/mold/scripts/mold.pyz curd-count`](references/curd-count.md) for the blast-radius digest. A draft offers no Cook command. On explicit Cook selection, retain the selected spec path for standalone work. Bound curd work dispatches the printed finalize command, `/cook --auto --result <result-path>`; the result carries `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and exact `coverage`. Prompt through the shared handoff gate ([policy](../cheese/references/handoff-gate.md)); never pre-select. Keep applicability, contract, and taste review metadata unchanged. Append `--hard` when the user passed it.
+After Curdle's phase two finishes, run [`python3 skills/mold/scripts/mold.pyz curd-count`](references/curd-count.md) for the blast-radius digest. A draft offers no Cook command. On explicit Cook selection, retain the selected spec path for standalone work. Bound curd work dispatches the printed finalize command, `/cook --auto --result <result-path>`; the result carries `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and exact `coverage`. Prompt through the shared handoff gate ([policy](../cheese/references/handoff-gate.md)); never pre-select. Append `--hard` when the user passed it.
 
-The digest's `mode` is orientation, not a skill or Cook gate. Render the fixed blast-radius menu from `decomposable`, `candidate_curds`, `verdict`, and `mode`; see `references/handoff-menus.md`.
+The digest's `mode` is orientation, not a skill or Cook gate. Render the fixed blast-radius menu per `references/handoff-menus.md`.
 
 ## Rules
 
@@ -113,11 +111,10 @@ The digest's `mode` is orientation, not a skill or Cook gate. Render the fixed b
 - **Fork cards.** Before each consequential question, show a fork card: its basis ("Based on X and Y, the next question is ...", citing ledger ids), what it decides, what it moves, and each branch as a symbol table or plain-text graph. Offer `Explain more` as a choice; an unclear reply re-renders the same fork with more context ([fork-questions](references/fork-questions.md)).
 - **Altitude tag.** Every `Asking` fork names the acceptance criterion, public seam, or non-goal it moves. A fork that moves none, or that sits below the leverage line, is `[AGENT-DECIDED]` or a follow-up candidate, never a user question.
 - **Decision ledger.** Each round prints `Goal / Decided / Asking / [AGENT-DECIDED]`, the goal verbatim. `Decided` and `[AGENT-DECIDED]` entries are EARS requirements ([ledger](references/decision-ledger.md)). Curdle persists consequential decisions to [ADRs](references/adr.md) and minor ones to the spec. The taste verdict names every settled consequential entry exactly once.
-- **Decision map and fork-round cap.** Stop after three consecutive fork rounds that add no new evidence, or three consecutive forks that fail the altitude tag, or when the user requests a decision map. Show completed forks, remaining forks, and a ready or blocked verdict. A fourth round requires new grounding, a delegated digest, or a `/wheypoint` checkpoint. The map shows ledger state. It does not create an artifact.
-- Do not implement code.
-- Do not write production files in Mold. Saving a spec does not authorize Cook.
+- **Decision map and fork-round cap.** Stop after three consecutive fork rounds that add no new evidence, or three consecutive forks that fail the altitude tag, or when the user requests a decision map. Show completed forks, remaining forks, and a ready or blocked verdict. A fourth round requires new grounding, a delegated digest, or a `/wheypoint` checkpoint. The map creates no artifact.
+- Do not implement code or write production files in Mold.
 - Do not silently settle uncertain claims or open questions.
-- Apply the shared voice kernel at `../age/references/voice.md`. Correct false premises. Mark each critical claim's confidence as `certain | speculating | don't know`. Steelman before you dismiss. Put consequential forks to the user; depth informs the question, never replaces it.
+- Apply the shared voice kernel at `../age/references/voice.md`. Correct false premises. Mark each critical claim's confidence as `certain | speculating | don't know`. Steelman before you dismiss. Depth informs the question to the user, never replaces it.
 
 The generated [`../cheese/references/schema-intertwine.md`](../cheese/references/schema-intertwine.md) lists every published schema and its contract model.
 
