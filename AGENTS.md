@@ -116,8 +116,6 @@ A skill with a journey suite keeps it under `skills/<skill>/evals/`: the cases
 (`journeys.json`), the behavior table (`journeys.md`), the recorded gate
 examples (`journey-gates.json`), and the contract (`autoimprove.json`).
 
-- Before you add or change a journey case, read
-  [journey case authoring](.hallouminate/wiki/architecture/journey-case-authoring.md).
 - For what the gates check, read
   [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).
 - `python3 scripts/journey_gate_compiler.py` writes the gate program into
