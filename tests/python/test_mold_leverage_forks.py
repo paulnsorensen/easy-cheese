@@ -44,7 +44,7 @@ def _section(body: str, heading: str) -> str:
 class TestConsequentialMeansLeverage:
     def test_mold_flow_points_at_the_line(self) -> None:
         body = _text(MOLD)
-        assert "consequential per the leverage line in `../age/references/voice.md`" in body
+        assert "consequential when it is a question at the setting in force (`../cheese/references/leverage-scale.md`)" in body
         assert "Every other fork is `[AGENT-DECIDED]`." in body
 
     def test_voice_kernel_carries_the_same_line(self) -> None:
@@ -57,24 +57,25 @@ class TestConsequentialMeansLeverage:
 
     def test_culture_points_at_the_line_instead_of_restating_it(self) -> None:
         body = _text(CULTURE)
-        assert "per the leverage line in `../age/references/voice.md`" in body
+        assert "a question at the setting in force" in body
+        assert "`../cheese/references/leverage-scale.md`" in body
         assert "Consequential design choices need explicit user adjudication" in body
-        assert "below the leverage line, pick one and log the alternative" in body
+        assert "otherwise pick one and log the alternative" in body
 
     def test_adr_and_shape_point_at_the_line_instead_of_restating_it(self) -> None:
         adr = _text(ADR)
-        assert "(per the leverage line in `../../age/references/voice.md`)" in adr
+        assert "a question at the setting in force, per [the choice scale](../../cheese/references/leverage-scale.md)" in " ".join(adr.split())
         assert "changed observable" not in adr
         shape = _section(_text(MODES), "### Shape")
-        assert "the leverage line in `../../age/references/voice.md`" in shape
-        assert "Settle every fork below the line and log it." in shape
+        assert "[the choice scale](../../cheese/references/leverage-scale.md)" in shape
+        assert "Settle every other choice and log it." in shape
 
     def test_altitude_tag_and_leverage_line_compose(self) -> None:
         rules = _section(_text(MOLD), "## Rules")
-        assert "or that sits below the leverage line, is `[AGENT-DECIDED]`" in rules
+        assert "or that is no question at the setting in force, is `[AGENT-DECIDED]`" in rules
         grill = _section(_text(MODES), "### Grill")
         assert "Tag each grilled item with what it moves" in grill
-        assert "or that sits below the leverage line, is not a user fork" in grill
+        assert "or that is no question at the setting in force, is not a user fork" in grill
 
     def test_bounds_pass_step_asks_only_above_the_line(self) -> None:
         flow = _section(_text(MOLD), "## Flow")

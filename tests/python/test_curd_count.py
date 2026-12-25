@@ -479,6 +479,22 @@ class TestAnalyze:
         digest = curd_count.analyze(spec, "high")
         assert _dig(digest, "signals", "decisions") == 2
 
+    def test_decisions_counts_choices_table_rows(
+        self, curd_count: _CurdCountModule, tmp_path: Path
+    ) -> None:
+        header = "| Id | Step | Requirement | Alternative | Location | Later cost | Precedent | Blast radius | Confidence |"
+        rows = [
+            header,
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| F-1 | 2 | r | a | module | contained | none | low | certain |",
+            "| AD-1 | 1 | r | a | class | contained | none | low | certain |",
+            "| AD-2 | 2 | r | a | module | contained | none | low | certain |",
+        ]
+        text = SPEC_LARGE.replace("## Decisions", "## Decisions\n\n" + "\n".join(rows), 1)
+        spec = _write_spec(tmp_path, "table.md", text)
+        digest = curd_count.analyze(spec, "high")
+        assert _dig(digest, "signals", "decisions") == 2 + 3
+
     def test_empty_spec_yields_zero_candidates(
         self, curd_count: _CurdCountModule, tmp_path: Path
     ) -> None:

@@ -93,8 +93,12 @@ Do not leave `Evidence` blank. You can skip a probe, but do not assume its resul
 <chosen option summary>
 
 ## Decisions
-- F-n: <the ledger's EARS requirement, verbatim> — <one-line rationale>
-- _Minor decisions:_ <one line capturing the `[AGENT-DECIDED]` EARS entries the user did not veto, each with its veto alternative — the per-round ledger's minor tier; major decisions get full ADRs per `adr.md`>
+The table holds one row per choice. `F-n` is a question the user answered. `AD-n` is a choice the agent decided; the user can veto it. A step 4 choice is always asked, so it is an `F-n` row. A table with no rows is valid. Give every cell a value. For the step, the facts, and the closed sets, see [`leverage-scale.md`](../../cheese/references/leverage-scale.md). Major decisions also get a full ADR per `adr.md`.
+
+| Id | Step | Requirement | Alternative | Location | Later cost | Precedent | Blast radius | Confidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F-n | <1-4> | <the ledger's EARS requirement, verbatim> | <the alternative the user rejected> | <class \| module \| cross-module \| contract \| scope \| grand-plan \| delivery-plan> | <contained \| spreading \| structural \| n/a> | <path:line, quoted user words, or none> | <low \| medium \| high> | <certain \| speculating \| don't know> |
+| AD-n | <1-3> | <the `[AGENT-DECIDED]` EARS requirement the user did not veto> | <the alternative the user can still veto> | <class \| module \| cross-module \| contract \| scope \| grand-plan \| delivery-plan> | <contained \| spreading \| structural \| n/a> | <path:line, quoted user words, or none> | <low \| medium \| high> | <certain \| speculating \| don't know> |
 
 ## Acceptance
 
@@ -460,14 +464,14 @@ python3 skills/mold/scripts/mold.pyz finalize "$SPEC" \
 
 `--plan` may be omitted when `PlannerResult` embeds the exact plan. Pass `--save-approved` only to save with unchecked coherence items. It adds a hold, so the result remains `saved-not-ready`; it does not authorize Cook. A fresh user decision and updated spec are required before re-finalization.
 
-Read `status` in the output, not only the exit status. A nonzero exit status is an input error; stop. `ready` stores `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and `coverage` at `result_path`. `saved-not-ready` exits zero and lists unmet `requirements` and holds, but gives no executable refs.
+Read `status` in the output, not only the exit status. A nonzero exit status is an input error; stop. `ready` stores `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and `coverage` at `result_path`. `saved-not-ready` exits zero and lists unmet `requirements` and holds, but gives no executable refs. A spec saved before the choices table fails finalize with `choices-table-missing` until Mold rewrites `## Decisions` as the table and saves it again.
 
 For `ready`, render the ready branch of [`handoff-menus.md`](handoff-menus.md). The printed `command` is `/cook --auto --result <result_path>`; run it only when the user selects an automatic choice. A manual choice uses `/cook --safe --result "$RESULT_PATH"`. Cook reads the ready refs from `result_path` and passes them to the host's `execute_bound_plan`. For `saved-not-ready`, show each hold and requirement. Do not dispatch bound execution.
 
 ## Hand-off
 
 Do not render this hand-off until phase-two publication attempts and the mechanical `Deferred follow-ups` reconciliation are complete.
-After writing, suggest the next step inline. **Never auto-invoke.**
+After writing, first print the choices again, in the order set by [`handoff-menus.md`](handoff-menus.md): each shown choice (`AD-` rows at step 2, plus step-3 rows shown while the setting was take the lead) with its id, requirement, and alternative, then one line with the count of recorded (step-1) choices and the spec path. Then suggest the next step inline. **Never auto-invoke.**
 
 | Artifact | Suggested next step |
 | --- | --- |

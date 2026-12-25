@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from easy_cheese.shared.advisory_lock import advisory_lock
 from easy_cheese.shared.publication import atomic_write
+from easy_cheese.skills.mold import choice_step
 from easy_cheese_schemas.wiring_graph import cycle_errors
 
 JSONValue: TypeAlias = Union[
@@ -614,9 +615,41 @@ def _ears_warnings(document: JSONObject) -> list[str]:
     ]
 
 
+def _step_facts_warnings(document: JSONObject) -> list[str]:
+    """Name each ledger item whose optional `step` or `facts` has the wrong shape."""
+    warnings: list[str] = []
+    for row in _as_list(document.get("ledger")):
+        if not isinstance(row, dict):
+            continue
+        for index, item in enumerate(_as_list(row.get("items"))):
+            if not isinstance(item, dict):
+                continue
+            item_id = item.get("id")
+            item_name = item_id if isinstance(item_id, str) else f"items[{index}]"
+            label = f"ledger {row.get('label')} {item_name}"
+            step = item.get("step")
+            if "step" in item and (
+                isinstance(step, bool)
+                or not isinstance(step, int)
+                or not choice_step.LOWEST_STEP <= step <= choice_step.HIGHEST_STEP
+            ):
+                warnings.append(f"{label}: step must be an integer from {choice_step.LOWEST_STEP} to {choice_step.HIGHEST_STEP}")
+            facts = item.get("facts")
+            if "facts" in item and (
+                not isinstance(facts, dict) or not all(isinstance(value, str) for value in facts.values())
+            ):
+                warnings.append(f"{label}: facts must be an object whose values are strings")
+    return warnings
+
+
 def _publish_warnings(document: JSONObject, previous: ReviewRevision | None) -> list[str]:
     """Return non-blocking warnings; publish still stores any JSON object."""
-    warnings = [*_dependency_warnings(document), *_basis_warnings(document), *_ears_warnings(document)]
+    warnings = [
+        *_dependency_warnings(document),
+        *_basis_warnings(document),
+        *_ears_warnings(document),
+        *_step_facts_warnings(document),
+    ]
     if previous is not None:
         current = set(_string_ids(document.get("requirements")))
         earlier = _string_ids(previous.document.get("requirements"))
@@ -638,8 +671,8 @@ def _publish(
     """Publish a new revision from an input JSON document.
 
     The output adds ``warnings`` for fork-dependency problems, forks without a
-    basis, decisions and requirements that are not EARS, and dropped
-    requirement IDs. Warnings never block the publish.
+    basis, decisions and requirements that are not EARS, ledger items with a
+    malformed ``step`` or ``facts``, and dropped requirement IDs. Warnings never block the publish.
 
     Parameters
     ----------
