@@ -11,6 +11,8 @@
 | `handoff` | Render, parse, and dispatch-split handoff preambles | `render`, `parse`, `dispatch` |
 | `html-report` | Render an /age markdown report into one offline HTML file |  |
 | `paths` | Slugify, validate, resolve, and list .cheese artifact paths | `slugify`, `validate`, `existing`, `resolve`, `list`, `domain-model-target` |
+| `publication-preflight` | Check a clean checkout against pinned and current PR snapshots |  |
+| `publication-threads` | Plan one-to-one matches and retirements for verified Age inline roots |  |
 | `read-handoff-slug` | Read the handoff preamble back from a phase artifact |  |
 | `render-html` | Render a markdown report into one self-contained offline HTML file |  |
 | `review-evidence` | Scan a review range with the easy-cheese-review rule pack and facts (JSON out) |  |

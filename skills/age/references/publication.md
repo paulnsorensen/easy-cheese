@@ -29,8 +29,9 @@ Apply these rules to both modes:
 1. Write the canonical local report first. Publish only a completed
    `status: ok` report.
 2. Require an existing open pull request. Resolve it from the explicit PR input
-   or the current branch. With no open PR, stop before step 1. `--open-pr` does
-   not create a publication target early enough for Age.
+   or the current branch. With no open PR, stop before step 1. Neither `--open-pr`
+   nor `--auto` supplies a comment target. Any later PR creation runs through
+   `/plate` and does not authorize comments from this review.
 3. Before step 1, resolve and fetch the PR's base and head SHAs. Stop unless
    local `HEAD` equals the PR head and the index and working tree are clean,
    because evidence reads use the checkout. Review that exact committed
@@ -57,6 +58,39 @@ Apply these rules to both modes:
     `/age --auto` invocations. A re-review after `/cure` publishes only when
     the user passes the flag again.
 
+### Executable preflight
+
+Normalize a trusted PR read to JSON with `pr` (unique host PR identity),
+`state` (`open` for an open PR), `base` and `head` (full SHAs).
+From the review checkout, pass the snapshots as separate JSON arguments
+(no shell interpolation of data):
+
+```text
+python3 skills/age/scripts/age.pyz publication-preflight <reviewed-json> <current-json>
+```
+
+Before step 1, pass the same snapshot twice; retain the successful JSON
+output as the reviewed snapshot and use its range for the report.
+Prepare all comment operations without writing. Immediately before the first
+write, pass the retained snapshot and a fresh PR read for the same target.
+Do not recreate the reviewed snapshot from the fresh read. Stop on any
+nonzero exit or missing snapshot, even for updates and retirements.
+Preflight rejects index entries marked assume-unchanged or skip-worktree,
+because Git status can hide changes to those files.
+The command does not contact GitHub or authorize any other operation.
+
+### Verify prior authorship
+
+Obtain the authenticated publishing account ID from the transport that will
+write. Use the same ID namespace for the account and comment authors. If
+switching transports, verify the account again and rebuild the plan.
+A marker alone is not proof of ownership. Only consider an exact marker in
+the expected position of a comment whose provider author ID matches that
+account. For an inline thread, require this on the root comment; a reply
+cannot qualify a thread. Never edit, resolve, or unresolve an unverified
+thread or comment. If no authenticated identity is available, stop before
+writing. Ignore comments with missing or different author IDs.
+
 ## Full-report mode
 
 `--post-report` publishes one top-level PR conversation comment.
@@ -69,8 +103,10 @@ the machine handoff header (`status`, `next`, `artifact`, `durable_flags`,
 <!-- easy-cheese:age:report slug=<slug> -->
 ```
 
-Search existing PR conversation comments for the exact marker. When found,
-update the existing comment. Otherwise, create one new comment. Never split a
+Search verified PR conversation comments for the exact first-line marker. When
+found, update the existing comment. If there are duplicates, update only the
+oldest verified comment, using the provider ID to break ties. Otherwise,
+create one new comment. Never split a
 normal Age report across comments; if the provider rejects its size, fail loud
 and leave the local artifact as the complete source.
 
@@ -92,16 +128,25 @@ tells them apart. Append this marker to every inline body:
 <!-- easy-cheese:age:finding slug=<slug> key=<finding-key> -->
 ```
 
-Before posting, search all current and outdated review threads for the marker:
+Before posting, search all current and outdated review threads for verified
+root markers. Match the whole set before any write:
 
 - Partition the canonical findings into anchorable and unanchorable sets before
   matching threads.
-- Match an anchorable finding by exact key and claim text first. If its prose
-  was rephrased and no exact match exists, semantically reconcile same-slug Age
-  comments using dimension, path, referenced symbol, and problem category.
-  Reuse the old thread only when exactly one prior finding is an unambiguous
-  match; otherwise create a new thread and retire unmatched prior threads
-  normally.
+- For all anchorable findings, match exact key and claim text first. Prefer
+  current threads whose anchors still support the claim over other current
+  threads, then outdated threads. Ignore any retirement notice when comparing
+  claim text. Consume each finding and thread at most once. If several findings
+  share the same exact claim, use only distinct anchors that support their
+  respective findings; do not guess among competing matches. If only one
+  finding claims duplicate equivalent prior threads, keep one (oldest first,
+  then provider ID) and leave the rest unmatched.
+- Only after exact matching, semantically reconcile same-slug Age comments
+  among the remaining pairs. Require the same key and positive evidence from
+  the referenced symbol and problem category. Reuse a pair only if each side
+  has exactly one plausible counterpart. A shared key or a lone leftover
+  thread is not enough. Create new threads for unmatched findings and retire
+  unmatched verified threads normally.
 - When a current thread contains the matched marker and its anchor still
   supports the finding, update the existing inline comment and unresolve the
   thread if a prior run retired it.
@@ -111,6 +156,29 @@ Before posting, search all current and outdated review threads for the marker:
   replacement at the current anchor and resolve the outdated thread. Prefer the
   current non-outdated thread on later runs.
 - When no thread contains it, create a new inline comment.
+
+Run the offline planner before making any changes:
+
+```text
+python3 skills/age/scripts/age.pyz publication-threads <slug> <authenticated-account-id>
+```
+
+Pass JSON on stdin. Use these fields:
+
+- `findings`: map a distinct finding ID to `[key, claim]` for each anchorable
+  finding. Use exact claim text without the severity prefix.
+- `threads`: map each provider thread ID to its root's `author` ID, `body`
+  and boolean `outdated`. Use string IDs. Supply threads oldest first, breaking
+  ties by ID. Move no marker and fill in no missing authors.
+- `anchors`: map each finding ID to thread IDs whose current anchors still
+  support it, or an empty list.
+- `semantic`: map each finding ID to all plausibly equivalent prior thread
+  IDs, based on the evidence above; do not preselect one from several.
+
+Use the returned `matches` map and `retire` list as the only prior thread
+targets. A match with an outdated or unsupported anchor still needs a
+replacement. Stop on planner failure. Keep the retirement notice above the
+final marker so the next run can still verify the root.
 
 Group all new inline comments into one PR review with the `COMMENT` event.
 Updates to existing threads may happen individually before that review is
@@ -162,8 +230,8 @@ publish the summary with zero counts and no inline threads. Prepend:
 <!-- easy-cheese:age:inline-summary slug=<slug> -->
 ```
 
-Search PR conversation comments for the exact marker and update the existing
-comment. Otherwise, create it. Keep this summary compact; the canonical local
+Use the same verified first-line marker and duplicate rule as full-report mode
+to update or create the summary. Keep this summary compact; the canonical local
 artifact remains the complete report.
 
 ## Transport
