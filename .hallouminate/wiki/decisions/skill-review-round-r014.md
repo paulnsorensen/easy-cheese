@@ -9,7 +9,7 @@ A per-skill cure node edits only its declared area paths. A finding whose root c
 ## Settled disagreements
 
 - **Two-pass cap owner is Cook.** Age restarts context each pass and has no pass-count input, so it cannot own the cap. The Cook phase table owns it (`skills/cook/references/auto-mode.md:59-81`); Cure does not count either. Rejected: Age ownership.
-- **`--open-pr` is never synthesized.** Auto mode forwards the flag only when the user supplied it (`skills/cook/references/auto-mode.md:27-30`). Rejected: appending `--open-pr` on every auto chain.
+- **`--open-pr` is never synthesized.** Superseded on 2026-12-22 by [one approval, before building](./one-gate-before-build.md): the default Cook chain opens the pull request without the flag.
 - **SOLO level 3 is Multistructural.** The hard-cheese rubric uses the Biggs and Collis mapping: Multistructural is level 3 and Relational is level 4 (`skills/hard-cheese/references/judge-prompt.md:23-39`, `tests/python/test_hard_cheese.py:83-120`). The review claim that level 3 is "Relational" was wrong; the real defect was a sentence that credited level 3 with causal understanding, and that sentence was removed. Rejected: relabeling level 3.
 - **Research slugs are four to six words.** `ResearchLayout` enforces `MIN_SLUG_WORDS = 4` and `MAX_SLUG_WORDS = 6` (`src/easy_cheese/skills/briesearch/research_layout.py:27-31`). Mold keeps its parent slugs inside that range. Rejected: letting a one-to-four-word Mold range also satisfy Briesearch.
 - **Press keeps two route tables.** `skills/press/SKILL.md` maps router action to preamble; `references/gap-analysis.md` maps outcome to action. They serve different readers. Rejected: one merged table.
