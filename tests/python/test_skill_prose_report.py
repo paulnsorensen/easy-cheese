@@ -51,6 +51,50 @@ def test_near_matches_across_owners_have_stable_locations(tmp_path: Path) -> Non
     assert "not embedding scores" in result.stdout
 
 
+def test_wrapped_ordered_items_keep_full_source_ranges(tmp_path: Path) -> None:
+    first, rest = PROSE.split("decision record. ", maxsplit=1)
+    item = f"10. {first}decision record.\n    {rest}\n"
+    _ = _skill(tmp_path, "alpha", item)
+    _ = _skill(tmp_path, "beta", f"# Intake\n\n{item}")
+
+    result = _run(tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "1 repeated-prose group" in result.stdout
+    assert "`skills/alpha/SKILL.md:1-2` (reference)" in result.stdout
+    assert "`skills/beta/SKILL.md:3-4`" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "    {}\n",
+        "10. Short item.\n        {}\n",
+        "10. Short item.\n\n    {}\n",
+        "~~~text\n{}\n~~~\n",
+        "10. Short item.\n    ~~~text\n    {}\n    ~~~\n",
+        "10. ~~~text\n    {}\n    ~~~\n",
+    ],
+)
+def test_ignores_code_even_near_ordered_items(tmp_path: Path, template: str) -> None:
+    _ = _skill(tmp_path, "alpha", f"{PROSE}\n")
+    _ = _skill(tmp_path, "beta", template.format(PROSE))
+
+    result = _run(tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "No repeated prose found" in result.stdout
+
+
+def test_prose_resumes_after_fence_on_ordered_marker(tmp_path: Path) -> None:
+    _ = _skill(tmp_path, "alpha", f"10. ~~~text\n    {PROSE}\n    ~~~\n    {PROSE}\n")
+    _ = _skill(tmp_path, "beta", f"{PROSE}\n")
+
+    result = _run(tmp_path)
+    assert result.returncode == 0, result.stderr
+    assert "1 repeated-prose group" in result.stdout
+    assert "`skills/alpha/SKILL.md:4` (reference)" in result.stdout
+    assert "`skills/beta/SKILL.md:1`" in result.stdout
+
+
 def test_ignores_nonprose_same_owner_and_out_of_scope_files(tmp_path: Path) -> None:
     skill = _skill(tmp_path, "alpha", f"{PROSE}\n\n{PROSE}\n")
     _ = _skill(

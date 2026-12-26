@@ -20,6 +20,7 @@ from typing import cast
 _OWNER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 _NONPROSE = re.compile(r"^ {0,3}(?:#{1,6}(?:\s|$)|(?:-{3,}|=+|\*{3,}|_{3,})\s*$|\|)")
+_ORDERED_ITEM = re.compile(r"^ {0,3}[0-9]{1,9}[.)] {1,4}(?=\S)")
 _LINK = re.compile(r"\[([^\]\n]+)\]\([^\s)]+\)")
 _WORD = re.compile(r"[^\W_]+")
 _MIN_WORDS = 24
@@ -48,19 +49,29 @@ def _prose_blocks(lines: list[str]) -> Iterator[tuple[int, int, list[str]]]:
         except ValueError as error:
             raise ValueError("unclosed YAML front matter") from error
     fence = ""
+    list_indent = 0
     block: list[str] = []
     for number, line in enumerate(lines[offset:], offset + 1):
-        marker = _FENCE.match(line)
+        # Within a list item, classify continuations relative to its text column.
+        content = line[list_indent:] if list_indent and line.startswith(" " * list_indent) else line
+        marker = _FENCE.match(content)
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2].strip():
                 fence = ""
             continue
+        if item := _ORDERED_ITEM.match(line):
+            list_indent = item.end()
+            marker = _FENCE.match(line[list_indent:])
+        elif marker and content == line:
+            list_indent = 0
         if marker:
             fence = marker[1]
-        if marker or not line.strip() or _NONPROSE.match(line) or line.startswith(("    ", "\t")):
+        if marker or not content.strip() or _NONPROSE.match(content) or content.startswith(("    ", "\t")):
             if block:
                 yield number - len(block), number - 1, block
                 block = []
+            if not marker:
+                list_indent = 0
         else:
             block.append(line)
     if block:
@@ -148,8 +159,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         files, paragraphs = _read_skills(cast(Path, args.root))
     except (OSError, ValueError) as error:
         parser.error(str(error))
-    _report(files, paragraphs)
-    return 0
+    else:
+        _report(files, paragraphs)
+        return 0
 
 
 if __name__ == "__main__":
