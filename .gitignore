@@ -58,9 +58,6 @@ frontend/mold-review/playwright-report/
 .idea/
 .vscode/
 
-# Rust build artifacts
-tools/skill-overlap/target/
-
 # Starlight build output and generated docs
 dist/
 .astro/

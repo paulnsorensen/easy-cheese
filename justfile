@@ -64,17 +64,11 @@ test:
     }
     trap cleanup EXIT
 
-
-    # The pytest suites are latency-bound (subprocess-heavy) and leave cores
-    # idle, so run the independent checks (Playwright, cargo) alongside them.
-    # A concurrent check must not write files that a suite reads.
-    # Failures still fail the recipe via the waited exit codes below.
+    # Run Playwright alongside the latency-bound foreground suites.
+    # The browser check must not write files that a foreground suite reads.
     just test-mold-review-browser &
     mold_review_pid=$!
     background_pids+=("$mold_review_pid")
-    just test-skill-overlap &
-    skill_overlap_pid=$!
-    background_pids+=("$skill_overlap_pid")
 
     {{python}} -m pytest tests/python -q -p xdist -n "$pytest_workers" --ignore=tests/python/test_mold_cook_browser_workflow.py
     {{python}} -m pytest tests/shared/python -q -p xdist -n "$pytest_workers"
@@ -87,16 +81,12 @@ test:
     node --test 'tests/js/**/*.test.mjs'
     uv run --no-project --with-requirements requirements/runtime.txt --with pip==26.2.1 --with pyyaml==6.0.2 bats tests/fanout/bash/test_pr_plan_to_branches.bats
 
-    # Surface any failure from the concurrent checks. Wait for both before
-    # failing so a second failure is not masked by an early exit.
+    # Wait for Playwright before returning and surface any failure.
     mold_review_status=0
     wait "$mold_review_pid" || mold_review_status=$?
-    skill_overlap_status=0
-    wait "$skill_overlap_pid" || skill_overlap_status=$?
     background_pids=()
-    if [[ $mold_review_status -ne 0 || $skill_overlap_status -ne 0 ]]; then
-        printf 'test-mold-review-browser exited %d; test-skill-overlap exited %d\n' \
-            "$mold_review_status" "$skill_overlap_status" >&2
+    if [[ $mold_review_status -ne 0 ]]; then
+        printf 'test-mold-review-browser exited %d\n' "$mold_review_status" >&2
         exit 1
     fi
 
@@ -138,9 +128,6 @@ test-workflow-browser:
     corepack pnpm --dir "{{playwright_cache}}" install --ignore-workspace --frozen-lockfile
     PLAYWRIGHT_BROWSERS_PATH="{{playwright_cache}}/browsers" corepack pnpm --dir "{{playwright_cache}}" exec playwright install chromium
     MOLD_COOK_BROWSER=1 MOLD_COOK_BROWSER_NODE_MODULES="{{playwright_cache}}/node_modules" PLAYWRIGHT_BROWSERS_PATH="{{playwright_cache}}/browsers" {{python}} -m pytest tests/python/test_mold_cook_browser_workflow.py -q
-# Run model-free overlap analyzer tests (never fetches model artifacts)
-test-skill-overlap:
-    cargo test --manifest-path tools/skill-overlap/Cargo.toml
 
 # Run the ast-grep tests of the easy-cheese-review rule pack (needs ast-grep on PATH)
 test-review-rules:
