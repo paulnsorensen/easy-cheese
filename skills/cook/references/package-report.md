@@ -42,6 +42,7 @@ This file defines only how the report shows that policy.
 
 ### Acceptance evidence (behavior work)
 - Smallest complete path: <the path run first>
+- Saved test: <path and test name, or explain why coverage is missing>
 - Detection proof: <the check failed on the original bug, or rejected an absent or incorrect result>
 - Revision: <commit or tree>
 - Environment: <runtime, services, live or offline>
@@ -52,14 +53,17 @@ This file defines only how the report shows that policy.
 ### Press loop (behavior work)
 - Rounds: <count>
 - Round <n>: green | finding | coverage_gap | invalid_evidence | production_changed
+- Attack: <what could still go wrong and what the check showed>
+- Reviewer: <fresh worker | inline in the same context, without independent review>
 - Press report: `.cheese/press/<slug>.md`
 
 ### Self-eval
-- [x] Tests cover the changed behavior.
-- [x] Acceptance evidence names the detection proof and its verified or unverified status.
-- [x] Cook made tests pass without speculative behavior.
-- [x] Taste-test passed.
-- [x] Quality gates pass, or all remaining red is recorded baseline failure (see Baseline section).
+- [ ] Saved tests cover the changed behavior.
+- [ ] Acceptance evidence names the detection proof and its verified or unverified status.
+- [ ] Cook made tests pass without speculative behavior.
+- [ ] Taste-test passed.
+- [ ] Press returned green for behavior work.
+- [ ] Quality gates pass, or all remaining red is recorded baseline failure (see Baseline section).
 
 ### Next step
 - /age <slug>     — review the diff
@@ -68,6 +72,8 @@ This file defines only how the report shows that policy.
 
 ## Honesty rules
 
+- Check only items supported by the delivered files and observed results. Omit inapplicable items.
+- Report a missing check separately from a failed check. A passing suite does not establish that Press ran.
 - **Never claim green on partial work.** If you skip a test, list the command and the reason.
 - **Show each check as its exact command and its result** in the reply, not only in the report file.
 - **Call an accepted trade-off accepted.** Describing the behavior alone is not enough; the reviewer and the user must see that it was a decision.

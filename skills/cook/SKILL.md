@@ -23,12 +23,11 @@ metadata: {dispatches-agents: true}
 Cook returns `next: mold` for a specification failure.
 A fan run also returns `next: mold` for a stalled remediation scope, a curd that does not pass, or partial coverage.
 
-Cook does not require a failing test first and does not load a gate receipt.
-For behavior work, Cook owns first acceptance coverage before Press; see `references/tdd-loop.md` § Inner TDD.
-This is a reported obligation, not a gate.
-For documentation, refactor, test, or appearance work, change that surface and verify it directly.
-Use `correction = true` only for an active Press finding or `coverage_gap`; see `references/press-loop.md`.
-Do not weaken an existing test.
+For behavior work, Cook owns first acceptance coverage before Press. This is a reported obligation, not a gate.
+Test first where practical. Cook does not load a gate receipt. Never weaken a test.
+Use `correction = true` only for a Press finding or `coverage_gap`.
+For non-behavior work, change only the requested surface.
+Refuse to plan or run two simultaneous writers in one checkout, even on request or for disjoint files.
 
 ## Phase entry
 
@@ -76,24 +75,26 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 
 ## Flow
 
-1. **Contract** — Confirm behavior, non-goals, scope, and gates.
+1. **Contract** — Before editing, tell the user the behavior, non-goals, scope and gate command.
    Print the shape-check block from `../mold/references/shape-check.md` inside the Contract, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
-2. **Implement** — Write the test first where it fits; no gate requires it.
-   For non-behavior work, change only the applicable surface.
-3. **Validate** — Run the relevant quality gates again.
-   Read the complete gate output; for non-behavior work, verify the requested path.
-4. **Taste-test** — Use a fresh-context review for multi-file or public-surface diffs.
-   Otherwise use an inline review, limited to two rounds.
-   Read `references/tdd-loop.md` for details.
-5. **Press loop** — For behavior work, Cook dispatches a fresh-context Press agent; no menu.
-   Read [`references/press-loop.md`](references/press-loop.md).
-   Non-behavior work skips this step.
-6. **Hand off** — Write the package report and slug, then follow `## Handoff`.
+2. **Implement** — For behavior changes, save a test in the project suite. A one-off check is not coverage.
+   For a Press finding, reproduce it with the existing test and keep that test unchanged.
+3. **Validate** — Run the relevant gates and read the full output. Verify each claim against the delivered change.
+   Check that the saved test rejects a wrong result. For non-behavior work, check the changed surface directly.
+4. **Taste-test** — Use fresh context for multi-file or public changes; otherwise review inline. Limit: two rounds.
+   See [`references/tdd-loop.md`](references/tdd-loop.md).
+5. **Press loop** — For behavior work, dispatch a fresh-context Press agent automatically.
+   If unavailable, run Press inline here. Try to expose a defect the passing suite missed.
+   Follow [`references/press-loop.md`](references/press-loop.md) until green or halted. Skip only for non-behavior work.
+6. **Hand off** — Finalize the report and slug. In the reply, show the final command, result and counts.
+   For behavior work, also name the saved test, what it caught, and the Press attack and outcome.
+   If inline, say Press ran in the same context, without a fresh worker or independent review.
+   Follow `## Handoff` only after green Press or verified non-behavior work.
 
 ## Fan pathway
 
-`/cook` selects one of three shapes from the typed planner result.
+If parallel agents or separate worktrees are unavailable, run one curd at a time in plan order and say why.
 Read [`references/fan-pathway.md`](references/fan-pathway.md) for topology and lifecycle.
 
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
@@ -130,8 +131,7 @@ The `normalize` and `validate` CLIs apply these schemas before agent-authored JS
 
 ## Output
 
-Use the house style in [`../cheese/references/formatting.md`](../cheese/references/formatting.md).
-Use [`references/package-report.md`](references/package-report.md) to report files, reasons, check commands with results, accepted trade-offs, risks, and the next skill.
+Use [the house style](../cheese/references/formatting.md) and [`references/package-report.md`](references/package-report.md).
 
 ## Handoff slug
 
@@ -149,15 +149,12 @@ baseline: none | <path to the baseline artifact — shape in references/quality-
 <one-line orientation: what cook changed>
 ```
 
-The handback contract defines the canonical `status:` grammar, including `ok` and `halt`.
-Only `next:` and the additional keyed lines are specific to a phase.
-
+Use the handback contract's `status:` grammar.
 `artifact:` names the upstream artifact that this run consumed. For a Mold route, use the approved spec path.
 Leave it empty when there is none.
 Do not point `artifact:` at this Cook report.
 
-Use the canonical boundary writer when you emit this handoff for the typed fan result.
-Carry the result schema explicitly:
+Write a typed fan result with the canonical boundary writer:
 
 ```text
 python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
@@ -168,9 +165,8 @@ python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
   --body-file <path to the package report body>
 ```
 
-The writer replaces the target file.
+The writer replaces the file, omitting the report by default.
 Pass `--body-file` to keep the package report in the same file.
-Without that flag, the writer emits the preamble alone and removes the report.
 
 For a replan or a specification failure, use `--next mold` with the `https://schemas.easy-cheese.dev/planner-request` payload.
 [`references/fan-pathway.md`](references/fan-pathway.md) defines the request kind for each failure class.
@@ -182,13 +178,9 @@ use `age` after the Press loop returns `green` and after non-behavior work, `mol
 Never publish `next: press` or `next: cook`; `needs-context` is a parent-owned same-phase retry.
 Omit `taste_test:` when its cost gate does not apply.
 
-Set `durable_flags:` to `none` by default.
-Record only durable changes to architecture, protocols, conventions, or rationale.
-Record the target wiki page for each change.
-Set `baseline:` to the path of Cook's optional comparison artifact.
-That artifact holds baseline-identical debt and new or changed failures from the current broad gates.
-Use the shape in [`references/quality-gates.md`](references/quality-gates.md).
-The preamble accepts one physical line for each key, so never inline the mapping.
+Use `durable_flags: none` unless architecture, protocols, conventions or rationale changed. Name each target wiki page.
+For `baseline:`, link the optional [comparison artifact](references/quality-gates.md).
+Each key takes one line, so never inline the mapping.
 
 ## Handoff
 
