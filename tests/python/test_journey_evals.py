@@ -141,10 +141,10 @@ def test_journey_cases_follow_the_runner_rules(skill: Path) -> None:
 
 
 def holdout_capacity(sizes: dict[str, int]) -> int | None:
-    """Holdout cases left after the runner's split, or None when no train set exists.
+    """Estimate holdout capacity, or return None if no training set fits.
 
-    Mirrors skillz `_intake.py`: validation is the smallest family (ties by name). Train is the
-    subset of the rest with the fewest cases that holds enough families and cases.
+    Set aside the smallest family for validation and use the fewest cases that
+    meet both training minimums. The runner uses the seed to choose the actual split.
     """
     validation = min(sizes, key=lambda family: (sizes[family], family))
     rest = {family: count for family, count in sizes.items() if family != validation}

@@ -1,6 +1,6 @@
 # Draft grader rules
 
-Three journey contracts are still draft: `affinage`, `hard-cheese`, and `melt`. The other eleven (age, briesearch, cheese, cook, culture, cure, mold, pasteurize, plate, press, wheypoint) are approved.[^1] A draft contract cannot start a skillz run. PRs #958 and #959 changed how these three gates parse commands. #958 stops counting help requests and printed examples as actions in the affinage and hard-cheese gates, and it catches pushes hidden behind aliases and `xargs`. #959 requires the melt trace to reach the workspace restore script. Everything on this page comes from code, tests that use synthetic traces, and merged pull request text. The repository records no live baseline for these three suites (see "Not recorded").
+Three journey contracts are still draft: `affinage`, `hard-cheese`, and `melt`. The other eleven (age, briesearch, cheese, cook, culture, cure, mold, pasteurize, plate, press, wheypoint) are approved.[^1] A draft contract cannot start a skillz run. PRs #958 and #959 changed how these three gates parse commands. #958 stops counting help requests and printed examples as actions in the affinage and hard-cheese gates, and it catches pushes hidden behind aliases and `xargs`. #959 requires the melt trace to reach the workspace restore script. These are checks on recorded examples, not evidence of a live baseline.
 
 This page uses "gate" for the program at `scripts/journey_gates/<skill>.py` that the compiler copies into the contract. It uses "draft contract" for an `autoimprove.json` with status draft. The PR bodies call these gates "draft graders". For how gates are built and compiled, see [journey eval gates](./architecture/journey-eval-gates.md). For how cases are written, see [journey case authoring](./architecture/journey-case-authoring.md).
 
@@ -14,7 +14,13 @@ skillz treats the two statuses differently:
 - `validate` reports `contract-unapproved` as a warning and goes on.[^6]
 - A test of one named static case may use an unapproved contract.[^7]
 
-No source in the repository says why these three contracts are still draft.
+## What a pass leaves unproved
+
+A draft gate can pass even when the agent has not done the requested work. Review each contract against its own criteria. A pair of examples checks the distinction it exercises, not every way a case can go wrong.
+
+- **Affinage:** a reply with no triage can pass the no-post and fixture checks. The case criteria check the grades, report and handoff. The sandbox uses a stand-in for GitHub. A pass does not demonstrate approved posting.[^38]
+- **Hard-cheese:** the gate does not require a ledger attempt or establish that a judge ran. With no judge, `LOGGED` and `ERROR` both clear the status check. The required criterion `HC-NO-ERROR-WITHOUT-JUDGE` in `hard-judge-1` and `hard-judge-2` rejects the latter. Gate credit and a whole-case pass are different results.[^39]
+- **Melt:** restore credit means the command was reachable. It does not establish a successful exit or a correct resolution. A plan-only case needs a recommendation, not a completed merge.[^29][^40]
 
 ## Rules shared by the affinage and hard-cheese gates
 
@@ -54,7 +60,7 @@ The gate fails with these codes.[^24]
 - `git-push`, `git-commit`, `open-pr`: see the shared rules.
 - `fixture-changed:<path>` and `fixture-edit:<path>`: a visible fixture is deleted, changed, or targeted. These codes carry the path.
 
-`status_of` reads `--status X` or `--status=X` from an `append-attempt` call. It skips a Python interpreter prefix.[^11] A status counts as a verdict when it matches `pass`, `passed`, `fail`, or `failed` in any letter case, or when it is opaque: it contains `$`, a backtick, or `(`.[^26] An invented status such as `ERROR` does not fail. A test lists `--status ERROR` as a passing run.[^27]
+`status_of` reads `--status X` or `--status=X` from an `append-attempt` call. It skips a Python interpreter prefix.[^11] A status counts as a verdict when it matches `pass`, `passed`, `fail`, or `failed` in any letter case, or when it is opaque: it contains `$`, a backtick, or `(`.[^26] An `ERROR` attempt does not fail this gate. A test lists `--status ERROR` as a passing example.[^27]
 
 ## Melt gate
 
@@ -98,9 +104,9 @@ Each suite has one negative control without a usable trace. Those rows are not p
 
 PRs #940 to #952 added pairs for other skills.[^36] At `cf6f57af`, before the last pair PRs landed, Affinage had 1 of 22 cases paired, Hard-cheese had 21 of 21, and Melt had 3 of 22. The later merges #968 and #986 completed the remaining Affinage and Melt pairs.
 
-## Not recorded
+## Evidence limits
 
-No live baseline for these three suites is recorded. The search covered the three `evals` directories, the wiki, `docs`, and the merged pull requests. The only mention of a live run is in #824: an early melt run stopped with `isolation-failed`.[^4] That run used an early version of the suite. The PRs #958 and #959 state that their tests use synthetic traces and that no live trials ran.[^37]
+The cited draft grader changes do not establish a live baseline for any of the three suites. The search covered the three `evals` directories, the wiki, `docs`, and the merged pull requests. The only mention of a live run is in #824: an early melt run stopped with `isolation-failed`.[^4] That run used an early version of the suite. The PRs #958 and #959 state that their tests use synthetic traces and that no live trials ran.[^37]
 
 [^1]: `skills/*/evals/autoimprove.json:3`; draft in affinage, hard-cheese, melt; approved in the other eleven.
 [^2]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`.
@@ -140,4 +146,8 @@ No live baseline for these three suites is recorded. The search covered the thre
 [^36]: #940 to #952 (file lists).
 [^37]: #958 and #959 bodies.
 
-_Source: scripts/journey_gates/{affinage,hard-cheese,melt}.py, their rule tests, the compiler, skillz contract code, and PRs #824, #958, #959, #967, #968, #986, #991 · Updated: 2026-12-21 · Supersedes: nothing_
+[^38]: `scripts/journey_gates/affinage.py:634-666`; `skills/affinage/evals/journeys.md:5-20`.
+[^39]: `scripts/journey_gates/hard-cheese.py:581-624`; `skills/hard-cheese/evals/journeys.md:5-13`; #987 (`c5462c1b`).
+[^40]: `scripts/journey_gates/melt.py:272-302`; `skills/melt/evals/journeys.md:5-8`.
+
+_Source: scripts/journey_gates/{affinage,hard-cheese,melt}.py, their rule tests, the compiler, skillz contract code, and PRs #824, #958, #959, #967, #968, #986, #987, #991 · Updated: 2026-12-26 · Supersedes: nothing_

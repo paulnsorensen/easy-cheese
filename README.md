@@ -159,7 +159,7 @@ just wedge-build
 
 `just wedge-build` runs [wedge](https://github.com/paulnsorensen/skillz-that-grillz/tree/main/lib) at build time. It vendors `src/`, builds one reproducible archive per skill, and keeps archive metadata in `wedge.toml`. Each application's `commands.py` declares its public subcommands as an immutable tuple of `Command(name, "module:callable")` values. The archive resolves a selected target lazily and calls it with only that command's arguments.
 
-`just check` and `just ci` build the archives before any test executes one. For implementation details, see the [contributor workflow](./CONTRIBUTING.md).
+`just check` and `just ci` build the archives before any test executes one. See the [contributor workflow](./CONTRIBUTING.md) and [journey tests for single skills and handoffs](./CONTRIBUTING.md#evals).
 
 ## Optional tools
 

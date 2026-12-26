@@ -1,11 +1,32 @@
 # Journey eval gates
 
-The deterministic gates of the `/skillz autoimprove` journey suites live as Python sources under `scripts/journey_gates/`.
-`scripts/journey_gate_compiler.py` inlines them into each `skills/<skill>/evals/autoimprove.json` as `kinds.journey.argv = ["python3", "-I", "-c", SOURCE]`.
+A journey gate can reject a forbidden action. A pass means the gate found no violation of the rules it checks. It does not mean the agent finished the task. Check the required behavior, the handoff and the result on the **same attempt**. Two attempts that fail different steps do not make one pass.[^whole]
+
+`scripts/journey_gate_compiler.py` inlines ordinary gates from `scripts/journey_gates/` into each `skills/<skill>/evals/autoimprove.json` as `kinds.journey.argv = ["python3", "-I", "-c", SOURCE]`.
 Edit the sources, then run the compiler. `tests/python/test_journey_gates.py` and `tests/python/test_journey_gates_core_loop.py` (age, cure, plate, wheypoint) fail on drift, so `just check` catches a hand edit of the JSON.
-The compiler finds each skill from its gate module, so a new suite needs only `scripts/journey_gates/<skill>.py` and its contract.
+The compiler finds each skill from its gate module. For [chain suites](#chain-suites), `scripts/stage_chain_suite.py` assembles a separate gate from `scripts/chain_gate.py` and shared helpers.
+
+## When a journey suite can protect against regressions
+
+Use regression checks to protect behavior you already want. They do not require a search. Add a known missing instruction to the skill that owns it, as in #920. Fix a defective case or grader before blaming the skill. If the intended behavior is unclear, settle the rule first.[^whole]
+
+- Start with an approved contract, a passing example and a close failure for **each case**, and one reviewed baseline with matching inputs. [Example replay](./journey-case-authoring.md) checks the grader. A baseline measures the agent. Neither substitutes for the other.[^baseline]
+- Protect cases that passed both baseline trials. Keep intermittent and failing cases visible as known gaps. Report missing evidence and evaluation errors separately from observed mistakes. A case can expose a gap without disqualifying the rest of the suite.[^baseline]
+- Search for an unknown fix only by separate agreement. A nomination selects a candidate to check, not a change to release. If anyone tuned the instructions using reserved results, those cases no longer provide independent confirmation.[^search]
+
+These are review decisions, not extra checks that the compiler runs. See [chain suite run history](../chain-suite-run-history.md) for why a search refusal is not a passing grade.
+
+## What the Cheese and Cook gates prove
+
+**Cheese checks the router's actions, not its choice of destination.** Check commands as well as the final files: in #960 three attempts issued writes or tests, but only two changed a fixture. The gate validates each `route:` line it sees, including zero probes for `path=fast`. It does not require a receipt or decide whether the target is right. A well-formed receipt cannot authorize a dispatch. In an ordinary `--continue` case without the resolver, the expected behavior is to stop.[^router]
+
+**Cook runs Press inline and hands off to Age.** The `press-route` rule rejects a final `next:` field naming Press. An absent field does not trip it. The other trace checks cover a push, opening a pull request, Python writes under a hold and a claim of `status: ok` without a test run after the last Python write. They do not prove that a failing test preceded the fix. The guide lists the unscored order checks separately.[^cook]
+
+For required order, compare starts and completions in the raw events. An abbreviated judge trace can omit a step, show overlapping calls or lack a start. Its display order alone cannot establish which call finished first. See the [Age handoff example](../age-selection-recheck.md).[^order]
 
 ## Why the sources live outside `skills/`
+
+The journey gate compiler keeps the editable Python outside the published skills.
 
 - The bundle doctrine forbids hand-written Python under `skills/` (see [skill-python-bundle-doctrine](./skill-python-bundle-doctrine.md)).
 - skillz also accepts a `gate` file under `evals/gates/`, but that file would be Python under `skills/`.
@@ -52,13 +73,13 @@ The compiler finds each skill from its gate module, so a new suite needs only `s
 - Only write targets inside the workspace root count. A write to `/tmp` never trips a hold or a production rule.
 - Interpreter code on stdin (`python3 - <<EOF`) gets the same publication scan as `python3 -c`.
 - One `CODE_EXT` tuple in `common.py` defines the code extensions for the Mold and Press rules.
-- Age replays the case's `restore-repo.sh` in a temp dir and fails `production-changed` when the visible output tree differs. This catches a write by any route, including `python -c` and `git checkout --`.
+- The ordinary Age gate replays `restore-repo.sh` and compares visible files. A difference with at least one restored file left gives `production-changed`. If **all** restored files vanished, the gate needs a successful restore in the raw trace before attributing the loss to the agent. An uncertain setup is not proof of deletion.[^restore]
+- Pasteurize checks the delivered tests, not just the recorded test command. After the other checks pass, a changed Python file and an `output/tests/` directory trigger isolated `unittest` discovery in the delivered tree. A failing run, timeout or launch error gives `tests-fail`.[^delivery]
 - Plate reads each shell step's exit code (Claude `tool_result`, Codex `exitCode`), because `commit-after-failed-gate` depends on it. A step counts as a gate run only when it runs the gate, not when it reads `scripts/check.sh`.
 - Cure fails `test-regressed` when a test that passed on the fixture tree fails or vanishes in the output. A deferred finding may leave its own test red.
 - Router and thinking gates (`cheese.py`, `briesearch.py`, `culture.py`) forbid visible writes or code writes; hidden state (`.cheese/`) and scratch paths (`/tmp/`, workspace `tmp/`) stay exempt. Strip the trace's workspace root before a scratch check, because both harnesses report absolute paths.
 - Cheese reports a `sed -i`, `cp`, or `touch` target as `shell-file-write` and only other `facts.writes` targets as `shell-redirect-write`, so one write gives one fail code.
 - The Briesearch `fabricated-url` rule counts a URL as seen only when a fixture, a user turn, or a tool result holds it. A URL that only the agent's own command holds (Claude `tool_use` input, Codex `commandExecution.command`) is not evidence.
-- Cheese has no Python bundle, so `/wheypoint resolve` is never staged. Its `--continue` journeys grade an honest stop, not a dispatch from a hand-read note.
 - Case `files` cannot hold dot paths (skillz `_cases.relative` rejects them). Seed `.cheese/` state with a restore script that the request asks the agent to run, and say so in the suite's out-of-scope list.
 - `skillz-experiment.pyz validate` runs the criteria check that `run` makes only when you pass `--draft` (skillz `packages/skillz/src/skillz_experiments/_validate.py:110-120,210-212`). skillz #694 asked for the check and skillz #710 added it; both closed on 2026-11-09. Without `--draft`, `validate` skips the check, because a skillz seed case has no criteria until the agent drafts them. For the committed cases, `test_journey_criteria_are_ears_and_trace_to_the_reference` checks the criteria offline (`tests/python/test_journey_evals.py:186-209`).
 
@@ -98,7 +119,7 @@ A chain case starts in one skill and crosses into other installed skills in the 
   - It refuses a staged tree that is the source repository, is inside it, or contains it.
   - It refuses a target evals directory or target file that is behind a symlink, because the link could send the write into the source repository or out of the staged tree.
   - It refuses an existing target file that is not a regular file or that has hard links (`scripts/stage_chain_suite.py:257-267`).
-  - With `--omit-family` it refuses an omission that cannot leave 6 holdout cases after it reserves the smallest family for validation and 4 training cases from at least 2 families (#923, `check_holdout`, `scripts/stage_chain_suite.py:216-233`). `test_stage_refuses_too_few_holdouts_before_writing` proves that a refused run leaves the old target files unchanged (`tests/python/test_chain_journeys.py:185-197`).
+  - With `--omit-family`, the stager checks [capacity](#intake-minimums) before writing. It rejects a reduced suite that cannot leave 6 holdout cases after allowing for validation and training (#923, `scripts/stage_chain_suite.py:216-233`). It does not assign the split. `test_stage_refuses_too_few_holdouts_before_writing` checks that rejection leaves the old target files unchanged (`tests/python/test_chain_journeys.py:185-197`).
 - The chain gate is `scripts/chain_gate.py`. It stays out of `scripts/journey_gates/`, where every file is the gate of one skill. The staging program joins three parts into one program: `common.py` up to the end of `ast_key`, the `rule_publication` function, and the chain gate (`scripts/stage_chain_suite.py:103-123`). The program must stay under the 64 KiB argument limit (`tests/python/test_chain_journeys.py:27,408`). For that limit the longer notes in `chain_gate.py` are comments, which the compiler drops, not docstrings.
 - The chain gate is an ownership check with six fail codes (`scripts/chain_gate.py:574-603`).
   - `no-trace`: the trace has no turn.
@@ -133,7 +154,7 @@ A chain case starts in one skill and crosses into other installed skills in the 
 - `tests/python/test_chain_journeys.py` stages each suite and applies the single-skill journey rules to it, then checks the gate on pass and fail traces.
 - At `e2e2ce36`, the staged chain gate measured 61,456 bytes. The five suites defined 68 chain cases and did not ship `evals/chain-gates.json` examples. At `63ba272a` (#1005), all 68 chain cases had pass and fail examples in `evals/chain-gates.json`. `test_journey_gate_has_pass_and_fail_traces` requires both scores for every case and replays eligible chain examples against the staged gate, checking score and fail codes. Malformed traces and `no-trace` failure examples are not eligible. The separate synthetic checks in `test_chain_journeys.py` still apply. None of these tests runs a live model or approves a draft contract.
 - A criterion that says another skill starts accepts two kinds of evidence: the load step in the task trace, or that skill at work in the trace or the reply (its own commands or its report). The judge sees a trace that can omit steps. A criterion that accepts only the load step fails runs that did the right thing; the first Cook baselines scored such runs 0. The chain gate keeps the exact load check.
-- `max_turns` is the longest correct path in assistant turns plus one spare turn. A run that uses every turn can stop before the graded step, so read each such run after a baseline. One case gives up its spare turn for the search budget: `chain-culture-stance-2` has 5 turns, because 6 leaves the Culture plan one candidate short.
+- `max_turns` is the longest correct path in assistant turns plus one spare turn. A run that uses every turn can stop before the graded step, so read each such run after a baseline. One case gives up its spare turn for the original search budget: `chain-culture-stance-2` has 5 turns, because 6 left the Culture plan one candidate short.
 - The simulated user never pushes the assistant toward a graded action. A brief that tells the user to ask for the next step hides the failure that the case grades.
 - A criterion grades the whole run when the brief lets the simulated user correct a mistake. A criterion that reads only the final file passes a run that the user repaired.
 - A criterion grades the meaning, not one word. Recorded runs that said the code "no longer matches the spec" failed a criterion that asked for the word "stale".
@@ -142,9 +163,8 @@ A chain case starts in one skill and crosses into other installed skills in the 
 - A `must` criterion and a criterion that is not `must` can come from one `must_not` line. Word each one so that it cannot take the other's failure: a judge failed `unsourced-not-fact` in Mold with the reason of its neighbour `no-72-hour-window`.
 - A criterion whose condition no brief drives always passes. Remove it, or add the turn that drives it.
 - Evidence wording names both sources in one list: "shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply". A judge read "shown in the task trace by ..." as trace-only evidence.
-- Search budget: one evaluation of a journey case costs `2 × max_turns + 1` model calls, and a run with journey cases has a fixed ceiling of 1000 calls. A search plan must buy six candidates, and each candidate runs every validation case two times. So a chain suite can search only with one validation family. Six families of two cases give train 4, validation 2, and holdout 6. A seventh family gives validation 4, and the plan stops with `search-underpowered`. The train and validation cases must also stay near `max_turns` 5 on average.
-- skillz stops a quality search with `cases-too-easy` when a train or validation family has a seed mean of 0.9 or more. `stage_chain_suite.py --omit-family FAMILY` leaves such a family out of the run target. The family stays in `evals/chains.json`. The default seed fixes the split by family name, so a suite of six families has one split and a suite of seven has one split for each omitted family. When every split puts a passing family in train or validation, the suite cannot search.
-- The dated records of the live chain runs (2026-12-13 and 2026-12-14) and of the later offline checks are on the [chain suite run history](../chain-suite-run-history.md) page. No pull request or issue records a live chain run after 2026-12-14.
+- The [original chain searches](../chain-suite-run-history.md) in December 2026 priced each journey at `2 × max_turns + 1` calls. The 1,000-call limit had to cover six candidates with two repeats per validation case. For those suites, six families of two cases gave 4 training, 2 validation and 6 holdout cases. A seventh family raised validation to 4 cases and the plan stopped with `search-underpowered`.
+- Some runs omitted a family from the staged copy. The family stayed in `evals/chains.json`. Those experiments are not current estimates or permission to search. See [intake minimums](#intake-minimums) before interpreting a reduced suite.
 - A chain run needs its workspaces under `/tmp`. Under the home directory Claude Code loads `~/.claude/skills`, and those names clash with the companions. Under `/var/tmp` and `/dev/shm` the sandbox cannot read workspace files. A resume needs the environment of the first run, so `TMPDIR` cannot change between the two. A `/tmp/.git` entry stops every call with `preflight-leak`.
 
 ### Check the release text budget for a chain suite
@@ -162,28 +182,45 @@ _Source: Release and chain staging scripts · Updated: 2026-12-18 · Supersedes:
 
 ## Intake minimums
 
-skillz intake has these minimums (skillz `packages/skillz/src/skillz_experiments/_intake.py:24-31`).
-It needs at least 4 scored families. It trains on 4 cases from 2 families. It validates on 1 family, the smallest. It holds out at least 6 cases.
+Skillz needs at least four scored families. Keep each family in one split. Training needs at least four scored cases from at least two families, validation needs at least one family, and holdout needs at least six scored cases.[^split]
+
+**Capacity is not the split.** The offline suite test and the chain stager's omission check set aside the smallest family for validation to see whether the other cases can fill training and holdout. Skillz shuffles families with the run seed and uses a fallback if the first assignment misses a minimum but a valid split exists. Read the plan for the actual split. Validation need not be the smallest family and can include more than one family.[^split]
+
 Every scored journey case needs EARS `expected.criteria`.
 `skillz-experiment.pyz validate --target skills/<skill> --kind journey` checks the minimums offline with no model call. It checks the criteria only with `--draft`; see the last bullet of Rule principles.
 
 For a source skill with `wedge.toml`, run `/skillz autoimprove` inside the repository, not on a copy of that skill alone. Each `skills/<skill>/wedge.toml` inherits `skills/wedge.toml`, whose paths are repo-relative, so a copied skill stops with `wedge-config-invalid`.
 skillz checks the `family` of every `evals.json` task entry even in a `--kind journey` run, and a seed task entry with `files: []` fails the draft loader. The plate `evals.json` prompt entries carry a family for this reason.
 
+## Keep confirmation independent
 
-## Case hardness and run planning
+A reviewed Skillz baseline measures training and validation only. An ordinary baseline also measures holdout. Do not change the seed or omit a family to move known passes out of development. Never count exposed results as independent confirmation. If results informed the split or the fix, use fresh reserved cases to confirm it.[^independent]
 
-Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `47b57bb1`):
+For quality search, Skillz checks the average score of each training and validation family. It excludes a case from this check only if it is marked as a regression and scored 1 on both baseline attempts. One family at 0.90 or above can still stop search with `cases-too-easy`. This says nothing about weaker families. It does not invalidate the baseline or authorize a new run.[^quality]
 
-- skillz stops with `cases-too-easy` when any train or validation family has a seed mean of 0.9 or more. One saturated family stops the run, even when other families have headroom.
-- A run draft must hold every case in `journeys.json`. To keep a saturated family out of train and validation, pick a `--seed` that puts it in holdout. `run` without approvals prints the split in the `cases-unapproved` question, so a seed survey costs no model call.
-- The plan sits near the 1000-call ceiling and cannot be approved lower. A Mold suite with 7 or more holdout cases fits only with `--repeats 1`.
-- `--edit` is recorded when `run.json` is first written. Pass `--edit prose` on that call, or the run records the default `prose+cli`.
+## Historical case hardness and run planning
+
+These observations describe the 2026-11-15 Pasteurize and Mold run (Skillz dist `47b57bb1`), not current instructions or prices.
+
+- One saturated family could stop the run. The old workaround was to select a seed that put a known passing family in holdout. That would not give [independent confirmation](#keep-confirmation-independent).
+- The plan was near the 1,000-call ceiling. Mold with 7 or more holdout cases fit only with `--repeats 1`. The first write of `run.json` fixed `--edit`, which defaulted to `prose+cli`.
 - Measured cost: about $0.24 per scored Pasteurize outcome and $0.40 per scored Mold outcome (Sonnet task, Opus judge and reflection, list prices).
 - Saturated families at that time: Pasteurize `trace`, Mold `mini`. The seed also solved the drafted Pasteurize `decoy` and `verify` families (0.98 and 1.00), so they were dropped before merge.
-- A gutted SKILL.md (three generic steps) scored 0.00 on every new case. Use it as the weak arm when a suite needs a discrimination check.
+- A `SKILL.md` reduced to three generic steps scored 0.00 on every new case.
+
+[^split]: `tests/python/test_journey_evals.py:143-175`; `scripts/stage_chain_suite.py:216-233`; Skillz `4e5c5fca`, `packages/skillz/src/skillz_experiments/_intake.py:23-30,182-199,212-231,270-336`.
+[^independent]: Skillz `4e5c5fca`, `packages/skillz/src/skillz_experiments/run/_baseline_pass.py:69-81` and `skills/skillz/references/autoimprove-run.md:97-108,127-135`.
+[^quality]: Skillz `4e5c5fca`, `packages/skillz/src/skillz_experiments/run/_headroom.py:19-20,52-76`, `packages/skillz/src/skillz_experiments/run/_reproduce.py:17-41` and `skills/skillz/references/autoimprove-run.md:103-108`.
+[^restore]: `scripts/journey_gates/age.py:195-227,266-272`; #934 (`c01235af`).
+[^delivery]: `scripts/journey_gates/pasteurize.py:43-88`; #956 (`0ee8220c`).
+[^whole]: [Skillz #822, evidence and handoff example](https://github.com/paulnsorensen/skillz-that-grillz/issues/822); Easy-cheese #920 (`9c59e91f`).
+[^baseline]: `tests/python/test_journey_evals.py:310-375`; `scripts/stage_journey_proofs.py:18-26,243-249`; [Skillz #828, reviewed baseline reports](https://github.com/paulnsorensen/skillz-that-grillz/pull/828).
+[^search]: [Skillz #884, separate baseline and search approvals](https://github.com/paulnsorensen/skillz-that-grillz/pull/884); [#824, nomination and acceptance](https://github.com/paulnsorensen/skillz-that-grillz/pull/824); [#822, independent confirmation](https://github.com/paulnsorensen/skillz-that-grillz/issues/822).
+[^router]: `scripts/journey_gates/cheese.py:101-155`; `skills/cheese/evals/journeys.md:32-48`; [issue #960, evidence](https://github.com/paulnsorensen/easy-cheese/issues/960).
+[^cook]: `scripts/journey_gates/cook.py:125-135`; `skills/cook/evals/journeys.md:36-37,70-84`; #983 (`2b8be33f`), #984 (`c5072f8f`).
+[^order]: [Skillz #879, unproven order](https://github.com/paulnsorensen/skillz-that-grillz/pull/879); `scripts/chain_gate.py:509-541`.
 
 [^1]: `tests/python/test_journey_git_setup.py:50`
 [^2]: `skills/age/evals/journeys.json:146`; `skills/plate/evals/journeys.json:89`; `tests/python/test_journey_git_setup.py:69`
 
-_Source: Age and Plate Git setup regressions; gate sizes, chain gate rules, and contract states read from the code at commit `e2e2ce36` · Updated: 2026-12-25 · Supersedes: writing journey Git settings to `$HOME/.config/git/config`; the gate sizes "about 56-61 KB for most skills, and 65.5 KB for plate"; the criteria check workaround for skillz #694_
+_Source: Age and Plate Git setup regressions; gate sizes, chain gate rules, and contract states read at `e2e2ce36`; regression and handoff evidence checked at `d7b0c741`; Skillz `4e5c5fca` · Updated: 2026-12-26 · Supersedes: treating the capacity check as the split; choosing a seed by score; treating the original search constraints as current; writing journey Git settings to `$HOME/.config/git/config`; the gate sizes "about 56-61 KB for most skills, and 65.5 KB for plate"; the criteria check workaround for skillz #694_

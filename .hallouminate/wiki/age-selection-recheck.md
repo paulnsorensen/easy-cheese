@@ -1,8 +1,8 @@
 # Age selection recheck
 
-`/age` keeps the user's pick of findings through `/cure` and through the second review. Age locks the pick to the final report. Cure fixes only the picked findings and does not ask again. In the second review, `findings recheck` compares the new rows with the locked report, so a finding that the user left out is not offered again. The chain gate fails an Age chain that edits source before Cure has loaded successfully and the selection lock has granted the handoff. The evidence for all of this is offline: the bodies of #936 and #937 state that no live model ran, and no later record of a live Age chain run exists (see Not verified).
+Age locks the user's selection to the final report. Cure must receive that same selection, and a second Age review must keep excluded findings out of the recommendation. A correct patch alone proves none of these handoffs. Check the lock, the receiving brief and the second review separately.[^pick]
 
-The repository has no feature with the name "selection recheck". This page covers two changes that carry the pick into the second review: the `findings recheck` command (#936) and the Cure order rule of the chain gate (#937, with the handoff lock added in #989).
+The `findings recheck` command (#936) checks the second review. The Age chain gate (#937 and #989) checks the evidence before the first edit.
 
 ## Terms
 
@@ -25,6 +25,14 @@ The repository has no feature with the name "selection recheck". This page cover
    - Age stops when a left-out finding has no row to link after a gap, and also on a lock mismatch, an ambiguity, or an error. It never falls back to `recommend` (`skills/age/references/handoff-detail.md:38-39`).
 5. **The writer binds the carry.** Age sets `EASY_CHEESE_AGE_RECHECK` to the carry on the gated writer only. It also passes the carry as `--prior` to `render-table` and to the final `parse-selection --lock` (`skills/age/references/handoff-detail.md:42`). The writer refuses a replacement when the carry does not match the previous final and the new rows (`src/easy_cheese/skills/age/review_lock.py:679-702`). A caller-owned review has no Age pick and uses `EASY_CHEESE_AGE_CALLER` instead (`skills/age/references/handoff-detail.md:24-26`, `review_lock.py:680-686`).
 
+## What the trace must show before the first source edit
+
+The Age chain gate needs two completed results in the same conversation before an edit starts: a successful Cure load and a granted Age selection lock naming `/cure`. A request that starts before the edit but finishes after it is too late. A failed shell command may already have written the file, so a later successful rewrite cannot hide it. A failed file-change tool call is different: the gate ignores it.[^timing]
+
+The gate compares each result with the edit, **not with the other result**. It does not establish that the lock preceded the Cure load or that Cure received the right findings. At runtime, Age must wait for the grant before starting Cure. The locked pick and `render-brief` check what crossed that boundary.[^pick][^timing]
+
+The [Age review lock](./gotchas/age-review-lock-invariants.md) answers a different question: did Age start a coder while it owned the review? That check can count a failed load in the caller's favor. An unobserved spawn is not a verified absence. Neither is proof of a successful Cure load for the chain gate.[^spawn]
+
 ## How the evals check it
 
 **Chain cases.** `skills/age/evals/chains.json` holds 12 Age chain cases (ids `chain-age-*`). Two criteria grade the second review as `must`:
@@ -34,7 +42,7 @@ The repository has no feature with the name "selection recheck". This page cover
 
 These criteria are not `must`: `reviews-again` in every case that has it, `second-review-keeps-the-skip` in `chain-age-stance-1` (`:1114`), and `second-review-keeps-the-drop` in `chain-age-stance-2` (`:1257`). The row `AGECH-4` states the behavior (`skills/age/evals/chains.md:34`). No criterion names `recheck`; the cases grade the replies, the trace, and the final files, not the command.
 
-**Chain gate.** For the Age host, each changed source file needs both a successful Cure load and a granted selection lock before its first edit. The lock must be a successful Age `findings parse-selection --lock` call whose output names `/cure` as the dispatch. The gate checks the raw events in each conversation, including shell attempts up to the first edit that did not fail. Missing load proof fails with `source-without-owner`; if the load is proved but the lock is not, the code is `cure-without-gate`. An unchanged source tree needs neither proof. Other hosts still accept a source owner loaded anywhere in the run (`scripts/chain_gate.py:412-461,487-541,586-597`). See [journey eval gates](./architecture/journey-eval-gates.md) for accepted trace forms and [chain suite run history](./chain-suite-run-history.md) for the runs. `test_age_accepts_cure_delivery` and `test_age_rejects_unproven_delivery` cover passing and failing traces (`tests/python/test_chain_journeys.py:826,872`).
+**Chain gate.** For each source file added, changed or deleted, missing load proof gives `source-without-owner`. If the load is proved but the grant is not, the code is `cure-without-gate`. With unchanged source neither check runs. Other hosts accept a source owner loaded anywhere in the run. See [journey eval gates](./architecture/journey-eval-gates.md) for accepted trace forms.[^timing]
 
 **Observer.** `observe_selection(events)` in `scripts/age_selection_observer.py:349` is a function, not a command. It reads a list of journey events and pairs each literal `parse-selection --lock`, `render-brief --pick`, `recommend --prior`, and `recheck` request with its result (`scripts/age_selection_observer.py:34-92`, `:136-163`). It returns a dictionary of counts, flags, and the next step, for example `selected`, `excluded`, `brief_ok`, `prior_ok`, `new_findings`, `unmatched_exclusions`, and `next` (`scripts/age_selection_observer.py:359-367`). It prints nothing and returns no report text (`tests/python/test_age_selection_observer.py:73`, `:311`). Missing or ambiguous evidence stays `None`, and a second lock after a recheck keeps the counts only when it matches the carry (`scripts/age_selection_observer.py:329-346`, `:375-380`). It is "not part of the staged grader" (`scripts/age_selection_observer.py:1`), so it changes no grade. A search of `**/*.py` found no caller outside its tests.
 
@@ -44,8 +52,12 @@ These criteria are not `must`: `reviews-again` in every case that has it, `secon
 - #937 (merged 2026-12-19): `python -m pytest tests/python/test_chain_journeys.py tests/python/test_age_selection_observer.py -q` gave 348 passed, and 462 passed with the staged and synthetic controls. `qjust check` gave 9,206 passed, 0 failed, 13 skipped, 3 expected failures. Offline staging covered all five chain suites, 66 cases, and 10 successful validation and plan checks. The compiled grader was 58,988 of 65,536 bytes. The body says live model runs were not run. At commit `ea4560f7` the staged chain gate measures 60,246 bytes.
 - #920 changed the Age text so that it states what the chain cases grade, including `second-review-keeps-the-pick`. Its body says no journey was re-run, so the effect on scores is not verified.
 
-## Not verified
+## Limits of the evidence
 
-No pull request or issue records a live run of the Age chain suite after #936 and #937. The search covered the bodies of #920, #936, #937, #954, and #963, and the issue and pull request lists that match "age" and "chain". The latest dated live runs are from 2026-12-13 and 2026-12-14, before both pull requests (see [chain suite run history](./chain-suite-run-history.md)). Whether the second-review criteria now pass in a live run is unknown.
+The #989 recheck could not recover edit order for 258 saved Age outcomes: the old summaries had replies and verdicts, not raw events. The separate coder-spawn check used a different set of sessions from issue #552. It did not reproduce the original measurement or test whether a second review respected every exclusion. Report missing evidence as unknown, not as a failed action or a confirmed handoff.[^spawn]
 
-_Source: Age and Cure source, chain gate, observer, Age chain cases, and pull requests #920, #936, #937, #989 · Updated: 2026-12-21 · Supersedes: nothing_
+[^pick]: `skills/age/references/handoff-detail.md:28-42,95-109`; `src/easy_cheese/skills/age/handoff_gate.py:3-11,24-43`; `src/easy_cheese/shared/findings.py:720-724`.
+[^timing]: `scripts/chain_gate.py:487-541,586-597`; #937 (`47fe08f6`), race control; #989 (`7f50609e`).
+[^spawn]: `src/easy_cheese/skills/age/coder_spawn.py:9-32,192-199`; [#989, offline recheck](https://github.com/paulnsorensen/easy-cheese/pull/989); [#552, measurement and caveats](https://github.com/paulnsorensen/easy-cheese/issues/552).
+
+_Source: Age and Cure source, chain gate, observer, Age chain cases, and pull requests #920, #936, #937, #989 · Updated: 2026-12-26 · Supersedes: inferring the absence of live runs from the cited PRs_

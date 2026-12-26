@@ -91,14 +91,23 @@ Run `just check` before you open a pull request.
 
 ## Evals
 
-A skill with a journey suite keeps it under `skills/<skill>/evals/`.
-A journey case gives the skill one task and lists the criteria that grade the result.
-A gate checks the tool trace and, for some skills, the output files.
-When the gate fails, the judge model does not grade the journey.
+A journey case gives a skill a task and lists the criteria for grading it.
+A gate checks the tool trace and, for some skills, the output files. When the gate fails, the judge model does not grade the journey.
 
-- To learn what the gates check, read the [journey eval gates page](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/architecture/journey-eval-gates.md).
-- `python3 scripts/journey_gate_compiler.py` writes the gate program into `skills/<skill>/evals/autoimprove.json`, and a test fails when the program differs from its sources.
-  To change a gate, edit `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`, then run the compiler.
+Keep the case, behavior table and recorded gate examples together in `skills/<skill>/evals/`:
+
+| Suite | Cases | Behavior table | Gate examples |
+| --- | --- | --- | --- |
+| Ordinary (one skill) | `journeys.json` | `journeys.md` | `journey-gates.json` |
+| Chain (handoff between skills) | `chains.json` | `chains.md` | `chain-gates.json` |
+
+For each case, add a passing trace and a close failure that breaks the intended rule.
+Replay must match the expected score and failure codes. This checks the gate, not live behavior.
+See [journey case authoring](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/architecture/journey-case-authoring.md) for examples and offline checks.
+See [journey eval gates](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/architecture/journey-eval-gates.md) for the rules each gate checks.
+
+- For an ordinary gate, edit `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`. Run `python3 scripts/journey_gate_compiler.py` to update `autoimprove.json`. A test fails if the contract differs from its sources.
+- For a chain gate, edit `scripts/chain_gate.py`. `scripts/stage_chain_suite.py` assembles the gate in a separate tree without changing the ordinary contract.
 
 The journey tests in `just test` run offline and call no model.
 

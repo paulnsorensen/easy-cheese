@@ -48,6 +48,15 @@ So a wiki page can be committed with broken links, stale citations, or —
 as PR #398 proved — literal merge-conflict markers, and still pass the
 gate.
 
+## Mold to Cook browser test dependencies
+
+Run `just test-workflow-browser` for the optional Mold to Cook browser check. It is separate from the Mold review Playwright tests in `just check`. The workflow test is opt-in, so a green default suite does not mean it ran.[^browser]
+
+The pnpm workspace includes only `frontend/mold-review`. A workspace install can succeed but leave the workflow fixture without Playwright. The recipe copies the fixture manifest and lockfile to `.context/playwright`, installs there with `--ignore-workspace --frozen-lockfile`, installs Chromium and points the test at those dependencies. Do not regenerate the fixture lockfile to fix a workspace lookup.[^fixture]
+
+[^browser]: `justfile:122-130`; `tests/python/test_mold_cook_browser_workflow.py:41-44`.
+[^fixture]: `pnpm-workspace.yaml:1-2`; [#1006, clean install control](https://github.com/paulnsorensen/easy-cheese/pull/1006) (`1f5447b5`).
+
 ## Validators
 
 `.github/scripts/validate_skills.py` enforces the skill contract on every
@@ -137,4 +146,4 @@ Under `.github/workflows/`:
 `markdownlint-cli2`, and `bats` — see `README.md` for
 install hints (`AGENTS.md:18-21`).
 
-_Source: [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729), approved A correction; `scripts/install.sh` removal (npx-only install) · Updated: 2026-10-18 · Supersedes: runtime loaders, release-only archive assets, temporary test archives, and the separate archive workflow._
+_Source: [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729), approved A correction; `scripts/install.sh` removal (npx-only install); browser fixture #1006 · Updated: 2026-12-26 · Supersedes: installing the workflow fixture through the parent workspace; runtime loaders, release-only archive assets, temporary test archives, and the separate archive workflow._

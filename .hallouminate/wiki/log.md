@@ -198,3 +198,32 @@
 - 2026-12-21 · journey-eval-docs · new-page · gotchas/mold-review-sketch-load-order.md · the Mold review editor mounts only after the working copy loads (#957), and the tests hold the request to prove the order (#930).
 
 - 2026-12-25 · journey-eval-docs · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md · checked gate sizes and example coverage on main after #987, #988, #990, and #991; no gate, example, or contract changes.
+
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · architecture/journey-eval-gates.md · Separate the regression baseline from search, nomination and release. Protect repeat passes and keep known gaps visible.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · architecture/journey-eval-gates.md · Cheese checks commands and receipt syntax, not the dispatch decision. Cook rejects a final Press route, not every order error.
+- 2026-12-26 · 71ed3c4daa855dc5 · overwritten · architecture/journey-eval-gates.md · Scope historical search limits to the original runs. Use raw completions for required order, not the displayed judge trace.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · architecture/journey-eval-gates.md · Distinguish confirmed loss of all restored Age files from uncertain setup. Pasteurize checks the delivered test suite.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · architecture/journey-eval-gates.md · Chain staging, release text budgets, companion scope and failed reads are already documented.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · architecture/journey-case-authoring.md · Separate trace eligibility from exact verdict replay. The mislabeled chain example tests the difference.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · architecture/journey-case-authoring.md · Distinguish a command proof on a temporary target from score history on the matching original.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · architecture/journey-case-authoring.md · The #1005 case totals, including the #990 additions, and the empty output convention are already recorded.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · chain-suite-run-history.md · Account for attempts, reflections, refused searches and unchanged winners across the original three rounds.
+- 2026-12-26 · 71ed3c4daa855dc5 · overwritten · chain-suite-run-history.md · Limit the run history to its evidence. A full companion set is not a full case run. Reconcile the router repeat counts in #960.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · age-selection-recheck.md · Separate pre-edit proof from selection continuity, mutual order and the receiving brief.
+- 2026-12-26 · 71ed3c4daa855dc5 · overwritten · age-selection-recheck.md · Bound the inference from saved summaries and distinguish the #989 recheck from the #552 population.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · age-selection-recheck.md · The report lock, exclusions, verified rewording and carry already have a worked procedure.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · draft-grader-rules.md · Affinage can pass without triage. Hard-cheese separates ledger verdicts from required behavior. Melt reachability does not prove success.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · draft-grader-rules.md · Draft status, help versus action, command parsing and the unchanged byte limit after #991 are already documented.
+- 2026-12-26 · 71ed3c4daa855dc5 · merged · tooling.md · The optional Mold to Cook browser test installs its locked fixture outside the pnpm workspace.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · adr/cook-skill-optimization-loop-004.md · The four Cook optimizer decisions are already marked historical, not shipped.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · adr/skill-overlap-ratchet-005.md · The semantic overlap analyzer retirement and advisory local prose report are already recorded.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · adr/mold-review-canvas-012.md · The Mold review canvas already has a one-page scroll decision.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · gotchas/mold-review-sketch-load-order.md · The saved sketch must load before the editor mounts. The existing page covers #930 and #957.
+- 2026-12-26 · 71ed3c4daa855dc5 · skipped-near-duplicate · easy-cheese-manifesto.md · The manifesto already records the Culture exits and Mold entry rulings behind #920.
+- 2026-12-26 · 71ed3c4daa855dc5 · ingested · — · 21 claims
+
+- 2026-12-26 · b9fb5e71ef5f2dbb · overwritten · architecture/journey-eval-gates.md · Distinguish the capacity check from the seeded family split.
+- 2026-12-26 · b9fb5e71ef5f2dbb · overwritten · architecture/journey-eval-gates.md · Keep score-based seed selection in the historical record. Explain which baselines expose holdout and why exposed results cannot confirm a change.
+- 2026-12-26 · b9fb5e71ef5f2dbb · overwritten · architecture/journey-case-authoring.md · Use the plan, not the smallest family, to identify development cases.
+- 2026-12-26 · b9fb5e71ef5f2dbb · merged · architecture/journey-case-authoring.md · Separate ordinary proof staging and compilation from staged chain replay.
+- 2026-12-26 · b9fb5e71ef5f2dbb · ingested · — · 4 claims

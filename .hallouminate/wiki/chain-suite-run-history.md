@@ -1,8 +1,18 @@
 # Chain suite run history
 
-As of 2026-12-21, the repository records three rounds of live runs of the chain journey suites (culture, mold, cook, age, cheese). Two rounds are dated 2026-12-14 and one is dated 2026-12-13. Every search in those rounds kept the seed skill text. No pull request from #918 to #959 and no issue found by the searches below records a live chain run after 2026-12-14. Every later check that these pull requests record is offline.[^scope]
+The five original chain suites covered 66 cases. Across three rounds on December 13–14, 2026, 38 starts used 8,333 model calls and changed **no skill text**. Most starts ended before a search. The six that finished found no replacement that cleared the selection rule. The results describe those cases and that runner, not the current skill set.[^account][^bullets]
 
-This page holds the dated facts. The lessons and the stop reasons are on the [journey eval gates](./architecture/journey-eval-gates.md) page. The Age pick work is on the [Age selection recheck](./age-selection-recheck.md) page.
+This page holds the dated facts. For how to use the results, see [journey eval gates](./architecture/journey-eval-gates.md). The Age pick work is on the [Age selection recheck](./age-selection-recheck.md) page.
+
+## Why the chain searches kept the original skills
+
+The 1,295 outcome rows were **1,239 journey attempts** (including 23 evaluation failures) and **56 reflections**. A reflection proposes an edit. It is not another attempt at the user's task. An evaluation failure is not evidence of an agent error.[^account]
+
+- Of 32 completed baselines, 22 stopped at the family threshold. Their **measurements** cost 3,991 calls, not the refusal itself. In 21 of those 22 runs, another training or validation family averaged below 0.60. A strong family could block work on a weak one.[^cost][^bullets]
+- Three baselines could not fund a search, and one search was incomplete. Four other starts stopped on a login change and two failed preflight.[^account]
+- Six completed searches used 3,013 calls, compared 36 candidates fully and exported no applicable patch. A positive validation gain was insufficient when its uncertainty was too large. In one Culture run even a perfect score could not clear the required margin.[^account]
+
+The original training check used only the first trial, although the report averaged both. Skillz later corrected the check. Do not use the old stops as predictions for a new run, or change a split to hide a measured failure.[^repeat]
 
 ## Where the numbers come from
 
@@ -24,7 +34,7 @@ The three round records are text that pull request #918 merged into the gates pa
 
 - Three read-only reviewers compared the final cases with the tenets, the rulings, and the 2026-10-03 Stream session record. They found the defect kinds that the gates page lists under chain suites.
 - The first searches ran on the cases before those fixes.
-- On the fixed cases, every zero score had a real cause in the skill.
+- The round record attributed the zero scores it inspected on the fixed cases to skill behavior. This diagnosis does not cover failed evaluations.[^account]
 - skillz stopped Mold (`spec-change` 0.94), Age (`stance` 0.91), Cook (`resume` 0.98), and Cheese (five families at 0.93 or more) with `cases-too-easy`. No split avoids those families.
 - Culture searched at one gate repeat: 419 calls, seven candidates compared. Each one was worse than the seed on validation (-0.27 to -0.68). The seed was kept. The verdict was `inconclusive`.[^bullets]
 
@@ -40,13 +50,13 @@ These runs used the cases after an independent review and the review bot's findi
 - The suites are not easy as a whole. The baseline means are Age 0.59, Cook 0.65, and Mold 0.34.
 - Failing families sit in every split, not only in holdout. Across all 38 runs, 21 of the 22 that skillz stopped with `cases-too-easy` had a train or validation family under 0.6. One train or validation family at 0.9 or more stops the search.
 - A read of every zero score found one case defect: the selection clause of the Cook `batch-review` cases. After the fix that family scores 1.00.
-- All three gate failures were correct: the agent changed source with no Cook load. Every other zero had a real cause in the skill, most often a ruling that the skill text does not hold yet.[^bullets]
+- The audit found three correct gate failures: the agent changed source with no Cook load. It attributed the other inspected zeros after the case correction to skill behavior, often a missing instruction.[^bullets]
 
 ## 2026-12-19: skill text edits without a run
 
 Pull request #920 edited the Culture, Mold, Cook, Age, and Cheese text by hand, so that the text states what the #918 cases grade. Its body says that baseline chain runs failed 45 `must` criteria and that an automatic search changed nothing. The body also says "No journey was re-run", so the effect on scores is not verified. The body names one baseline run per changed skill as the check that the owner can order.[^920]
 
-## Offline checks since the third runs
+## Published offline checks after the third round
 
 Each item below ran no model. The date is the merge date.
 
@@ -62,17 +72,18 @@ Each item below ran no model. The date is the merge date.
 
 ## Related single-skill runs
 
-Issue #960 states a paid baseline of the shipped `/cheese` router on its single-skill suite: 17 development journeys, 2 attempts per case, 34 attempts, 23 passed. These are not chain runs, and #961 and #962 state no run facts.[^issues]
+The ordinary `/cheese` baseline at `4a4e848b` was **not** a chain run. Of 17 development cases, 9 passed twice, 5 once and 3 neither time: 23 passes in 34 attempts. The three cases without a pass were the pressure case and both resume cases. Three attempts issued writes or tests, but only two changed a fixture. See [the router gate](./architecture/journey-eval-gates.md) for why both observations matter.[^issues]
 
-## Not recorded
+## Comparing a focused Age run with a full chain baseline
 
-- A live chain run after the third runs of 2026-12-14. #920 says none was run. Of the later chain pull requests, #925, #926, #932, #936, and #937 say that no live model ran, and #923, #929, and #954 list only offline checks.
-- A baseline for the five suites after the hand edits of #920.
-- Scores for the Age chain cases after #936 and #937. Both bodies say no live model ran.
-- Run directories for the #918 baselines and searches, and a source for the round dates other than the wiki text that #918 merged. The #918 body gives no run date.
-- Any record of a search that changed a skill. The #918 body says nothing was applied.
+A focused Age development run with only Cure available does not reproduce the full staged release. The standard stager adds every sibling skill. Even on the full release tree, a development run measures training and validation cases only. The number of installed companions does not tell you which cases were measured.[^scope]
 
-[^scope]: Scope of the absence claim: the bodies of #918, #920, #923, #925, #926, #929, #932, #934, #936, #937, #939, and #954 were read in full, and the bodies of the 40 pull requests from #918 to #959 were scanned for lines on live runs, baselines, and searches (#921 does not exist and #938 is an issue). Issue searches for "chain", "baseline", "cases-too-easy", "journey", and "live run" over all states (limit 100) and for issues created since 2026-12-01 returned no issue with a chain run. Review threads and run directories were not read.
+For a direct comparison, match the skill and companions, cases, contract, runner and scoring setup. Keep the attempt count separate from the number of cases that passed every trial. Never pool results across a handoff or grader change. The original three rounds predate #920, #936, #937 and #989. Those results cannot validate the later [Age selection rules](./age-selection-recheck.md).[^scope]
+
+[^scope]: `scripts/stage_chain_suite.py:135-141,150-171`; `scripts/stage_journey_proofs.py:18-26,92-113`; [Skillz #828, development trials](https://github.com/paulnsorensen/skillz-that-grillz/pull/828); Easy-cheese #989 (`7f50609e`).
+[^account]: [Skillz #822, original run accounting](https://github.com/paulnsorensen/skillz-that-grillz/issues/822), “Evidence”; Easy-cheese #918 (`fb616fb8`).
+[^cost]: [Skillz #812, cost of the baselines](https://github.com/paulnsorensen/skillz-that-grillz/issues/812).
+[^repeat]: [Skillz #808, training trial mismatch](https://github.com/paulnsorensen/skillz-that-grillz/issues/808); [Skillz #840, count both trials](https://github.com/paulnsorensen/skillz-that-grillz/pull/840).
 [^bullets]: `.hallouminate/wiki/architecture/journey-eval-gates.md:111-113` at commit `73410338`. The same lines are in commit `fb616fb8` (#918).
 [^body918]: Pull request #918, sections "How to verify" and "Risk / rollout notes".
 [^920]: Pull request #920, sections "What changed", "Why", and "How to verify". Merged 2026-12-19.
@@ -85,6 +96,6 @@ Issue #960 states a paid baseline of the shipped `/cheese` router on its single-
 [^937]: Pull request #937, section "How to verify".
 [^954]: Pull request #954, section "How to verify". It changed `scripts/chain_gate.py` and `tests/python/test_chain_journeys.py`.
 [^size]: Measured at `ea4560f7` as the UTF-8 byte length of the program that `gate_source` in `scripts/stage_chain_suite.py` returns. The limit check is `tests/python/test_chain_journeys.py:27,408`.
-[^issues]: Issue #960, section "Evidence" (the issue states the run was on `main` at `4a4e848b` and gives no date; the raw report is private); issues #961 and #962 describe a fixture and a rubric sentence.
+[^issues]: [Issue #960](https://github.com/paulnsorensen/easy-cheese/issues/960), “Evidence” and “Out of scope”. The repeat counts agree with the four failed resume attempts. The phrase “only case” in the issue does not hold across all 17 cases.
 
-_Source: pull requests #918 to #959, issues #960 to #962, and the history bullets that #918 merged into the journey eval gates page · Updated: 2026-12-21 · Supersedes: the three dated history bullets in `architecture/journey-eval-gates.md`_
+_Source: pull requests #918 to #959, issue #960, Skillz #808, #812 and #822, and the history bullets from #918 · Updated: 2026-12-26 · Supersedes: the inference that the absence of later scores in those PRs meant no later run; the three dated history bullets in `architecture/journey-eval-gates.md`_
