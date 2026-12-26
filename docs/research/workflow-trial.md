@@ -1,8 +1,8 @@
 # Compare workflow decisions
 
-The repository tools prepare isolated skill trees, schedule matched attempts and score observations.
-They do not start agents, grant permissions, meter a provider or change the installed skills.
-A passing offline journey is not evidence that an agent took the right path.
+Staging, scheduling, preflight, rehearsal, collection and scoring are offline.
+Only the runner's explicit `live` command starts an agent. It requires separate approval and a metered host.
+The runner never installs a workflow. A passing rehearsal is not evidence that a real agent took the right path.
 
 ## Stage offline
 
@@ -72,7 +72,7 @@ Example private plan (replace every example identifier; pin all additional roles
   "cases": {"p1":"private","p2":"private","r1":"retry","r2":"retry",
             "a1":"ambiguous","a2":"ambiguous","i1":"integration","i2":"integration"},
   "workflows": {"baseline":"digest-b","direct":"digest-d","inline":"digest-i"},
-  "harness": "host-and-version",
+  "harness": "claude-code@exact-version",
   "environment": "tools-permissions-source-and-evaluation-set-revision",
   "roles": {"cheese":["host-id","high"],"mold":["host-id","high"],
             "cook":["worker-id","medium"],"taste":["review-id","medium"],
@@ -82,6 +82,37 @@ Example private plan (replace every example identifier; pin all additional roles
 
 Run `python3 scripts/compare_workflows.py PLAN.json` to print the reproducible randomized schedule.
 Freeze the plan, baseline and private evaluator before exposing either candidate to results.
+
+## Preflight and rehearse offline
+
+Use Linux with unprivileged Bubblewrap namespaces, system Git and Python 3.
+Keep `$work` owner-only (0700), outside this checkout. Use plain files and directories, not links.
+Put the plan in `private/plan.json` and the host's Claude Code agent definitions in `private/agents.json` under that directory.
+Pin the exact harness version emitted by `system.init`, not an alias. For a future live study, include the standalone executable as `private/claude` **before** preflight.
+Never put provider credentials in this directory.
+
+For each plan ID, create `private/cases/ID/` with these files:
+
+- `start/` and `reference/`: different, complete, self-contained task trees. Omit top-level dotfiles, Git history, `output`, `trace`, `tmp` and `home`. Each starter must be distinct.
+- `check.py`: trusted, hidden system-Python evaluator. It has 20 seconds, no network, and a read-only snapshot as its working directory. Run candidate code as a subprocess. Compare its output and print one JSON object with boolean `passed`. Exit zero for both verdicts; a crash stops the study.
+- `task.json`: starting revision, family, exact request and an ordered answer script. Use an empty array when no decision is required. Retry and ambiguous tasks must have a decision.
+
+```json
+{"revision":"source-revision","family":"ambiguous","request":"/cheese Fix the cutoff.",
+ "answers":[{"when":"Which cutoff?","reply":"Include the last day."}]}
+```
+
+```sh
+python3 scripts/run_workflow_trial.py "$work" preflight
+python3 scripts/run_workflow_trial.py "$work" rehearse 1
+```
+
+Preflight requires each checker to reject its starter and accept its reference. It verifies all staged fingerprints and the chain gate, then writes `ready.json` once.
+The study digest covers the private inputs, including plan and workflow fingerprints, and the runner and scorer code. Start a new directory if these change.
+Rehearsal uses only a local `$work/replay.py` that speaks the harness stream protocol. See `tests/python/test_workflow_trial.py` for a synthetic example.
+It cannot reach a provider. It uses the same fresh Git checkout, read-only companion skills, clean home and process isolation as the live path.
+Only a matching literal question in the final result releases the next scripted answer into the same session. A missing question marks the attempt incomplete.
+Check the actual question during review; a substring match alone does not prove user steering.
 
 ## Live boundary: stop for approval
 
@@ -98,6 +129,57 @@ Answer only the prescribed questions. Save the diff, actions, gate output, obser
 After disconnecting the agent, run the hidden checks and the staged chain gate on the trace and workspace.
 Have a reviewer blind to the arm adjudicate decisions, false positives and defect identity.
 
+### One reserved attempt
+
+Only after approval, provision system `socat` and a trusted billing gateway outside the runner.
+The host must supply a dedicated Unix socket at `$work/reservations/N.sock` for the one-based schedule position N.
+It must authenticate upstream, allow only approved inference, enforce the model and budget limits across all calls, and close the reservation after this attempt.
+The sandbox has no external network. It reaches only this socket via a loopback relay with a dummy key.
+Check host support for the pinned Claude Code flags, project skill discovery, isolated child agents, per-turn usage and observed effort before funding.
+The runner does not implement a billing service or prove a host's claims. If the host cannot enforce or attest the limits, **do not run**.
+
+The host must also provide `$work/reservations/N.json`. Each reservation caps spend at 138 cents (USD 99.36 across 72 attempts).
+Reduce the number of reservations for a smaller approved pilot. Do not assume the proposed ceiling has been approved.
+
+```json
+{"study":"approved-sha256","attempt":1,"billing":"ledger-reference","enforced":true,
+ "tokens":100000,"seconds":1200,"cents":138}
+```
+
+Run `python3 scripts/run_workflow_trial.py "$work" live 1 --approve-live "$approved_digest"` only for that approved study and position.
+Each invocation claims one new directory. Review and settle it before starting the next position.
+Never retry in place. On missing metadata, unexpected permissions, a check failure in the infrastructure or a breached limit, retain the evidence and stop for review.
+
+### Attach the two independent records
+
+Under `$work/live/N/evidence/` the runner saves the dispatch, trace, output tree, diff, duration, answers, machine checks, observed models and usage.
+For a rehearsal use `$work/rehearsal/N/` instead. Save the printed trace ID and evidence digest.
+Do not modify the evidence directory. Place both records **beside** it, with the same trace ID and digest:
+
+1. The host supplies `host.json` from the settled ledger. Map each role to its actual context (`root` or the parent tool-use ID) and effort. Account for every context. A fresh reviewer cannot share a context. Omit a separate taste role for inline review.
+2. Give the reviewer a redacted copy without the schedule, arm or workflow identifiers. Record judgments in `review.json`. Include only verified checks for that family. The reviewer cannot award `chain` or `hidden`.
+
+Example host record for a private task:
+
+```json
+{"trace":"session-id","evidence":"digest","environment":"pinned-host-environment","host_record":"ledger-id",
+ "tokens":24000,"cents":75,"contexts":{"cheese":["root","high"],"mold":["root","high"],
+ "cook":["worker","medium"],"taste":["review","medium"],"press":["tests","medium"],"age":["audit","high"]}}
+```
+
+Example blind review:
+
+```json
+{"trace":"session-id","evidence":"digest","route":"mini","taste":"fresh",
+ "checks":["permissions","contract","verification","independent-press","integrated-age","regression"],
+ "interruptions":0,"rescues":0,"missed":{},"catches":{},"unique":{}}
+```
+
+Collect with `python3 scripts/run_workflow_trial.py "$work" collect`. Save its JSON array privately as `RESULTS.json`.
+Use `collect --rehearsal` only for offline tests. Never submit rehearsal rows as pilot observations.
+The host totals must cover all recorded input, output, cache reads, cache creation and costs, including interrupted attempts.
+Missing execution controls invalidate the study. A partial schedule is not a comparison.
+
 ## Score the evidence
 
 Run `python3 scripts/compare_workflows.py PLAN.json RESULTS.json`. Results are an array of scheduled rows extended as follows:
@@ -105,7 +187,7 @@ Run `python3 scripts/compare_workflows.py PLAN.json RESULTS.json`. Results are a
 ```json
 {
   "case":"p1", "repeat":1, "arm":"baseline", "workflow":"digest-b",
-  "trace":"p1-b-1", "harness":"host-and-version",
+  "trace":"p1-b-1", "harness":"claude-code@exact-version",
   "environment":"tools-permissions-source-and-evaluation-set-revision",
   "roles":{"cheese":["host-id","high"],"mold":["host-id","high"],
            "cook":["worker-id","medium"],"taste":["review-id","medium"],
