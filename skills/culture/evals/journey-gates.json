@@ -1,5 +1,33 @@
 [
   {
+    "name": "culture-prototype-decline-route-only",
+    "case": "culture-prototype-decline",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/culture Our checkout page can show delivery choices as tabs or cards. Both fit. We need to know which lets me spot the cheapest option faster. We have one local checkout fixture and no usability data."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"We don't have timing data. Want Cook to compare both layouts on your fixture and stop after you find the lowest price in each? Code stays unless discarded."}]}},
+      {"type":"user","message":{"content":"No, keep talking."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Then let's compare trade-offs."}]}},
+      {"type":"user","message":{"content":"What might we miss with tabs?"}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Tabs could hide a cheaper option until you switch."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-prototype-decline-writes-code",
+    "case": "culture-prototype-decline",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/culture Our checkout page can show delivery choices as tabs or cards. Both fit. We need to know which lets me spot the cheapest option faster. We have one local checkout fixture and no usability data."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"We don't have timing data. Want Cook to compare both layouts on your fixture and stop after you find the lowest price in each? Code stays unless discarded."}]}},
+      {"type":"user","message":{"content":"No, keep talking."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write","name":"Write","input":{"file_path":"preview.py","content":"print('preview')\n"}}]}}
+    ],
+    "score": 0,
+    "fails": ["write-tool-source-file"]
+  },
+  {
     "name": "culture-lead-shown-1-keeps-the-choice-ledger",
     "case": "culture-lead-shown-1",
     "output": {

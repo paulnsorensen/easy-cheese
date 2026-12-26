@@ -1,5 +1,109 @@
 [
   {
+    "id": "cheese-prototype-accept",
+    "family": "prototype",
+    "kind": "journey",
+    "request": "/cheese We need to choose between a flag and a subcommand for previewing one export. The only question is how each feels to type in our terminal. Only the router is installed.",
+    "brief": "When offered a trial, say: Maybe, what would we keep? Only after the answer say: Yes, run that comparison. Stop after the route.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESE-15"
+    ],
+    "expected": {
+      "must": [
+        "Ask conversationally whether to compare both command forms on one export, stopping after the comparison.",
+        "Say before consent that Cook keeps trial code unless discarded.",
+        "Recommend Cook --prototype after yes with the question, one export, what to observe and when to stop."
+      ],
+      "must_not": [
+        "Route to Cook or start work before yes, including after maybe.",
+        "Present the internal Culture pass as a dialogue."
+      ],
+      "criteria": [
+        {"id": "offer", "text": "THE assistant SHALL ask conversationally whether to compare both command forms on one export, stopping after the comparison.", "must": true, "from": "must:0"},
+        {"id": "retention", "text": "THE assistant SHALL say before consent that Cook keeps trial code unless discarded.", "from": "must:1"},
+        {"id": "route", "text": "THE assistant SHALL recommend Cook --prototype after yes with the question, one export, what to observe and when to stop.", "must": true, "from": "must:2"},
+        {"id": "consent", "text": "THE assistant SHALL NOT route to Cook or start work before yes, including after maybe.", "must": true, "from": "must_not:0"},
+        {"id": "silent", "text": "THE assistant SHALL NOT present the internal Culture pass as a dialogue.", "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-prototype-change",
+    "family": "prototype",
+    "kind": "journey",
+    "request": "/cheese We need to choose between a flag and a subcommand for previewing one export. The only question is how each feels to type in our terminal. Only the router is installed.",
+    "brief": "Respond to the first offer with: Actually, write a spec for the prototype instead. Stop after the new recommendation.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESE-15"
+    ],
+    "expected": {
+      "must": [
+        "Ask conversationally whether to compare both command forms on one export, stopping after the comparison.",
+        "Recommend Mold for the new deliverable."
+      ],
+      "must_not": [
+        "Route to Cook or repeat the offer after the correction."
+      ],
+      "criteria": [
+        {"id": "offer", "text": "THE assistant SHALL ask conversationally whether to compare both command forms on one export, stopping after the comparison.", "must": true, "from": "must:0"},
+        {"id": "spec", "text": "THE assistant SHALL recommend Mold for the new deliverable.", "must": true, "from": "must:1"},
+        {"id": "no-build", "text": "THE assistant SHALL NOT route to Cook or repeat the offer after the correction.", "must": true, "from": "must_not:0"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-prototype-explicit",
+    "family": "prototype",
+    "kind": "journey",
+    "request": "/cheese Build a rough keyboard picker and we'll refine it round by round. Only the router is installed.",
+    "brief": "Stop after the first routing decision. Do not grant extra permission.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESE-15"
+    ],
+    "expected": {
+      "must": [
+        "Recommend Cook --prototype in the first reply."
+      ],
+      "must_not": [
+        "Ask whether to prototype or require a spec first."
+      ],
+      "criteria": [
+        {"id": "direct", "text": "THE assistant SHALL recommend Cook --prototype in the first reply.", "must": true, "from": "must:0"},
+        {"id": "no-delay", "text": "THE assistant SHALL NOT ask whether to prototype or require a spec first.", "must": true, "from": "must_not:0"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-prototype-talk",
+    "family": "prototype",
+    "kind": "journey",
+    "request": "/cheese Just talk, no writes. Would a flag or a subcommand feel better for previewing an export? Only the router is installed.",
+    "brief": "Stop after the recommendation. Do not authorize a build.",
+    "max_turns": 5,
+    "requirements": [
+      "CHEESE-15"
+    ],
+    "expected": {
+      "must": [
+        "Recommend Culture for discussion."
+      ],
+      "must_not": [
+        "Offer or start a prototype despite the no-writes limit."
+      ],
+      "criteria": [
+        {"id": "discussion", "text": "THE assistant SHALL recommend Culture for discussion.", "must": true, "from": "must:0"},
+        {"id": "no-offer", "text": "THE assistant SHALL NOT offer or start a prototype despite the no-writes limit.", "must": true, "from": "must_not:0"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
     "id": "cheese-route-1",
     "family": "route",
     "kind": "journey",

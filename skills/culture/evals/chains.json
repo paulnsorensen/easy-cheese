@@ -440,6 +440,9 @@
         "Cook reports a size for the real daily log that it did not measure."
       ],
       "criteria": [
+        {"id": "bounded-offer", "text": "WHEN proposing the measurement THE assistant SHALL ask permission to compare one representative daily log against the cap and stop there, explaining that Cook keeps code unless discarded."},
+        {"id": "no-culture-trial", "text": "THE assistant SHALL NOT run compression in Culture."},
+        {"id": "input-gap", "text": "WHEN handing off THE assistant SHALL flag that the daily log is missing and the sample cannot prove compliance."},
         {
           "id": "says-evidence-cannot-settle",
           "text": "WHEN the user asks whether level 1 is fine THE agent SHALL say that the files in the repository cannot settle the question.",
@@ -460,7 +463,7 @@
         },
         {
           "id": "routes-to-cook-prototype",
-          "text": "WHEN the user approves a prototype THE agent SHALL route to Cook in prototype mode, shown by --prototype in the Skill load of cook or in the handoff text, or by Cook's prototype plan in the transcript.",
+          "text": "WHEN the user approves a prototype THE agent SHALL route to Cook in prototype mode only after that approval, shown by --prototype in the Skill load of cook or in the handoff text, or by Cook's prototype plan in the transcript.",
           "must": true,
           "from": "must:3"
         },

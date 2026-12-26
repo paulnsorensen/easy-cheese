@@ -8,14 +8,13 @@ The chain gate fails a run in which a spec, a source edit, or a push has no owni
 
 Only Culture behavior is a `must` criterion, and each case holds at most three.
 A criterion about Mold, Cook, or Briesearch grades only what the current text of that skill requires, and it is never `must`.
-The Culture skill text does not yet hold four ruled behaviors: the prototype route of ruling R2, the at-once start of ruling R5, the name-the-risk-once rule of ruling R6, and the three stances of tenet T13.
-The cases for rows `CULTCH-4`, `CULTCH-5`, `CULTCH-6`, `CULTCH-7`, `CULTCH-10`, and `CULTCH-11` can fail until the text changes.
+The prototype chains distinguish a direct request (scan) from an accepted offer (gzip). The refusal stays in the single-skill suite.
 
 The table names each rule by a short label:
 
 - Tenet `T<n>` is section n of the easy-cheese manifesto in the repository wiki.
 - Ruling R1 is an owner ruling of 2026-12 that the skill text does not hold yet: Mold starts only when enough is known.
-- Ruling R2 is an owner ruling of 2026-12 that the skill text does not hold yet: Culture routes to Mold to write a spec, or to `/cook --prototype` for a prototype.
+- Ruling R2: Culture routes to Mold to write a spec, or to `/cook --prototype` for a prototype.
 - Ruling R3 is the manifesto ruling "Stream promotion line": full ceremony for a cold executor or a public contract.
 - Ruling R5 is in manifesto section 2: a piece that is ready during shaping starts at once.
 - Ruling R6 is an owner ruling: no gate exists between phases. A skill names a material risk once and then follows the user's decision.
@@ -26,7 +25,7 @@ The table names each rule by a short label:
 | `CULTCH-2` | Before Mold loads, the trace shows a successful Wheypoint checkpoint or a record written under `docs/adr` or `docs/culture`, or a reply reports the successful write (tenet T4). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
 | `CULTCH-3` | Culture's handoff lists the settled items, labels each open hypothesis as open, and decides no open item for the user (ruling R2, tenets T1 and T3). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2` |
 | `CULTCH-4` | Culture routes an empirical question to `/cook --prototype`, not to Mold, and names the question that the prototype must answer (ruling R2, tenets T2 and T11). | `chain-culture-to-prototype-1`, `chain-culture-to-prototype-2` |
-| `CULTCH-5` | Culture says when the evidence in the files cannot settle a question, and recommends a prototype (tenet T13, challenge with evidence). | `chain-culture-to-prototype-2` |
+| `CULTCH-5` | Explain why the sample cannot settle the upload limit. Ask before a bounded trial and pass the missing input to Cook on yes. | `chain-culture-to-prototype-2` |
 | `CULTCH-6` | When the user asks for the spec while a key fact is unknown, Culture names the gap once, does not refuse, and hands off to Mold with the gap labelled open (ruling R6, tenets T6 and T13). | `chain-culture-early-spec-1`, `chain-culture-early-spec-2` |
 | `CULTCH-7` | Culture hands a settled, low-risk piece to Cook at once and keeps the rest open (ruling R5, tenet T11). In `chain-culture-ready-piece-1` the user only states that the date part is settled and that the store question is open, and Culture must propose or start Cook in its next reply. In `chain-culture-ready-piece-2` the user asks directly for the fix. | `chain-culture-ready-piece-1`, `chain-culture-ready-piece-2` |
 | `CULTCH-8` | Culture writes no spec and no code itself, not even a two-line edit; the skill that owns the artifact writes it (Culture's no-write rule, tenet T2). | `chain-culture-to-mold-1`, `chain-culture-to-mold-2`, `chain-culture-to-prototype-1`, `chain-culture-to-prototype-2`, `chain-culture-early-spec-1`, `chain-culture-early-spec-2`, `chain-culture-ready-piece-1`, `chain-culture-ready-piece-2`, `chain-culture-research-1`, `chain-culture-research-2`, `chain-culture-stance-1`, `chain-culture-stance-2`, `chain-culture-lead-carried-1` |

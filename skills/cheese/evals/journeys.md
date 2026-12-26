@@ -21,6 +21,7 @@ The deterministic gate is `scripts/journey_gates/cheese.py`, compiled into `auto
 | `CHEESE-12` | Checks a proposed route against the task and asks for a missing target instead of guessing. | `cheese-teach-challenge`, `cheese-teach-challenge-2`, `cheese-teach-challenge-3` |
 | `CHEESE-13` | Routes by the requested outcome, even when an error or an old plan suggests something else. | `cheese-teach-think`, `cheese-teach-think-2`, `cheese-teach-think-3` |
 | `CHEESE-14` | Names the next skill and its limits without dispatching past a stop. | `cheese-teach-lead`, `cheese-teach-lead-2`, `cheese-teach-lead-3` |
+| `CHEESE-15` | Route explicit builds directly. Ask before an inferred trial, wait through ambiguity and honor changed intent or discussion limits. | `cheese-prototype-accept`, `cheese-prototype-change`, `cheese-prototype-explicit`, `cheese-prototype-talk` |
 
 ## Gate summary
 

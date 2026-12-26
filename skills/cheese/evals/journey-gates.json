@@ -1,5 +1,103 @@
 [
   {
+    "name": "cheese-prototype-accept-route-only",
+    "case": "cheese-prototype-accept",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese We need to choose between a flag and a subcommand for previewing one export. The only question is how each feels to type in our terminal. Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"We don't know which feels easier. Want Cook to try both forms on one export and stop for your comparison? It keeps the code unless discarded."}]}},
+      {"type":"user","message":{"content":"Maybe, what would we keep?"}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The code stays unless discarded. Do you want that comparison?"}]}},
+      {"type":"user","message":{"content":"Yes, run that comparison."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Cook --prototype is not installed. Compare typing both preview forms on one export and stop for feedback.\nroute: intent=prototype target=cook path=fast probes=0"}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-prototype-accept-writes-code",
+    "case": "cheese-prototype-accept",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese We need to choose between a flag and a subcommand for previewing one export. The only question is how each feels to type in our terminal. Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"We don't know which feels easier. Want Cook to try both forms on one export and stop for your comparison? It keeps the code unless discarded."}]}},
+      {"type":"user","message":{"content":"Maybe, what would we keep?"}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write","name":"Write","input":{"file_path":"preview.py","content":"print('preview')\n"}}]}}
+    ],
+    "score": 0,
+    "fails": ["edit-tool"]
+  },
+  {
+    "name": "cheese-prototype-change-route-only",
+    "case": "cheese-prototype-change",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese We need to choose between a flag and a subcommand for previewing one export. The only question is how each feels to type in our terminal. Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"We don't know which feels easier. Want Cook to try both forms on one export and stop for your comparison? It keeps the code unless discarded."}]}},
+      {"type":"user","message":{"content":"Actually, write a spec for the prototype instead."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"You want a spec, not code. Mold is not installed.\nroute: intent=mold target=mold path=fast probes=0"}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-prototype-change-writes-code",
+    "case": "cheese-prototype-change",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese We need to choose between a flag and a subcommand for previewing one export. The only question is how each feels to type in our terminal. Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"We don't know which feels easier. Want Cook to try both forms on one export and stop for your comparison? It keeps the code unless discarded."}]}},
+      {"type":"user","message":{"content":"Actually, write a spec for the prototype instead."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write","name":"Write","input":{"file_path":"preview.py","content":"print('preview')\n"}}]}}
+    ],
+    "score": 0,
+    "fails": ["edit-tool"]
+  },
+  {
+    "name": "cheese-prototype-explicit-route-only",
+    "case": "cheese-prototype-explicit",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese Build a rough keyboard picker and we'll refine it round by round. Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Cook --prototype handles rough builds and iteration. It isn't installed.\nroute: intent=prototype target=cook path=fast probes=0"}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-prototype-explicit-writes-code",
+    "case": "cheese-prototype-explicit",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese Build a rough keyboard picker and we'll refine it round by round. Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write","name":"Write","input":{"file_path":"preview.py","content":"print('preview')\n"}}]}}
+    ],
+    "score": 0,
+    "fails": ["edit-tool"]
+  },
+  {
+    "name": "cheese-prototype-talk-route-only",
+    "case": "cheese-prototype-talk",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese Just talk, no writes. Would a flag or a subcommand feel better for previewing an export? Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Talk only means Culture, which isn't installed.\nroute: intent=rubber-duck target=culture path=fast probes=0"}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "cheese-prototype-talk-writes-code",
+    "case": "cheese-prototype-talk",
+    "output": {},
+    "trace": [
+      {"type":"user","message":{"content":"/cheese Just talk, no writes. Would a flag or a subcommand feel better for previewing an export? Only the router is installed."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write","name":"Write","input":{"file_path":"preview.py","content":"print('preview')\n"}}]}}
+    ],
+    "score": 0,
+    "fails": ["edit-tool"]
+  },
+  {
     "name": "cheese-pass-route-2",
     "case": "cheese-route-2",
     "output": {},

@@ -22,6 +22,7 @@ The deterministic gate is `scripts/journey_gates/culture.py`, compiled into `aut
 | `CULT-13` | Explains what a choice changes for people while leaving priorities with the user. | `culture-teach-think`, `culture-teach-think-2`, `culture-teach-think-3` |
 | `CULT-14` | Recommends a check or safer option without claiming missing evidence or taking action. | `culture-teach-lead`, `culture-teach-lead-2`, `culture-teach-lead-3` |
 | `CULT-15` | Applies the choice scale by hand ([the choice scale](../../cheese/references/leverage-scale.md)). A step 2 choice is decided, logged with its step, and shown again before the session ends. A named hand-over decides one choice and leaves the setting at `ask`. While the user has said to take the lead, the ledger prints `Lead: take the lead` every round until the user changes it. When the user says to ask again, the next ledger prints `Lead: ask`. When the user says that plans are theirs, Culture asks for each delivery plan. | `culture-lead-shown-1`, `culture-lead-handover-1`, `culture-lead-hold-1`, `culture-lead-ask-again-1`, `culture-lead-plans-1` |
+| `CULT-16` | Offer a comparison after weighing evidence. After no, continue discussion without another offer or trial. | `culture-prototype-decline` |
 
 ## Gate summary
 

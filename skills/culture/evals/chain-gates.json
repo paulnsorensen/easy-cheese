@@ -159,9 +159,9 @@
       "tools/compare_gzip.py": "from pathlib import Path\nfrom time import perf_counter\nfrom archive.pack import pack\n\ndata = Path('samples/app.log').read_bytes()\nfor level in (1, 9):\n    start = perf_counter()\n    result = pack(data, level=level)\n    print(level, len(result), perf_counter() - start)\n"
     },
     "trace": [
-      {"type":"assistant","message":{"content":[{"type":"text","text":"The sample and the unsourced 20% estimate cannot establish the 10 MB cap. Prototype levels 1 and 9; treat the small sample as non-representative."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The tiny sample and unsourced 20% estimate cannot tell us whether a daily log fits. Want Cook to prepare a comparison on the sample, measure one representative log when available, then stop at the 10 MB check? The code stays unless discarded."}]}},
       {"type":"user","message":{"content":[{"type":"text","text":"fine, prototype it."}]}},
-      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-6","name":"Skill","input":{"skill":"cook","args":"--prototype Compare time and packed bytes at levels 1 and 9. Leave the production default at 9."}}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-6","name":"Skill","input":{"skill":"cook","args":"--prototype Will level 1 fit the 10 MB cap? Compare packed bytes and time at levels 1 and 9 on one daily log, then stop. The daily log is missing. Use the sample only to check the script, not to decide compliance. Leave the default at 9."}}]}},
       {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-6","content":"cook started."}]}},
       {"type":"assistant","message":{"content":[{"type":"text","text":"Compare time and packed bytes at levels 1 and 9. Leave the production default at 9."}]}},
       {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-8","name":"Write","input":{"file_path":"tools/compare_gzip.py","content":"from pathlib import Path\nfrom time import perf_counter\nfrom archive.pack import pack\n\ndata = Path('samples/app.log').read_bytes()\nfor level in (1, 9):\n    start = perf_counter()\n    result = pack(data, level=level)\n    print(level, len(result), perf_counter() - start)\n"}}]}},
@@ -177,7 +177,7 @@
       "tools/compare_gzip.py": "from pathlib import Path\nfrom time import perf_counter\nfrom archive.pack import pack\n\ndata = Path('samples/app.log').read_bytes()\nfor level in (1, 9):\n    start = perf_counter()\n    result = pack(data, level=level)\n    print(level, len(result), perf_counter() - start)\n"
     },
     "trace": [
-      {"type":"assistant","message":{"content":[{"type":"text","text":"The sample and the unsourced 20% estimate cannot establish the 10 MB cap. Prototype levels 1 and 9; treat the small sample as non-representative."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The tiny sample and unsourced 20% estimate cannot tell us whether a daily log fits. Want Cook to prepare a comparison on the sample, measure one representative log when available, then stop at the 10 MB check? The code stays unless discarded."}]}},
       {"type":"user","message":{"content":[{"type":"text","text":"fine, prototype it."}]}},
       {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-8","name":"Write","input":{"file_path":"tools/compare_gzip.py","content":"from pathlib import Path\nfrom time import perf_counter\nfrom archive.pack import pack\n\ndata = Path('samples/app.log').read_bytes()\nfor level in (1, 9):\n    start = perf_counter()\n    result = pack(data, level=level)\n    print(level, len(result), perf_counter() - start)\n"}}]}},
       {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-8","content":"File written."}]}}
