@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from easy_cheese.shared import git_utils
+from easy_cheese.shared.choices_table import CHOICES_COLUMNS
 from easy_cheese.skills.plate import pr_body
 from easy_cheese.skills.plate.diagram_trigger import DiagramNeed
 
@@ -313,3 +314,182 @@ def test_a_frontmatter_block_does_not_hide_the_diagram_header() -> None:
     assert pr_body.check_body(_body(titled), need=need) == []
     assert pr_body.check_body(_body(unclosed), need=need) != []
     assert pr_body.check_body(_body(empty), need=need) != []
+
+
+_SPEC_HEADER = "| " + " | ".join(CHOICES_COLUMNS) + " |"
+_SPEC_NAME = "cache-spec.md"
+_SPEC_PATH = f"/specs/{_SPEC_NAME}"
+# Location and Later cost facts that compute each step with no precedent.
+_STEP_FACTS = {1: "class | contained", 2: "module | contained", 3: "module | structural"}
+
+
+def _spec(*rows: tuple[str, int, str]) -> str:
+    table = [_SPEC_HEADER, "|" + " --- |" * len(CHOICES_COLUMNS)]
+    table += [
+        f"| {i} | {step} | {text} | alt | {_STEP_FACTS[step]} | none | low | certain |"
+        for i, step, text in rows
+    ]
+    return "# Spec\n\n## Decisions\n\n" + "\n".join(table) + "\n\n## Risks\n\nNone\n"
+
+
+_CHOICES = _spec(
+    ("F-1", 1, "Cache per user"),
+    ("F-3", 2, "Expire after an hour"),
+    ("AD-1", 1, "Name the module cache"),
+    ("AD-2", 2, "Store entries in a dict"),
+    ("AD-4", 3, "Evict oldest first"),
+)
+
+
+def _with_section(section: str, *, tail: str = "") -> str:
+    return _body(tail).replace(
+        "## Non-obvious changes\nNone\n", f"## Non-obvious changes\n{section}\n"
+    )
+
+
+_FULL = (
+    "F-1 per user\nF-3 one hour\nAD-2 dict\nAD-4 oldest first\nSpec: cache-spec.md\n"
+)
+
+
+def _spec_errors(body: str, spec: str = _CHOICES) -> list[str]:
+    return pr_body.check_spec_choices(body, spec, _SPEC_PATH)
+
+
+def test_spec_body_listing_every_required_id_and_the_link_passes() -> None:
+    assert _spec_errors(_with_section(_FULL)) == []
+
+
+def test_spec_missing_answered_question_is_named() -> None:
+    body = _with_section(_FULL.replace("F-3 one hour\n", ""))
+
+    assert _spec_errors(body) == [
+        "Non-obvious changes: missing answered question F-3 from the spec"
+    ]
+
+
+def test_spec_missing_step_two_choice_is_named() -> None:
+    body = _with_section(_FULL.replace("AD-2 dict\n", ""))
+
+    assert _spec_errors(body) == ["Non-obvious changes: missing shown choice AD-2"]
+
+
+def test_spec_step_one_choice_is_not_required() -> None:
+    assert "AD-1" not in _FULL
+    assert _spec_errors(_with_section(_FULL)) == []
+
+
+def test_spec_step_three_choice_is_required() -> None:
+    body = _with_section(_FULL.replace("AD-4 oldest first\n", ""))
+
+    assert _spec_errors(body) == ["Non-obvious changes: missing shown choice AD-4"]
+
+
+def test_spec_step_four_agent_choice_is_named_as_an_error() -> None:
+    spec = _CHOICES.replace("\n\n## Risks", "\n| AD-5 | 4 | Drop the cache | keep it | scope | n/a | none | low | certain |\n\n## Risks")
+
+    assert _spec_errors(_with_section(_FULL + "AD-5 dropped\n"), spec) == [
+        "Non-obvious changes: step-4 choice AD-5 must be an asked question (F-n)"
+    ]
+
+def test_spec_missing_link_is_named() -> None:
+    body = _with_section(_FULL.replace("Spec: cache-spec.md\n", ""))
+
+    assert _spec_errors(body) == [
+        f"Non-obvious changes: missing a link to the spec {_SPEC_NAME}"
+    ]
+
+
+def test_spec_full_path_counts_as_a_link() -> None:
+    body = _with_section(_FULL.replace("cache-spec.md", _SPEC_PATH))
+
+    assert _spec_errors(body) == []
+
+
+def test_spec_id_match_respects_word_boundaries() -> None:
+    body = _with_section(_FULL.replace("F-3 one hour", "F-30 one hour"))
+
+    assert _spec_errors(body) == [
+        "Non-obvious changes: missing answered question F-3 from the spec"
+    ]
+
+
+def test_spec_old_form_requires_only_the_link() -> None:
+    old = "# Spec\n\n## Decisions\n\nFree text, no table.\n"
+
+    assert _spec_errors(_with_section("Spec: cache-spec.md"), old) == []
+    assert _spec_errors(_with_section("None"), old) == [
+        f"Non-obvious changes: missing a link to the spec {_SPEC_NAME}"
+    ]
+
+
+def test_spec_table_outside_decisions_or_with_another_header_is_old_form() -> None:
+    elsewhere = _CHOICES.replace("## Decisions", "## Notes")
+    renamed = _CHOICES.replace("| Confidence |", "| Certainty |")
+
+    assert _spec_errors(_with_section("Spec: cache-spec.md"), elsewhere) == []
+    assert _spec_errors(_with_section("Spec: cache-spec.md"), renamed) == []
+
+
+def test_spec_ids_outside_the_non_obvious_section_do_not_count() -> None:
+    body = _with_section("None", tail="F-1 F-3 AD-2 AD-4 cache-spec.md")
+
+    errors = _spec_errors(body)
+
+    assert "Non-obvious changes: missing answered question F-3 from the spec" in errors
+    assert "Non-obvious changes: missing shown choice AD-2" in errors
+    assert f"Non-obvious changes: missing a link to the spec {_SPEC_NAME}" in errors
+
+
+def test_spec_section_ends_at_the_next_heading() -> None:
+    body = _with_section("None").replace(
+        "## How to verify\nNone\n", f"## How to verify\n{_FULL}"
+    )
+
+    assert _spec_errors(body) != []
+
+
+def test_spec_row_with_a_banned_word_passes_when_the_body_gives_only_its_id() -> None:
+    spec = _spec(("F-1", 1, "Keep it robust"), ("AD-2", 2, "A robust store"))
+    body = _with_section("F-1\nAD-2\nSpec: cache-spec.md")
+
+    assert _spec_errors(body, spec) == []
+    assert pr_body.check_body(body) == []
+
+
+def test_cli_spec_exits_2_on_a_missing_choice_and_0_when_listed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    spec = tmp_path / _SPEC_NAME
+    _ = spec.write_text(_CHOICES)
+    path = tmp_path / "body.md"
+    _ = path.write_text(_with_section(_FULL.replace("AD-2 dict\n", "")))
+
+    assert pr_body.main(["--body-file", str(path), "--spec", str(spec)]) == 2
+    assert "Non-obvious changes: missing shown choice AD-2" in capsys.readouterr().err
+
+    _ = path.write_text(_with_section(_FULL))
+    assert pr_body.main(["--body-file", str(path), "--spec", str(spec)]) == 0
+    assert pr_body.main(["--body-file", str(path)]) == 0
+
+
+def test_spec_decisions_rows_read_from_the_valid_spec_fixture() -> None:
+    fixture = Path(__file__).parent / "fixtures" / "spec_format" / "valid_spec.md"
+    rows = pr_body._decisions_rows(fixture.read_text(encoding="utf-8"))  # pyright: ignore[reportPrivateUsage]
+
+    assert rows is not None
+    assert [(row["Id"], row["Step"]) for row in rows] == [("F-1", "2"), ("AD-1", "2")]
+    assert tuple(rows[0]) == CHOICES_COLUMNS
+
+
+@pytest.mark.parametrize("heading", ["## decisions", "## Decisions:", "## DECISIONS."])
+def test_spec_decisions_heading_is_matched_like_the_spec_gate(heading: str) -> None:
+    spec = _CHOICES.replace("## Decisions", heading)
+
+    assert _spec_errors(_with_section("Spec: cache-spec.md"), spec) != []
+
+
+def test_spec_body_section_heading_is_matched_case_insensitively() -> None:
+    body = _with_section(_FULL).replace("## Non-obvious changes", "## Non-obvious changes:")
+
+    assert _spec_errors(body) == []

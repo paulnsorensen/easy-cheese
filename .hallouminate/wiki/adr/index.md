@@ -16,6 +16,10 @@
 - [cheese-kernel-shared-refs-002](./cheese-kernel-shared-refs-002.md) — ADR: owner-homed cross-skill content stays with its owner
 - [codex-omp-portability-001](./codex-omp-portability-001.md) — ADR: Shared harness portability reference
 - [codex-omp-portability-002](./codex-omp-portability-002.md) — ADR: Harness-neutral core with thin model overlays
+- [cook-skill-optimization-loop-001](./cook-skill-optimization-loop-001.md) — ADR-001 — easy-cheese drives tilth's benchmark as the fitness function (historical #728)
+- [cook-skill-optimization-loop-002](./cook-skill-optimization-loop-002.md) — ADR-002 — A candidate is the whole cook skill, code and command manifest included, and nothing shared (historical #728)
+- [cook-skill-optimization-loop-003](./cook-skill-optimization-loop-003.md) — ADR-003 — Promotion requires non-dominated on accuracy and tokens (historical #728)
+- [cook-skill-optimization-loop-004](./cook-skill-optimization-loop-004.md) — ADR-004 — Search at Haiku, validate at Sonnet, graduate at Sonnet, Opus, and Fable (historical #728)
 - [cross-skill-work-contract-001](./cross-skill-work-contract-001.md) — ADR: WorkRecord continuity is worktree-scoped and pointer-free
 - [cross-skill-work-contract-002](./cross-skill-work-contract-002.md) — ADR: Cross-skill handoffs use a versioned envelope and phase-owned contracts
 - [cross-skill-work-contract-003](./cross-skill-work-contract-003.md) — ADR: Cheese bundles its YAML contract runtime

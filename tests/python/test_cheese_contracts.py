@@ -307,7 +307,13 @@ class TestPublicationAndHardFlagPropagation:
         assert "A re-review that Cure started never publishes." in publication
         cure_auto = _text(REFERENCES.parents[1] / "cure" / "references" / "auto-mode.md")
         assert "Set `source_skill: /cure`" in cure_auto
-        assert "when nothing is unpublished, that rule is not met" in publication
+        assert "when nothing is unpublished, a rule above is not met" in publication
+        # A plain review that fixed nothing must not push the user's own work.
+        assert "Publish only when a Cure in this loop applied a fix" in publication
+        assert "leaves uncommitted work and unpushed commits alone, even with an open PR" in publication
+        assert "only with `--open-pr`, `--auto`, or the **Plate it** choice" in publication
+        gate = _text(REFERENCES / "handoff-gate.md")
+        assert "An open pull request needs no flag." not in gate
         assert "With `--safe`, ask through the handoff gate before `/plate`" in publication
         # An empty selection starts no Cure, but the loop still ends.
         assert detail.count("start no Cure. Then follow § Publication.") == 2
@@ -607,3 +613,21 @@ class TestLeverageIsTheCeremonyAxis:
         body = _text(REPO_ROOT / "skills" / "cook" / "SKILL.md")
         assert "No leverage trigger may fire" in body
         assert "§ Leverage triggers" in body
+
+
+class TestHandoffPacketCarriesLead:
+    """AC-12: every skill-to-skill packet carries the setting in force."""
+
+    def test_lead_key_rides_the_mold_and_culture_payload(self) -> None:
+        body = _text(REFERENCES / "handoff-gate.md")
+        payload = body[body.index("## Context payloads") :]
+        flat = " ".join(payload.split())
+        assert "`lead: ask | take-the-lead`" in flat
+        assert "Only `/mold` and `/culture` apply the scale, so only a handoff from one of them carries the key" in flat
+        example = payload[payload.index("```yaml") : payload.index("```\n", payload.index("```yaml") + 7)]
+        assert "lead:" not in example
+
+    def test_the_mold_to_culture_packet_carries_lead(self) -> None:
+        body = _text(REPO_ROOT / "skills" / "mold" / "references" / "modes.md")
+        packet = body[body.index("## Not enough known") : body.index("## Mode definitions")]
+        assert "     lead: ask | take-the-lead" in packet

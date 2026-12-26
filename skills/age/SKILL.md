@@ -41,7 +41,7 @@ A caller in a pipeline always passes the pipeline slug.
 In conversation, summarize ten or more low findings unless `--full` is set.
 
 `--safe` re-introduces cure selection.
-`--open-pr` lets Age run `/plate` for a new PR after a clean loop. See `references/handoff-detail.md` § Publication.
+`--open-pr` lets Age run `/plate` after a clean loop with no open PR or no applied fix. See `references/handoff-detail.md` § Publication.
 
 After phase entry, use `.cheese/press/<slug>.md` (if present) as Press context.
 
@@ -49,7 +49,7 @@ Review the current working diff. For a `<ref-or-range>`, review that range inste
 If the base branch is unclear, ask or use the repository's documented default.
 
 `--auto` is the propagated autonomous-mode flag from `/cook --auto`.
-It also lets Age open a new PR for a review that the user started.
+It also gives Age the publication permission of `--open-pr`.
 See `## Handoff` and `references/handoff-detail.md` § Auto mode for the cap rule and the full chain.
 
 `handoff_context.wiki_hits` is optional routed input from `/cheese`.

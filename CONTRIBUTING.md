@@ -89,6 +89,19 @@ just check
 
 Run `just check` before you open a pull request.
 
+## Evals
+
+A skill with a journey suite keeps it under `skills/<skill>/evals/`.
+A journey case gives the skill one task and lists the criteria that grade the result.
+A gate checks the tool trace and, for some skills, the output files.
+When the gate fails, the judge model does not grade the journey.
+
+- To learn what the gates check, read the [journey eval gates page](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/architecture/journey-eval-gates.md).
+- `python3 scripts/journey_gate_compiler.py` writes the gate program into `skills/<skill>/evals/autoimprove.json`, and a test fails when the program differs from its sources.
+  To change a gate, edit `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`, then run the compiler.
+
+The journey tests in `just test` run offline and call no model.
+
 ## Submit a pull request
 
 1. Fork the repository and create a topic branch from `main`.

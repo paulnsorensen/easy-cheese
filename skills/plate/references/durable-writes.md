@@ -9,6 +9,10 @@ Build one list of required artifacts. Include handoffs, specifications, promised
 Include architecture, convention, protocol, or gotcha knowledge that you find during implementation.
 Classify each item as required or optional. Classify each item as tracked or transient.
 
+Read `durable_flags:` from `.cheese/cook/<slug>.md` and `.cheese/age/<slug>.md` when these reports exist.
+Add each entry that records durable knowledge as a required item, because a direct `/plate` has no earlier writer.
+Skip `none`, a note about review coverage, and each entry that the caller or the wiki already records.
+
 When the repository has a hallouminate wiki, sweep `git status` for uncommitted `.hallouminate/wiki/` paths.
 Add each non-gitignored path as a required tracked artifact. Wiki writes from earlier in the session ship with this publication.
 

@@ -24,7 +24,7 @@ Ordinary single pull request work never reads this file.
    before the chain is submitted; a lower layer's gate failure does not block it.
 5. For **each layer**, bottom to top:
    1. Check out its provider-tracked branch.
-   2. Run the final writing gate for that layer. Then read every write back.
+   2. Run the final writing gate for that layer by `durable-writes.md`, which also collects the `durable_flags:`. Then read every write back.
    3. Run the repository quality gate.
    4. Inspect the layer diff. Then stage only its named paths.
    5. Create a new Conventional Commit without skipping hooks.

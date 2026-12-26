@@ -34,6 +34,11 @@ verification: Run the documentation build.
 ## Contract
 Clarify existing documentation without changing runtime behavior.
 
+## Decisions
+
+| Id | Step | Requirement | Alternative | Location | Later cost | Precedent | Blast radius | Confidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| AD-1 | 2 | WHEN the docs change THE SYSTEM SHALL leave runtime code alone. | Also fix the code | module | contained | none | low | certain |
 ## Grounding
 
 | Probe | Outcome | Evidence |

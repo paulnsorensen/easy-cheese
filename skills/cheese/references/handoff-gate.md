@@ -168,6 +168,8 @@ handoff_context:
 
 `publisher:` names the skill that publishes the loop. Affinage sets it to itself in each Age and Cure dispatch. Cook does the same in its default chain and fan pathway, but omits it for a `--safe` menu choice. Age and Cure copy it. When it is absent, Age owns a review loop.
 
+`lead:` carries the setting of [the choice scale](leverage-scale.md) § The setting. Only `/mold` and `/culture` apply the scale, so only a handoff from one of them carries the key, as in `lead: ask | take-the-lead`. `/age`, `/cook`, and `/cheese` do not apply the scale and send no `lead:` key. An absent key means `ask`. A new session starts at `ask`.
+
 Examples of when to attach a `handoff_context:` block:
 
 - `/age -> /cure` selection ids travel as context, not as a `--select` flag.
@@ -228,7 +230,8 @@ Propagate `--auto` through documented auto chains and the default `/cheese` disp
 See the Escalation section in `skills/cheese/SKILL.md`.
 Propagate `--safe` through runnable implementation options.
 
-`--open-pr` lets a loop open a new pull request when it cannot do so by default, such as a review that the user started without `--auto`. An open pull request needs no flag.
+`--open-pr` lets a loop open a new pull request when it cannot do so by default, such as a review that the user started without `--auto`.
+It also lets that review publish when it applied no fix. With an open pull request, a review that applied a fix needs no flag.
 Cook's chain needs no such flag. Cook adds none to its Age dispatch.
 The flag does not override topology or required questions.
 

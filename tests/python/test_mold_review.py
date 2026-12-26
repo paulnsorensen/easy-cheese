@@ -452,6 +452,44 @@ def test_canvas_examples_publish_without_warnings(
     assert output["warnings"] == []
 
 
+def test_publish_keeps_a_ledger_step_and_facts_without_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    facts = {"location": "src/store.py", "later_cost": "low", "confidence": "high"}
+    item = {"id": "AD-1", "text": "THE store SHALL keep one file.", "step": 2, "facts": facts}
+    document: dict[str, object] = {"ledger": [{"label": "agent-decided", "items": [item]}]}
+
+    [output] = _publish_outputs(tmp_path, capsys, document)
+
+    ledger = cast(dict[str, list[dict[str, list[dict[str, object]]]]], output["document"])["ledger"]
+    assert output["warnings"] == []
+    assert ledger[0]["items"][0] == item
+
+
+@pytest.mark.parametrize(
+    ("extra", "fragment"),
+    [
+        ({"step": 7}, "step"),
+        ({"step": "2"}, "step"),
+        ({"step": True}, "step"),
+        ({"facts": ["x"]}, "facts"),
+        ({"facts": {"location": 3}}, "facts"),
+    ],
+)
+def test_publish_warns_about_a_bad_ledger_step_or_facts_and_still_publishes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], extra: dict[str, object], fragment: str
+) -> None:
+    item = {"id": "AD-1", "text": "THE store SHALL keep one file.", **extra}
+    document: dict[str, object] = {"ledger": [{"label": "agent-decided", "items": [item]}]}
+
+    [output] = _publish_outputs(tmp_path, capsys, document)
+
+    warnings = cast(list[str], output["warnings"])
+    assert output["number"] == 1
+    assert len(warnings) == 1
+    assert warnings[0].startswith(f"ledger agent-decided AD-1: {fragment} ")
+
+
 def test_publish_accepts_a_prose_fallback_bounds_mapping_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -66,9 +66,18 @@ Spend your review budget on the things linters cannot see.
 - Skills do not invoke other skills programmatically. Documented handoffs
   (e.g., `/age` → `/cure`, `/cook` → `/age`) belong in the
   README's "Suggested flow" or as explicit user-visible prompts in the
-  skill body — never as silent auto-dispatch. The one exception is Cook's
-  Press loop: Cook dispatches a fresh-context Press sub-agent inside its own
-  phase, so it is not a phase handoff. `/press <slug>` stays a manual re-run.
+  skill body — never as silent auto-dispatch. Two exceptions are approved:
+  - **The default chain.** The user approves the work once, before the build.
+    Then `/cook`, `/press`, `/age`, `/cure`, and `/plate` run with no question
+    between them. A review that the user starts with `/age`, and pull request
+    feedback in `/affinage`, also continue to `/cure` and `/plate`. The rules are in
+    `skills/cheese/references/handoff-gate.md` § One approval, before building.
+    Do not flag a dispatch that this section allows. Flag a dispatch that it
+    does not allow, a second publisher in one loop, and a chain that ignores
+    `--safe` or a limit that the user stated.
+  - **Cook's Press loop.** Cook dispatches a fresh-context Press sub-agent inside
+    its own phase, so it is not a phase handoff. `/press <slug>` stays a manual
+    re-run.
 - No intent classification, no automatic routing inside a skill body except
   in `/cheese`, where routing **is** the skill's purpose and dispatch is
   gated through the host routing guide in `skills/cheese/references/handoff-gate.md`.

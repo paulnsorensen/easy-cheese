@@ -201,7 +201,6 @@ Cure only applies fixes. It never publishes, even with an open PR. The one excep
   Name `/age <slug> --scope <touched-path>` as the next review.
   Add this line to the reply, unless the user picks **Plate it**: `Not published: /cure never publishes. Run /plate to publish.`
   With `--hard`, name `/plate --hard` in that line.
-  Name each `durable_flags:` entry of the Cook and Age reports, because a direct `/plate` does not record it in the wiki.
 - When the cure is not clean, report the blocker and stop.
 
 With `--safe`, use the shared [handoff gate](../cheese/references/handoff-gate.md) after a run that the user started.
