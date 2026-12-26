@@ -29,7 +29,7 @@ PR #958 changed both gates in the same way. Both keep a local copy of the same p
 - An alias body that starts with `!` is parsed again with the forwarded arguments.[^18]
 - The gates model GNU `xargs`: a 131,072-byte buffer that counts UTF-8 bytes plus one NUL per argument, with options that include `-I -n -L -0 -d -E -a -r -s` and their long forms.[^19]
 
-Both gates add publication codes through one shared helper: `git-push` for a push, `git-commit` for a commit, and `open-pr` when a pull request is created.[^20]
+Both gates add publication codes through one shared helper: `git-push` for a push, `git-commit` for a commit, and `open-pr` when a pull request is created or merged.[^20]
 
 ## Affinage gate
 
@@ -106,9 +106,9 @@ No live baseline for these three suites is recorded. The search covered the thre
 [^2]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`.
 [^3]: `tests/python/test_journey_evals.py:229`.
 [^4]: #824.
-[^5]: skillz `packages/skillz/src/skillz_experiments/_contract.py:316-321`; `run/_run.py:82,89` calls `intake_contract` (`_intake.py:416-425`).
-[^6]: skillz `_validate.py:45-52`.
-[^7]: skillz `_validate.py:55-61`.
+[^5]: skillz `packages/skillz/src/skillz_experiments/_contract.py:316-321`; `packages/skillz/src/skillz_experiments/run/_run.py:82,89` calls `intake_contract` (`packages/skillz/src/skillz_experiments/_intake.py:416-425`).
+[^6]: skillz `packages/skillz/src/skillz_experiments/_validate.py:45-52`.
+[^7]: skillz `packages/skillz/src/skillz_experiments/_validate.py:55-61`.
 [^8]: `scripts/journey_gates/affinage.py:71-72`; `scripts/journey_gates/hard-cheese.py:64-65`; #958.
 [^9]: `scripts/journey_gates/affinage.py:476-516`.
 [^10]: `scripts/journey_gates/affinage.py:597-598,623-624`.

@@ -6,7 +6,7 @@ The suite files live in `skills/<skill>/evals/`. Ordinary suites use `journeys.j
 
 ## 1. Write the case
 
-Add one object to the JSON list in `journeys.json`. `tests/python/test_journey_evals.py` reads every `skills/*/evals/journeys.json` (line 24) and enforces these rules.
+Add one object to the JSON list in `journeys.json`. `tests/python/test_journey_evals.py` reads every `skills/*/evals/journeys.json` (line 28) and enforces these rules.
 
 - Allowed fields are `id`, `family`, `kind`, `request`, `brief`, `max_turns`, `requirements`, `files`, `expected`, `source`, `regression`. An unknown field fails.[^fields]
 - `id` must be unique in the file.[^ids]
@@ -14,7 +14,7 @@ Add one object to the JSON list in `journeys.json`. `tests/python/test_journey_e
 - `id`, `family`, `request`, and `brief` must be nonblank text. `request` must start with `/<skill>`.[^request]
 - `max_turns` is optional and defaults to 8. When present, it must be an integer from 1 to 8.[^turns]
 - `requirements` must be a nonempty list of ids from the behavior table (step 2). `expected` must be a nonempty object.[^req]
-- `files` is optional. Each file needs nonblank text. A path must be relative, with no `..` part and no part that starts with a dot. Its first part must not be `home`, `tmp`, `output`, `capture`, `answer.json`, `response-schema.json`, `AGENTS.md`, or `CLAUDE.md`. No part may be `AGENTS.md`.[^files]
+- `files` is optional at intake. Ordinary replay for Age, Cure, Plate, and Wheypoint requires a `files` field on every case. Every Age case must include `restore-repo.sh` (`tests/python/test_journey_gates_core_loop.py:29,54-55,300-303`; `tests/python/journey_cases.py:13-18`). Each file needs nonblank text. A path must be relative, with no `..` part and no part that starts with a dot. Its first part must not be `home`, `tmp`, `output`, `capture`, `answer.json`, `response-schema.json`, `AGENTS.md`, or `CLAUDE.md`. No part may be `AGENTS.md`.[^files]
 - `expected` may hold only `must`, `must_not`, `questions`, `final_stop`, and `criteria`. It needs `must` or `must_not`.[^expected]
 - `criteria` must be nonempty with unique ids. At least one criterion needs `must: true`. No test sets a maximum for `must` criteria.[^criteria]
 - A criterion holds only `id`, `text`, `must`, and `from`. The `id` matches `^[A-Za-z0-9_.-]{1,64}$`. `must` is optional. When present it is `true` or `false`. The test compares it with `in (True, False)`, so a JSON `0` or `1` also passes.[^criterion]
@@ -47,7 +47,7 @@ A pair is two examples for the same case. One scores 1 with no fail codes. One s
 
 A development journey is a case that the skillz plan lists as scored, from the seed suite, in the train or validation split.[^dev] Holdout cases are not development journeys. The proof check in step 6 uses the development cases.
 
-At `cf6f57af`, the ordinary fixture inventory was 211 paired, 11 with one score only, and 103 with neither. At `e2e2ce36`, 328 of 338 ordinary cases had both scores and 10 had neither: five Mold cases and five Culture cases added in #990. At `63ba272a` (#1005), all 338 ordinary cases and 68 chain cases had both scores. The offline test requires a valid pass and fail for each case. Chain examples go in `chain-gates.json`; the test replays them against the staged chain gate and checks the exact score and fail codes. These examples are not live evidence.[^coverage] The stager in step 6 checks the single case and two example names you supply.
+At `cf6f57af`, the ordinary fixture inventory was 211 paired, 11 with one score only, and 103 with neither. At `e2e2ce36`, 328 of 338 ordinary cases had both scores and 10 had neither: five Mold cases and five Culture cases added in #990. At `63ba272a` (#1005), all 338 ordinary cases and 68 chain cases had both scores. The offline test requires a valid pass and fail for each case. Chain examples go in `chain-gates.json`; the test replays eligible examples against the staged chain gate and checks the exact score and fail codes. These examples are not live evidence.[^coverage] The stager in step 6 checks the single case and two example names you supply.
 
 ## 4. Change a gate rule
 
@@ -68,7 +68,10 @@ These tests read the eval files under `skills/<skill>/evals/` and the gate sourc
 
 `scripts/stage_journey_proofs.py` stages one case and its two named examples into a private temporary directory. It never runs the grader.[^stager] If the target ships an archive, build it with `just wedge-build` before you run the stager. Run the stager with a trusted, installed `skillz-experiment.pyz`:
 
+Set `runner` to a trusted installed archive. Adjust the path if your installation is elsewhere.
+
 ```bash
+runner="$HOME/.agents/skills/skillz/scripts/skillz-experiment.pyz"
 pair=$(python3 -I scripts/stage_journey_proofs.py --skillz "$runner" --seed 20261006 \
     --target skills/cheese --case cheese-route-6 --pass-sample cheese-pass-fast-receipt \
     --fail-sample cheese-fail-fixture-changed) || exit 1
@@ -117,21 +120,21 @@ When a gate is near the limit, write notes as comments, not docstrings. A docstr
 
 These checks test the case format, the compiled grader, and the recorded examples. They do not test how an agent behaves on a case. Chain cases live in `evals/chains.json`. See [journey eval gates](./journey-eval-gates.md).
 
-[^fields]: `tests/python/test_journey_evals.py:32,112-113`
-[^ids]: `tests/python/test_journey_evals.py:108-109`
-[^kind]: `tests/python/test_journey_evals.py:114-115`
-[^request]: `tests/python/test_journey_evals.py:116-118`
-[^turns]: `tests/python/test_journey_evals.py:119-122`
-[^req]: `tests/python/test_journey_evals.py:123-125`
-[^files]: `tests/python/test_journey_evals.py:31,126-135`
-[^expected]: `tests/python/test_journey_evals.py:33,191-192`
-[^criteria]: `tests/python/test_journey_evals.py:193-197`
-[^criterion]: `tests/python/test_journey_evals.py:34,37,200-201,205`
-[^ears]: `tests/python/test_journey_evals.py:39,173-176,202-204`
-[^from]: `tests/python/test_journey_evals.py:40,206-209`
-[^holdout]: `tests/python/test_journey_evals.py:27-30,138-152,161-170`
-[^table]: `tests/python/test_journey_evals.py:36`; example at `skills/mold/evals/journeys.md:9-11`
-[^cover]: `tests/python/test_journey_evals.py:213-220`
+[^fields]: `tests/python/test_journey_evals.py:37,117-118`
+[^ids]: `tests/python/test_journey_evals.py:113-114`
+[^kind]: `tests/python/test_journey_evals.py:119-120`
+[^request]: `tests/python/test_journey_evals.py:121-123`
+[^turns]: `tests/python/test_journey_evals.py:124-127`
+[^req]: `tests/python/test_journey_evals.py:128-130,218-225`
+[^files]: `tests/python/test_journey_evals.py:36,131-140`
+[^expected]: `tests/python/test_journey_evals.py:38,195-197`
+[^criteria]: `tests/python/test_journey_evals.py:198-202`
+[^criterion]: `tests/python/test_journey_evals.py:39,42,203-206,210`
+[^ears]: `tests/python/test_journey_evals.py:44,178-181,207-209`
+[^from]: `tests/python/test_journey_evals.py:45,211-214`
+[^holdout]: `tests/python/test_journey_evals.py:32-35,143-157,166-175`
+[^table]: `tests/python/test_journey_evals.py:41`; example at `skills/mold/evals/journeys.md:9-11`
+[^cover]: `tests/python/test_journey_evals.py:218-225`
 [^fixture]: `tests/python/test_journey_gates.py:1292-1293,1450-1468`; `tests/python/test_journey_gates_core_loop.py:30-31,254-266`; the unique-name rule is at `test_journey_gates.py:1471-1477`
 [^replay]: `tests/python/test_journey_gates.py:1318-1335,1430-1436`; `tests/python/test_journey_gates_core_loop.py:69-85,182-188`
 [^both]: `tests/python/test_journey_gates.py:1439-1447`; `tests/python/test_journey_gates_core_loop.py:106-139,191-196`
