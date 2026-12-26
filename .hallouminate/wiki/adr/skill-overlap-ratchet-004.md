@@ -1,5 +1,7 @@
 # ADR: Ratchet reviewed content-specific overlap findings
 
+> Superseded by [ADR-005](./skill-overlap-ratchet-005.md). This record describes the retired analyzer.
+
 The job begins advisory, then blocks only new content-specific exact or high-confidence semantic findings against a reviewed baseline; aggregate duplication totals never decide pass or fail.
 
 ## Decision record

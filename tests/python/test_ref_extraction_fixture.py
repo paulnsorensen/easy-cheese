@@ -1,25 +1,33 @@
-"""Keep Python and Rust relative-reference extraction on one fixture contract."""
+"""Pin the relative Markdown references used by the live and staged checks."""
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from typing import cast
+import pytest
 
 from ref_extraction import relative_md_refs  # pyright: ignore[reportImplicitRelativeImport]
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 
-
-def test_relative_reference_fixture_contract() -> None:
-    cases = cast(
-        list[dict[str, object]],
-        json.loads(
-            (REPO_ROOT / "tools/skill-overlap/fixtures/relative-md-refs.json").read_text()
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            "[Doc](../age/references/voice.md#tone) and `references/formatting.md § style`.",
+            ["../age/references/voice.md", "references/formatting.md"],
+            id="links-and-prose",
         ),
-    )
-    assert len(cases) == 3, "fixture case count changed; update this guard alongside the fixture"
-    for case in cases:
-        assert relative_md_refs(cast(str, case["text"])) == case["refs"], case["name"]
+        pytest.param(
+            "[web](https://example.test/a.md) [anchor](#section) `skills/age/SKILL.md`",
+            [],
+            id="external-and-fragment-targets",
+        ),
+        pytest.param(
+            "see `references/a.md\n`",
+            ["references/a.md\n"],
+            id="trailing-newline-before-backtick",
+        ),
+    ],
+)
+def test_relative_reference_cases(text: str, expected: list[str]) -> None:
+    assert relative_md_refs(text) == expected
 
 
 def test_fenced_code_block_does_not_desync_backtick_pairing() -> None:

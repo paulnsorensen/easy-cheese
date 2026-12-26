@@ -18,12 +18,11 @@ Install these prerequisites before you run the checks:
 - bats-core and ShellCheck, for the Bash suites.
 - yamllint, yamlfmt, and markdownlint-cli2, for the format checks.
 - Node.js 22 or later with Corepack, for the JavaScript suite and the documentation build.
-- Rust and Cargo, for the skill-overlap analyzer tests.
 
 ```sh
 git clone https://github.com/paulnsorensen/easy-cheese.git
 cd easy-cheese
-brew install just uv bats-core yamllint yamlfmt markdownlint-cli2 node rust
+brew install just uv bats-core yamllint yamlfmt markdownlint-cli2 node
 corepack enable
 just check
 ```
@@ -81,7 +80,7 @@ Edit root documents such as `README.md` and `CONTRIBUTING.md`. The documentation
 ## Run tests
 
 ```sh
-# Run every suite: skill validators, Python, JavaScript, Bash, and Rust.
+# Run every suite: skill validators, Python, JavaScript, and Bash.
 just test
 
 # Run the full gate: format, lint, types, tests, documentation, and archives.

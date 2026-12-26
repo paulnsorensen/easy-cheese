@@ -1,5 +1,7 @@
 # ADR: Compare semantic overlap against explicit reference topology
 
+> Superseded by [ADR-005](./skill-overlap-ratchet-005.md). This record describes the retired analyzer.
+
 The analyzer keeps document references, collapsed skill ownership, and semantic similarity as distinct graph views; slash-command mentions are not invocation edges.
 
 ## Decision record

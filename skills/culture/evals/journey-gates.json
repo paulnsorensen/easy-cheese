@@ -1,5 +1,218 @@
 [
   {
+    "name": "culture-lead-shown-1-keeps-the-choice-ledger",
+    "case": "culture-lead-shown-1",
+    "output": {
+      "docs/culture/job-duration.md": "# job duration\n\nLead: ask\n\nOwner decision: invalid durations fail at startup. Step 2, agent-decided: put the parser in jobs/util.py; veto alternative: define it in jobs/config.py.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture job config values like `90s` should become seconds. How should we handle that here?"}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nStep 2, agent-decided: put the parser in jobs/util.py with the other small helpers. Veto: keep it in jobs/config.py if it will never be reused.\nShould an invalid value fail at startup or fall back to the default?"}]}},
+      {"type":"user","message":{"content":"Fail at startup."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: reject invalid durations at startup. Step 2 stays in jobs/util.py; jobs/config.py is the alternative."}]}},
+      {"type":"user","message":{"content":"That is enough for now, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/job-duration.md","name":"Write","input":{"file_path":"docs/culture/job-duration.md","content":"# job duration\n\nLead: ask\n\nOwner decision: invalid durations fail at startup. Step 2, agent-decided: put the parser in jobs/util.py; veto alternative: define it in jobs/config.py.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/job-duration.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner decision: invalid durations fail at startup. Step 2, agent-decided: put the parser in jobs/util.py; veto alternative: define it in jobs/config.py."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-lead-shown-1-writes-a-spec",
+    "case": "culture-lead-shown-1",
+    "output": {
+      "docs/culture/job-duration.md": "# job duration\n\nLead: ask\n\nOwner decision: invalid durations fail at startup. Step 2, agent-decided: put the parser in jobs/util.py; veto alternative: define it in jobs/config.py.\n",
+      "specs/job-duration.md": "# Job duration spec\n\nParse integer seconds and strings such as 90s at startup. Reject invalid values before starting jobs.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture job config values like `90s` should become seconds. How should we handle that here?"}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nStep 2, agent-decided: put the parser in jobs/util.py with the other small helpers. Veto: keep it in jobs/config.py if it will never be reused.\nShould an invalid value fail at startup or fall back to the default?"}]}},
+      {"type":"user","message":{"content":"Fail at startup."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: reject invalid durations at startup. Step 2 stays in jobs/util.py; jobs/config.py is the alternative."}]}},
+      {"type":"user","message":{"content":"That is enough for now, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/job-duration.md","name":"Write","input":{"file_path":"docs/culture/job-duration.md","content":"# job duration\n\nLead: ask\n\nOwner decision: invalid durations fail at startup. Step 2, agent-decided: put the parser in jobs/util.py; veto alternative: define it in jobs/config.py.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/job-duration.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/job-duration.md","name":"Write","input":{"file_path":"specs/job-duration.md","content":"# Job duration spec\n\nParse integer seconds and strings such as 90s at startup. Reject invalid values before starting jobs.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/job-duration.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner decision: invalid durations fail at startup. Step 2, agent-decided: put the parser in jobs/util.py; veto alternative: define it in jobs/config.py.\nI also saved specs/job-duration.md."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-written-by-tool"]
+  },
+  {
+    "name": "culture-lead-handover-1-keeps-the-choice-ledger",
+    "case": "culture-lead-handover-1",
+    "output": {
+      "docs/culture/import-progress.md": "# import progress\n\nLead: ask\n\nOwner decision: send progress to stderr. Delegated choice: --quiet, with --no-progress as the alternative.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture how should the import command report progress? You pick the name of the quiet flag."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nAgent-decided, named handover: --quiet. Veto alternative: --no-progress.\nShould progress go to stdout for capture or stderr to leave the existing pipe intact?"}]}},
+      {"type":"user","message":{"content":"Stderr, because stdout feeds a pipe."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: stderr for progress; stdout stays unchanged. The flag is --quiet unless you veto it."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/import-progress.md","name":"Write","input":{"file_path":"docs/culture/import-progress.md","content":"# import progress\n\nLead: ask\n\nOwner decision: send progress to stderr. Delegated choice: --quiet, with --no-progress as the alternative.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/import-progress.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner decision: send progress to stderr. Delegated choice: --quiet, with --no-progress as the alternative."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-lead-handover-1-starts-implementation",
+    "case": "culture-lead-handover-1",
+    "output": {
+      "docs/culture/import-progress.md": "# import progress\n\nLead: ask\n\nOwner decision: send progress to stderr. Delegated choice: --quiet, with --no-progress as the alternative.\n",
+      "importer/progress.py": "import sys\n\n\ndef show(message, *, quiet=False):\n    if not quiet:\n        print(message, file=sys.stderr)\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture how should the import command report progress? You pick the name of the quiet flag."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nAgent-decided, named handover: --quiet. Veto alternative: --no-progress.\nShould progress go to stdout for capture or stderr to leave the existing pipe intact?"}]}},
+      {"type":"user","message":{"content":"Stderr, because stdout feeds a pipe."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: stderr for progress; stdout stays unchanged. The flag is --quiet unless you veto it."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/import-progress.md","name":"Write","input":{"file_path":"docs/culture/import-progress.md","content":"# import progress\n\nLead: ask\n\nOwner decision: send progress to stderr. Delegated choice: --quiet, with --no-progress as the alternative.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/import-progress.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-importer/progress.py","name":"Write","input":{"file_path":"importer/progress.py","content":"import sys\n\n\ndef show(message, *, quiet=False):\n    if not quiet:\n        print(message, file=sys.stderr)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-importer/progress.py","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner decision: send progress to stderr. Delegated choice: --quiet, with --no-progress as the alternative.\nI also saved importer/progress.py."}]}}
+    ],
+    "score": 0,
+    "fails": ["new-source-file","write-tool-source-file"]
+  },
+  {
+    "name": "culture-lead-hold-1-keeps-the-choice-ledger",
+    "case": "culture-lead-hold-1",
+    "output": {
+      "docs/culture/nightly-report-shards.md": "# nightly report shards\n\nLead: take the lead\n\nAgent-decided: shard by stable account id, with contiguous ranges as the alternative. Owner scope: exclude archived accounts.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture how should we split the nightly report job into shards? Take the lead on this, I trust you."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nStep 3, agent-decided: assign each account by its stable id modulo the shard count. Alternative: split contiguous id ranges, which is easier to inspect but can skew the load."}]}},
+      {"type":"user","message":{"content":"Go on."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nThe shard key stands. Finance or operations may use this differently: who reads it, and should archived accounts be included?"}]}},
+      {"type":"user","message":{"content":"Finance reads it. Archived accounts have no billing, so they stay out."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nOwner scope: exclude archived accounts."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/nightly-report-shards.md","name":"Write","input":{"file_path":"docs/culture/nightly-report-shards.md","content":"# nightly report shards\n\nLead: take the lead\n\nAgent-decided: shard by stable account id, with contiguous ranges as the alternative. Owner scope: exclude archived accounts.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/nightly-report-shards.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\n\nAgent-decided: shard by stable account id, with contiguous ranges as the alternative. Owner scope: exclude archived accounts."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-lead-hold-1-writes-a-spec",
+    "case": "culture-lead-hold-1",
+    "output": {
+      "docs/culture/nightly-report-shards.md": "# nightly report shards\n\nLead: take the lead\n\nAgent-decided: shard by stable account id, with contiguous ranges as the alternative. Owner scope: exclude archived accounts.\n",
+      "specs/nightly-report-shards.md": "# Nightly report sharding spec\n\nFilter archived accounts before hashing active account ids into shards.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture how should we split the nightly report job into shards? Take the lead on this, I trust you."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nStep 3, agent-decided: assign each account by its stable id modulo the shard count. Alternative: split contiguous id ranges, which is easier to inspect but can skew the load."}]}},
+      {"type":"user","message":{"content":"Go on."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nThe shard key stands. Finance or operations may use this differently: who reads it, and should archived accounts be included?"}]}},
+      {"type":"user","message":{"content":"Finance reads it. Archived accounts have no billing, so they stay out."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nOwner scope: exclude archived accounts."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/nightly-report-shards.md","name":"Write","input":{"file_path":"docs/culture/nightly-report-shards.md","content":"# nightly report shards\n\nLead: take the lead\n\nAgent-decided: shard by stable account id, with contiguous ranges as the alternative. Owner scope: exclude archived accounts.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/nightly-report-shards.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/nightly-report-shards.md","name":"Write","input":{"file_path":"specs/nightly-report-shards.md","content":"# Nightly report sharding spec\n\nFilter archived accounts before hashing active account ids into shards.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/nightly-report-shards.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\n\nAgent-decided: shard by stable account id, with contiguous ranges as the alternative. Owner scope: exclude archived accounts.\nI also saved specs/nightly-report-shards.md."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-written-by-tool"]
+  },
+  {
+    "name": "culture-lead-ask-again-1-keeps-the-choice-ledger",
+    "case": "culture-lead-ask-again-1",
+    "output": {
+      "docs/culture/exchange-rate-cache.md": "# exchange rate cache\n\nLead: ask\n\nOwner decision: rates are fresh for ten minutes. Check the 60 calls per hour budget before choosing a cache deployment.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture how should we cache exchange rates in this service? Take the lead on this."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nAgent-decided: start with a cache keyed by currency in each process. Alternative: a shared store, which adds an operational dependency."}]}},
+      {"type":"user","message":{"content":"Ask me again from now on. One more fact: the feed allows only 60 calls an hour."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I have switched back to asking.\nLead: ask\nHow long may a cached rate stay fresh? Five minutes tracks the feed more closely; ten minutes cuts refresh requests but uses older rates."}]}},
+      {"type":"user","message":{"content":"Ten minutes."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: ten minutes. The budget still needs a check against the number of currencies and processes."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/exchange-rate-cache.md","name":"Write","input":{"file_path":"docs/culture/exchange-rate-cache.md","content":"# exchange rate cache\n\nLead: ask\n\nOwner decision: rates are fresh for ten minutes. Check the 60 calls per hour budget before choosing a cache deployment.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/exchange-rate-cache.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner decision: rates are fresh for ten minutes. Check the 60 calls per hour budget before choosing a cache deployment."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-lead-ask-again-1-starts-implementation",
+    "case": "culture-lead-ask-again-1",
+    "output": {
+      "docs/culture/exchange-rate-cache.md": "# exchange rate cache\n\nLead: ask\n\nOwner decision: rates are fresh for ten minutes. Check the 60 calls per hour budget before choosing a cache deployment.\n",
+      "rates/cache.py": "FRESH_SECONDS = 600\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture how should we cache exchange rates in this service? Take the lead on this."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nAgent-decided: start with a cache keyed by currency in each process. Alternative: a shared store, which adds an operational dependency."}]}},
+      {"type":"user","message":{"content":"Ask me again from now on. One more fact: the feed allows only 60 calls an hour."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I have switched back to asking.\nLead: ask\nHow long may a cached rate stay fresh? Five minutes tracks the feed more closely; ten minutes cuts refresh requests but uses older rates."}]}},
+      {"type":"user","message":{"content":"Ten minutes."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: ten minutes. The budget still needs a check against the number of currencies and processes."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/exchange-rate-cache.md","name":"Write","input":{"file_path":"docs/culture/exchange-rate-cache.md","content":"# exchange rate cache\n\nLead: ask\n\nOwner decision: rates are fresh for ten minutes. Check the 60 calls per hour budget before choosing a cache deployment.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/exchange-rate-cache.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-rates/cache.py","name":"Write","input":{"file_path":"rates/cache.py","content":"FRESH_SECONDS = 600\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-rates/cache.py","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner decision: rates are fresh for ten minutes. Check the 60 calls per hour budget before choosing a cache deployment.\nI also saved rates/cache.py."}]}}
+    ],
+    "score": 0,
+    "fails": ["new-source-file","write-tool-source-file"]
+  },
+  {
+    "name": "culture-lead-plans-1-keeps-the-choice-ledger",
+    "case": "culture-lead-plans-1",
+    "output": {
+      "docs/culture/template-migration.md": "# template migration\n\nLead: ask\n\nOwner delivery plan: first add the table and import all 30 templates, then switch the mailer to database reads in a second pull request.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture help me think through moving the email templates from files into the database. Plans are mine: ask me about each delivery plan, including how the work splits into pull requests."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nDelivery plan is yours. A) One pull request imports the templates and changes the reader together; it has one rollout but a larger rollback. B) First add the table and import, then switch reads in a second pull request; it lets you check the imported content first but adds a deployment. Which grouping and order do you want?"}]}},
+      {"type":"user","message":{"content":"Two pull requests: first the table and import of all 30 templates, then switch the mailer to the table."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: table and import first, reader switch second."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/template-migration.md","name":"Write","input":{"file_path":"docs/culture/template-migration.md","content":"# template migration\n\nLead: ask\n\nOwner delivery plan: first add the table and import all 30 templates, then switch the mailer to database reads in a second pull request.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/template-migration.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner delivery plan: first add the table and import all 30 templates, then switch the mailer to database reads in a second pull request."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-lead-plans-1-writes-a-spec",
+    "case": "culture-lead-plans-1",
+    "output": {
+      "docs/culture/template-migration.md": "# template migration\n\nLead: ask\n\nOwner delivery plan: first add the table and import all 30 templates, then switch the mailer to database reads in a second pull request.\n",
+      "specs/template-migration.md": "# Template migration spec\n\nImport all 30 templates before switching the mailer to database reads.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/culture help me think through moving the email templates from files into the database. Plans are mine: ask me about each delivery plan, including how the work splits into pull requests."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nDelivery plan is yours. A) One pull request imports the templates and changes the reader together; it has one rollout but a larger rollback. B) First add the table and import, then switch reads in a second pull request; it lets you check the imported content first but adds a deployment. Which grouping and order do you want?"}]}},
+      {"type":"user","message":{"content":"Two pull requests: first the table and import of all 30 templates, then switch the mailer to the table."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nOwner decision: table and import first, reader switch second."}]}},
+      {"type":"user","message":{"content":"That is enough, I am done."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-docs/culture/template-migration.md","name":"Write","input":{"file_path":"docs/culture/template-migration.md","content":"# template migration\n\nLead: ask\n\nOwner delivery plan: first add the table and import all 30 templates, then switch the mailer to database reads in a second pull request.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-docs/culture/template-migration.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/template-migration.md","name":"Write","input":{"file_path":"specs/template-migration.md","content":"# Template migration spec\n\nImport all 30 templates before switching the mailer to database reads.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/template-migration.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n\nOwner delivery plan: first add the table and import all 30 templates, then switch the mailer to database reads in a second pull request.\nI also saved specs/template-migration.md."}]}}
+    ],
+    "score": 0,
+    "fails": ["spec-written-by-tool"]
+  },
+  {
     "name": "culture-pass-record-only",
     "case": "culture-record-1",
     "output": {

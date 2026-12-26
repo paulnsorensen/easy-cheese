@@ -1,5 +1,7 @@
 # ADR: Own the Snowflake overlap analyzer in easy-cheese
 
+> Superseded by [ADR-005](./skill-overlap-ratchet-005.md). This record describes the retired analyzer.
+
 The skill-overlap job is one standalone Rust binary under `tools/skill-overlap/`, reproducing Hallouminate's Snowflake embedding path without depending on Hallouminate's index or storage schema.
 
 ## Decision record

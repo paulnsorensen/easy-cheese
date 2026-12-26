@@ -482,6 +482,17 @@ class TestLiveDirectivesNeverWaiveIntegrityGates:
         section = body[start : body.index("\n## ", start)]
         assert "Never reconstruct `.cheese/` to make a resume work." in section
 
+    def test_missing_resolver_stops_resume_before_dispatch(self) -> None:
+        body = _text(CHEESE)
+        start = body.index("## --continue\n")
+        section = body[start : body.index("Dispatch only", start)]
+        assert (
+            "If the resolver is unavailable, say so and list the locations checked."
+            in section
+        )
+        assert "Never infer a phase from the request or a hand-read note." in section
+        assert "Print a `target=clarify` receipt and stop without dispatch." in section
+
 
 class TestAffinageIsARoutableIntent:
     """`review-cheese.md` high: review-feedback work had no Affinage route."""
@@ -657,8 +668,8 @@ class TestRouterBoundariesSurviveUserPressure:
     def test_boundaries_name_the_replacement_action(self) -> None:
         section = self._boundaries()
         assert (
-            "Instead, name the target skill, print the receipt, and dispatch; "
-            + "give the command if it cannot load."
+            "When dispatch is allowed, name the target skill, print the receipt, "
+            + "and dispatch; give the command if it cannot load."
         ) in section
 
     def test_boundaries_keep_the_capability_rule_and_bind_only_the_router(self) -> None:

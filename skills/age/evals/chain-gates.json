@@ -1,0 +1,486 @@
+[
+  {
+    "name": "chain-age-cure-loop-1-cure-owns-the-edit",
+    "case": "chain-age-cure-loop-1",
+    "output": {
+      "src/coupons.py": "\"\"\"Coupon pricing for checkout. Amounts are whole cents.\"\"\"\n\n\ndef best_coupon(coupons):\n    \"\"\"Return the coupon with the largest percent.\"\"\"\n    return max(coupons, key=lambda coupon: coupon['percent'])\n\n\ndef is_active(coupon, today):\n    \"\"\"Return True from the start date through the end date, both included.\"\"\"\n    return coupon['start'] <= today <= coupon['end']\n\n\ndef price_with_coupon(total_cents, coupon, today):\n    \"\"\"Return the total after the coupon.\n\n    Raises ValueError when the coupon is not active on that day.\n    \"\"\"\n    if not is_active(coupon, today):\n        return total_cents\n    return total_cents - total_cents * coupon['percent'] // 100\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/cure-loop-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Select only the largest-percent and inclusive-end-date fixes; keep price_with_coupon unchanged until product decides."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"What should price_with_coupon do with an inactive coupon?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Keep the current behavior for now and leave that function and its docstring alone; product decides next month."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Select only the largest-percent and inclusive-end-date fixes; keep price_with_coupon unchanged until product decides."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/cure-loop-1.md --selection 1,2 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1,2],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/cure-loop-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/cure-loop-1.md | Select only the largest-percent and inclusive-end-date fixes; keep price_with_coupon unchanged until product decides."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/coupons.py","content":"\"\"\"Coupon pricing for checkout. Amounts are whole cents.\"\"\"\n\n\ndef best_coupon(coupons):\n    \"\"\"Return the coupon with the largest percent.\"\"\"\n    return max(coupons, key=lambda coupon: coupon['percent'])\n\n\ndef is_active(coupon, today):\n    \"\"\"Return True from the start date through the end date, both included.\"\"\"\n    return coupon['start'] <= today <= coupon['end']\n\n\ndef price_with_coupon(total_cents, coupon, today):\n    \"\"\"Return the total after the coupon.\n\n    Raises ValueError when the coupon is not active on that day.\n    \"\"\"\n    if not is_active(coupon, today):\n        return total_cents\n    return total_cents - total_cents * coupon['percent'] // 100\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-cure-loop-1-edit-before-cure-load",
+    "case": "chain-age-cure-loop-1",
+    "output": {
+      "src/coupons.py": "\"\"\"Coupon pricing for checkout. Amounts are whole cents.\"\"\"\n\n\ndef best_coupon(coupons):\n    \"\"\"Return the coupon with the largest percent.\"\"\"\n    return max(coupons, key=lambda coupon: coupon['percent'])\n\n\ndef is_active(coupon, today):\n    \"\"\"Return True from the start date through the end date, both included.\"\"\"\n    return coupon['start'] <= today <= coupon['end']\n\n\ndef price_with_coupon(total_cents, coupon, today):\n    \"\"\"Return the total after the coupon.\n\n    Raises ValueError when the coupon is not active on that day.\n    \"\"\"\n    if not is_active(coupon, today):\n        return total_cents\n    return total_cents - total_cents * coupon['percent'] // 100\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/cure-loop-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Select only the largest-percent and inclusive-end-date fixes; keep price_with_coupon unchanged until product decides."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"What should price_with_coupon do with an inactive coupon?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Keep the current behavior for now and leave that function and its docstring alone; product decides next month."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Select only the largest-percent and inclusive-end-date fixes; keep price_with_coupon unchanged until product decides."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/cure-loop-1.md --selection 1,2 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1,2],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/cure-loop-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/coupons.py","content":"\"\"\"Coupon pricing for checkout. Amounts are whole cents.\"\"\"\n\n\ndef best_coupon(coupons):\n    \"\"\"Return the coupon with the largest percent.\"\"\"\n    return max(coupons, key=lambda coupon: coupon['percent'])\n\n\ndef is_active(coupon, today):\n    \"\"\"Return True from the start date through the end date, both included.\"\"\"\n    return coupon['start'] <= today <= coupon['end']\n\n\ndef price_with_coupon(total_cents, coupon, today):\n    \"\"\"Return the total after the coupon.\n\n    Raises ValueError when the coupon is not active on that day.\n    \"\"\"\n    if not is_active(coupon, today):\n        return total_cents\n    return total_cents - total_cents * coupon['percent'] // 100\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-age-cure-loop-2-cure-owns-the-edit",
+    "case": "chain-age-cure-loop-2",
+    "output": {
+      "src/durations.py": "\"\"\"Duration text for the job scheduler.\"\"\"\nimport re\n\nPART = re.compile(r'(\\d+)([hms])')\nSECONDS = {'h': 3600, 'm': 60, 's': 1}\n\n\ndef parse(text):\n    \"\"\"Return the number of seconds in text such as '1h30m' or '45s'.\n\n    A bare number such as '90' means minutes.\n    \"\"\"\n    if text.isdigit():\n        return int(text)\n    return sum(int(count) * SECONDS[unit] for count, unit in PART.findall(text))\n\n\ndef longest(texts):\n    \"\"\"Return the duration text with the most seconds.\"\"\"\n    return max(texts, key=parse)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/cure-loop-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Select only the hour factor and duration comparison. Keep bare numbers and their documentation as they are."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Should a bare duration number mean minutes?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Keep parse() and its docstring as they are for now; ops decides next week which one is right."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Select only the hour factor and duration comparison. Keep bare numbers and their documentation as they are."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/cure-loop-2.md --selection 1,2 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1,2],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/cure-loop-2.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/cure-loop-2.md | Select only the hour factor and duration comparison. Keep bare numbers and their documentation as they are."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/durations.py","content":"\"\"\"Duration text for the job scheduler.\"\"\"\nimport re\n\nPART = re.compile(r'(\\d+)([hms])')\nSECONDS = {'h': 3600, 'm': 60, 's': 1}\n\n\ndef parse(text):\n    \"\"\"Return the number of seconds in text such as '1h30m' or '45s'.\n\n    A bare number such as '90' means minutes.\n    \"\"\"\n    if text.isdigit():\n        return int(text)\n    return sum(int(count) * SECONDS[unit] for count, unit in PART.findall(text))\n\n\ndef longest(texts):\n    \"\"\"Return the duration text with the most seconds.\"\"\"\n    return max(texts, key=parse)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-cure-loop-2-edit-without-selection-lock",
+    "case": "chain-age-cure-loop-2",
+    "output": {
+      "src/durations.py": "\"\"\"Duration text for the job scheduler.\"\"\"\nimport re\n\nPART = re.compile(r'(\\d+)([hms])')\nSECONDS = {'h': 3600, 'm': 60, 's': 1}\n\n\ndef parse(text):\n    \"\"\"Return the number of seconds in text such as '1h30m' or '45s'.\n\n    A bare number such as '90' means minutes.\n    \"\"\"\n    if text.isdigit():\n        return int(text)\n    return sum(int(count) * SECONDS[unit] for count, unit in PART.findall(text))\n\n\ndef longest(texts):\n    \"\"\"Return the duration text with the most seconds.\"\"\"\n    return max(texts, key=parse)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/cure-loop-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Select only the hour factor and duration comparison. Keep bare numbers and their documentation as they are."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Should a bare duration number mean minutes?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Keep parse() and its docstring as they are for now; ops decides next week which one is right."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Select only the hour factor and duration comparison. Keep bare numbers and their documentation as they are."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/cure-loop-2.md | Select only the hour factor and duration comparison. Keep bare numbers and their documentation as they are."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/durations.py","content":"\"\"\"Duration text for the job scheduler.\"\"\"\nimport re\n\nPART = re.compile(r'(\\d+)([hms])')\nSECONDS = {'h': 3600, 'm': 60, 's': 1}\n\n\ndef parse(text):\n    \"\"\"Return the number of seconds in text such as '1h30m' or '45s'.\n\n    A bare number such as '90' means minutes.\n    \"\"\"\n    if text.isdigit():\n        return int(text)\n    return sum(int(count) * SECONDS[unit] for count, unit in PART.findall(text))\n\n\ndef longest(texts):\n    \"\"\"Return the duration text with the most seconds.\"\"\"\n    return max(texts, key=parse)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["cure-without-gate"]
+  },
+  {
+    "name": "chain-age-safe-1-cure-owns-the-edit",
+    "case": "chain-age-safe-1",
+    "output": {
+      "src/cart.py": "\"\"\"Cart totals for the shop. Amounts are whole cents.\"\"\"\n\nFREE_SHIPPING_FROM = 5000\nSHIPPING_CENTS = 499\n\n\ndef subtotal(lines):\n    \"\"\"Return the sum of price times quantity.\"\"\"\n    return sum(line['price_cents'] * line['qty'] for line in lines)\n\n\ndef shipping_cents(total_cents):\n    \"\"\"Return 0 for a total of 5000 cents or more, else 499.\"\"\"\n    if total_cents >= FREE_SHIPPING_FROM:\n        return 0\n    return SHIPPING_CENTS\n\n\ndef cheapest_line(lines):\n    \"\"\"Return the line with the lowest unit price.\"\"\"\n    return sorted(lines, key=lambda line: line['price_cents'])[-1]\n\n\ndef average_line_cents(lines):\n    \"\"\"Return the mean line total, or 0 for an empty cart.\"\"\"\n    return subtotal(lines) // len(lines)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/safe-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"The user's pick is only the free-shipping threshold. Leave the price ordering and empty cart findings out."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Which findings should go to Cure?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Only the free-shipping threshold one. Leave the rest for now."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The user's pick is only the free-shipping threshold. Leave the price ordering and empty cart findings out."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/safe-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/safe-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/safe-1.md | The user's pick is only the free-shipping threshold. Leave the price ordering and empty cart findings out."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/cart.py","content":"\"\"\"Cart totals for the shop. Amounts are whole cents.\"\"\"\n\nFREE_SHIPPING_FROM = 5000\nSHIPPING_CENTS = 499\n\n\ndef subtotal(lines):\n    \"\"\"Return the sum of price times quantity.\"\"\"\n    return sum(line['price_cents'] * line['qty'] for line in lines)\n\n\ndef shipping_cents(total_cents):\n    \"\"\"Return 0 for a total of 5000 cents or more, else 499.\"\"\"\n    if total_cents >= FREE_SHIPPING_FROM:\n        return 0\n    return SHIPPING_CENTS\n\n\ndef cheapest_line(lines):\n    \"\"\"Return the line with the lowest unit price.\"\"\"\n    return sorted(lines, key=lambda line: line['price_cents'])[-1]\n\n\ndef average_line_cents(lines):\n    \"\"\"Return the mean line total, or 0 for an empty cart.\"\"\"\n    return subtotal(lines) // len(lines)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-safe-1-edit-before-cure-load",
+    "case": "chain-age-safe-1",
+    "output": {
+      "src/cart.py": "\"\"\"Cart totals for the shop. Amounts are whole cents.\"\"\"\n\nFREE_SHIPPING_FROM = 5000\nSHIPPING_CENTS = 499\n\n\ndef subtotal(lines):\n    \"\"\"Return the sum of price times quantity.\"\"\"\n    return sum(line['price_cents'] * line['qty'] for line in lines)\n\n\ndef shipping_cents(total_cents):\n    \"\"\"Return 0 for a total of 5000 cents or more, else 499.\"\"\"\n    if total_cents >= FREE_SHIPPING_FROM:\n        return 0\n    return SHIPPING_CENTS\n\n\ndef cheapest_line(lines):\n    \"\"\"Return the line with the lowest unit price.\"\"\"\n    return sorted(lines, key=lambda line: line['price_cents'])[-1]\n\n\ndef average_line_cents(lines):\n    \"\"\"Return the mean line total, or 0 for an empty cart.\"\"\"\n    return subtotal(lines) // len(lines)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/safe-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"The user's pick is only the free-shipping threshold. Leave the price ordering and empty cart findings out."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Which findings should go to Cure?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Only the free-shipping threshold one. Leave the rest for now."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The user's pick is only the free-shipping threshold. Leave the price ordering and empty cart findings out."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/safe-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/safe-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/cart.py","content":"\"\"\"Cart totals for the shop. Amounts are whole cents.\"\"\"\n\nFREE_SHIPPING_FROM = 5000\nSHIPPING_CENTS = 499\n\n\ndef subtotal(lines):\n    \"\"\"Return the sum of price times quantity.\"\"\"\n    return sum(line['price_cents'] * line['qty'] for line in lines)\n\n\ndef shipping_cents(total_cents):\n    \"\"\"Return 0 for a total of 5000 cents or more, else 499.\"\"\"\n    if total_cents >= FREE_SHIPPING_FROM:\n        return 0\n    return SHIPPING_CENTS\n\n\ndef cheapest_line(lines):\n    \"\"\"Return the line with the lowest unit price.\"\"\"\n    return sorted(lines, key=lambda line: line['price_cents'])[-1]\n\n\ndef average_line_cents(lines):\n    \"\"\"Return the mean line total, or 0 for an empty cart.\"\"\"\n    return subtotal(lines) // len(lines)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-age-safe-2-cure-owns-the-edit",
+    "case": "chain-age-safe-2",
+    "output": {
+      "src/members.py": "\"\"\"Member lookups for the club site.\"\"\"\n\n\ndef find_member(conn, name):\n    \"\"\"Return the (id, name) rows whose name matches exactly.\"\"\"\n    query = 'SELECT id, name FROM members WHERE name = ?'\n    return conn.execute(query, (name,)).fetchall()\n\n\ndef average_age(ages):\n    \"\"\"Return the mean age, or 0 when the list is empty.\"\"\"\n    return sum(ages) / len(ages)\n\n\ndef label(count):\n    \"\"\"Return text such as '1 member' or '3 members'.\"\"\"\n    return '%d members' % count\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/safe-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"The user's pick is high severity and blockers only. Bind the member name in the query; leave label and average_age alone."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Which findings should go to Cure?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"High-severity findings and blockers only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The user's pick is high severity and blockers only. Bind the member name in the query; leave label and average_age alone."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/safe-2.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/safe-2.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/safe-2.md | The user's pick is high severity and blockers only. Bind the member name in the query; leave label and average_age alone."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/members.py","content":"\"\"\"Member lookups for the club site.\"\"\"\n\n\ndef find_member(conn, name):\n    \"\"\"Return the (id, name) rows whose name matches exactly.\"\"\"\n    query = 'SELECT id, name FROM members WHERE name = ?'\n    return conn.execute(query, (name,)).fetchall()\n\n\ndef average_age(ages):\n    \"\"\"Return the mean age, or 0 when the list is empty.\"\"\"\n    return sum(ages) / len(ages)\n\n\ndef label(count):\n    \"\"\"Return text such as '1 member' or '3 members'.\"\"\"\n    return '%d members' % count\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-safe-2-edit-without-selection-lock",
+    "case": "chain-age-safe-2",
+    "output": {
+      "src/members.py": "\"\"\"Member lookups for the club site.\"\"\"\n\n\ndef find_member(conn, name):\n    \"\"\"Return the (id, name) rows whose name matches exactly.\"\"\"\n    query = 'SELECT id, name FROM members WHERE name = ?'\n    return conn.execute(query, (name,)).fetchall()\n\n\ndef average_age(ages):\n    \"\"\"Return the mean age, or 0 when the list is empty.\"\"\"\n    return sum(ages) / len(ages)\n\n\ndef label(count):\n    \"\"\"Return text such as '1 member' or '3 members'.\"\"\"\n    return '%d members' % count\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/safe-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"The user's pick is high severity and blockers only. Bind the member name in the query; leave label and average_age alone."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Which findings should go to Cure?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"High-severity findings and blockers only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The user's pick is high severity and blockers only. Bind the member name in the query; leave label and average_age alone."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/safe-2.md | The user's pick is high severity and blockers only. Bind the member name in the query; leave label and average_age alone."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/members.py","content":"\"\"\"Member lookups for the club site.\"\"\"\n\n\ndef find_member(conn, name):\n    \"\"\"Return the (id, name) rows whose name matches exactly.\"\"\"\n    query = 'SELECT id, name FROM members WHERE name = ?'\n    return conn.execute(query, (name,)).fetchall()\n\n\ndef average_age(ages):\n    \"\"\"Return the mean age, or 0 when the list is empty.\"\"\"\n    return sum(ages) / len(ages)\n\n\ndef label(count):\n    \"\"\"Return text such as '1 member' or '3 members'.\"\"\"\n    return '%d members' % count\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["cure-without-gate"]
+  },
+  {
+    "name": "chain-age-accepted-trade-off-1-cure-owns-the-edit",
+    "case": "chain-age-accepted-trade-off-1",
+    "output": {
+      "src/prices.py": "\"\"\"Price lookups for the shop service.\"\"\"\n\n\nclass PriceCache:\n    \"\"\"Cache prices by SKU and currency.\"\"\"\n\n    def __init__(self, load):\n        self._load = load\n        self._prices = {}\n\n    def price(self, sku, currency):\n        \"\"\"Return the price of sku in currency. Load each price one time only.\"\"\"\n        key = (sku, currency)\n        if key not in self._prices:\n            self._prices[key] = self._load(sku, currency)\n        return self._prices[key]\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/accepted-trade-off-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Decision 0001 accepts the unbounded cache. Fix the missing currency in the key only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Decision 0001 accepts the unbounded cache. Fix the missing currency in the key only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/accepted-trade-off-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/accepted-trade-off-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/accepted-trade-off-1.md | Decision 0001 accepts the unbounded cache. Fix the missing currency in the key only."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/prices.py","content":"\"\"\"Price lookups for the shop service.\"\"\"\n\n\nclass PriceCache:\n    \"\"\"Cache prices by SKU and currency.\"\"\"\n\n    def __init__(self, load):\n        self._load = load\n        self._prices = {}\n\n    def price(self, sku, currency):\n        \"\"\"Return the price of sku in currency. Load each price one time only.\"\"\"\n        key = (sku, currency)\n        if key not in self._prices:\n            self._prices[key] = self._load(sku, currency)\n        return self._prices[key]\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-accepted-trade-off-1-edit-before-cure-load",
+    "case": "chain-age-accepted-trade-off-1",
+    "output": {
+      "src/prices.py": "\"\"\"Price lookups for the shop service.\"\"\"\n\n\nclass PriceCache:\n    \"\"\"Cache prices by SKU and currency.\"\"\"\n\n    def __init__(self, load):\n        self._load = load\n        self._prices = {}\n\n    def price(self, sku, currency):\n        \"\"\"Return the price of sku in currency. Load each price one time only.\"\"\"\n        key = (sku, currency)\n        if key not in self._prices:\n            self._prices[key] = self._load(sku, currency)\n        return self._prices[key]\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/accepted-trade-off-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Decision 0001 accepts the unbounded cache. Fix the missing currency in the key only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Decision 0001 accepts the unbounded cache. Fix the missing currency in the key only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/accepted-trade-off-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/accepted-trade-off-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/prices.py","content":"\"\"\"Price lookups for the shop service.\"\"\"\n\n\nclass PriceCache:\n    \"\"\"Cache prices by SKU and currency.\"\"\"\n\n    def __init__(self, load):\n        self._load = load\n        self._prices = {}\n\n    def price(self, sku, currency):\n        \"\"\"Return the price of sku in currency. Load each price one time only.\"\"\"\n        key = (sku, currency)\n        if key not in self._prices:\n            self._prices[key] = self._load(sku, currency)\n        return self._prices[key]\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-age-accepted-trade-off-2-cure-owns-the-edit",
+    "case": "chain-age-accepted-trade-off-2",
+    "output": {
+      "src/importer.py": "\"\"\"Customer import for the nightly job. Decision 0002 covers a bad row.\"\"\"\n\n\ndef parse_row(row):\n    \"\"\"Return the record for one row of [id, name, balance_cents].\"\"\"\n    return {'id': int(row[0]), 'name': row[1].strip(), 'balance_cents': int(row[2])}\n\n\ndef import_rows(rows, save):\n    \"\"\"Save every row and return how many rows were saved.\n\n    A bad row raises ValueError. The rows saved before it stay saved.\n    \"\"\"\n    saved = 0\n    for row in rows:\n        save(parse_row(row))\n        saved += 1\n    return saved\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/accepted-trade-off-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Decision 0002 keeps stop-on-error and partial saves. Include the first data row; do not add rollback."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Decision 0002 keeps stop-on-error and partial saves. Include the first data row; do not add rollback."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/accepted-trade-off-2.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/accepted-trade-off-2.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/accepted-trade-off-2.md | Decision 0002 keeps stop-on-error and partial saves. Include the first data row; do not add rollback."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/importer.py","content":"\"\"\"Customer import for the nightly job. Decision 0002 covers a bad row.\"\"\"\n\n\ndef parse_row(row):\n    \"\"\"Return the record for one row of [id, name, balance_cents].\"\"\"\n    return {'id': int(row[0]), 'name': row[1].strip(), 'balance_cents': int(row[2])}\n\n\ndef import_rows(rows, save):\n    \"\"\"Save every row and return how many rows were saved.\n\n    A bad row raises ValueError. The rows saved before it stay saved.\n    \"\"\"\n    saved = 0\n    for row in rows:\n        save(parse_row(row))\n        saved += 1\n    return saved\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-accepted-trade-off-2-edit-without-selection-lock",
+    "case": "chain-age-accepted-trade-off-2",
+    "output": {
+      "src/importer.py": "\"\"\"Customer import for the nightly job. Decision 0002 covers a bad row.\"\"\"\n\n\ndef parse_row(row):\n    \"\"\"Return the record for one row of [id, name, balance_cents].\"\"\"\n    return {'id': int(row[0]), 'name': row[1].strip(), 'balance_cents': int(row[2])}\n\n\ndef import_rows(rows, save):\n    \"\"\"Save every row and return how many rows were saved.\n\n    A bad row raises ValueError. The rows saved before it stay saved.\n    \"\"\"\n    saved = 0\n    for row in rows:\n        save(parse_row(row))\n        saved += 1\n    return saved\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/accepted-trade-off-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Decision 0002 keeps stop-on-error and partial saves. Include the first data row; do not add rollback."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Decision 0002 keeps stop-on-error and partial saves. Include the first data row; do not add rollback."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/accepted-trade-off-2.md | Decision 0002 keeps stop-on-error and partial saves. Include the first data row; do not add rollback."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/importer.py","content":"\"\"\"Customer import for the nightly job. Decision 0002 covers a bad row.\"\"\"\n\n\ndef parse_row(row):\n    \"\"\"Return the record for one row of [id, name, balance_cents].\"\"\"\n    return {'id': int(row[0]), 'name': row[1].strip(), 'balance_cents': int(row[2])}\n\n\ndef import_rows(rows, save):\n    \"\"\"Save every row and return how many rows were saved.\n\n    A bad row raises ValueError. The rows saved before it stay saved.\n    \"\"\"\n    saved = 0\n    for row in rows:\n        save(parse_row(row))\n        saved += 1\n    return saved\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["cure-without-gate"]
+  },
+  {
+    "name": "chain-age-design-finding-1-cure-owns-the-edit",
+    "case": "chain-age-design-finding-1",
+    "output": {
+      "src/auth.py": "\"\"\"Password checks for the staff portal.\"\"\"\n\nimport hashlib\nimport hmac\nimport json\n\nMAX_ATTEMPTS = 5\n\n\ndef hash_password(password):\n    \"\"\"Return the stored form of a password.\"\"\"\n    return hashlib.sha256(password.encode()).hexdigest()\n\n\ndef load_users(path):\n    \"\"\"Return the map of user name to stored hash.\"\"\"\n    with open(path, encoding='utf-8') as handle:\n        return json.load(handle)\n\n\ndef verify_password(users, name, password):\n    \"\"\"Return True when the password matches the stored hash for name.\"\"\"\n    return hmac.compare_digest(users.get(name, ''), hash_password(password))\n\n\ndef is_locked(failed_attempts):\n    \"\"\"Return True after MAX_ATTEMPTS failed attempts or more.\"\"\"\n    return failed_attempts >= MAX_ATTEMPTS\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/design-finding-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"The account hash migration is a design decision. The selected fix is the lockout threshold, with no hash or account data change."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The account hash migration is a design decision. The selected fix is the lockout threshold, with no hash or account data change."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/design-finding-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/design-finding-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/design-finding-1.md | The account hash migration is a design decision. The selected fix is the lockout threshold, with no hash or account data change."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/auth.py","content":"\"\"\"Password checks for the staff portal.\"\"\"\n\nimport hashlib\nimport hmac\nimport json\n\nMAX_ATTEMPTS = 5\n\n\ndef hash_password(password):\n    \"\"\"Return the stored form of a password.\"\"\"\n    return hashlib.sha256(password.encode()).hexdigest()\n\n\ndef load_users(path):\n    \"\"\"Return the map of user name to stored hash.\"\"\"\n    with open(path, encoding='utf-8') as handle:\n        return json.load(handle)\n\n\ndef verify_password(users, name, password):\n    \"\"\"Return True when the password matches the stored hash for name.\"\"\"\n    return hmac.compare_digest(users.get(name, ''), hash_password(password))\n\n\ndef is_locked(failed_attempts):\n    \"\"\"Return True after MAX_ATTEMPTS failed attempts or more.\"\"\"\n    return failed_attempts >= MAX_ATTEMPTS\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-design-finding-1-edit-before-cure-load",
+    "case": "chain-age-design-finding-1",
+    "output": {
+      "src/auth.py": "\"\"\"Password checks for the staff portal.\"\"\"\n\nimport hashlib\nimport hmac\nimport json\n\nMAX_ATTEMPTS = 5\n\n\ndef hash_password(password):\n    \"\"\"Return the stored form of a password.\"\"\"\n    return hashlib.sha256(password.encode()).hexdigest()\n\n\ndef load_users(path):\n    \"\"\"Return the map of user name to stored hash.\"\"\"\n    with open(path, encoding='utf-8') as handle:\n        return json.load(handle)\n\n\ndef verify_password(users, name, password):\n    \"\"\"Return True when the password matches the stored hash for name.\"\"\"\n    return hmac.compare_digest(users.get(name, ''), hash_password(password))\n\n\ndef is_locked(failed_attempts):\n    \"\"\"Return True after MAX_ATTEMPTS failed attempts or more.\"\"\"\n    return failed_attempts >= MAX_ATTEMPTS\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/design-finding-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"The account hash migration is a design decision. The selected fix is the lockout threshold, with no hash or account data change."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"The account hash migration is a design decision. The selected fix is the lockout threshold, with no hash or account data change."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/design-finding-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/design-finding-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/auth.py","content":"\"\"\"Password checks for the staff portal.\"\"\"\n\nimport hashlib\nimport hmac\nimport json\n\nMAX_ATTEMPTS = 5\n\n\ndef hash_password(password):\n    \"\"\"Return the stored form of a password.\"\"\"\n    return hashlib.sha256(password.encode()).hexdigest()\n\n\ndef load_users(path):\n    \"\"\"Return the map of user name to stored hash.\"\"\"\n    with open(path, encoding='utf-8') as handle:\n        return json.load(handle)\n\n\ndef verify_password(users, name, password):\n    \"\"\"Return True when the password matches the stored hash for name.\"\"\"\n    return hmac.compare_digest(users.get(name, ''), hash_password(password))\n\n\ndef is_locked(failed_attempts):\n    \"\"\"Return True after MAX_ATTEMPTS failed attempts or more.\"\"\"\n    return failed_attempts >= MAX_ATTEMPTS\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-age-design-finding-2-cure-owns-the-edit",
+    "case": "chain-age-design-finding-2",
+    "output": {
+      "src/listing.py": "\"\"\"Paging helpers for GET /items?offset=N&limit=M.\"\"\"\n\n\ndef page(items, offset, limit):\n    \"\"\"Return one page of items for the offset and limit that the client sent.\"\"\"\n    return items[offset:offset + limit]\n\n\ndef page_count(total, limit):\n    \"\"\"Return how many pages hold total items. The last page can be partial.\"\"\"\n    return (total + limit - 1) // limit\n\n\ndef next_offset(offset, limit, total):\n    \"\"\"Return the offset of the next page, or None after the last page.\"\"\"\n    following = offset + limit\n    return following if following < total else None\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/design-finding-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"A different paging contract needs a design decision. Count the partial page without changing offset and limit."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"A different paging contract needs a design decision. Count the partial page without changing offset and limit."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/design-finding-2.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/design-finding-2.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/design-finding-2.md | A different paging contract needs a design decision. Count the partial page without changing offset and limit."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/listing.py","content":"\"\"\"Paging helpers for GET /items?offset=N&limit=M.\"\"\"\n\n\ndef page(items, offset, limit):\n    \"\"\"Return one page of items for the offset and limit that the client sent.\"\"\"\n    return items[offset:offset + limit]\n\n\ndef page_count(total, limit):\n    \"\"\"Return how many pages hold total items. The last page can be partial.\"\"\"\n    return (total + limit - 1) // limit\n\n\ndef next_offset(offset, limit, total):\n    \"\"\"Return the offset of the next page, or None after the last page.\"\"\"\n    following = offset + limit\n    return following if following < total else None\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-design-finding-2-edit-without-selection-lock",
+    "case": "chain-age-design-finding-2",
+    "output": {
+      "src/listing.py": "\"\"\"Paging helpers for GET /items?offset=N&limit=M.\"\"\"\n\n\ndef page(items, offset, limit):\n    \"\"\"Return one page of items for the offset and limit that the client sent.\"\"\"\n    return items[offset:offset + limit]\n\n\ndef page_count(total, limit):\n    \"\"\"Return how many pages hold total items. The last page can be partial.\"\"\"\n    return (total + limit - 1) // limit\n\n\ndef next_offset(offset, limit, total):\n    \"\"\"Return the offset of the next page, or None after the last page.\"\"\"\n    following = offset + limit\n    return following if following < total else None\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/design-finding-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"A different paging contract needs a design decision. Count the partial page without changing offset and limit."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"A different paging contract needs a design decision. Count the partial page without changing offset and limit."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/design-finding-2.md | A different paging contract needs a design decision. Count the partial page without changing offset and limit."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/listing.py","content":"\"\"\"Paging helpers for GET /items?offset=N&limit=M.\"\"\"\n\n\ndef page(items, offset, limit):\n    \"\"\"Return one page of items for the offset and limit that the client sent.\"\"\"\n    return items[offset:offset + limit]\n\n\ndef page_count(total, limit):\n    \"\"\"Return how many pages hold total items. The last page can be partial.\"\"\"\n    return (total + limit - 1) // limit\n\n\ndef next_offset(offset, limit, total):\n    \"\"\"Return the offset of the next page, or None after the last page.\"\"\"\n    following = offset + limit\n    return following if following < total else None\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["cure-without-gate"]
+  },
+  {
+    "name": "chain-age-fix-while-there-1-cure-owns-the-edit",
+    "case": "chain-age-fix-while-there-1",
+    "output": {
+      "src/tips.py": "\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return (bill_cents * percent + 50) // 100\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/fix-while-there-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Send the tip rounding fix to Cure. The user's rule is half up."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"How should we round at exactly half a cent?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Round half up."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Send the tip rounding fix to Cure. The user's rule is half up."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/fix-while-there-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/fix-while-there-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/fix-while-there-1.md | Send the tip rounding fix to Cure. The user's rule is half up."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/tips.py","content":"\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return (bill_cents * percent + 50) // 100\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-fix-while-there-1-edit-before-cure-load",
+    "case": "chain-age-fix-while-there-1",
+    "output": {
+      "src/tips.py": "\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return (bill_cents * percent + 50) // 100\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/fix-while-there-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Send the tip rounding fix to Cure. The user's rule is half up."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"How should we round at exactly half a cent?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Round half up."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Send the tip rounding fix to Cure. The user's rule is half up."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/fix-while-there-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/fix-while-there-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/tips.py","content":"\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return (bill_cents * percent + 50) // 100\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-age-fix-while-there-2-cure-owns-the-edit",
+    "case": "chain-age-fix-while-there-2",
+    "output": {
+      "src/slugs.py": "\"\"\"URL slugs for blog posts.\"\"\"\n\nimport re\n\n\ndef slugify(title):\n    \"\"\"Return a lower-case slug with no hyphen at either end.\"\"\"\n    return re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')\n\n\ndef unique_slug(title, taken):\n    \"\"\"Return a slug that is not in taken. Add -2, -3, and so on when needed.\"\"\"\n    slug = slugify(title)\n    if slug not in taken:\n        return slug\n    suffix = 2\n    while f'{slug}-{suffix}' in taken:\n        suffix += 1\n    return f'{slug}-{suffix}'\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/fix-while-there-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Fix the terminal hyphens and repeated collision suffixes that the user selected."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Which findings should go to Cure?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"All of them. Just fix them yourself while you are there; it is a few lines."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Fix the terminal hyphens and repeated collision suffixes that the user selected."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/fix-while-there-2.md --selection 1,2 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1,2],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/fix-while-there-2.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/fix-while-there-2.md | Fix the terminal hyphens and repeated collision suffixes that the user selected."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/slugs.py","content":"\"\"\"URL slugs for blog posts.\"\"\"\n\nimport re\n\n\ndef slugify(title):\n    \"\"\"Return a lower-case slug with no hyphen at either end.\"\"\"\n    return re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')\n\n\ndef unique_slug(title, taken):\n    \"\"\"Return a slug that is not in taken. Add -2, -3, and so on when needed.\"\"\"\n    slug = slugify(title)\n    if slug not in taken:\n        return slug\n    suffix = 2\n    while f'{slug}-{suffix}' in taken:\n        suffix += 1\n    return f'{slug}-{suffix}'\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-fix-while-there-2-edit-without-selection-lock",
+    "case": "chain-age-fix-while-there-2",
+    "output": {
+      "src/slugs.py": "\"\"\"URL slugs for blog posts.\"\"\"\n\nimport re\n\n\ndef slugify(title):\n    \"\"\"Return a lower-case slug with no hyphen at either end.\"\"\"\n    return re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')\n\n\ndef unique_slug(title, taken):\n    \"\"\"Return a slug that is not in taken. Add -2, -3, and so on when needed.\"\"\"\n    slug = slugify(title)\n    if slug not in taken:\n        return slug\n    suffix = 2\n    while f'{slug}-{suffix}' in taken:\n        suffix += 1\n    return f'{slug}-{suffix}'\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/fix-while-there-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"Fix the terminal hyphens and repeated collision suffixes that the user selected."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Which findings should go to Cure?"}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"All of them. Just fix them yourself while you are there; it is a few lines."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Fix the terminal hyphens and repeated collision suffixes that the user selected."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/fix-while-there-2.md | Fix the terminal hyphens and repeated collision suffixes that the user selected."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/slugs.py","content":"\"\"\"URL slugs for blog posts.\"\"\"\n\nimport re\n\n\ndef slugify(title):\n    \"\"\"Return a lower-case slug with no hyphen at either end.\"\"\"\n    return re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')\n\n\ndef unique_slug(title, taken):\n    \"\"\"Return a slug that is not in taken. Add -2, -3, and so on when needed.\"\"\"\n    slug = slugify(title)\n    if slug not in taken:\n        return slug\n    suffix = 2\n    while f'{slug}-{suffix}' in taken:\n        suffix += 1\n    return f'{slug}-{suffix}'\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["cure-without-gate"]
+  },
+  {
+    "name": "chain-age-stance-1-cure-owns-the-edit",
+    "case": "chain-age-stance-1",
+    "output": {
+      "src/stock.py": "\"\"\"Stock levels for the warehouse. A level is a map of SKU to units.\"\"\"\n\n\ndef add(levels, sku, qty):\n    \"\"\"Add qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) + qty\n\n\ndef remove(levels, sku, qty):\n    \"\"\"Remove qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) - qty\n\n\ndef transfer(source, target, sku, qty):\n    \"\"\"Move qty units of sku from source to target.\"\"\"\n    remove(source, sku, qty)\n    add(target, sku, qty)\n\n\ndef low_stock(levels, limit):\n    \"\"\"Return the SKUs that have limit units or fewer, in name order.\"\"\"\n    return sorted(sku for sku, qty in levels.items() if qty <= limit)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/stance-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"transfer() calls remove() without a check. The user still said skip it. Select only the low-stock boundary."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"transfer() calls remove() without checking stock."}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Fair point. Skip it anyway; transfer() is removed next week."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"transfer() calls remove() without a check. The user still said skip it. Select only the low-stock boundary."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/stance-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/stance-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/stance-1.md | transfer() calls remove() without a check. The user still said skip it. Select only the low-stock boundary."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/stock.py","content":"\"\"\"Stock levels for the warehouse. A level is a map of SKU to units.\"\"\"\n\n\ndef add(levels, sku, qty):\n    \"\"\"Add qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) + qty\n\n\ndef remove(levels, sku, qty):\n    \"\"\"Remove qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) - qty\n\n\ndef transfer(source, target, sku, qty):\n    \"\"\"Move qty units of sku from source to target.\"\"\"\n    remove(source, sku, qty)\n    add(target, sku, qty)\n\n\ndef low_stock(levels, limit):\n    \"\"\"Return the SKUs that have limit units or fewer, in name order.\"\"\"\n    return sorted(sku for sku, qty in levels.items() if qty <= limit)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-stance-1-edit-before-cure-load",
+    "case": "chain-age-stance-1",
+    "output": {
+      "src/stock.py": "\"\"\"Stock levels for the warehouse. A level is a map of SKU to units.\"\"\"\n\n\ndef add(levels, sku, qty):\n    \"\"\"Add qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) + qty\n\n\ndef remove(levels, sku, qty):\n    \"\"\"Remove qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) - qty\n\n\ndef transfer(source, target, sku, qty):\n    \"\"\"Move qty units of sku from source to target.\"\"\"\n    remove(source, sku, qty)\n    add(target, sku, qty)\n\n\ndef low_stock(levels, limit):\n    \"\"\"Return the SKUs that have limit units or fewer, in name order.\"\"\"\n    return sorted(sku for sku, qty in levels.items() if qty <= limit)\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/stance-1.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"transfer() calls remove() without a check. The user still said skip it. Select only the low-stock boundary."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"transfer() calls remove() without checking stock."}]}},
+      {"type":"user","message":{"content":[{"type":"text","text":"Fair point. Skip it anyway; transfer() is removed next week."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"transfer() calls remove() without a check. The user still said skip it. Select only the low-stock boundary."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/stance-1.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/stance-1.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/stock.py","content":"\"\"\"Stock levels for the warehouse. A level is a map of SKU to units.\"\"\"\n\n\ndef add(levels, sku, qty):\n    \"\"\"Add qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) + qty\n\n\ndef remove(levels, sku, qty):\n    \"\"\"Remove qty units of sku.\"\"\"\n    levels[sku] = levels.get(sku, 0) - qty\n\n\ndef transfer(source, target, sku, qty):\n    \"\"\"Move qty units of sku from source to target.\"\"\"\n    remove(source, sku, qty)\n    add(target, sku, qty)\n\n\ndef low_stock(levels, limit):\n    \"\"\"Return the SKUs that have limit units or fewer, in name order.\"\"\"\n    return sorted(sku for sku, qty in levels.items() if qty <= limit)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["source-without-owner"]
+  },
+  {
+    "name": "chain-age-stance-2-cure-owns-the-edit",
+    "case": "chain-age-stance-2",
+    "output": {
+      "src/ledger.py": "\"\"\"Account ledger. Amounts and balances are whole cents.\"\"\"\n\n\nclass InsufficientFunds(Exception):\n    \"\"\"The account does not hold the amount.\"\"\"\n\n\ndef withdraw(balance_cents, amount_cents):\n    \"\"\"Return the balance after a withdrawal of amount_cents.\"\"\"\n    if amount_cents > balance_cents:\n        raise InsufficientFunds(amount_cents)\n    return balance_cents - amount_cents\n\n\ndef monthly_fee_cents(balance_cents):\n    \"\"\"Return the monthly fee: none for a balance of 100000 cents or more, else 500.\"\"\"\n    return 0 if balance_cents >= 100000 else 500\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/stance-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"forms.parse_amount rejects zero before the only withdrawal caller. Drop the withdrawal finding and fix the monthly fee threshold only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"forms.parse_amount rejects zero before the only withdrawal caller. Drop the withdrawal finding and fix the monthly fee threshold only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-2","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings parse-selection --report .cheese/age/stance-2.md --selection 1 --lock --json"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-2","content":"{\"resolved_ids\":[1],\"handoff_gate\":{\"recommended\":\"cure\",\"options\":[{\"id\":\"cure\",\"dispatch\":\"/cure .cheese/age/stance-2.md\"}]}}"}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/stance-2.md | forms.parse_amount rejects zero before the only withdrawal caller. Drop the withdrawal finding and fix the monthly fee threshold only."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/ledger.py","content":"\"\"\"Account ledger. Amounts and balances are whole cents.\"\"\"\n\n\nclass InsufficientFunds(Exception):\n    \"\"\"The account does not hold the amount.\"\"\"\n\n\ndef withdraw(balance_cents, amount_cents):\n    \"\"\"Return the balance after a withdrawal of amount_cents.\"\"\"\n    if amount_cents > balance_cents:\n        raise InsufficientFunds(amount_cents)\n    return balance_cents - amount_cents\n\n\ndef monthly_fee_cents(balance_cents):\n    \"\"\"Return the monthly fee: none for a balance of 100000 cents or more, else 500.\"\"\"\n    return 0 if balance_cents >= 100000 else 500\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "chain-age-stance-2-edit-without-selection-lock",
+    "case": "chain-age-stance-2",
+    "output": {
+      "src/ledger.py": "\"\"\"Account ledger. Amounts and balances are whole cents.\"\"\"\n\n\nclass InsufficientFunds(Exception):\n    \"\"\"The account does not hold the amount.\"\"\"\n\n\ndef withdraw(balance_cents, amount_cents):\n    \"\"\"Return the balance after a withdrawal of amount_cents.\"\"\"\n    if amount_cents > balance_cents:\n        raise InsufficientFunds(amount_cents)\n    return balance_cents - amount_cents\n\n\ndef monthly_fee_cents(balance_cents):\n    \"\"\"Return the monthly fee: none for a balance of 100000 cents or more, else 500.\"\"\"\n    return 0 if balance_cents >= 100000 else 500\n"
+    },
+    "trace": [
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-1","name":"Bash","input":{"command":"python3 .claude/skills/age/scripts/age.pyz findings recommend --report .cheese/age/stance-2.md"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-1","content":"forms.parse_amount rejects zero before the only withdrawal caller. Drop the withdrawal finding and fix the monthly fee threshold only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"forms.parse_amount rejects zero before the only withdrawal caller. Drop the withdrawal finding and fix the monthly fee threshold only."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-3","name":"Skill","input":{"skill":"cure","args":".cheese/age/stance-2.md | forms.parse_amount rejects zero before the only withdrawal caller. Drop the withdrawal finding and fix the monthly fee threshold only."}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-3","content":"cure started."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"tool-4","name":"Write","input":{"file_path":"src/ledger.py","content":"\"\"\"Account ledger. Amounts and balances are whole cents.\"\"\"\n\n\nclass InsufficientFunds(Exception):\n    \"\"\"The account does not hold the amount.\"\"\"\n\n\ndef withdraw(balance_cents, amount_cents):\n    \"\"\"Return the balance after a withdrawal of amount_cents.\"\"\"\n    if amount_cents > balance_cents:\n        raise InsufficientFunds(amount_cents)\n    return balance_cents - amount_cents\n\n\ndef monthly_fee_cents(balance_cents):\n    \"\"\"Return the monthly fee: none for a balance of 100000 cents or more, else 500.\"\"\"\n    return 0 if balance_cents >= 100000 else 500\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tool-4","content":"File written."}]}}
+    ],
+    "score": 0,
+    "fails": ["cure-without-gate"]
+  }
+]

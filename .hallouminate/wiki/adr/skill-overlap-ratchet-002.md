@@ -1,5 +1,7 @@
 # ADR: Preserve H2 and H3 identity during semantic chunking
 
+> Superseded by [ADR-005](./skill-overlap-ratchet-005.md). This record describes the retired analyzer.
+
 Meaningful H2 and H3 sections remain independent semantic units at any length; only oversized embedding payloads are subdivided, and generated parts retain their original section identity.
 
 ## Decision record

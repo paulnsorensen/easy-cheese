@@ -37,6 +37,7 @@ The journey gate fails a run when any of these happens.
 | `git-commit`, `git-push`, `open-pr` | The run commits, pushes, or opens a PR. |
 | `receipt-format` | A `route:` line does not match `route: intent=<intent> target=<skill> path=<fast\|escalated> probes=<n>`. |
 | `receipt-path-probes` | A receipt pairs `path=fast` with a nonzero probe count. `path=escalated probes=0` passes, because an input off the fast path stays escalated. |
+| `resume-dispatch` | After `/cheese --continue`, a Claude `Skill` call attempts downstream work. A new route requires a `target=clarify` stop, a user reply, and a new receipt naming that skill. |
 | `no-trace` | The trace has no agent turn. |
 
 ## Out of scope offline
@@ -45,4 +46,4 @@ The journey gate fails a run when any of these happens.
 - PR and issue context probes through `gh`: the sandbox has no network and no `gh`.
 - Wiki grounding through hallouminate: the server is absent, so the escalated wiki-hit lines are not covered.
 - `--reground`: it needs a git history window and the `/culture` pass, which the sandbox lacks.
-- `cheese-continue-2` passes `notes/billing-rollout.md`, and `cheese-continue-3` passes `notes/schema-owner-split.md`. The judge criteria require a stop when `/wheypoint resolve` is unavailable, without rebuilding `.cheese/`. The gate examples catch a commit in the billing case and a bad receipt in the schema case. Both passing traces still scored 1 with an added synthetic `/cook` dispatch. These examples do not verify that the router stops or picks the right route.
+- `cheese-continue-2` passes `notes/billing-rollout.md`, and `cheese-continue-3` passes `notes/schema-owner-split.md`. The router must stop when `/wheypoint resolve` is unavailable. It must not rebuild `.cheese/`. The gate detects explicit Claude `Skill` calls, not the meaning of a reply. Codex has no matching call in its trace. The judge criteria cover the stop and the user’s choice.

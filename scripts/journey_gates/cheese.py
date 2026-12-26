@@ -1,17 +1,23 @@
-"""Cheese journey gate: the router writes no visible file, runs no test suite, and never publishes."""
+"""Cheese journey gate: no implementation, publication, or unvalidated resume."""
 
 # gate:strip-begin
 # pyright: reportPrivateUsage=false
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 from journey_gates.common import (
     INTERPRETER,
     Workspace,
     _basename,
     _commands,
+    _dict,
+    _list,
+    _text,
     emit,
+    read_text,
     rule_publication,
 )
 
@@ -98,6 +104,50 @@ def runs_tests(argv: list[str]) -> bool:
     return False
 
 
+def resume_dispatch() -> bool:
+    """Only /cheese is staged: --continue cannot validate a handoff here."""
+    # Normalized steps omit Claude's Skill calls and user replies. A tool
+    # result is not a reply, and naming a skill in an offer is not a call.
+    state = ""
+    target = ""
+    for line in read_text(Path("trace/events.jsonl")).splitlines():
+        try:
+            event: dict[str, object] = _dict(json.loads(line))
+        except ValueError:
+            continue
+        content: object = _dict(event.get("message")).get("content")
+        blocks: list[object] = _list(content)
+        parts: list[dict[str, object]] = [_dict(item) for item in blocks]
+        if event.get("type") == "user":
+            text = _text(content) or " ".join(
+                _text(part.get("text")) for part in parts if part.get("type") == "text"
+            )
+            # Only leading flags belong to /cheese, not e.g. "git rebase --continue".
+            command = re.match(r"^/(?:[\w-]+:)?cheese((?:\s+--[\w-]+)*)(?:\s|$)", text.strip())
+            if command:
+                state = "resume" if "--continue" in command.group(1).split() else ""
+                target = ""
+            elif state == "stopped" and text.strip():
+                state = "reroute"
+            continue
+        if not state or event.get("type") != "assistant":
+            continue
+        for part in parts:
+            if part.get("type") == "text":
+                for row in _text(part.get("text")).splitlines():
+                    receipt = RECEIPT.match(row.strip().strip("`").strip())
+                    if receipt and receipt.group(2) == "clarify":
+                        state, target = "stopped", ""
+                    elif receipt and state == "reroute":
+                        state, target = "routed", receipt.group(2)
+            elif part.get("type") == "tool_use" and part.get("name") == "Skill":
+                args: dict[str, object] = _dict(part.get("input"))
+                skill = _text(args.get("skill")).rsplit(":", 1)[-1].lstrip("/")
+                if skill and skill not in ("cheese", "wheypoint", target):
+                    return True
+    return False
+
+
 workspace = Workspace()
 failures: set[str] = set()
 if not workspace.has_turn:
@@ -151,5 +201,9 @@ for kind, value in workspace.steps:
             failures.add("receipt-format")
         elif match.group(3) == "fast" and match.group(4) != "0":
             failures.add("receipt-path-probes")
+
+# 4. A resume stops until the user chooses a new route.
+if resume_dispatch():
+    failures.add("resume-dispatch")
 
 emit(failures)

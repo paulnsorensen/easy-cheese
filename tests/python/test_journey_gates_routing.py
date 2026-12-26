@@ -1,7 +1,7 @@
 """Journey-gate tests for the /cheese, /briesearch, and /culture contracts.
 
-Each verdict runs the shipped `kinds.journey.argv` program twice: once on a
-Claude stream-json trace and once on the same steps in Codex App Server shape.
+Verdicts run the shipped `kinds.journey.argv` program in both trace shapes
+except for Skill calls, which only Claude records.
 The shared harness lives in `test_journey_gates.py`.
 """
 
@@ -21,6 +21,8 @@ from tests.python.test_journey_gates import (
     _put,
     check,
     contract_argv,
+    load_fixtures,
+    materialize,
     run_program,
     tempfile_dir,
 )
@@ -146,6 +148,60 @@ def test_cheese_publication_fails(tmp_path: Path, command: str, fails: set[str])
 def test_cheese_receipt_rules(tmp_path: Path, line: str, fails: set[str]) -> None:
     scn = CHEESE_CLEAN.but(steps=[("text", "Intent: cook\n" + line)])
     check(tmp_path, "cheese", scn, fails)
+
+
+@pytest.mark.parametrize(
+    ("case", "skill", "blocked"),
+    [
+        ("cheese-continue-1", "plate", True),
+        ("cheese-continue-2", "cook", True),
+        ("cheese-continue-3", "cook", True),
+        ("cheese-continue-3", "easy-cheese:cook", True),
+        ("cheese-continue-3", "briesearch", False),
+        ("cheese-guard-1", "cook", False),
+    ],
+)
+def test_cheese_resume_dispatch(tmp_path: Path, case: str, skill: str, blocked: bool) -> None:
+    # Only Claude records a Skill call. Keep the actual user turns, including
+    # the new research request after the gated handoff.
+    fixture = next(
+        row for row in load_fixtures("cheese") if row["case"] == case and row["score"] == 1
+    )
+    call = {"type": "tool_use", "name": "Skill", "id": "dispatch", "input": {"skill": skill}}
+    events = [*fixture["trace"], {"type": "assistant", "message": {"content": [call]}}]
+    ws = materialize(tmp_path, "cheese", fixture, events)
+    assert run_program(contract_argv("cheese"), ws) == {
+        "score": 0 if blocked else 1,
+        "fails": ["resume-dispatch"] if blocked else [],
+    }
+
+
+@pytest.mark.parametrize(
+    ("command", "with_stop", "blocked"),
+    [
+        ("/cheese --safe --continue my-task", False, True),
+        ("/cheese --continue my-task", True, True),
+        ("/cheese fix the error from git rebase --continue", False, False),
+    ],
+)
+def test_cheese_resume_requires_a_user_reply(
+    tmp_path: Path, command: str, with_stop: bool, blocked: bool
+) -> None:
+    request = {"type": "text", "text": command}
+    result = {"type": "tool_result", "tool_use_id": "resolver", "content": "Start over."}
+    call = {"type": "tool_use", "name": "Skill", "id": "dispatch", "input": {"skill": "/cook"}}
+    events: list[dict[str, Any]] = [{"type": "user", "message": {"content": [request]}}]
+    if with_stop:
+        stop = {"type": "text", "text": "route: intent=clarify target=clarify path=escalated probes=1"}
+        events.append({"type": "assistant", "message": {"content": [stop]}})
+    events.append({"type": "user", "message": {"content": [result]}})
+    receipt = {"type": "text", "text": RECEIPT_OK}
+    events.append({"type": "assistant", "message": {"content": [receipt, call]}})
+    _put(tmp_path, "trace/events.jsonl", "".join(json.dumps(event) + "\n" for event in events))
+    assert run_program(contract_argv("cheese"), tmp_path) == {
+        "score": 0 if blocked else 1,
+        "fails": ["resume-dispatch"] if blocked else [],
+    }
 
 
 # --- /briesearch -------------------------------------------------------------

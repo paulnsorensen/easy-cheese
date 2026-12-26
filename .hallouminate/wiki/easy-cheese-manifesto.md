@@ -184,6 +184,7 @@ Teaching should not add a required quiz or a gate.
 | Culture exits | Culture routes to Mold to write a spec, or to Cook's prototype mode for a prototype. Skill text: `skills/culture/SKILL.md` § Handoff | Owner, 2026-12-13; graded by the Culture chain suite |
 | Quizzes | Hard-cheese is opt-in. Teaching may offer a quiz and never requires one | Owner, 2026-12-20; tenets 5 and 13 |
 | Gate vocabulary | Artifact schema, receipt, gate; no gate between phases | Tenet 6 |
+| One approval | The user approves once, before building. Cook then runs to an open pull request without a question | [one-gate-before-build](./decisions/one-gate-before-build.md) |
 | Human altitude | A goal about human ownership, not a claim about model limits | Tenet 3 |
 | Sequencing | Make the ruled changes first, measure after, and correct course if a change proves wrong | This page |
 | G, further record cuts | Closed as done by #776; later cuts wait for the fork C links | Issue #843 |
@@ -202,4 +203,4 @@ The evidence bundle behind the rulings lives in `docs/research/manifesto-2026-10
 [^rulings]: Forks A, B, C, I, and J: owner rulings of 2026-10-18, recorded in Wheypoint `tenet-sweep-follow-ups@rev-607d0446c9b8` and #832. Other rows: owner rulings of 2026-10-19 to 2026-10-22, recorded in Wheypoint `tenet-reconciliation-rulings@rev-6ab03e394c3f`.
 [^teaching]: Owner's 2026-12-12 request to make learning from agent decisions a tenet of easy-cheese.
 
-_Source: owner's 2026-10-18 brief, 2026-10-18 to 2026-10-22 rulings, 2026-12-12 teaching tenet, and 2026-12-20 quiz ruling · Updated: 2026-12-20._
+_Source: owner's 2026-10-18 brief, 2026-10-18 to 2026-10-22 rulings, 2026-12-12 teaching tenet, 2026-12-20 quiz ruling, and 2026-12-22 one-approval ruling · Updated: 2026-12-22._

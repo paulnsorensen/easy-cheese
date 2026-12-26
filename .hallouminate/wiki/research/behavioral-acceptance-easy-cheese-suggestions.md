@@ -141,6 +141,14 @@ candidate, and the candidate improved reserved tasks. Give each task a
 reference solution and a negative control. Keep the reserve untouched during
 iteration.
 
+## What a later vendor post adds to suggestions 1 and 2
+
+Anthropic's [Rethinking Claude Code best practices](../sources/rethinking-claude-code-best-practices.md) (2026-12-16) asks for the same acceptance check before the code, and adds two steps that this page does not have: a person reads the tests before the work starts, and a permission rule stops the agent from editing them. Easy-cheese does neither as a control.
+
+> ⚠️ Conflicts with [acceptance-demonstration-press-fold-001](../adr/acceptance-demonstration-press-fold-001.md): the ADR retired the RED gate, so Cook reports first coverage and nothing locks the tests. The ADR stays in force. See [the conflict list](../architecture/human-agent-control-roles.md#conflicts-with-recorded-easy-cheese-decisions).
+
+A portable form of the lock is the digest in suggestion 5: record the digest of the acceptance check at dispatch, and reject a candidate that changes it.
+
 ## Wiki drift found during this ingest
 
 Before adopting suggestion 2, reconcile pages that still describe `/cut` and
@@ -157,4 +165,4 @@ and budget. Judge both with a check the implementing agent cannot edit.
 Report first-attempt success, eventual success, repair time, and review
 defects separately.
 
-_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498) · Updated: 2026-12-20 · Supersedes: "None of these is adopted" · 2026-12-20_
+_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340 · Updated: 2026-12-22 · Supersedes: "None of these is adopted" · 2026-12-20_

@@ -37,7 +37,7 @@ Use [`references/handoff-gate.md`](references/handoff-gate.md).
 `/cheese` is a router, not a worker.
 It never edits files, runs tests, commits, pushes, or opens pull requests.
 No user request, repeated push, or clarifying answer lifts this.
-Instead, name the target skill, print the receipt, and dispatch; give the command if it cannot load.
+When dispatch is allowed, name the target skill, print the receipt, and dispatch; give the command if it cannot load.
 Use only the host's read, search, and dispatch capabilities.
 This binds only the router; an invoked skill follows its own rules.
 
@@ -112,10 +112,17 @@ Skip this check silently when the directory is absent or the intent is not `mold
 Use `/cheese --continue <slug-or-note-path>` to resume manually from a fresh context.
 Use it after conversation compaction, a stopped `/cook` fan pathway, or a manual resume request.
 Resolve the argument through `/wheypoint resolve --ref <absolute-path | work-id | slug>`.
+
+If the resolver is unavailable, say so and list the locations checked.
+Never infer a phase from the request or a hand-read note.
+Offer a fresh start with `/mold` for a fuzzy spec or `/cook` for a clear request.
+Print a `target=clarify` receipt and stop without dispatch.
+
 Dispatch only the validated authoritative current revision.
 The runtime provides the deterministic legacy-note fallback.
 Never select a note by modification time, session, or slug recency.
 Never reconstruct `.cheese/` to make a resume work.
+Never commit or publish to Git to make a resume work.
 Ambiguity, unresolved lineage, integrity failures, and `status: gated:` stop automatic dispatch.
 Read [`references/continue-resume.md`](references/continue-resume.md) before dispatch.
 For a `next:` list, parse the required `order:` through the same reference.
@@ -179,7 +186,7 @@ Always emit, in order:
 
    This line is the terminal routing boundary. Never put a duration or a timestamp in it. The host timestamps the line. See [`references/routing-receipt.md`](references/routing-receipt.md) for all fields and rules.
 
-Then dispatch in the same turn.
+Then dispatch in the same turn only if the gates allow it.
 Under `--safe`, use the handoff gate.
 For `clarify`, replace the dispatch with the single clarifying question.
 The receipt still prints, with `target=clarify` and the actual probe count.

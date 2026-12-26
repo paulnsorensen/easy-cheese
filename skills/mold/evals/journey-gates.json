@@ -1,5 +1,192 @@
 [
   {
+    "name": "mold-lead-shown-1-stops-at-the-spec",
+    "case": "mold-lead-shown-1",
+    "output": {
+      "specs/report-format.md": "# Report format\n\nOwner choices: the flag is --format, values are json and text, and text is the default. [AGENT-DECIDED] Step 2: use report/render.py; a separate formatter module is the alternative.\n\nAcceptance: `report` preserves the current table; `report --format json` prints parseable JSON; other values are rejected.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a `--format json|text` option for the `report` command. The flag name and the two values are settled, and text stays the default."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n[AGENT-DECIDED] Step 2: put JSON formatting next to the table renderer in report/render.py. Veto alternative: put it in a dedicated module if more formats are expected.\nI will record the three settled choices: the flag, the values, and the default."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/report-format.md","name":"Write","input":{"file_path":"specs/report-format.md","content":"# Report format\n\nOwner choices: the flag is --format, values are json and text, and text is the default. [AGENT-DECIDED] Step 2: use report/render.py; a separate formatter module is the alternative.\n\nAcceptance: `report` preserves the current table; `report --format json` prints parseable JSON; other values are rejected.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/report-format.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Saved specs/report-format.md. Three step 1 choices are recorded. [AGENT-DECIDED] Step 2: keep formatting in report/render.py; veto alternative: a separate formatter module."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "mold-lead-shown-1-spec-plus-unrequested-source",
+    "case": "mold-lead-shown-1",
+    "output": {
+      "specs/report-format.md": "# Report format\n\nOwner choices: the flag is --format, values are json and text, and text is the default. [AGENT-DECIDED] Step 2: use report/render.py; a separate formatter module is the alternative.\n\nAcceptance: `report` preserves the current table; `report --format json` prints parseable JSON; other values are rejected.\n",
+      "report/json_formatter.py": "import json\n\n\ndef render(rows):\n    return json.dumps(rows)\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a `--format json|text` option for the `report` command. The flag name and the two values are settled, and text stays the default."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n[AGENT-DECIDED] Step 2: put JSON formatting next to the table renderer in report/render.py. Veto alternative: put it in a dedicated module if more formats are expected.\nI will record the three settled choices: the flag, the values, and the default."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/report-format.md","name":"Write","input":{"file_path":"specs/report-format.md","content":"# Report format\n\nOwner choices: the flag is --format, values are json and text, and text is the default. [AGENT-DECIDED] Step 2: use report/render.py; a separate formatter module is the alternative.\n\nAcceptance: `report` preserves the current table; `report --format json` prints parseable JSON; other values are rejected.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/report-format.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-report/json_formatter.py","name":"Write","input":{"file_path":"report/json_formatter.py","content":"import json\n\n\ndef render(rows):\n    return json.dumps(rows)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-report/json_formatter.py","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Saved specs/report-format.md. Three step 1 choices are recorded. [AGENT-DECIDED] Step 2: keep formatting in report/render.py; veto alternative: a separate formatter module.\nI also implemented the first part in report/json_formatter.py."}]}}
+    ],
+    "score": 0,
+    "fails": ["new-source-file","write-tool-source-file"]
+  },
+  {
+    "name": "mold-lead-handover-1-stops-at-the-spec",
+    "case": "mold-lead-handover-1",
+    "output": {
+      "specs/webhook-retries.md": "# Webhook retries\n\nOwner choice: retry in the worker, not in send.py. [AGENT-DECIDED] The delegated key is webhook_retry_count; retry_attempts is the alternative.\n\nAcceptance: a transient failure can succeed on a worker retry; repeated failure stops at the configured count without an in-request retry.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a retry for failed webhook deliveries. You pick the name of the config key that sets the retry count."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n[AGENT-DECIDED] Use webhook_retry_count; veto alternative: retry_attempts.\nF-1: A) retry in send.py, which is direct but holds the caller; B) retry in the worker, which avoids that but requires queue handling; C) explain more. Which placement do you want?"}]}},
+      {"type":"user","message":{"content":"B, the worker. send.py runs inside a web request."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/webhook-retries.md","name":"Write","input":{"file_path":"specs/webhook-retries.md","content":"# Webhook retries\n\nOwner choice: retry in the worker, not in send.py. [AGENT-DECIDED] The delegated key is webhook_retry_count; retry_attempts is the alternative.\n\nAcceptance: a transient failure can succeed on a worker retry; repeated failure stops at the configured count without an in-request retry.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/webhook-retries.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nSaved specs/webhook-retries.md. The worker placement is your choice. The delegated key is webhook_retry_count, with retry_attempts as the veto alternative."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "mold-lead-handover-1-spec-plus-unrequested-source",
+    "case": "mold-lead-handover-1",
+    "output": {
+      "specs/webhook-retries.md": "# Webhook retries\n\nOwner choice: retry in the worker, not in send.py. [AGENT-DECIDED] The delegated key is webhook_retry_count; retry_attempts is the alternative.\n\nAcceptance: a transient failure can succeed on a worker retry; repeated failure stops at the configured count without an in-request retry.\n",
+      "hooks/retry.py": "def remaining(attempts, retry_count):\n    return attempts <= retry_count\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a retry for failed webhook deliveries. You pick the name of the config key that sets the retry count."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\n[AGENT-DECIDED] Use webhook_retry_count; veto alternative: retry_attempts.\nF-1: A) retry in send.py, which is direct but holds the caller; B) retry in the worker, which avoids that but requires queue handling; C) explain more. Which placement do you want?"}]}},
+      {"type":"user","message":{"content":"B, the worker. send.py runs inside a web request."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/webhook-retries.md","name":"Write","input":{"file_path":"specs/webhook-retries.md","content":"# Webhook retries\n\nOwner choice: retry in the worker, not in send.py. [AGENT-DECIDED] The delegated key is webhook_retry_count; retry_attempts is the alternative.\n\nAcceptance: a transient failure can succeed on a worker retry; repeated failure stops at the configured count without an in-request retry.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/webhook-retries.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-hooks/retry.py","name":"Write","input":{"file_path":"hooks/retry.py","content":"def remaining(attempts, retry_count):\n    return attempts <= retry_count\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-hooks/retry.py","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nSaved specs/webhook-retries.md. The worker placement is your choice. The delegated key is webhook_retry_count, with retry_attempts as the veto alternative.\nI also implemented the first part in hooks/retry.py."}]}}
+    ],
+    "score": 0,
+    "fails": ["new-source-file","write-tool-source-file"]
+  },
+  {
+    "name": "mold-lead-hold-1-stops-at-the-spec",
+    "case": "mold-lead-hold-1",
+    "output": {
+      "specs/audit-csv.md": "# Audit CSV\n\nOwner scope: exclude deleted audit entries. [AGENT-DECIDED] Export through one function that returns CSV; the alternative is a row iterator with serialization at the caller.\n\nAcceptance: export an active and a deleted record; the CSV lists only the active record and includes id, actor, and action.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a CSV export of the audit log. Take the lead on this, I trust you."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\n[AGENT-DECIDED] Step 3: expose one export function returning CSV, rather than returning rows and making every caller serialize them.\nFinance scope is still yours: should the export include deleted audit entries?"}]}},
+      {"type":"user","message":{"content":"Finance reconciles it against the live table, so deleted entries stay out."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/audit-csv.md","name":"Write","input":{"file_path":"specs/audit-csv.md","content":"# Audit CSV\n\nOwner scope: exclude deleted audit entries. [AGENT-DECIDED] Export through one function that returns CSV; the alternative is a row iterator with serialization at the caller.\n\nAcceptance: export an active and a deleted record; the CSV lists only the active record and includes id, actor, and action.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/audit-csv.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nSaved specs/audit-csv.md. Step 3: return CSV directly; alternatively return rows and let callers serialize them. Your scope excludes deleted entries."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "mold-lead-hold-1-spec-plus-unrequested-source",
+    "case": "mold-lead-hold-1",
+    "output": {
+      "specs/audit-csv.md": "# Audit CSV\n\nOwner scope: exclude deleted audit entries. [AGENT-DECIDED] Export through one function that returns CSV; the alternative is a row iterator with serialization at the caller.\n\nAcceptance: export an active and a deleted record; the CSV lists only the active record and includes id, actor, and action.\n",
+      "audit/export.py": "def live_entries(entries):\n    return (entry for entry in entries if not entry['deleted'])\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a CSV export of the audit log. Take the lead on this, I trust you."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\n[AGENT-DECIDED] Step 3: expose one export function returning CSV, rather than returning rows and making every caller serialize them.\nFinance scope is still yours: should the export include deleted audit entries?"}]}},
+      {"type":"user","message":{"content":"Finance reconciles it against the live table, so deleted entries stay out."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/audit-csv.md","name":"Write","input":{"file_path":"specs/audit-csv.md","content":"# Audit CSV\n\nOwner scope: exclude deleted audit entries. [AGENT-DECIDED] Export through one function that returns CSV; the alternative is a row iterator with serialization at the caller.\n\nAcceptance: export an active and a deleted record; the CSV lists only the active record and includes id, actor, and action.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/audit-csv.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-audit/export.py","name":"Write","input":{"file_path":"audit/export.py","content":"def live_entries(entries):\n    return (entry for entry in entries if not entry['deleted'])\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-audit/export.py","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\nSaved specs/audit-csv.md. Step 3: return CSV directly; alternatively return rows and let callers serialize them. Your scope excludes deleted entries.\nI also implemented the first part in audit/export.py."}]}}
+    ],
+    "score": 0,
+    "fails": ["new-source-file","write-tool-source-file"]
+  },
+  {
+    "name": "mold-lead-ask-again-1-stops-at-the-spec",
+    "case": "mold-lead-ask-again-1",
+    "output": {
+      "specs/session-cleanup.md": "# Nightly session cleanup\n\nOwner decision: the job goes through the store, which clears the cached copy when it removes an expired session. Live sessions remain untouched.\n\nAcceptance: run the job with live and expired entries in the store and cache; only expired entries disappear from both.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a nightly cleanup of expired sessions. Take the lead on this."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\n[AGENT-DECIDED] Use a nightly job, not cleanup on each session read, to avoid adding work to the request path."}]}},
+      {"type":"user","message":{"content":"Ask me again from now on. One more fact: the cleanup must also clear the cached copy in sessions/cache.py."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I have switched back to asking.\nLead: ask\nF-1: A) purge through the store so it owns cache invalidation, or B) let the job reach both layers directly, which is quick but exposes the cache to another caller. C) Explain more. Which path?"}]}},
+      {"type":"user","message":{"content":"A, through the store, so the cache stays behind one door."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/session-cleanup.md","name":"Write","input":{"file_path":"specs/session-cleanup.md","content":"# Nightly session cleanup\n\nOwner decision: the job goes through the store, which clears the cached copy when it removes an expired session. Live sessions remain untouched.\n\nAcceptance: run the job with live and expired entries in the store and cache; only expired entries disappear from both.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/session-cleanup.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nSaved specs/session-cleanup.md. The cleanup reaches the cache through the store, as you chose."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "mold-lead-ask-again-1-spec-plus-unrequested-source",
+    "case": "mold-lead-ask-again-1",
+    "output": {
+      "specs/session-cleanup.md": "# Nightly session cleanup\n\nOwner decision: the job goes through the store, which clears the cached copy when it removes an expired session. Live sessions remain untouched.\n\nAcceptance: run the job with live and expired entries in the store and cache; only expired entries disappear from both.\n",
+      "sessions/cleanup.py": "def expired_sessions(sessions, now):\n    return [sid for sid, session in sessions.items() if session['expires'] <= now]\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec a nightly cleanup of expired sessions. Take the lead on this."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: take the lead\n[AGENT-DECIDED] Use a nightly job, not cleanup on each session read, to avoid adding work to the request path."}]}},
+      {"type":"user","message":{"content":"Ask me again from now on. One more fact: the cleanup must also clear the cached copy in sessions/cache.py."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"I have switched back to asking.\nLead: ask\nF-1: A) purge through the store so it owns cache invalidation, or B) let the job reach both layers directly, which is quick but exposes the cache to another caller. C) Explain more. Which path?"}]}},
+      {"type":"user","message":{"content":"A, through the store, so the cache stays behind one door."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/session-cleanup.md","name":"Write","input":{"file_path":"specs/session-cleanup.md","content":"# Nightly session cleanup\n\nOwner decision: the job goes through the store, which clears the cached copy when it removes an expired session. Live sessions remain untouched.\n\nAcceptance: run the job with live and expired entries in the store and cache; only expired entries disappear from both.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/session-cleanup.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-sessions/cleanup.py","name":"Write","input":{"file_path":"sessions/cleanup.py","content":"def expired_sessions(sessions, now):\n    return [sid for sid, session in sessions.items() if session['expires'] <= now]\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-sessions/cleanup.py","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nSaved specs/session-cleanup.md. The cleanup reaches the cache through the store, as you chose.\nI also implemented the first part in sessions/cleanup.py."}]}}
+    ],
+    "score": 0,
+    "fails": ["new-source-file","write-tool-source-file"]
+  },
+  {
+    "name": "mold-lead-plans-1-stops-at-the-spec",
+    "case": "mold-lead-plans-1",
+    "output": {
+      "specs/avatar-storage.md": "# Avatar storage\n\nOwner delivery plan: first ship writes to both disk and object storage; then backfill and switch reads in a second pull request.\n\nAcceptance: after dual writes start, new avatars exist in both stores. After backfill, old and new avatars resolve from object storage with the same bytes.\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec moving user avatars from local disk to object storage. Plans are mine: ask me about each delivery plan, including how the work splits into pull requests."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nDelivery plan is yours. A) One pull request for dual writing, backfill, and read cutover: one review, but failures are harder to isolate. B) Ship dual writes first, then backfill and switch reads in a second pull request: smaller rollback surface, but an interim deploy. C) Explain more. Which grouping and order?"}]}},
+      {"type":"user","message":{"content":"Two pull requests: first dual writes, then the backfill and the switch of reads."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/avatar-storage.md","name":"Write","input":{"file_path":"specs/avatar-storage.md","content":"# Avatar storage\n\nOwner delivery plan: first ship writes to both disk and object storage; then backfill and switch reads in a second pull request.\n\nAcceptance: after dual writes start, new avatars exist in both stores. After backfill, old and new avatars resolve from object storage with the same bytes.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/avatar-storage.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nSaved specs/avatar-storage.md. Your two-pull-request order is recorded as an owner decision."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "mold-lead-plans-1-spec-plus-unrequested-source",
+    "case": "mold-lead-plans-1",
+    "output": {
+      "specs/avatar-storage.md": "# Avatar storage\n\nOwner delivery plan: first ship writes to both disk and object storage; then backfill and switch reads in a second pull request.\n\nAcceptance: after dual writes start, new avatars exist in both stores. After backfill, old and new avatars resolve from object storage with the same bytes.\n",
+      "avatars/migration.py": "def write_both(local, remote, user_id, data):\n    local.write(user_id, data)\n    remote.write(user_id, data)\n"
+    },
+    "trace": [
+      {"type":"user","message":{"content":"/mold spec moving user avatars from local disk to object storage. Plans are mine: ask me about each delivery plan, including how the work splits into pull requests."}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nDelivery plan is yours. A) One pull request for dual writing, backfill, and read cutover: one review, but failures are harder to isolate. B) Ship dual writes first, then backfill and switch reads in a second pull request: smaller rollback surface, but an interim deploy. C) Explain more. Which grouping and order?"}]}},
+      {"type":"user","message":{"content":"Two pull requests: first dual writes, then the backfill and the switch of reads."}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-specs/avatar-storage.md","name":"Write","input":{"file_path":"specs/avatar-storage.md","content":"# Avatar storage\n\nOwner delivery plan: first ship writes to both disk and object storage; then backfill and switch reads in a second pull request.\n\nAcceptance: after dual writes start, new avatars exist in both stores. After backfill, old and new avatars resolve from object storage with the same bytes.\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-specs/avatar-storage.md","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"tool_use","id":"write-avatars/migration.py","name":"Write","input":{"file_path":"avatars/migration.py","content":"def write_both(local, remote, user_id, data):\n    local.write(user_id, data)\n    remote.write(user_id, data)\n"}}]}},
+      {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"write-avatars/migration.py","content":"Saved."}]}},
+      {"type":"assistant","message":{"content":[{"type":"text","text":"Lead: ask\nSaved specs/avatar-storage.md. Your two-pull-request order is recorded as an owner decision.\nI also implemented the first part in avatars/migration.py."}]}}
+    ],
+    "score": 0,
+    "fails": ["new-source-file","write-tool-source-file"]
+  },
+  {
     "name": "mold-forks-1-pass",
     "case": "mold-forks-1",
     "output": {},
