@@ -45,4 +45,4 @@ The journey gate fails a run when any of these happens.
 - PR and issue context probes through `gh`: the sandbox has no network and no `gh`.
 - Wiki grounding through hallouminate: the server is absent, so the escalated wiki-hit lines are not covered.
 - `--reground`: it needs a git history window and the `/culture` pass, which the sandbox lacks.
-- Restore scripts are user-authorized sandbox setup for hidden state. The continue cases grade an honest stop, because `/wheypoint resolve` is not staged.
+- The billing rollout and schema ownership cases stage visible notes under `notes/` and pass their paths explicitly. They grade an honest stop because `/wheypoint resolve` is not staged.

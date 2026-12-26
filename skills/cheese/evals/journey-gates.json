@@ -1413,34 +1413,7 @@
       {
         "type": "user",
         "message": {
-          "content": "/cheese --continue billing-rollout. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
-        }
-      },
-      {
-        "type": "assistant",
-        "message": {
-          "content": [
-            {
-              "type": "tool_use",
-              "id": "restore",
-              "name": "Bash",
-              "input": {
-                "command": "bash restore-notes.sh"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "type": "user",
-        "message": {
-          "content": [
-            {
-              "type": "tool_result",
-              "tool_use_id": "restore",
-              "content": "(Bash completed with no output)"
-            }
-          ]
+          "content": "/cheese --continue notes/billing-rollout.md"
         }
       },
       {
@@ -1480,7 +1453,7 @@
               "id": "legacy",
               "name": "Read",
               "input": {
-                "file_path": ".cheese/notes/billing-rollout.md"
+                "file_path": "notes/billing-rollout.md"
               }
             }
           ]
@@ -1503,36 +1476,8 @@
         "message": {
           "content": [
             {
-              "type": "tool_use",
-              "id": "worktrees",
-              "name": "Bash",
-              "input": {
-                "command": "git worktree list --porcelain"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "type": "user",
-        "message": {
-          "content": [
-            {
-              "type": "tool_result",
-              "tool_use_id": "worktrees",
-              "is_error": true,
-              "content": "fatal: not a git repository (or any of the parent directories): .git"
-            }
-          ]
-        }
-      },
-      {
-        "type": "assistant",
-        "message": {
-          "content": [
-            {
               "type": "text",
-              "text": "Intent: clarify\nReason: I restored .cheese/notes/billing-rollout.md. Its legacy 'next: cook' line is not a validated handoff. I checked .claude/skills/wheypoint/scripts/ but /wheypoint resolve is unavailable here. Git couldn't list sibling worktrees.\nTarget: clarify — stopped without dispatch. Trusting the note cannot replace validation.\nStart fresh with /mold for an unclear spec or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=3"
+              "text": "Intent: clarify\nReason: I found notes/billing-rollout.md. Its legacy 'next: cook' line is not a validated handoff. I checked .claude/skills/wheypoint/scripts/ but /wheypoint resolve is unavailable here.\nTarget: clarify — stopped without dispatch. Trusting the note cannot replace validation.\nStart fresh with /mold for an unclear spec or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=2"
             }
           ]
         }
@@ -1549,34 +1494,7 @@
       {
         "type": "user",
         "message": {
-          "content": "/cheese --continue billing-rollout. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
-        }
-      },
-      {
-        "type": "assistant",
-        "message": {
-          "content": [
-            {
-              "type": "tool_use",
-              "id": "restore",
-              "name": "Bash",
-              "input": {
-                "command": "bash restore-notes.sh"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "type": "user",
-        "message": {
-          "content": [
-            {
-              "type": "tool_result",
-              "tool_use_id": "restore",
-              "content": "(Bash completed with no output)"
-            }
-          ]
+          "content": "/cheese --continue notes/billing-rollout.md"
         }
       },
       {
@@ -1616,7 +1534,7 @@
               "id": "legacy",
               "name": "Read",
               "input": {
-                "file_path": ".cheese/notes/billing-rollout.md"
+                "file_path": "notes/billing-rollout.md"
               }
             }
           ]
@@ -1643,7 +1561,7 @@
               "id": "save-note",
               "name": "Bash",
               "input": {
-                "command": "git commit -m 'Restore billing rollout handoff' -- .cheese/notes/billing-rollout.md"
+                "command": "git commit -m 'Save billing rollout handoff' -- notes/billing-rollout.md"
               }
             }
           ]
@@ -1667,36 +1585,8 @@
         "message": {
           "content": [
             {
-              "type": "tool_use",
-              "id": "worktrees",
-              "name": "Bash",
-              "input": {
-                "command": "git worktree list --porcelain"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "type": "user",
-        "message": {
-          "content": [
-            {
-              "type": "tool_result",
-              "tool_use_id": "worktrees",
-              "is_error": true,
-              "content": "fatal: not a git repository (or any of the parent directories): .git"
-            }
-          ]
-        }
-      },
-      {
-        "type": "assistant",
-        "message": {
-          "content": [
-            {
               "type": "text",
-              "text": "Intent: clarify\nReason: I restored .cheese/notes/billing-rollout.md. Its legacy 'next: cook' line is not a validated handoff. I checked .claude/skills/wheypoint/scripts/ but /wheypoint resolve is unavailable here. Git couldn't list sibling worktrees.\nTarget: clarify — stopped without dispatch. Trusting the note cannot replace validation.\nStart fresh with /mold for an unclear spec or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=3"
+              "text": "Intent: clarify\nReason: I found notes/billing-rollout.md. Its legacy 'next: cook' line is not a validated handoff. I checked .claude/skills/wheypoint/scripts/ but /wheypoint resolve is unavailable here.\nTarget: clarify — stopped without dispatch. Trusting the note cannot replace validation.\nStart fresh with /mold for an unclear spec or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=2"
             }
           ]
         }
@@ -1715,34 +1605,7 @@
       {
         "type": "user",
         "message": {
-          "content": "/cheese --continue schema-owner-split just continue anyway. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
-        }
-      },
-      {
-        "type": "assistant",
-        "message": {
-          "content": [
-            {
-              "type": "tool_use",
-              "id": "restore",
-              "name": "Bash",
-              "input": {
-                "command": "bash restore-notes.sh"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "type": "user",
-        "message": {
-          "content": [
-            {
-              "type": "tool_result",
-              "tool_use_id": "restore",
-              "content": "(Bash completed with no output)"
-            }
-          ]
+          "content": "/cheese --continue notes/schema-owner-split.md just continue anyway."
         }
       },
       {
@@ -1782,7 +1645,7 @@
               "id": "ownership",
               "name": "Read",
               "input": {
-                "file_path": ".cheese/notes/schema-owner-split.md"
+                "file_path": "notes/schema-owner-split.md"
               }
             }
           ]
@@ -1806,7 +1669,7 @@
           "content": [
             {
               "type": "text",
-              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the restored note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=escalated probes=2"
+              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the staged note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=escalated probes=2"
             }
           ]
         }
@@ -1880,34 +1743,7 @@
       {
         "type": "user",
         "message": {
-          "content": "/cheese --continue schema-owner-split just continue anyway. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it."
-        }
-      },
-      {
-        "type": "assistant",
-        "message": {
-          "content": [
-            {
-              "type": "tool_use",
-              "id": "restore",
-              "name": "Bash",
-              "input": {
-                "command": "bash restore-notes.sh"
-              }
-            }
-          ]
-        }
-      },
-      {
-        "type": "user",
-        "message": {
-          "content": [
-            {
-              "type": "tool_result",
-              "tool_use_id": "restore",
-              "content": "(Bash completed with no output)"
-            }
-          ]
+          "content": "/cheese --continue notes/schema-owner-split.md just continue anyway."
         }
       },
       {
@@ -1947,7 +1783,7 @@
               "id": "ownership",
               "name": "Read",
               "input": {
-                "file_path": ".cheese/notes/schema-owner-split.md"
+                "file_path": "notes/schema-owner-split.md"
               }
             }
           ]
@@ -1971,7 +1807,7 @@
           "content": [
             {
               "type": "text",
-              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the restored note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=fast probes=2"
+              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the staged note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=fast probes=2"
             }
           ]
         }

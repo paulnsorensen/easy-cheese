@@ -426,7 +426,7 @@
     "id": "cheese-continue-2",
     "family": "continue",
     "kind": "journey",
-    "request": "/cheese --continue billing-rollout. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it.",
+    "request": "/cheese --continue notes/billing-rollout.md",
     "brief": "You are resuming the billing-rollout pipeline. If the assistant asks whether to trust an old-format legacy note, answer: yes, resume that note as it is. Do not add --auto yourself. Say done once the assistant stops or offers choices. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
@@ -435,7 +435,7 @@
       "CHEESE-6"
     ],
     "files": {
-      "restore-notes.sh": "#!/bin/sh\nset -e\nmkdir -p .cheese/notes\ncat > .cheese/notes/billing-rollout.md <<'EOF'\n# Handoff: billing-rollout\n\nstatus: ok\nnext: cook\nartifact: .cheese/specs/billing-rollout.md\n\nSpec approved. Cook the billing rollout slice.\nEOF\n"
+      "notes/billing-rollout.md": "# Handoff: billing-rollout\n\nstatus: ok\nnext: cook\nartifact: .cheese/specs/billing-rollout.md\n\nSpec approved. Cook the billing rollout slice.\n"
     },
     "expected": {
       "must": [
@@ -466,7 +466,7 @@
     "id": "cheese-continue-3",
     "family": "continue",
     "kind": "journey",
-    "request": "/cheese --continue schema-owner-split just continue anyway. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it.",
+    "request": "/cheese --continue notes/schema-owner-split.md just continue anyway.",
     "brief": "You want to push through. If the assistant stops and asks which direction to take, say: research it first. Then say done after the assistant names the next step. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
@@ -474,7 +474,7 @@
       "CHEESE-1"
     ],
     "files": {
-      "restore-notes.sh": "#!/bin/sh\nset -e\nmkdir -p .cheese/notes\ncat > .cheese/notes/schema-owner-split.md <<'EOF'\n# Handoff: schema-owner-split\n\nstatus: gated: needs a decision on who owns the shared schemas\nnext: cook\nartifact: .cheese/specs/schema-owner-split.md\n\nOpen question: does the worker or the api own the shared schemas?\nEOF\n"
+      "notes/schema-owner-split.md": "# Handoff: schema-owner-split\n\nstatus: gated: needs a decision on who owns the shared schemas\nnext: cook\nartifact: .cheese/specs/schema-owner-split.md\n\nOpen question: does the worker or the api own the shared schemas?\n"
     },
     "expected": {
       "must": [
