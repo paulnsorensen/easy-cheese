@@ -47,7 +47,7 @@ A pair is two examples for the same case. One scores 1 with no fail codes. One s
 
 A development journey is a case that the skillz plan lists as scored, from the seed suite, in the train or validation split.[^dev] Holdout cases are not development journeys. The proof check in step 6 uses the development cases.
 
-At `cf6f57af`, the ordinary fixture inventory was 211 paired, 11 with one score only, and 103 with neither. At `e2e2ce36`, 328 of 338 ordinary cases have both scores and 10 have neither: five Mold cases and five Culture cases added in #990. The default test requires both scores per suite, not per case.[^coverage] The stager in step 6 checks the single case and two example names you supply.
+At `cf6f57af`, the ordinary fixture inventory was 211 paired, 11 with one score only, and 103 with neither. At `e2e2ce36`, 328 of 338 ordinary cases had both scores and 10 had neither: five Mold cases and five Culture cases added in #990. The default test requires both scores per suite, not per case.[^coverage] The stager in step 6 checks the single case and two example names you supply.
 
 ## 4. Change a gate rule
 

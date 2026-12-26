@@ -7,6 +7,7 @@
 - [fanout-artifact-format-question](./fanout-artifact-format-question.md) — Fan-out artifact format: the standing shared-store re-evaluation
 - [handoff-preamble-grammar](./handoff-preamble-grammar.md) — Handoff preamble grammar
 - [hard-cheese-gate-contract](./hard-cheese-gate-contract.md) — Hard-cheese gate contract
+- [human-agent-control-roles](./human-agent-control-roles.md) — Human, agent, and control roles
 - [journey-case-authoring](./journey-case-authoring.md) — Journey case authoring
 - [journey-eval-gates](./journey-eval-gates.md) — Journey eval gates
 - [plate-runtime-contract](./plate-runtime-contract.md) — Plate runtime contract
