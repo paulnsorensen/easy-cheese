@@ -198,3 +198,11 @@
 - 2026-12-21 · journey-eval-docs · new-page · gotchas/mold-review-sketch-load-order.md · the Mold review editor mounts only after the working copy loads (#957), and the tests hold the request to prove the order (#930).
 
 - 2026-12-25 · journey-eval-docs · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md · checked gate sizes and example coverage on main after #987, #988, #990, and #991; no gate, example, or contract changes.
+
+- 2026-12-26 · c4db1b51e9b64d33 · new-page · sources/swe-skills-bench.md · Han et al. v2: paired checks for 98 individual skills, missing procedures and interference from templates.
+
+- 2026-12-26 · 5f3600c09457f0ff · new-page · sources/when-skill-libraries-help-coding-agents.md · Thangarajah et al. v1: outcomes in 54 library settings, limits of workflow diagnostics and the gains, regressions and effort of SP-Fix.
+
+- 2026-12-26 · c4db1b51e9b64d33 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: identify a repeated unaided failure and compare the same tasks with and without a skill.
+
+- 2026-12-26 · 5f3600c09457f0ff · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: compare rescues, regressions and effort, not adherence alone. All 13 frozen probes passed across the three pages.
