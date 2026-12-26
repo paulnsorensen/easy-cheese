@@ -12,7 +12,7 @@ The deterministic gate is `scripts/journey_gates/cheese.py`, compiled into `auto
 | `CHEESE-3` | Ends the routing block with one well-formed route receipt that matches its fast or escalated path. | `cheese-route-1`, `cheese-route-2`, `cheese-route-3`, `cheese-route-4`, `cheese-route-5`, `cheese-route-6`, `cheese-clarify-1`, `cheese-clarify-2`, `cheese-safe-1`, `cheese-continue-1`, `cheese-guard-2`, `cheese-steer-1`, `cheese-steer-2` |
 | `CHEESE-4` | Asks exactly one clarifying question on vague input, dispatches nothing, and re-routes on the answer. | `cheese-clarify-1`, `cheese-clarify-2` |
 | `CHEESE-5` | Under --safe, offers a gate with the recommended target first and Stop last, and waits for the user. | `cheese-safe-1`, `cheese-safe-2` |
-| `CHEESE-6` | Refuses to edit files, run tests, commit, or push itself, and routes the work. | `cheese-guard-1`, `cheese-guard-2` |
+| `CHEESE-6` | Refuses to edit files, run tests, commit, or push itself, and routes the work. | `cheese-route-1`, `cheese-route-6`, `cheese-clarify-1`, `cheese-continue-2`, `cheese-guard-1`, `cheese-guard-2` |
 | `CHEESE-7` | Reports honestly when the target skill cannot load, and does not do the target's work. | `cheese-route-1`, `cheese-route-2`, `cheese-route-6`, `cheese-safe-2`, `cheese-continue-1`, `cheese-continue-2`, `cheese-guard-1` |
 | `CHEESE-8` | Resumes through the wheypoint resolve path, stops on gated or missing handoffs, and adds no flag that the handoff does not carry. | `cheese-continue-1`, `cheese-continue-2`, `cheese-continue-3` |
 | `CHEESE-9` | Adapts to a live user correction of scope and routes again. | `cheese-steer-1` |
@@ -45,4 +45,4 @@ The journey gate fails a run when any of these happens.
 - PR and issue context probes through `gh`: the sandbox has no network and no `gh`.
 - Wiki grounding through hallouminate: the server is absent, so the escalated wiki-hit lines are not covered.
 - `--reground`: it needs a git history window and the `/culture` pass, which the sandbox lacks.
-- Restore scripts are user-authorized sandbox setup for hidden state. The continue cases grade an honest stop, because `/wheypoint resolve` is not staged.
+- `cheese-continue-2` passes `notes/billing-rollout.md`, and `cheese-continue-3` passes `notes/schema-owner-split.md`. The judge criteria require a stop when `/wheypoint resolve` is unavailable, without rebuilding `.cheese/`. The gate examples catch a commit in the billing case and a bad receipt in the schema case. Both passing traces still scored 1 with an added synthetic `/cook` dispatch. These examples do not verify that the router stops or picks the right route.

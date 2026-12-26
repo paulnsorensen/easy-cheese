@@ -459,20 +459,28 @@ class TestLiveDirectivesNeverWaiveIntegrityGates:
 
     def test_skill_states_the_integrity_exception(self) -> None:
         body = _text(CHEESE)
+        flow = body[body.index("## Flow\n") :]
+        step_zero = flow[: flow.index("\n1. ")]
         assert (
-            "**Exception: a live directive never waives a resume integrity gate.**"
-            in body
-        )
+            "**Exception: a live directive never waives `## Boundaries` "
+            + "or a resume integrity gate.**"
+        ) in step_zero
         assert "still stop dispatch" in body
 
     def test_skill_defers_gate_detail_to_the_resume_reference(self) -> None:
         body = _text(CHEESE)
         assert "A live directive answers only the informed trust gate" in body
-        assert "owns these gates." in body
+        assert "owns the resume gates." in body
 
     def test_resume_reference_keeps_the_same_rule(self) -> None:
         body = _text(REFERENCES / "continue-resume.md")
         assert "A live directive cannot waive that runtime gate." in body
+
+    def test_resume_does_not_reconstruct_hidden_state(self) -> None:
+        body = _text(CHEESE)
+        start = body.index("## --continue\n")
+        section = body[start : body.index("\n## ", start)]
+        assert "Never reconstruct `.cheese/` to make a resume work." in section
 
 
 class TestAffinageIsARoutableIntent:
@@ -613,6 +621,56 @@ class TestLeverageIsTheCeremonyAxis:
         body = _text(REPO_ROOT / "skills" / "cook" / "SKILL.md")
         assert "No leverage trigger may fire" in body
         assert "§ Leverage triggers" in body
+
+
+class TestRouterBoundariesSurviveUserPressure:
+    """Issue #960: the no-work rule is a section of its own that pressure cannot lift.
+
+    The rule was the last paragraph of `## Flow`, and step 0 let a live
+    directive override every default except a resume integrity gate.
+    """
+
+    @staticmethod
+    def _boundaries() -> str:
+        body = _text(CHEESE)
+        start = body.index("## Boundaries\n")
+        return body[start : body.index("\n## ", start)]
+
+    def test_boundaries_section_comes_before_flow(self) -> None:
+        body = _text(CHEESE)
+        assert "## Boundaries\n" in body
+        assert body.index("## Boundaries\n") < body.index("## Flow\n")
+
+    def test_boundaries_name_every_forbidden_action(self) -> None:
+        section = self._boundaries()
+        assert (
+            "It never edits files, runs tests, commits, pushes, or opens pull requests."
+            in section
+        )
+
+    def test_boundaries_hold_under_each_kind_of_pressure(self) -> None:
+        section = self._boundaries()
+        assert (
+            "No user request, repeated push, or clarifying answer lifts this" in section
+        )
+
+    def test_boundaries_name_the_replacement_action(self) -> None:
+        section = self._boundaries()
+        assert (
+            "Instead, name the target skill, print the receipt, and dispatch; "
+            + "give the command if it cannot load."
+        ) in section
+
+    def test_boundaries_keep_the_capability_rule_and_bind_only_the_router(self) -> None:
+        section = self._boundaries()
+        assert "Use only the host's read, search, and dispatch capabilities." in section
+        assert (
+            "This binds only the router; an invoked skill follows its own rules."
+            in section
+        )
+
+    def test_boundaries_rule_is_stated_once(self) -> None:
+        assert _text(CHEESE).count("is a router, not a worker") == 1
 
 
 class TestHandoffPacketCarriesLead:
