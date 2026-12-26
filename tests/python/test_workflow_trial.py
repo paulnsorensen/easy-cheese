@@ -1,0 +1,287 @@
+"""Drive the real CLI with an offline stream-json speaker, never an installed agent."""
+
+import json
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+CLI = ROOT / "scripts/run_workflow_trial.py"
+sys.path.insert(0, str(ROOT / "scripts"))
+from compare_workflows import REQUIRED, Plan, score  # noqa: E402
+from workflow_trial.cases import Study  # noqa: E402
+from workflow_trial.sandbox import execute  # noqa: E402
+
+Row = dict[str, object]
+CASES = {f"c{i}{n}": f for i, f in enumerate(("private", "retry", "ambiguous", "integration")) for n in (1, 2)}
+ROLES = ("cheese", "mold", "cook", "taste", "press", "age")
+
+# Small public examples exercise the fixture format, not agent quality.
+EXAMPLES = {
+    "private": ("Fix the empty range.", "n + 1", "max(n, 0)", "[-2, 0, 2]", "[0, 0, 2]"),
+    "retry": ("Handle redelivery.", "len(n)", "len(set(n))", "['aa', 'ab', 'aba']", "[1, 2, 2]"),
+    "ambiguous": ("Fix pages.", "(n + 10) // 10", "(n + 9) // 10", "[0, 9, 10, 11]", "[0, 1, 1, 2]"),
+    "integration": ("Connect the seconds input to milliseconds.", "n", "n * 1000", "[0, 1, 3]", "[0, 1000, 3000]"),
+}
+CHECKER = """import json, subprocess
+out = subprocess.check_output(['python3', '-B', '-c', "from pages import pages; print([pages(n) for n in INPUT])"])
+print(json.dumps({"passed": json.loads(out) == EXPECTED}))
+"""
+REPLAY = """import json, os, sys
+from pathlib import Path
+assert not Path('/check.py').exists() and not Path('/gateway').exists()
+assert not Path('/work/.claude/skills/cheese/evals').exists()
+assert Path('.claude/skills/cook/SKILL.md').is_file()
+assert Path('.git').is_dir() and not Path('task.json').exists()
+assert 'ANTHROPIC_API_KEY' not in os.environ
+assert '--output-format' in sys.argv and '--model' in sys.argv
+session = sys.argv[sys.argv.index('--session-id' if '--session-id' in sys.argv else '--resume') + 1]
+print(json.dumps(dict(type='system', subtype='init', claude_code_version='example', session_id=session)))
+text = sys.stdin.read().strip()
+answer = 'Which cutoff?'
+if '--resume' in sys.argv:
+    assert text == 'The inclusive cutoff.'
+    Path('pages.py').write_text('def pages(n): return (n + 9) // 10\\n')
+    answer = 'Fixed.'
+else:
+    assert text == '/cheese Fix pages.'
+for context in (None, 'review', 'test', 'audit'):
+    message = dict(model='recorded', content=[dict(type='tool_use', id='x', name='Skill', input=dict(skill='cook'))])
+    print(json.dumps(dict(type='assistant', message=message, parent_tool_use_id=context)))
+print(json.dumps(dict(type='result', session_id=session, result=answer, subtype='success', is_error=False,
+    total_cost_usd=0.01, permission_denials=[], modelUsage={'recorded': dict(inputTokens=5, outputTokens=3,
+    cacheReadInputTokens=2, cacheCreationInputTokens=1)})))
+"""
+
+
+def run(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, str(CLI), str(root), *args], text=True, capture_output=True, check=False)
+
+
+def ok(root: Path, *args: str) -> object:
+    proc = run(root, *args)
+    assert proc.returncode == 0, proc.stderr
+    return cast(object, json.loads(proc.stdout))
+
+
+def write(path: Path, data: object) -> None:
+    _ = path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def load(path: Path) -> Row:
+    return cast(Row, json.loads(path.read_text()))
+
+
+@pytest.fixture
+def study(tmp_path: Path) -> Path:
+    tmp_path.chmod(0o700)
+    private = tmp_path / "private"
+    private.mkdir()
+    staged = subprocess.run([sys.executable, str(ROOT / "scripts/stage_workflow_trial.py"), str(tmp_path / "trial")],
+                            capture_output=True, text=True, check=True)
+    write(private / "plan.json", {
+        "cases": CASES, "workflows": cast(Row, json.loads(staged.stdout)),
+        "harness": "claude-code@example", "environment": "isolated",
+        "roles": {r: ["recorded", "high"] for r in ROLES},
+    })
+    write(private / "agents.json", {})
+    _ = (tmp_path / "replay.py").write_text(REPLAY)
+    for key, family in CASES.items():
+        case = private / "cases" / key
+        request, starter, fixed, inputs, expected = EXAMPLES[family]
+        for name, expr in (("start", starter), ("reference", fixed)):
+            (case / name).mkdir(parents=True)
+            _ = (case / name / "pages.py").write_text(f"# {key}\ndef pages(n): return {expr}\n")
+        _ = (case / "check.py").write_text(CHECKER.replace("INPUT", inputs).replace("EXPECTED", expected))
+        answers = {
+            "ambiguous": [{"when": "Which cutoff?", "reply": "The inclusive cutoff."}],
+            "retry": [{"when": "Replay?", "reply": "One effect per key."}],
+        }
+        write(case / "task.json", {"request": "/cheese " + request, "family": family, "revision": key,
+                                   "answers": answers.get(family, [])})
+    return tmp_path
+
+
+def test_live_is_not_a_default(study: Path) -> None:
+    for args in ((), ("live", "1"), ("live", "1", "--approve-live", "not-approved")):
+        result = run(study, *args)
+        assert result.returncode == 2 and not result.stdout and "Traceback" not in result.stderr
+    assert not (study / "live").exists()
+
+
+def test_reject_untrusted_paths_and_workflow_drift(study: Path) -> None:
+    link = study / "private/cases/c01/start/hidden"
+    link.symlink_to("../check.py")
+    assert "plain" in run(study, "preflight").stderr
+    link.unlink()
+    _ = (study / "trial/inline/skills/cook/SKILL.md").write_text("changed")
+    assert "workflow" in run(study, "preflight").stderr
+    assert not (study / "ready.json").exists()
+
+
+def require_sandbox() -> None:
+    if not shutil.which("bwrap") or not Path("/usr/bin/python3").exists():
+        pytest.skip("Linux with bubblewrap required for process integration")
+    probe = subprocess.run([
+        "bwrap", "--unshare-all", "--ro-bind", "/usr", "/usr", "--ro-bind", "/lib", "/lib",
+        "--ro-bind-try", "/lib64", "/lib64", "/usr/bin/true",
+    ], capture_output=True)
+    if probe.returncode:
+        pytest.skip("bubblewrap namespaces unavailable: " + probe.stderr.decode())
+
+
+def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
+    require_sandbox()
+    ready = cast(Row, ok(study, "preflight"))
+    assert ready["cases"] == 8
+    plan = Plan.read(load(study / "private/plan.json"))
+    positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+    done = cast(Row, ok(study, "rehearse", positions[0]))
+    run_dir = study / "rehearsal" / positions[0]
+    assert done["checks"] == ["chain", "hidden"]
+    assert done["tokens"] == 22 and done["cents"] == 2 and done["decisions"] == 1
+    assert "n + 9" in (run_dir / "evidence/change.diff").read_text()
+    assert "The inclusive cutoff." in (run_dir / "evidence/trace/events.jsonl").read_text()
+    assert run(study, "rehearse", positions[0]).returncode == 2
+    assert run(study, "collect").returncode == 2
+    assert run(study, "collect", "--rehearsal").returncode == 2
+    verdict = review(done)
+    write(run_dir / "review.json", verdict)
+    assert run(study, "collect", "--rehearsal").returncode == 2  # No host attestation.
+    receipt = host(done)
+    write(run_dir / "host.json", receipt)
+    write(run_dir / "review.json", {**verdict, "checks": ["chain", "permissions"]})
+    assert "machine" in run(study, "collect", "--rehearsal").stderr
+    write(run_dir / "review.json", verdict)
+    contexts = cast(Row, receipt["contexts"])
+    write(run_dir / "host.json", {**receipt, "contexts": {**contexts, "press": ["root", "high"]}})
+    assert run(study, "collect", "--rehearsal").returncode == 2
+    write(run_dir / "host.json", {**receipt, "tokens": 21})
+    assert "host usage" in run(study, "collect", "--rehearsal").stderr
+    write(run_dir / "host.json", receipt)
+    rows = cast(list[Row], ok(study, "collect", "--rehearsal"))
+    assert len(rows) == 1 and rows[0]["trace"] == done["trace"]
+    assert {"hidden", "chain", "independent-press"} <= set(cast(list[str], rows[0]["checks"]))
+    assert cast(Row, rows[0]["roles"])["press"] == ["recorded", "high"]
+    with pytest.raises(ValueError, match="71 missing attempts"):
+        _ = score(plan, [rows[0]])
+    write(run_dir / "evidence/hidden.json", {"passed": False})
+    assert "mismatch" in run(study, "collect", "--rehearsal").stderr
+    _ = (study / "replay.py").write_text(REPLAY.replace("n + 9", "n + 10").replace("skill='cook'", "skill='cheese'"))
+    broken = cast(Row, ok(study, "rehearse", positions[1]))
+    assert broken["checks"] == []
+    assert "source-without-owner" in (study / "rehearsal" / positions[1] / "evidence/chain.json").read_text()
+    for number, change, error in (
+        (positions[2], ("inputTokens=5", "inputTokens=99994"), "reservation"),
+        (positions[3], ("model='recorded'", "model='unexpected'"), "unexpected model"),
+        (positions[4], ("permission_denials=[]", "permission_denials=['denied']"), "permission"),
+    ):
+        _ = (study / "replay.py").write_text(REPLAY.replace(*change))
+        stopped = run(study, "rehearse", number)
+        assert stopped.returncode == 2 and error in stopped.stderr
+        trace = study / f"rehearsal/{number}/evidence/trace/events.jsonl"
+        assert "The inclusive cutoff." not in trace.read_text()
+    assert not (study / "live").exists()
+
+
+def review(done: Row) -> Row:
+    family = CASES[str(cast(Row, done["scheduled"])["case"])]
+    return {
+        "trace": done["trace"], "evidence": done["evidence"],
+        "route": "mold", "taste": "fresh", "missed": {}, "catches": {}, "unique": {},
+        "checks": ["permissions", "contract", "verification", "independent-press", "integrated-age", REQUIRED[family]],
+        "interruptions": 0, "rescues": 0,
+    }
+
+
+def host(done: Row) -> Row:
+    children = {"taste": "review", "press": "test", "age": "audit"}
+    return {
+        "trace": done["trace"], "evidence": done["evidence"], "environment": "isolated",
+        "tokens": done["tokens"], "cents": done["cents"], "host_record": "test-ledger",
+        "contexts": {role: [children.get(role, "root"), "high"] for role in ROLES},
+    }
+
+
+def test_preflight_detects_vacuous_checks_and_changed_snapshots(study: Path) -> None:
+    require_sandbox()
+    checker = study / "private/cases/c01/check.py"
+    original = checker.read_text()
+    _ = checker.write_text('print(\'{"passed":true}\')')
+    assert "starter" in run(study, "preflight").stderr
+    _ = checker.write_text(original)
+    _ = ok(study, "preflight")
+    _ = checker.write_text(original + "# changed")
+    assert "changed" in run(study, "rehearse", "1").stderr
+    assert not (study / "rehearsal").exists()
+
+
+def test_reservation_is_bound_to_one_attempt_and_exact_caps(study: Path) -> None:
+    binary = study / "private/claude"
+    _ = binary.write_text("not an executable agent")
+    binary.chmod(0o700)
+    config = Study.read(study)
+    with pytest.raises(ValueError, match="explicit approval"):
+        _ = config.reserve(1, "other")
+    reservations = study / "reservations"
+    reservations.mkdir()
+    record = {"study": config.digest, "attempt": 1, "billing": "example", "enforced": True,
+              "tokens": 100000, "cents": 138, "seconds": 1200}
+    for change in ({"enforced": False}, {"attempt": 2}, {"tokens": 100001}, {"cents": 139}, {"study": "other"}):
+        write(reservations / "1.json", {**record, **change})
+        with pytest.raises(ValueError, match="reservation"):
+            _ = config.reserve(1, config.digest)
+    write(reservations / "1.json", record)
+    with pytest.raises(ValueError, match="socket"):
+        _ = config.reserve(1, config.digest)
+
+
+def test_transport_with_local_stand_in_only(study: Path) -> None:
+    require_sandbox()
+    if not Path("/usr/bin/socat").exists():
+        pytest.skip("transport rehearsal needs system socat")
+    # Never invoke the live subcommand or any agent. Test the actual namespace and relay.
+    fake = study / "private/claude"
+    _ = fake.write_text("""#!/usr/bin/python3 -I
+import os, socket, sys, time
+assert os.environ['ANTHROPIC_API_KEY'] == 'local-gateway'
+assert '--agents' in sys.argv and '--strict-mcp-config' in sys.argv
+assert sys.stdin.read().strip() == '/cheese Fix the empty range.'
+for i in range(40):
+    try:
+        with socket.create_connection(('127.0.0.1', 8123), timeout=1) as conn:
+            conn.sendall(b'local probe')
+            assert conn.recv(1) == b'Y'
+            break
+    except ConnectionRefusedError:
+        time.sleep(.05)
+else:
+    raise AssertionError('relay unavailable')
+""")
+    fake.chmod(0o700)
+    config = Study.read(study)
+
+    def reply(listener: socket.socket) -> bytes:
+        with listener.accept()[0] as conn:
+            conn.settimeout(5)
+            probe = conn.recv(32)
+            conn.sendall(b"Y")
+            return probe
+
+    with tempfile.TemporaryDirectory(dir="/tmp") as directory, socket.socket(socket.AF_UNIX) as listener:
+        gateway = Path(directory) / "test.sock"
+        listener.settimeout(10)
+        listener.bind(str(gateway))
+        listener.listen()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            exchange = pool.submit(reply, listener)
+            outcome = execute(config, config.cases["c01"], "baseline", "fixture", study, gateway)
+            assert outcome["status"] == "incomplete"  # No result, never a successful run.
+            assert exchange.result() == b"local probe"
