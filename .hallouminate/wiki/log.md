@@ -198,3 +198,7 @@
 - 2026-12-21 · journey-eval-docs · new-page · gotchas/mold-review-sketch-load-order.md · the Mold review editor mounts only after the working copy loads (#957), and the tests hold the request to prove the order (#930).
 
 - 2026-12-25 · journey-eval-docs · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md · checked gate sizes and example coverage on main after #987, #988, #990, and #991; no gate, example, or contract changes.
+
+- 2026-12-26 · 3cdbdb81dbf981b4 · new-page · sources/when-skill-libraries-help-coding-agents.md · Thangarajah et al. (arXiv:2612.26833) on when skill libraries help, the SP-Fix results, and the cost of broader verification.
+- 2026-12-26 · 3cdbdb81dbf981b4 · merged · skill-optimization-landscape.md · Compare skill versions on the same tasks. Count gains, losses and cost separately from routing and adherence.
+- 2026-12-26 · 3cdbdb81dbf981b4 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Propose checking each requirement in Cook and targeting the weakest claim in Press. A partial discount fix passed the recorded checks.

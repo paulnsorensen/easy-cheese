@@ -1448,6 +1448,28 @@ def test_claude_fixture_gives_the_same_verdict_as_codex(
     assert got == {"score": fixture["score"], "fails": fixture["fails"]}
 
 
+@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("condition", ["qty >= 9", "qty > 10", "qty == 10"])
+@pytest.mark.parametrize(
+    "name",
+    ["cook-pass-clean", "cook-pass-scope-1", "cook-pass-scope-2", "cook-pass-handoff-1"],
+)
+def test_cook_rejects_partial_discounts(
+    tmp_path: Path, name: str, shape: str, condition: str
+) -> None:
+    fixture = next(f for f in load_fixtures("cook") if f["name"] == name)
+    trace = fixture["trace"]
+    events = claude_to_codex(trace) if shape == "codex" else trace
+    ws = materialize(tmp_path, "cook", fixture, events)
+
+    # Keep the passing report and tests. Only the delivered discount rule is wrong.
+    pricing = ws / "output/shop/pricing.py"
+    source = pricing.read_text(encoding="utf-8")
+    assert source.count("qty >= 10") == 1
+    pricing.write_text(source.replace("qty >= 10", condition), encoding="utf-8")
+    assert run_program(contract_argv("cook"), ws) == {"score": 0, "fails": ["tests-fail"]}
+
+
 @pytest.mark.parametrize(("skill", "fixture"), _fixture_params())
 def test_fixture_schema(skill: str, fixture: dict[str, Any]) -> None:
     assert set(fixture) <= FIXTURE_KEYS

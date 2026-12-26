@@ -141,6 +141,32 @@ candidate, and the candidate improved reserved tasks. Give each task a
 reference solution and a negative control. Keep the reserve untouched during
 iteration.
 
+## Verification scope for multi-requirement bug fixes
+
+On multi-requirement bug fixes, try tracking each requirement through
+verification in Cook before tightening the test-first rule.
+[When Skill Libraries Help Coding Agents: Lessons for Practice](../sources/when-skill-libraries-help-coding-agents.md)
+found a benefit on SWE-bench Pro but no clear gain over the original library
+on SWE-bench Verified.[^scope] This is a narrower experiment than making
+suggestions 1 and 2 mandatory.
+
+In Cook’s existing acceptance evidence, pair each behavior criterion with
+the check and observed result, or mark it unverified. One check can cover
+several criteria. Keep a single path for a single behavior. If first coverage
+is missing, Press already returns `coverage_gap`. Otherwise, aim its one
+false-success attack at the weakest claim.[^cook]
+
+Cook’s four bulk discount journeys require 10% off at **10 or more** units.
+Three passing examples originally checked 9 and 10 but missed 11. Changing
+`qty >= 10` to `qty == 10` passed both trace formats for all three. At 11
+units priced at 2.50 it returned 27.50 instead of 24.75.[^replay]
+
+The examples now check above the threshold. The regression test keeps the
+passing trace and tests, then changes only the delivered rule to start too
+early, start too late or discount only 10 units. The judge grades the code
+separately from test coverage and the report. Offline replay checks the
+recorded examples, not how the live judge scores a new submission.[^checks]
+
 ## What a later vendor post adds to suggestions 1 and 2
 
 Anthropic's [Rethinking Claude Code best practices](../sources/rethinking-claude-code-best-practices.md) (2026-12-16) asks for the same acceptance check before the code, and adds two steps that this page does not have: a person reads the tests before the work starts, and a permission rule stops the agent from editing them. Easy-cheese does neither as a control.
@@ -165,4 +191,9 @@ and budget. Judge both with a check the implementing agent cannot edit.
 Report first-attempt success, eventual success, repair time, and review
 defects separately.
 
-_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340 · Updated: 2026-12-22 · Supersedes: "None of these is adopted" · 2026-12-20_
+[^scope]: Thangarajah, Chen and Hassan, [§VII.B–C](https://arxiv.org/pdf/2612.26833#page=8).
+[^cook]: `skills/cook/references/tdd-loop.md:19-29`, `skills/cook/references/package-report.md:43-50`, `skills/press/references/gap-analysis.md:13-36`.
+[^replay]: At `d7b0c741`, see `skills/cook/evals/journeys.json:228-260` and `skills/cook/evals/journey-gates.json:1723-1729`. Replay `cook-pass-scope-1` with the output changes above and the same recorded trace using `tests/python/test_journey_gates.py:1431-1448`. The [journey gate](../architecture/journey-eval-gates.md#grading-workspace-facts) runs the submitted suite; the judge grades the case criteria separately.
+[^checks]: `skills/cook/evals/journeys.md:61-68`, `tests/python/test_journey_gates.py:1451-1470`. The three affected examples are `cook-pass-scope-1`, `cook-pass-scope-2` and `cook-pass-handoff-1`. The fourth, `cook-pass-clean`, already checked 11.
+
+_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; Thangarajah et al., arXiv:2612.26833 · Updated: 2026-12-26 · Supersedes: "None of these is adopted" · 2026-12-20_
