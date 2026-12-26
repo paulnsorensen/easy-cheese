@@ -52,7 +52,15 @@ Scoper: deleted everywhere.
 
 ## Leverage triggers
 
-Leverage is the routing axis for design ceremony. Ambiguity and scope size pick the artifact; leverage picks whether the user steers. Any fired trigger routes the ask to `/mold`'s full ceremony, requires strong review, and lowers mold's specification threshold. Zero fired triggers keep the ask on the cook fast-path or the tier-1 mini-spec. Evaluate the table at classification time from the ask and the code it names, before any diff exists. Record fired ids in the spec's `leverage:` frontmatter list.
+Evaluate the table at classification time from the ask and the code it names, before any diff exists.
+A fired trigger rules out Quick, requires strong review, and lowers Mold's specification threshold.
+When enough is known to shape the work, pass every fired id to `/mold` in user mode so the user steers the consequential choices.
+Record fired ids in the spec's `leverage:` frontmatter list.
+
+Mold chooses Light or Full after Bounds using its [tier and upgrade rules](../../mold/references/tiers.md).
+A bounded change can stay Light. A public contract change or a cold executor requires Full even if the tier command reports a lower tier.
+Routing to Mold does not authorize Cook.
+With zero fired triggers, the Cook fast-path and tier-1 mini-spec remain available under the usual clarity checks.
 
 | id | Fires when | `/age` finding focus |
 | --- | --- | --- |

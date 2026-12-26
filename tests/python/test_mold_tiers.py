@@ -53,6 +53,15 @@ def _flow_step(n: int) -> str:
     return step.group(0)
 
 
+def test_cheese_leaves_triggered_tier_selection_to_mold() -> None:
+    policy = REPO_ROOT / "skills/cheese/references/routing-policy.md"
+    triggers = _section(policy.read_text(encoding="utf-8"), "Leverage triggers")
+    assert "any fired trigger routes the ask to `/mold`'s full ceremony" not in triggers.lower()
+    assert "every fired id" in triggers and "user mode" in triggers
+    assert "rules out Quick" in triggers and "strong review" in triggers
+    assert "Light or Full" in triggers and "../../mold/references/tiers.md" in triggers
+
+
 def test_bounds_pass_picks_the_tier_and_never_downgrades_silently() -> None:
     step1 = _flow_step(1)
     assert "references/tiers.md" in step1, "Bounds pass must link the tier contract"
