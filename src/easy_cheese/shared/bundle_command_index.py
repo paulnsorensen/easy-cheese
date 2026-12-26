@@ -58,6 +58,8 @@ COMMAND_BUNDLES: dict[str, tuple[str, ...]] = {
     'pr-status': ('affinage',),
     'pr-threads': ('affinage',),
     'providers': ('briesearch',),
+    'publication-preflight': ('age',),
+    'publication-threads': ('age',),
     'rank-hunks': ('hard-cheese',),
     'read-handoff-slug': ('age', 'cook', 'cure'),
     'remediation-decision': ('cook',),

@@ -143,6 +143,20 @@ def _render_html(argv: list[str]) -> int:
     return main(argv)
 
 
+@bundle_command("publication-preflight")
+def _publication_preflight(argv: list[str]) -> int:
+    from easy_cheese.skills.age.publication_preflight import main
+
+    return main(argv)
+
+
+@bundle_command("publication-threads")
+def _publication_threads(argv: list[str]) -> int:
+    from easy_cheese.skills.age.publication_threads import main
+
+    return main(argv)
+
+
 COMMANDS = (
     derive_command(
         _wheypoint_resolve,
@@ -154,6 +168,14 @@ COMMANDS = (
     ),
     derive_command(
         _html_report, "Render an /age markdown report into one offline HTML file"
+    ),
+    derive_command(
+        _publication_preflight,
+        "Check a clean checkout against pinned and current PR snapshots",
+    ),
+    derive_command(
+        _publication_threads,
+        "Plan one-to-one matches and retirements for verified Age inline roots",
     ),
     derive_command(
         _age_route,

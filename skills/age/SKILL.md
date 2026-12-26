@@ -27,8 +27,8 @@ Keep its `record.revision_id` as `<base>` ([§ Base revision](../cheese/referenc
 ## Inputs
 
 ```text
-/age [<ref-or-range>] [--scope <path>]... [--slug <slug>] [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html]
-/age <slug> [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html]
+/age [<ref-or-range>] [--scope <path>]... [--slug <slug>] [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html] [--post-report | --post-inline]
+/age <slug> [--effort quick|normal|deep] [--overall] [--full] [--safe] [--open-pr] [--auto] [--hard] [--html] [--post-report | --post-inline]
 ```
 
 Repeat `--scope <path>` for each reviewed path.
@@ -46,6 +46,7 @@ In conversation, summarize ten or more low findings unless `--full` is set.
 After phase entry, use `.cheese/press/<slug>.md` (if present) as Press context.
 
 Review the current working diff. For a `<ref-or-range>`, review that range instead.
+With a comment flag, use only the pinned PR range from `references/publication.md`.
 If the base branch is unclear, ask or use the repository's documented default.
 
 `--auto` is the propagated autonomous-mode flag from `/cook --auto`.
@@ -63,6 +64,9 @@ Age never fires the gate.
 `--html` emits a static, offline HTML copy alongside `.cheese/age/<slug>.md`.
 Write the markdown first.
 Then run `python3 skills/age/scripts/age.pyz html-report --report .cheese/age/<slug>.md --slug <slug>`.
+
+`--post-report` and `--post-inline` are mutually exclusive.
+Both post the step 5 report to an open PR; read `references/publication.md` before step 1.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
 Slash commands are host renderings, not the control model.
@@ -167,6 +171,9 @@ Print `Age report: .cheese/age/<slug>.md`.
 When `press: skipped` is set, print the following warning:
 `Warning: no .cheese/press/<slug>.md. Re-run /cook or /press <slug>, or continue with /cure.`
 When the user passes `--html`, print the HTML path that `html-report` returns.
+
+Only with `--post-report` or `--post-inline`, follow `references/publication.md` before handoff.
+If publication fails, stop here and preserve the local report.
 
 ## Handoff
 
