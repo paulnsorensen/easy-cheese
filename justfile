@@ -125,7 +125,7 @@ browser_fixture := justfile_directory() + "/tests/fixtures/mold_cook_browser"
 test-workflow-browser:
     mkdir -p "{{playwright_cache}}"
     cp "{{browser_fixture}}/package.json" "{{browser_fixture}}/pnpm-lock.yaml" "{{playwright_cache}}/"
-    corepack pnpm --dir "{{playwright_cache}}" install --frozen-lockfile
+    corepack pnpm --dir "{{playwright_cache}}" install --ignore-workspace --frozen-lockfile
     PLAYWRIGHT_BROWSERS_PATH="{{playwright_cache}}/browsers" corepack pnpm --dir "{{playwright_cache}}" exec playwright install chromium
     MOLD_COOK_BROWSER=1 MOLD_COOK_BROWSER_NODE_MODULES="{{playwright_cache}}/node_modules" PLAYWRIGHT_BROWSERS_PATH="{{playwright_cache}}/browsers" {{python}} -m pytest tests/python/test_mold_cook_browser_workflow.py -q
 

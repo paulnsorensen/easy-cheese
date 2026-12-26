@@ -170,3 +170,17 @@
 
 - 2026-12-24 · cook:one-gate-followups · curated · architecture/hard-cheese-gate-contract.md, adr/plate-publication-boundary-001.md, architecture/handoff-preamble-grammar.md, workflow-invariants.md, post-pr-wiki-writeback.md · one approval before the build and one publisher per loop (PR #996); a plain `/age` that fixed nothing does not publish; a direct `/plate` records `durable_flags:` itself.
 
+
+- 2026-12-22 · fdccaebec6490340 · new-page · sources/rethinking-claude-code-best-practices.md · Anthropic post (2026-12-16): each job of the person in the loop needs a new owner; tests first and locked, deny rules for what cannot be taken back, risk-tiered review, capped nits.
+- 2026-12-22 · fdccaebec6490340 · new-page · architecture/human-agent-control-roles.md · who does what per pipeline stage, ten criteria for skills and evals, five open conflicts with recorded decisions, measured repository controls.
+- 2026-12-22 · fdccaebec6490340 · new-page · analytics/human-role-eval-audit-2026-12-22.md · 16 eval directories against ten criteria at 7f50609e: 44 meet, 82 partial, 8 silent, 4 contradict, 22 not applicable.
+- 2026-12-22 · fdccaebec6490340 · merged · decisions/leverage-is-the-ceremony-axis.md · the post sorts by reversibility, which is narrower than the leverage table; the decision is unchanged.
+- 2026-12-22 · fdccaebec6490340 · conflict-flagged · research/behavioral-acceptance-easy-cheese-suggestions.md · the post locks human-reviewed tests; acceptance-demonstration-press-fold-001 retired the RED gate and stays in force.
+- 2026-12-22 · fdccaebec6490340 · conflict-flagged · workflow-invariants.md · "never dispatch the next phase silently" against the manifesto's "no gate between phases" and the post; owner decision needed.
+- 2026-12-22 · fdccaebec6490340 · ingested · — · 6 claims
+- 2026-12-22 · — · findability-measure · — · 23/23
+- 2026-12-22 · — · new-page · decisions/one-gate-before-build.md · owner rulings on the nine audit decisions; updated r014, workflow-invariants, manifesto, handoff grammar, roles, audit, baseline-repair ADR 004, and post-PR write-back pages
+
+- 2026-12-25 · 5a7006910110303c · merged · analytics/human-role-eval-audit-2026-12-22.md · separate four pending cases from partial proof and qualify Python citations at 7f50609e.
+- 2026-12-25 · 5a7006910110303c · merged · architecture/human-agent-control-roles.md · distinguish runner and transcript checks from instructions, and qualify the reply, low finding and adherence claims.
+- 2026-12-25 · 5a7006910110303c · merged · decisions/one-gate-before-build.md · record the publication rules implemented in #996 and #1001.

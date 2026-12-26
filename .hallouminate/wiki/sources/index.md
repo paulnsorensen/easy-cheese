@@ -21,6 +21,7 @@ It gives the canonical URL, the date of the last check, and the claims that the 
 - [likec4-cli](./likec4-cli.md) — LikeC4 CLI
 - [llms-cannot-self-correct-reasoning-yet](./llms-cannot-self-correct-reasoning-yet.md) — Large Language Models Cannot Self-Correct Reasoning Yet
 - [mermaid-c4-diagrams](./mermaid-c4-diagrams.md) — Mermaid C4 diagram syntax
+- [rethinking-claude-code-best-practices](./rethinking-claude-code-best-practices.md) — Rethinking Claude Code best practices
 - [self-refine-iterative-refinement](./self-refine-iterative-refinement.md) — Self-Refine: Iterative Refinement with Self-Feedback
 - [spec-kit-spec-template](./spec-kit-spec-template.md) — GitHub Spec Kit spec template
 - [structurizr-export](./structurizr-export.md) — Structurizr export command
