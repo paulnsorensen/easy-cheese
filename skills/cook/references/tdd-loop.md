@@ -62,9 +62,7 @@ If Cook reports partial or skipped work, **stop and resolve it before taste-test
 
 ## Taste-test — drift, readability, scope, simplify, plus three fresh-context lenses
 
-After Cook says "I completed all the changes", run a taste test before Press. The taste-test is a **fresh-context review**.
-
-For a non-trivial cooked diff, dispatch the review to a read-only reviewer that did not write the code. For a small diff, use the low-cost inline check.
+After implementation, apply the cost gate before Press. A fresh reviewer must be read-only and must not have written the code.
 
 **Cost gate — where it runs.**
 

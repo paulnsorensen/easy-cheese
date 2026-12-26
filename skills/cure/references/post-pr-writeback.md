@@ -25,6 +25,19 @@ Also include new ADRs and domain model changes.
 Upstream phases record flags only.
 The skill that publishes is the wiki writer.
 
+## Optional retrospective
+
+Only on request, compare accepted findings from the supplied review records before write-back.
+Group by root cause, not wording. Count each completed change once, even across review rounds.
+Ignore rejected or unverified findings. Require two distinct changes with evidence of the same cause.
+
+Propose a regression test for a behavior failure, lint for a mechanical violation, documentation for missing knowledge, or a routing eval for a workflow mistake.
+Report the two evidence references, affected boundary, proposed owner and a check that rejects the old behavior.
+For example, two missed retry risks warrant a paired routing eval: a private edit versus a retry edit of the same size.
+
+Keep proposals in the reply, separate from durable facts. Do not change policy, add a guard, file an issue or block publication.
+With no repeat, make no proposal.
+
 ## Writer
 
 When Hallouminate is available, dispatch `/wiki-ingest` with the candidate list.

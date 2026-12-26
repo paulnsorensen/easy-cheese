@@ -149,6 +149,16 @@ class TestRunManifestValidator:
     def test_valid_manifest_passes(self, validate_manifest: ModuleType) -> None:
         assert _validate_run_manifest(validate_manifest, _manifest()) == []
 
+    @pytest.mark.parametrize("model", ["inventory-a-planner", "inventory-b-planner"])
+    def test_planner_binding_is_host_specific(self, validate_manifest: ModuleType, model: str) -> None:
+        manifest = _manifest()
+        resolution = _d(manifest["agent_resolution"])
+        _d(_l(resolution["attempts"])[0])["model"] = model
+        _d(resolution["resolved"])["model"] = model
+        assert _validate_run_manifest(validate_manifest, manifest) == []
+        _d(resolution["resolved"])["model"] = "unobserved-model"
+        assert _validate_run_manifest(validate_manifest, manifest)
+
     def test_valid_baseline_block_passes(self, validate_manifest: ModuleType) -> None:
         manifest = _manifest()
         manifest["baseline"] = _baseline()

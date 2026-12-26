@@ -1,11 +1,7 @@
 # Subagent routing policy
 
-> **Provenance:** This file mirrors `architecture/subagent-routing-policy.md` in `repo:dotfiles:wiki`.
-> The wiki copy is authoritative.
-> This mirror lets easy-cheese use the policy without a wiki request.
-> When they differ, update this mirror to match the wiki.
-> Use `/harness-doctor` to check drift.
-> Source specification: `subagent-routing-overhaul.md` PR1 workstream item 7.
+> The dotfiles policy (`architecture/subagent-routing-policy.md`) owns host configuration.
+> Check it for drift with `/harness-doctor`. Resolve roles here through [agent resolution](agent-resolution.md).
 
 ## Goal
 
@@ -21,38 +17,28 @@ Workers use frozen contracts at worker tier.
 
 | Entry | Free evidence | Decision | Output |
 |---|---|---|---|
-| mold gate | the design dialogue | full spec vs small behavior; tier check | spec-sized: warn to upgrade. Use the harness-detected tier-upgrade command from § Roles x tiers. Then dispatch the fresh-context decomposer on draft spec text. Curds land in the approved artifact. small: use the mini-spec fast path at the current tier |
+| mold gate | the design dialogue | full spec vs small behavior; tier check | spec-sized: warn to upgrade to the powerful tier through the host. Dispatch the fresh-context decomposer when the tier requires planning. Small: use the mini-spec fast path at the current tier |
 | cook gate | the spec (curd block, else AC count and edit-site estimate) | single vs fan vs decompose-first; wave plan; transport | curds present: start each wave's ready curds together, at most four at a time. un-curded small: use one coder. un-curded big: dispatch the same decomposer. Then announce "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches." and start; ask only with `--safe`. |
 | age router | Scoped semantic evidence, effort, workload, and host capabilities; Affinage also supplies comments and CI status | Subject assignments and per-worker effort | Normal/deep protect conventions, altitude, and reframe. Mandatory risks add specialists. Overall separates all subjects. The versioned planner records coverage and dispatch batches. |
 | pasteurize gate | symptom shape + review-surface score over the suspect range | shallow vs deep; fan width | fan width 1/2 for a regression over a tight or wide range. Width 3 for a heisenbug, race, or perf-regression. Width 3-5 for a cold bug with no diff to anchor to. `src/easy_cheese/shared/fanout/pasteurize_route.py` computes the width. Clean stack trace plus deterministic repro: stay at the current tier. Heisenbug, race, cross-module, or perf regression: warn-upgrade before hypothesis formation |
 
-## Roles x tiers (all three harnesses)
+## Roles x tiers (host examples)
+
+Use the role and effort tables in [agent resolution](agent-resolution.md), not these example aliases.
+Ask the harness for its current bindings and upgrade controls. Never infer a version from an alias.
 
 | Role | claude | codex | OMP | effort | notes | tier |
 |---|---|---|---|---|---|---|
-| explorer | sonnet | sol | task | low (from medium) | judgment-shaped digests stay sonnet (KG playbook Table IV doctrine); haiku fits only schema-constrained scans | default |
-| researcher | sonnet | sol | (researcher agent) | medium | unchanged | default |
-| coder | sonnet | sol | task | medium | gains ESCALATE contract; delegation IS the downgrade | default |
-| verifier | haiku | luna | tiny | low | "verify exactly one claim"; schema-constrained; the cheap severity-filter leg | cheap |
-| reviewer | opus | astra | slow | dial: low/medium fast pass, high thorough | pinned strong; count and effort follow the age router | powerful |
-| reviewer (taste-test) | sonnet | sol | task | medium | checklist-shaped seven-lens verdict; severity-report stays opus | default |
-| gate-runner | haiku | luna | tiny | low | gate command → failures + counts digest; compatible: whey-drainer | cheap |
+| reviewer | opus | astra | slow | per assignment | Age selects effort | powerful |
 | planner / integrator | orchestrator | orchestrator | plan/default | high at mold | the integrator is parent-owned; the planner is a delegated fresh-context worker | powerful |
-
-Tier-upgrade commands (move to the `powerful` tier):
-
-- claude: `/model opus`, then `/effort`.
-- codex: `gpt-6-astra`. The codex models are `gpt-6-luna` (cheap), `gpt-6-sol` (default), and `gpt-6-astra` (powerful).
-- OMP: the `strong` model role, or `slow` for high effort.
-- other hosts: the generic model upgrade.
-
-Claude note: Opus 5 recalls more findings, so the report-everything contract (§ Cross-cutting contracts, item 2) fits it well.
-
-Scoper: deleted everywhere.
 
 ## Leverage triggers
 
-Leverage is the routing axis for design ceremony. Ambiguity and scope size pick the artifact; leverage picks whether the user steers. Any fired trigger routes the ask to `/mold`'s full ceremony, requires strong review, and lowers mold's specification threshold. Zero fired triggers keep the ask on the cook fast-path or the tier-1 mini-spec. Evaluate the table at classification time from the ask and the code it names, before any diff exists. Record fired ids in the spec's `leverage:` frontmatter list.
+Evaluate the table at classification time from the ask and the code it names, before any diff exists.
+For a build request that needs shaping, any trigger requires `/mold` in user mode, strong review and a lower threshold for writing a spec.
+The user decides consequential forks. A trigger rules out Quick; [Mold's tier rules](../../mold/references/tiers.md) select Light or Full.
+With no trigger, apply the entry point's fast-path or mini-spec rules.
+Record fired ids in the spec's `leverage:` frontmatter list.
 
 | id | Fires when | `/age` finding focus |
 | --- | --- | --- |

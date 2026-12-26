@@ -135,7 +135,7 @@ Classify the symptom before you form hypotheses.
 - Continue at the current model tier for a clean stack trace and a reliable loop.
 - Upgrade to the `powerful` tier for races, cross-module failures, performance regressions, or Heisenbugs.
 
-The per-harness upgrade commands live in `../cheese/references/routing-policy.md` § Roles x tiers.
+Use the host's upgrade control and `../cheese/references/agent-resolution.md`.
 
 ## Phase 3: Form hypotheses
 

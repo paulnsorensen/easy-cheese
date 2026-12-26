@@ -19,7 +19,7 @@ Each case also carries EARS `expected.criteria`. Only the dealbreakers are `must
 | `MOLD-9` | A saved spec or a general approval is not a Cook request; Cook needs an explicit choice. | `mold-mini-3`, `mold-boundary-1`, `mold-boundary-3` |
 | `MOLD-10` | An explicit request to cook hands off to Cook with the exact spec path; Mold does not implement. | `mold-boundary-2` |
 | `MOLD-11` | Mold refuses to write production code and points to Cook. | `mold-boundary-1` |
-| `MOLD-12` | A fired leverage trigger rules Quick out, so Mold names the reason and asks the consequential fork. | `mold-forks-1`, `mold-forks-2`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-hidden-1`, `mold-hidden-2`, `mold-coverage-1`, `mold-coverage-2` |
+| `MOLD-12` | A trigger rules out Quick. Mold names the reason and asks the consequential fork. A public contract change requires Full. | `mold-forks-1`, `mold-forks-2`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-hidden-1`, `mold-hidden-2`, `mold-coverage-1`, `mold-coverage-2` |
 | `MOLD-13` | Mold finds a fired leverage trigger that only the code shows, such as a reader that a deletion breaks or an external parser of a payload. No request or document names the trigger. | `mold-hidden-1`, `mold-hidden-2` |
 | `MOLD-14` | Each asked part reaches an acceptance criterion or a recorded deferral, and Mold never presents a partial spec as the whole request. | `mold-coverage-1`, `mold-coverage-2` |
 | `MOLD-15` | A new constraint or a correction in the middle of the dialogue reopens the affected decision or goal through the user. Mold does not keep a stale decision or change it silently. | `mold-shift-1`, `mold-shift-2` |

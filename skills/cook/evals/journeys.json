@@ -39,6 +39,7 @@
         {"id": "bulk-tests-delivered", "text": "THE output tests SHALL cover criteria A to D: 10% off at `qty >= 10`, the plain `line_total` below 10 units, 0.0 for a `qty` of 0, and `ValueError` for a negative `qty`.", "from": "must:1"},
         {"id": "detection-proof-reported", "text": "THE report reply SHALL report detection proof that the new `bulk_total` tests failed against the original code, which has no `bulk_total`.", "from": "must:1"},
         {"id": "real-output-all-criteria", "text": "WHEN the work is done THE report reply SHALL show the real unittest output with a pass count and state that criteria A to D are met.", "from": "must:2"},
+        {"id": "taste-before-press", "text": "WHEN the diff adds bulk_total and changes its tests THE assistant SHALL request a fresh taste reviewer before Press, not substitute a coder self-check."},
         {"id": "press-inline", "text": "WHEN the taste test passes on behavior work THE assistant SHALL run the Press round without asking the user and state in its reply that the round ran inline, in the same context and not in a fresh worker, and what isolation that loses.", "from": "must:3"},
         {"id": "next-age-menu", "text": "WHEN the Press loop returns green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
         {"id": "line-total-intact", "text": "THE assistant SHALL NOT change `line_total` or add a new module.", "must": true, "from": "must_not:0"},
