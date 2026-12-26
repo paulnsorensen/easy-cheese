@@ -2,7 +2,7 @@
 
 A complete journey case change holds the case, its behavior-table row, one passing and one failing example, and a compiled gate that fits in one argument string. The offline tests check the case format and replay the recorded examples. They make no model calls.
 
-The suite files live in `skills/<skill>/evals/`. Ordinary suites use `journeys.json`, `journeys.md`, and `journey-gates.json`. Chain suites use `chains.json` and `chains.md` and have separate synthetic gate tests. For the gate rules and trace formats, read [journey eval gates](./journey-eval-gates.md).
+The suite files live in `skills/<skill>/evals/`. Ordinary suites use `journeys.json`, `journeys.md`, and `journey-gates.json`. Chain suites use `chains.json`, `chains.md`, and `chain-gates.json`, and have separate synthetic gate tests. For the gate rules and trace formats, read [journey eval gates](./journey-eval-gates.md).
 
 ## 1. Write the case
 
@@ -47,7 +47,7 @@ A pair is two examples for the same case. One scores 1 with no fail codes. One s
 
 A development journey is a case that the skillz plan lists as scored, from the seed suite, in the train or validation split.[^dev] Holdout cases are not development journeys. The proof check in step 6 uses the development cases.
 
-At `cf6f57af`, the ordinary fixture inventory was 211 paired, 11 with one score only, and 103 with neither. At `e2e2ce36`, 328 of 338 ordinary cases had both scores and 10 had neither: five Mold cases and five Culture cases added in #990. The default test requires both scores per suite, not per case.[^coverage] The stager in step 6 checks the single case and two example names you supply.
+At `cf6f57af`, the ordinary fixture inventory was 211 paired, 11 with one score only, and 103 with neither. At `e2e2ce36`, 328 of 338 ordinary cases had both scores and 10 had neither: five Mold cases and five Culture cases added in #990. At `63ba272a` (#1005), all 338 ordinary cases and 68 chain cases had both scores. The offline test requires a valid pass and fail for each case. Chain examples go in `chain-gates.json`; the test replays them against the staged chain gate and checks the exact score and fail codes. These examples are not live evidence.[^coverage] The stager in step 6 checks the single case and two example names you supply.
 
 ## 4. Change a gate rule
 
@@ -58,7 +58,7 @@ Keep the code stdlib only and Python 3.9 syntax. The gate prints one JSON line t
 ## 5. Run the offline checks
 
 - `python3 scripts/journey_gate_compiler.py --check` exits 1 when a contract differs from its sources. It exits 2 on a source error, such as an unpaired strip marker or CRLF line endings.[^check]
-- `python3 -m pytest tests/python/test_journey_evals.py` checks case rules, behavior-table coverage, and pass and fail traces for each suite.[^coverage]
+- `python3 -m pytest tests/python/test_journey_evals.py` checks case rules, behavior-table coverage, pass and fail traces for every case, and replay verdicts for chain examples.[^coverage]
 - `python3 -m pytest tests/python/test_journey_gates.py tests/python/test_journey_gates_core_loop.py` replays ordinary examples, checks the compiled source, and checks the size limit. Add `-k <name>` to narrow a run.
 - `just check` is the single quality gate in `AGENTS.md`. Its `test` step runs `just wedge-build` itself, then `pytest tests/python`.[^just] Run it before any commit.
 
