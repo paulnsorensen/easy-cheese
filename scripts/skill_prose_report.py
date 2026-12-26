@@ -158,7 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         files, paragraphs = _read_skills(cast(Path, args.root))
     except (OSError, ValueError) as error:
-        parser.error(str(error))
+        return parser.error(str(error))
     else:
         _report(files, paragraphs)
         return 0
