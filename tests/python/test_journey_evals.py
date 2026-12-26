@@ -399,4 +399,20 @@ def test_journey_gate_rejects_a_case_with_only_one_example(
     with pytest.raises(AssertionError, match=rf"{case_id}: missing {side}"):
         test_journey_gate_has_pass_and_fail_traces(tmp_path, target, suite, examples)
 
+def test_chain_gate_rejects_a_pass_labeled_as_a_failure(tmp_path: Path) -> None:
+    case_id = "chain-culture-to-mold-1"
+    source = SKILLS_DIR / "culture" / "evals"
+    skill = tmp_path / "culture"
+    evals = skill / "evals"
+    evals.mkdir(parents=True)
+    _ = (evals / "chains.json").write_bytes((source / "chains.json").read_bytes())
+    scenarios = _objects(_load(source / "chain-gates.json"), "chain-gates.json")
+    passing, failing = sorted(
+        (row for row in scenarios if row["case"] == case_id),
+        key=lambda row: row["score"] == 0,
+    )
+    failing.update(trace=passing["trace"], output=passing["output"])
+    _ = (evals / "chain-gates.json").write_text(json.dumps(scenarios), encoding="utf-8")
 
+    with pytest.raises(AssertionError, match=rf"{case_id}.*verdict"):
+        test_journey_gate_has_pass_and_fail_traces(tmp_path, skill, "chains.json", "chain-gates.json")
