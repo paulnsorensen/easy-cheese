@@ -89,6 +89,32 @@ just check
 
 Run `just check` before you open a pull request.
 
+### Run the gate in an isolated checkout
+
+From the source repository root on Linux or macOS, use this command instead of making a temporary copy by hand:
+
+```sh
+PYTEST_WORKERS=2 python3 scripts/verify_isolated.py
+```
+
+The command runs `just check` on the committed `HEAD` of the current checkout.
+It does not include uncommitted edits or ignored local configuration.
+It installs the pinned frontend dependencies in the temporary checkout.
+Install the normal check tools and Playwright Chromium in advance.
+With the frontend dependencies present in your source checkout, run `corepack pnpm --dir frontend/mold-review exec playwright install chromium` to populate the normal browser cache.
+
+The command uses the normal tool caches without copying them into scratch.
+If you set `TMPDIR`, use a directory outside any Git checkout so repository discovery tests stay isolated.
+It removes only its own temporary directory when the check finishes, whether it passes or fails.
+It returns the check's exit code and prints the path to the retained log.
+Each run keeps `check.log` and any Mold Playwright reports and test results under `.cheese/verification/run.*` in the source checkout.
+
+Ctrl-C or SIGTERM sent to the launcher requests a stop after the active step finishes.
+The launcher waits before removing scratch, then returns 130 or 143.
+If a step is killed directly by a signal, the launcher leaves scratch rather than risk deleting files in use.
+SIGKILL or a crash can also leave scratch.
+This command does not clean up temporary directories from other commands.
+
 ## Evals
 
 A skill with a journey suite keeps it under `skills/<skill>/evals/`.

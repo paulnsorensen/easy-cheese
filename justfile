@@ -196,6 +196,10 @@ update-skill-budgets:
 # Full local check with autofixes
 check: lint-md-fix lint-yaml-fix lint-yaml lint-py-fix lint-py-dead-code typecheck test docs-build
 
+# Install frontend dependencies for verification in a fresh checkout.
+_check-install:
+    corepack pnpm install --frozen-lockfile
+
 # CI-mode verification (no autofixes)
 ci: lint-md lint-yaml lint-py-dead-code typecheck test docs-build
 
