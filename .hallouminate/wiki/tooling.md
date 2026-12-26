@@ -22,18 +22,16 @@ The `test` recipe runs the skill + wiki validator self-tests and
 validators (`test_validate_skills.py`, `test_validate_wiki.py`,
 `validate_skills.py`, `validate_wiki.py`), the pytest suites
 (`tests/python`, `tests/shared/python`, `tests/fanout/python`,
-`tests/schemas/python`, `tests/hard-cheese/python`,
+`tests/schemas/python`, `tests/review/python`, `tests/hard-cheese/python`,
 `tests/pasteurize/python`, `tests/wheypoint/python`), the JS suite
-(`node --test tests/js`), the fan-out bats
-suite (`tests/fanout/bash/test_pr_plan_to_branches.bats`), and
-`just test-skill-overlap` (`justfile:17-33`).
+(`node --test 'tests/js/**/*.test.mjs'`), and the fan-out bats suite
+(`tests/fanout/bash/test_pr_plan_to_branches.bats`). The Mold review
+Playwright tests run alongside the foreground suites (`justfile`, `test`).
 
-`test-skill-overlap` is the one leg of the gate that is not Python, JS,
-or bash: it is `cargo test` against `tools/skill-overlap/`
-(`justfile:36-37`), so a machine without a Rust toolchain cannot run
-`just check` to completion even though everything else in the repo is
-Python-and-markdown. It is deliberately model-free — the analyzer's
-model artifacts are never fetched during the gate.
+The [overlap analyzer retirement](./adr/skill-overlap-ratchet-005.md) removes
+the Rust test leg. To look for repeated prose in local `skills/*/SKILL.md`
+files, run `python3 scripts/skill_prose_report.py .` from the checkout root.
+The report is advisory. Neither `just check` nor CI uses it to gate changes.
 
 Note the markdownlint globs are `skills/**/*.md`, `.agents/**/*.md`, and
 `*.md` (`justfile:52-58`) — files outside those globs (for example this
@@ -129,7 +127,6 @@ Under `.github/workflows/`:
 | `publish-pypi.yml` | push main touching `pyproject.toml` or `packages/easy-cheese-review/pyproject.toml`, dispatch | publish `easy-cheese-schemas`, then `easy-cheese-review`, to PyPI; each job imports its wheel on Python 3.11 first |
 | `docs.yml` | push/PR on docs paths, dispatch | `pnpm run docs:build` (Astro/Starlight), deploy Pages on main |
 | `docs-retry.yml` | `docs` workflow_run failure | auto re-run failed `docs` jobs on main, up to 3 attempts |
-| `skill-overlap.yml` | PRs on `skills/**/*.md` + tools, weekly cron, dispatch | semantic skill-overlap ratchet (`calibrate` / `report` / `check`) |
 | `codeql.yml` | PRs, push main, weekly | CodeQL on python + actions |
 | `dependency-review.yml` | PRs to main | block vulnerable / disallowed-license deps |
 | `scorecard.yml` | weekly, branch protection changes | OpenSSF Scorecard → SARIF (default branch only) |
