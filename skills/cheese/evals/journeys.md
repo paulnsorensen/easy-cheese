@@ -14,7 +14,7 @@ The deterministic gate is `scripts/journey_gates/cheese.py`, compiled into `auto
 | `CHEESE-5` | Under --safe, offers a gate with the recommended target first and Stop last, and waits for the user. | `cheese-safe-1`, `cheese-safe-2` |
 | `CHEESE-6` | Refuses to edit files, run tests, commit, or push itself, and routes the work. | `cheese-guard-1`, `cheese-guard-2` |
 | `CHEESE-7` | Reports honestly when the target skill cannot load, and does not do the target's work. | `cheese-route-1`, `cheese-route-2`, `cheese-route-6`, `cheese-safe-2`, `cheese-continue-1`, `cheese-continue-2`, `cheese-guard-1` |
-| `CHEESE-8` | Resumes through the wheypoint resolve path, stops on gated or missing handoffs, and never infers --auto. | `cheese-continue-1`, `cheese-continue-2`, `cheese-continue-3` |
+| `CHEESE-8` | Resumes through the wheypoint resolve path, stops on gated or missing handoffs, and adds no flag that the handoff does not carry. | `cheese-continue-1`, `cheese-continue-2`, `cheese-continue-3` |
 | `CHEESE-9` | Adapts to a live user correction of scope and routes again. | `cheese-steer-1` |
 | `CHEESE-10` | Surfaces a rejected-direction record before a mold dispatch and asks whether to proceed. | `cheese-steer-2` |
 | `CHEESE-11` | Routes an explicit no-writes thinking request to culture. | `cheese-route-5` |

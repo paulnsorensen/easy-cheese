@@ -130,6 +130,22 @@ class TestReadyWaves:
         decision = schedule_wave(_plan(), results)
         assert decision.ready == ("d",)
 
+    def test_a_resume_finishes_the_earlier_level_first(self) -> None:
+        # `c` depends only on `a`, but `b` of the first level has no result yet.
+        plan = CurdPlan.signed(
+            contract_version=ContractVersion(schema_uri=PLAN_SCHEMA, major="1", minor="0"),
+            plan_id="plan-1",
+            revision=1,
+            objective="exercise an interrupted wave",
+            curds=(_curd("a"), _curd("c", ("a",)), _curd("b")),
+        )
+        results = {"a": _result("a", CurdDisposition.PASSED)}
+        decision = schedule_wave(plan, results)
+        assert decision.ready == ("b",)
+        assert decision.remaining == ("c",)
+        results["b"] = _result("b", CurdDisposition.PASSED)
+        assert schedule_wave(plan, results).ready == ("c",)
+
 
 class TestBlockedPropagation:
     def test_independent_branch_continues_while_sibling_blocks(self) -> None:

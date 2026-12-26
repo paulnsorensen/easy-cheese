@@ -1,6 +1,6 @@
 # ADR: plate owns the commit-to-PR publication boundary
 
-**Status:** accepted (2026-07-14); amended 2026-09-28 and 2026-12-21; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
+**Status:** accepted (2026-07-14); amended 2026-09-28, 2026-12-21, and 2026-12-24; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
 
 The publishing boundary previously spanned an external `/commit` skill, an external
 `/pr-stack` skill, and raw `/gh` handoffs. That split left no single phase responsible
@@ -68,7 +68,7 @@ text above keeps its `/gh` references as a record of the original decision.
 
 `/age` stays local-only by default. Two opt-in flags, `--post-report` and
 `--post-inline`, let one Age run post its finished report to a pull request that
-already exists.[^8] The two flags are mutually exclusive. The boundary above does not
+already exists.[^11] The two flags are mutually exclusive. The boundary above does not
 move: a review comment is review work, which this record already keeps outside `/plate`.
 
 With a flag, `/age` may do exactly this, and only on the pull request whose committed
@@ -82,27 +82,37 @@ With a flag, `/age` may do exactly this, and only on the pull request whose comm
 - Read the pull request, its comments, and its review threads to find its own
   earlier output by marker.
 
-`/age` never does any of the following, with or without a flag:
+The flags do not authorize any of the following:
 
 - Stage, commit, or push.
-- Open a pull request, or edit a pull request's title, body, base, labels, reviewers,
-  or draft state.
+- Open a pull request, or edit its title, body, base, labels, reviewers, or draft state.
 - Create, sync, restack, or submit a stack.
-- Submit an `APPROVE` or `REQUEST_CHANGES` review, merge, close, or queue a pull
-  request.
-- Edit, resolve, or delete a comment or thread that does not carry its own marker for
-  the same slug.
-- Write any file other than its own working outputs under `.cheese/` (the report,
-  its body and packet, the review lock, and the `--html` copy).
-- Pass a publication flag on to `/cure`, `/plate`, or a nested `/age` run.
+- Submit an `APPROVE` or `REQUEST_CHANGES` review, merge, close, or queue a pull request.
+- Edit or resolve a comment or thread without both the expected marker and verified authorship.
+- Pass a comment flag to `/cure`, `/plate`, or a nested `/age` run.
 
-All of the first three items stay with `/plate`, together with final artifact writes
-and project validation before publication. `--open-pr` still propagates to terminal
-`/plate`; it does not give Age a pull request to post to.
+The first three items stay with `/plate`. Its publication rules below govern code,
+not comments. `--open-pr` and `--auto` do not authorize comments.
 
-The alternative was to route the comment through `/plate`. It was rejected because
-`/plate` publishes code for review; it does not write review output, and a comment
-changes no branch.
+## Amendment (2026-12-24): one skill per loop dispatches `/plate`
+
+PR #996 (`e153753d`) moved the approval to the start of the work. The user approves once,
+before Cook builds, and that approval includes permission to open the pull request.[^8]
+`/plate` still owns the transaction above. These rules now decide who starts it:
+
+- Cook owns a build, Age owns a review that the user started, and Affinage owns pull
+  request feedback. The owner dispatches `/plate` once, when its loop ends clean. Cure
+  never publishes, except when the user picks **Plate it** in its `--safe` menu.[^8]
+- Age publishes only when a Cure in its loop applied a fix, or when the user passed
+  `--auto` or `--open-pr` or chose **Plate it**. A plain review that fixed nothing does not
+  push the user's own work, even with an open pull request.[^9]
+- Cook, Age, and Affinage run the wiki write-back before they dispatch `/plate`. A direct
+  `/plate` has no such caller, so it reads the `durable_flags:` of the Cook and Age reports
+  and records them itself.[^10]
+- A stated limit, such as "no publication", always wins. `--safe` asks before publication.
+
+The text above that says a pipeline pauses for a topology question is history. See
+[[plate-publication-boundary-002]]. `/ultracook` now redirects to `/cook`.
 
 Related: [[architecture]], [[workflow-invariants]].
 
@@ -113,4 +123,7 @@ Related: [[architecture]], [[workflow-invariants]].
 [^5]: skills/plate/SKILL.md:128-147
 [^6]: skills/plate/SKILL.md § Repair-worktree topology; skills/cook/references/quality-gates.md § Repair pathway, Merge-time topology.
 [^7]: skills/plate/SKILL.md § Routing guard; skills/plate/references/ordinary-pr.md § Metadata and lifecycle.
-[^8]: skills/age/SKILL.md § Inputs; skills/age/references/publication.md.
+[^8]: skills/cheese/references/handoff-gate.md § One approval, before building.
+[^9]: skills/age/references/handoff-detail.md § Publication.
+[^10]: skills/plate/references/durable-writes.md § Inventory; skills/cure/references/post-pr-writeback.md.
+[^11]: skills/age/SKILL.md § Inputs; skills/age/references/publication.md.

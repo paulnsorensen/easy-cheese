@@ -115,6 +115,18 @@ def test_plate_final_writing_gate_precedes_publication() -> None:
     assert "bottom/common branch" in durable
 
 
+def test_plate_records_durable_flags_without_a_caller() -> None:
+    """A direct `/plate` has no publisher that ran the write-back first."""
+    durable = read("skills/plate/references/durable-writes.md")
+    inventory = durable.split("## Inventory", maxsplit=1)[1].split("\n## ", maxsplit=1)[0]
+    assert "Read `durable_flags:` from `.cheese/cook/<slug>.md` and `.cheese/age/<slug>.md`" in inventory
+    assert "Add each entry that records durable knowledge as a required item" in inventory
+    assert "Skip `none`, a note about review coverage, and each entry that the caller or the wiki already records." in inventory
+    # A stacked publication loads `stacks.md`, so its layer gate must name the inventory.
+    stacks = read("skills/plate/references/stacks.md")
+    assert "Run the final writing gate for that layer by `durable-writes.md`" in stacks
+
+
 def test_plate_hard_gate_defines_its_context_and_status_matrix() -> None:
     """The `/hard-cheese` seam needs a validated context and every gate status."""
     skill = read("skills/plate/SKILL.md")
@@ -538,15 +550,13 @@ def test_ultracook_preflights_parallel_publication_before_commits() -> None:
     assert "Emit `shape: {shape}` when `{shape}` is set." in planner
 
 
-def test_cure_open_pr_dispatch_obeys_plate_policy() -> None:
-    cure_dir = ROOT / "skills" / "cure"
-    cure = read("skills/cure/SKILL.md") + "".join(
-        (cure_dir / "references" / f"{name}.md").read_text()
-        for name in ("auto-mode", "selection", "post-pr-writeback")
-    )
-    assert "`/plate` decides the topology without asking the user" in cure
-    assert "(../plate/references/topology.md)" in cure
-    assert "orthogonal_flat" not in cure
+def test_publishers_leave_the_topology_to_plate() -> None:
+    age = read("skills/age/references/handoff-detail.md")
+    cook = read("skills/cook/references/auto-mode.md")
+    assert "`/plate` decides the topology without asking the user" in age
+    assert "Otherwise it decides the shape without asking." in cook
+    for text in (age, cook, read("skills/cure/SKILL.md")):
+        assert "orthogonal_flat" not in text
 
 
 def test_plate_routes_review_to_age_from_both_sides() -> None:

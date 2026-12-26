@@ -88,10 +88,10 @@ The durable rationale and migration boundary live in
 |---|---|
 | `/cheese` | Unified entry — classifies input and routes to the right downstream skill |
 | `/briesearch` | External research router (Context7, Tavily, gh, local code) |
-| `/mold` | Iterative dialogue that saves validated parent specs and early curd mini-specs; Cook starts only on a user request |
+| `/mold` | Iterative dialogue that saves validated parent specs and early curd mini-specs; starting Cook from a spec is the one approval gate |
 | `/culture` | No-code thinking partner that records the session's ideas, decisions, and info to the durable knowledge lane |
 | `/pasteurize` | Hard-bug diagnosis — feedback-loop-first investigation, regression test, minimal fix, then handoff to `/cook` |
-| `/cook` | Single implementation orchestrator: TDD-disciplined single-coder execution or fresh-context fan-out of an approved curd block |
+| `/cook` | Single implementation orchestrator: TDD-disciplined single-coder execution or fresh-context fan-out of an approved curd block, then review, fixes, and an open PR |
 | `/press` | Adversarial test hardening after `/cook` |
 | `/age` | Seventeen-dimension code review producing a severity-grouped findings report |
 | `/affinage` | Triages a PR's review comments and CI failures through the `/age` lens, routes fixes to `/cure`, posts replies |
@@ -109,6 +109,20 @@ Workflow skills call source-code backends directly according to the shared
 contract.
 
 See `README.md` for the full workflow and the suggested skill ordering.
+
+## Evals
+
+A skill with a journey suite keeps it under `skills/<skill>/evals/`: the cases
+(`journeys.json`), the behavior table (`journeys.md`), the recorded gate
+examples (`journey-gates.json`), and the contract (`autoimprove.json`).
+
+- For what the gates check, read
+  [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).
+- `python3 scripts/journey_gate_compiler.py` writes the gate program into
+  `autoimprove.json` (`kinds.journey.argv`). To change a gate, edit
+  `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`,
+  then run the compiler. A test fails when a contract differs from its sources.
+- The journey tests in `just test` run offline and call no model.
 
 ## Durable memory
 

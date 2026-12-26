@@ -76,6 +76,8 @@ class TestGateExampleMatchesTheStandardMenu:
     def test_plate_option_forwards_the_publication_flag(self) -> None:
         body = _text(REFERENCES / "handoff-gate.md")
         assert "dispatch: /age <slug> --auto --open-pr" in body
+        # The build approval covers the pull request, so `--safe` keeps it.
+        assert "dispatch: /age <slug> --safe --open-pr" in body
         assert "/press" not in body
 
     def test_stop_stays_the_last_option(self) -> None:
@@ -221,12 +223,9 @@ class TestPlateSummaryMatchesPlate:
     """`edge-cheese-plate.md` and `edge-plate-cheese.md`: the router named the
     wrong `--open-pr` consumer and only one of Plate's two question triggers."""
 
-    def test_cure_is_the_documented_open_pr_consumer(self) -> None:
+    def test_open_pr_is_documented_for_the_review_routes(self) -> None:
         body = _text(CHEESE)
-        assert (
-            "`/cure` consumes this flag and sends the publication intent to terminal `/plate`."
-            in body
-        )
+        assert "`/cook` opens its PR without this flag." in body
         assert "`/plate` accepts no `--open-pr` flag of its own." in body
 
     def test_skill_states_plate_decides_without_asking(self) -> None:
@@ -270,22 +269,71 @@ class TestAgeAcceptsEveryReviewSource:
 
 
 class TestPublicationAndHardFlagPropagation:
-    """`edge-cheese-cook.md` blockers: the redirect dropped `--hard`, and
-    `--open-pr` could reach Cook without the user's authorization."""
+    """`edge-cheese-cook.md` blocker: the redirect dropped `--hard`. A review
+    route must not gain publication permission that the user did not give."""
 
     def test_ultracook_redirect_forwards_the_hard_flag(self) -> None:
         body = _text(CHEESE)
         row = next(line for line in body.splitlines() if "ultracook (retired)" in line)
-        for flag in ("--open-pr", "--resume", "--auto", "--hard"):
+        for flag in ("--open-pr", "--resume", "--auto", "--safe", "--hard"):
             assert flag in row, flag
 
     def test_open_pr_needs_the_user(self) -> None:
         body = _text(CHEESE)
         assert "Forward `--open-pr` only when the user supplied it." in body
-        assert (
-            "Never add `--open-pr` to a dispatch that the user did not authorize."
-            in body
-        )
+        assert "`/age` needs it, or `--auto`, to open a new PR." in body
+
+    def test_every_review_loop_has_one_publisher(self) -> None:
+        detail = _text(REFERENCES.parents[1] / "age" / "references" / "handoff-detail.md")
+        assert "through `/cheese`, through a manual `/press`, or with a menu choice" in detail
+        assert "Cook, Affinage, and the fan pathway own their loops." in detail
+        resume = _text(REFERENCES / "continue-resume.md")
+        assert "Age then owns the rest of the loop and opens the pull request." in resume
+        # A payload field names the publisher, so a fresh Age does not guess.
+        gate = _text(REFERENCES / "handoff-gate.md")
+        assert "`publisher:` names the skill that publishes the loop." in gate
+        # A `--safe` menu choice gives the loop to Age, so Cook names no publisher.
+        assert "but omits it for a `--safe` menu choice" in gate
+        assert "`handoff_context.publisher` names the owner" in detail
+        assert "publisher: <copied from the incoming context; omit when absent>" in detail
+
+    def test_age_publishes_only_a_finished_loop(self) -> None:
+        detail = _text(REFERENCES.parents[1] / "age" / "references" / "handoff-detail.md")
+        publication = detail.split("## Publication", 1)[1].split("\n## ", 1)[0]
+        assert "publish when the last Age reports `next: done` with no open hold" in publication
+        assert "run the scoped re-review first" in publication
+        assert "Run at most two Cure passes." in publication
+        # A user-started `/cure --auto` must not publish through its nested Age.
+        assert "A re-review that Cure started never publishes." in publication
+        cure_auto = _text(REFERENCES.parents[1] / "cure" / "references" / "auto-mode.md")
+        assert "Set `source_skill: /cure`" in cure_auto
+        assert "when nothing is unpublished, a rule above is not met" in publication
+        # A plain review that fixed nothing must not push the user's own work.
+        assert "Publish only when a Cure in this loop applied a fix" in publication
+        assert "leaves uncommitted work and unpushed commits alone, even with an open PR" in publication
+        assert "only with `--open-pr`, `--auto`, or the **Plate it** choice" in publication
+        gate = _text(REFERENCES / "handoff-gate.md")
+        assert "An open pull request needs no flag." not in gate
+        assert "With `--safe`, ask through the handoff gate before `/plate`" in publication
+        # An empty selection starts no Cure, but the loop still ends.
+        assert detail.count("start no Cure. Then follow § Publication.") == 2
+        assert "print the path and stop." not in detail
+
+    def test_resume_keeps_the_run_limits(self) -> None:
+        """A resumed build must not publish against a limit that it cannot see."""
+        report = _text(REFERENCES.parents[1] / "cook" / "references" / "package-report.md")
+        assert "### Run limits" in report
+        resume = _text(REFERENCES / "continue-resume.md")
+        assert "read its `### Run limits` section first" in resume
+        assert 'When the section is missing, pass the limit "no publication"' in resume
+        assert "When the work of a Cook build is not published, report that state and offer `/plate`." in resume
+
+    def test_auto_is_the_default_for_build_routes(self) -> None:
+        body = _text(CHEESE)
+        assert "Dispatch `/cook` and `/pasteurize` with `--auto` by default." in body
+        escalation = _text(REFERENCES / "escalation.md")
+        assert "then dispatch `/cook --auto --spec <spec-path>` in the same turn." in escalation
+        assert "only when the user chose it" not in escalation
 
     def test_hard_forwards_on_every_accepting_route(self) -> None:
         body = _text(CHEESE)
@@ -565,3 +613,21 @@ class TestLeverageIsTheCeremonyAxis:
         body = _text(REPO_ROOT / "skills" / "cook" / "SKILL.md")
         assert "No leverage trigger may fire" in body
         assert "§ Leverage triggers" in body
+
+
+class TestHandoffPacketCarriesLead:
+    """AC-12: every skill-to-skill packet carries the setting in force."""
+
+    def test_lead_key_rides_the_mold_and_culture_payload(self) -> None:
+        body = _text(REFERENCES / "handoff-gate.md")
+        payload = body[body.index("## Context payloads") :]
+        flat = " ".join(payload.split())
+        assert "`lead: ask | take-the-lead`" in flat
+        assert "Only `/mold` and `/culture` apply the scale, so only a handoff from one of them carries the key" in flat
+        example = payload[payload.index("```yaml") : payload.index("```\n", payload.index("```yaml") + 7)]
+        assert "lead:" not in example
+
+    def test_the_mold_to_culture_packet_carries_lead(self) -> None:
+        body = _text(REPO_ROOT / "skills" / "mold" / "references" / "modes.md")
+        packet = body[body.index("## Not enough known") : body.index("## Mode definitions")]
+        assert "     lead: ask | take-the-lead" in packet
