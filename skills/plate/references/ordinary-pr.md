@@ -13,6 +13,7 @@ It covers the `single` shape and the `orthogonal_flat` shape (independent PRs of
    Do not embed a markdown heredoc in `--body`.
    Run `git fetch origin <base>`, then `python3 skills/plate/scripts/plate.pyz check-pr-body --body-file <body-path> --diagram-base origin/<base>`.
    Add `--template-file .github/PULL_REQUEST_TEMPLATE.md` when the repository tracks that template.
+   Add `--spec <spec-path>` when the work has a spec.
    Add `--stack-layer` for a stack layer. Fix every reported error and run the check again.
    Do not create or edit the PR until the check exits 0.
 5. Push the named branch without force. Follow `## Push verification` before the next step.
@@ -82,7 +83,7 @@ A reviewer reads a short body. Agent-written bodies that claim changes the diff 
 When the repository tracks `.github/PULL_REQUEST_TEMPLATE.md`, use its section headings.
 Otherwise use `## Why`, `## What changed`, `## Non-obvious changes`, `## How to verify`, and `## Risk`.
 `check-pr-body` enforces the 40-line cap, the required headings, the `Plated as` line, the filler-word ban,
-the diagram that `--diagram-base` triggers, and, for a stack layer, the `Stack: <n> of <total>` line.
+the diagram that `--diagram-base` triggers, the ids and link that `--spec` requires, and, for a stack layer, the `Stack: <n> of <total>` line.
 It rejects a mermaid block that names two or more PRs or marks `this PR`, because a chart of PRs shows no code.
 The 20-line cap for a small change, the claims, and the reading order stay a judgment call.
 Keep the body file transient unless the repository tracks PR templates or release artifacts.
@@ -105,6 +106,12 @@ Claims:
   List only checks that ran in this session. List a relevant check that did not run as `not run`.
   Never claim a benchmark, platform, harness, or speedup that no command measured.
 - Link the spec, plan, or spike branch, and list deferred follow-ups, when they exist.
+- For work with a spec, `## Non-obvious changes` names each answered question (`F-n`) and each shown choice
+  (`AD-n` at step 2, or at step 3 under take the lead). List the ids together: one line of comma-separated `F-n` ids and one of `AD-n` ids.
+  Follow each id with a short requirement where room allows. Add a link to the spec for the recorded choices.
+  This list does not count against the limit of one to three items per section.
+  For a row whose text holds a banned word, give only the id and the link.
+  `check-pr-body --spec <spec>` checks the ids and the link.
 - A semantics-preserving change says so in its first line. It names the mechanism and states the invariant to verify.
   Examples include a behavior-preserving refactor, an internal move, an internal rename, or a formatting-only change.
   For example, a move states that it drops nothing and duplicates nothing.

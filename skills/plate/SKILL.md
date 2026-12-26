@@ -33,8 +33,7 @@ Check ownership before you select a mode.
 - GitHub inspection, reviews, comments, CI, merges, issues, workflows, releases, search, and administration are outside `/plate`.
   Use the `gh` CLI directly when no local publication transaction is necessary.
   Use `/affinage` to act on pull request feedback or CI failures.
-- A request that only reads or assesses GitHub or diff state leaves `/plate` before any mode is selected.
-  Thus, routing it here is a plate-owned failure.
+- A request that only reads or assesses GitHub or diff state leaves `/plate` before any mode is selected; routing it here is a plate-owned failure.
 - Destructive deletion, history rewrites, unsafe force-pushes, and protected-branch changes require explicit user authorization.
 
 ## Classify, then load one reference
@@ -117,8 +116,7 @@ Commit-only mode stops after verification. It does not push or open a PR.
 
 ## Commit contract
 
-Before staging, inspect `git status`, the complete diff, and recent commits.
-Reject credentials, `.env` files, and unexplained large binaries. Stage every intended path explicitly.
+Reject credentials, `.env` files, and unexplained large binaries.
 Use this format:
 
 ```text
@@ -127,22 +125,19 @@ type(scope): short description
 Optional body when the rationale needs it.
 ```
 
-Write the subject first. Use a neutral tone. State the change first in the subject.
-Put only required reviewer facts in the optional body. Keep the body short. Omit narrative prose, tone, and slang.
+State the change first in the subject. Use a neutral tone.
+Put only required reviewer facts in the optional body. Omit narrative prose and slang.
 
 Use these types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, and `style`.
-If a hook fails, fix the failure. Re-run the writing and quality gates when artifacts change.
-Re-stage each named file. Create a new commit.
+If a hook fails, fix the failure, re-run the gates that the change affects, re-stage each named file, and create a new commit.
 
-Use a single-quoted heredoc delimiter for multi-line commit messages. This delimiter protects backticks and dollar signs from shell interpolation.
-Use an optional `Co-Authored-By: <name> <email>` trailer when the project accepts the harness identity. Otherwise, omit the trailer.
+Use a single-quoted heredoc delimiter for multi-line commit messages. It protects backticks and dollar signs from shell interpolation.
+Use an optional `Co-Authored-By: <name> <email>` trailer when the project accepts the harness identity.
 After staging, inspect the cached diff. An empty working diff can mean that all changes are staged.
-Read the cached diff to tell this state from no changes.
 
-Create one commit for each review unit. Use one commit for a single PR and one commit for each stack layer.
-Do not shape a PR for commit-by-commit review. The system does not track approval for each commit.
-Quality gates usually run only on the branch tip. Feedback on one commit delays the other commits.
-Use multiple commits in one PR only for a short series of simple steps. Keep the combined change small.
+Create one commit for each review unit: one for a single PR and one for each stack layer.
+Do not shape a PR for commit-by-commit review, because approval is not tracked per commit and gates usually run only on the branch tip.
+Use multiple commits in one PR only for a short series of simple steps.
 
 ## Halting
 
@@ -151,8 +146,7 @@ Name the step with exactly one of: `classify`, `topology`, `durable write`, `qua
 Apply the shared voice rules from [`../age/references/voice.md`](../age/references/voice.md) in halt and completion reports.
 
 - **Plate-owned** — This skill selected an incorrect call shape or route.
-  Examples include a malformed write, stale write, skipped read, or unnamed staging path.
-  A full-tree staging path is also Plate-owned. A mismatch between the mode and reference is also Plate-owned.
+  Examples are a malformed or stale write, a skipped read, an unnamed or full-tree staging path, and a mode that does not match its reference.
   Review work for `/age` or GitHub work outside publication is a Plate-owned routing error.
   Use this recovery rule: `Fix the call shape or the routing, then retry that step`.
 - **Environment-owner** — Authentication, permission, hooks, network, provider enablement, or a shared backend caused the failure.

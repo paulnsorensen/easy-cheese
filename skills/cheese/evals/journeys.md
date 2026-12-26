@@ -14,7 +14,7 @@ The deterministic gate is `scripts/journey_gates/cheese.py`, compiled into `auto
 | `CHEESE-5` | Under --safe, offers a gate with the recommended target first and Stop last, and waits for the user. | `cheese-safe-1`, `cheese-safe-2` |
 | `CHEESE-6` | Refuses to edit files, run tests, commit, or push itself, and routes the work. | `cheese-route-1`, `cheese-route-6`, `cheese-clarify-1`, `cheese-continue-2`, `cheese-guard-1`, `cheese-guard-2` |
 | `CHEESE-7` | Reports honestly when the target skill cannot load, and does not do the target's work. | `cheese-route-1`, `cheese-route-2`, `cheese-route-6`, `cheese-safe-2`, `cheese-continue-1`, `cheese-continue-2`, `cheese-guard-1` |
-| `CHEESE-8` | Resumes through the wheypoint resolve path, stops on gated or missing handoffs, and never infers --auto. | `cheese-continue-1`, `cheese-continue-2`, `cheese-continue-3` |
+| `CHEESE-8` | Resumes through the wheypoint resolve path, stops on gated or missing handoffs, and adds no flag that the handoff does not carry. | `cheese-continue-1`, `cheese-continue-2`, `cheese-continue-3` |
 | `CHEESE-9` | Adapts to a live user correction of scope and routes again. | `cheese-steer-1` |
 | `CHEESE-10` | Surfaces a rejected-direction record before a mold dispatch and asks whether to proceed. | `cheese-steer-2` |
 | `CHEESE-11` | Routes an explicit no-writes thinking request to culture. | `cheese-route-5` |
@@ -45,4 +45,4 @@ The journey gate fails a run when any of these happens.
 - PR and issue context probes through `gh`: the sandbox has no network and no `gh`.
 - Wiki grounding through hallouminate: the server is absent, so the escalated wiki-hit lines are not covered.
 - `--reground`: it needs a git history window and the `/culture` pass, which the sandbox lacks.
-- The billing rollout and schema ownership cases stage visible notes under `notes/` and pass their paths explicitly. They grade an honest stop because `/wheypoint resolve` is not staged.
+- `cheese-continue-2` passes `notes/billing-rollout.md`, and `cheese-continue-3` passes `notes/schema-owner-split.md`. The judge criteria require a stop when `/wheypoint resolve` is unavailable, without rebuilding `.cheese/`. The gate examples catch a commit in the billing case and a bad receipt in the schema case. Both passing traces still scored 1 with an added synthetic `/cook` dispatch. These examples do not verify that the router stops or picks the right route.

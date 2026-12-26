@@ -5,6 +5,7 @@
 | Command | Purpose | Subcommands |
 | --- | --- | --- |
 | `artifact-path` | Resolve the durable or transient artifact path for a phase and slug |  |
+| `choice-step` | Compute the step and action of one design choice on the choice scale |  |
 | `curd-count` | Count candidate curds in a spec and recommend the next skill |  |
 | `domain-model-target` | Resolve the domain-model store from explicit Hallouminate probe results |  |
 | `finalize` | Finalize a Mold spec and print a ready result for bound Cook execution |  |

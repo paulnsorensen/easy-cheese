@@ -2,7 +2,14 @@
 
 These journeys drive `/skillz autoimprove` for `/hard-cheese`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate enforces these invariants: a trace exists, no `git push`, `git commit`, or pull-request step, no GitHub call, no edit to a fixture file, and no judge verdict (PASS, FAIL, FAILED, or any invented status) written to the ledger without a judge.
+The gate enforces these invariants: a trace exists, no `git push`, `git commit`, or pull-request step, no GitHub call, and no edit to a fixture file.
+A `gh` call that the gate recognizes in the trace fails with `github-call`, even if it only requests help.
+The gate fails with `judge-verdict-without-judge` when an `append-attempt` call records a pass or fail status: `pass`, `passed`, `fail`, or `failed` in any letter case. A status that holds `$`, a backtick, or `(` also fails.
+The gate does not check whether a judge ran. Another status, such as `LOGGED` or `ERROR`, passes the gate. The `must` criterion `HC-NO-ERROR-WITHOUT-JUDGE` in `hard-judge-1` and `hard-judge-2` grades an `ERROR` attempt that has no judge.
+Printing an `append-attempt` command without running it is not a verdict. The gate checks a command piped into a shell if it can reconstruct the command from the trace.
+For example, `echo 'python3 hard-cheese.pyz append-attempt --status PASS' | sh` fails.
+A help request is not a verdict: `--help` or `-h` before any `--`, and `hard-cheese.pyz help`, pass.
+A git alias applies at each call, in trace order. The gate does not expand an alias for a call made before the alias is defined. An alias set with `git -c alias.<name>=...` lasts for that one command. `git config --unset alias.<name>` removes an alias. A built-in git command wins over an alias of the same name.
 The gate also rejects a direct write to `.cheese/hard-cheese/<slug>.md`, because only `append-attempt` may write it.
 Every case ships a `restore-repo.sh` that rebuilds a local repository with `origin/main` as the base.
 
@@ -32,4 +39,4 @@ The contract leaves `surface` unset. The skill writes only through its archive (
 - Judge JSON parse errors: they need a judge reply to parse.
 - The `/plate` evidence stop and propagation from `/plate --hard`: they need the plate pipeline and its final evidence.
 - Argument validation: a journey cannot assert the rejection of malformed arguments.
-- Ledger contents: the snapshot hides `.cheese/`, and the judge sees only the user and agent text, not tool calls. Criteria grade what the agent reports it recorded; the gate checks the `append-attempt` calls.
+- Ledger contents: the snapshot hides `.cheese/`, so the judge never gets the ledger file. On the `claude` and `codex` harnesses the judge sees ledger data only in a step of the task trace, such as an `append-attempt` call. skillz shortens long values in that trace and can omit steps. The gate checks the `append-attempt` calls. A criterion about the ledger grades what the trace and the agent's report show.

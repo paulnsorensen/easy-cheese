@@ -15,5 +15,4 @@ queue_rules:
     max_checks_retries: 0
 
 merge_queue:
-  mode: serial
   max_parallel_checks: 1

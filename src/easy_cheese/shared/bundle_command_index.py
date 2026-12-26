@@ -16,6 +16,7 @@ COMMAND_BUNDLES: dict[str, tuple[str, ...]] = {
     'carve-flat': ('plate',),
     'check-pr-body': ('plate',),
     'checkpoint': ('wheypoint',),
+    'choice-step': ('mold',),
     'conflict-pick': ('melt',),
     'conflict-summary': ('melt',),
     'curd-count': ('mold',),

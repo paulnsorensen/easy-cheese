@@ -23,10 +23,8 @@ Accept anything the user supplies as `$ARGUMENTS`:
 Optional flags:
 
 - `--safe` — gate dispatch behind a confirmation prompt.
-- `--open-pr` — propagate through the implementation chain to `/cure`.
-  `/cure` consumes this flag and sends the publication intent to terminal `/plate`.
+- `--open-pr` — let a review that the user started open a new PR, or publish when it fixed nothing. `/cook` opens its PR without this flag.
   `/plate` accepts no `--open-pr` flag of its own.
-  A new PR follows `/plate`'s explicit choice and review shape policy.
 - `--continue <slug-or-note-path>` — resume an in-flight pipeline from a handoff slug or note.
 - `--hard` — propagate to `/plate`, which runs the final artifact-writing gate before `/hard-cheese` and publication.
 - `--reground` — use with `--continue` only. Adversarially re-check the handoff claims before phase dispatch.
@@ -51,6 +49,7 @@ This binds only the router; an invoked skill follows its own rules.
    The user's live message overrides it.
    **Exception: a live directive never waives `## Boundaries` or a resume integrity gate.**
    Ambiguity, unresolved lineage, an integrity finding, and `status: gated:` still stop dispatch.
+   Only an answer to the open question clears `status: gated:`.
    A live directive answers only the informed trust gate for a clean legacy result.
    [`references/continue-resume.md`](references/continue-resume.md) owns the resume gates.
 1. **Think first (silent).** Model the problem internally per `skills/culture/SKILL.md` — restate the ask, list candidate targets, name the deciding signal. Output is the classification that drives step 2.
@@ -116,24 +115,20 @@ Resolve the argument through `/wheypoint resolve --ref <absolute-path | work-id 
 Dispatch only the validated authoritative current revision.
 The runtime provides the deterministic legacy-note fallback.
 Never select a note by modification time, session, or slug recency.
-Never commit or publish to Git to make a resume work.
+Never reconstruct `.cheese/` to make a resume work.
 Ambiguity, unresolved lineage, integrity failures, and `status: gated:` stop automatic dispatch.
 Read [`references/continue-resume.md`](references/continue-resume.md) before dispatch.
 For a `next:` list, parse the required `order:` through the same reference.
 
-`--continue` does not propagate `--auto`.
-Dispatch `/<next> <slug>` in its default interactive mode, even without `--safe`.
-The user can append `--auto` explicitly, as in `/cheese --continue <slug> --auto`.
+Dispatch `/<next> <slug>`. A `cook` phase runs its default chain.
 The durable pipeline is `culture -> mold -> cook -> press -> age -> cure -> plate`.
 An approved Mold handoff routes to `/cook`.
-It routes to `/cook --auto` only when the user makes auto explicit.
 A Full or planned handoff reruns `/mold` finalize first.
 It carries its durable specification pointer in the typed `spec_ref` field.
 Continuation forwards `spec_ref` unchanged.
 It also forwards `artifact:` unchanged, which always names the prior consumed report.
 Continuation preserves the validated optional `mode:` value.
-It preserves the in-scope `--hard`, `--open-pr`, and `--safe` flags.
-`--auto` remains opt-in and is never inferred.
+It preserves the in-scope `--auto`, `--hard`, `--open-pr`, and `--safe` flags.
 Press findings reach Cook as a correction handoff (`next: cook`).
 
 ## Confidence and the clarify gate
@@ -191,10 +186,9 @@ The receipt still prints, with `target=clarify` and the actual probe count.
 
 ## Handoff
 
-Without `--safe`, propagate `--auto` only along documented autonomous chains.
-For `--continue`, forward it only when the handoff contains it or the user appends it.
+Dispatch `/cook` and `/pasteurize` with `--auto` by default.
 Forward `--open-pr` only when the user supplied it.
-Never add `--open-pr` to a dispatch that the user did not authorize.
+`/age` needs it, or `--auto`, to open a new PR.
 Forward `--hard` on every route that accepts it, including the retired `/ultracook` redirect.
 Under `--safe`, dispatch waits for the user's gate selection.
 The auto variant stays the pre-selected recommended target.
@@ -206,14 +200,14 @@ Default targets per intent:
 - **rubber-duck** — `/culture` (recommended). Reached when the user opted out of writes, asked to think through a problem, or brought a vague idea with no settled part. No auto variant.
 - **mold** — `/mold` (recommended). Safe-mode alternative: `/briesearch first` when external evidence is missing.
 - **cook** — default: `/cook --auto <slug-or-path>`.
-  Safe-mode alternatives are `/cook <slug-or-path>` and `/mold first`.
+  Safe-mode alternatives are `/cook <slug-or-path> --safe` and `/mold first`.
   Use `/mold first` when scope is borderline.
   A large or decomposable specification starts cook's fan pathway automatically.
 - **prototype** — `/cook --prototype <idea>` (recommended). No auto variant.
-- **ultracook (retired)** — `/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`, carrying forward `--open-pr`/`--resume`/`--auto`/`--hard`.
+- **ultracook (retired)** — `/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`, carrying forward `--open-pr`/`--resume`/`--auto`/`--safe`/`--hard`.
 - **plate** — `/plate` handles commits, ordinary pull requests, and pull request stacks.
   `/plate` decides the topology of a new pull request without asking. See [`topology.md`](../plate/references/topology.md).
-- **debug** — default: `/pasteurize --auto <input>`. Safe-mode alternatives: `/pasteurize <input>` (no auto), `/culture` only when the user wants no-write diagnosis or asks to think through the problem before fixing it.
+- **debug** — default: `/pasteurize --auto <input>`. Safe-mode alternatives: `/pasteurize --safe <input>`, `/culture` only when the user wants no-write diagnosis or asks to think through the problem before fixing it.
 - **affinage** — `/affinage <pr>` (recommended).
   Use bare `/affinage` when the input names no pull request.
   Send `--auto` only with an explicit `--stake <floor>` value.
