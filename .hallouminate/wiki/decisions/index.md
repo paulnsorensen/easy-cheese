@@ -5,6 +5,7 @@
 - [leverage-is-the-ceremony-axis](./leverage-is-the-ceremony-axis.md) — Leverage is the ceremony axis — mold asks only about high-leverage forks
 - [mold-goal-drift-gate](./mold-goal-drift-gate.md) — Mold goal-drift gate and altitude tag
 - [mold-taste-precheck](./mold-taste-precheck.md) — Mold taste-test lexical pre-check and fork-id tags
+- [one-gate-before-build](./one-gate-before-build.md) — One approval, before building
 - [skill-review-round-r014](./skill-review-round-r014.md) — Skill review round r014 decisions
 - [wheypoint-phase-commit-cure-662](./wheypoint-phase-commit-cure-662.md) — Wheypoint phase-commit cure decisions (PR #662)
 <!-- HALLOUMINATE:INDEX-END -->

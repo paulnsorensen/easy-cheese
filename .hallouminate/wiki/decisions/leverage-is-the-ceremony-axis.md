@@ -34,8 +34,12 @@ Root cause: ceremony was keyed to ambiguity and scope size ("one or two files", 
 
 The adherence page's core finding: imperative rules and preconditions on the next artifact are followed every run; numbered steps with a degrade clause see ~1% adherence. Every change above is phrased as a precondition ("no block, no code") or a closed definition, never as a step.
 
+## Outside support for the axis
+
+Anthropic's [Rethinking Claude Code best practices](../sources/rethinking-claude-code-best-practices.md) (2026-12-16) sorts human attention in a similar way: a hard rule is for a mistake that a person cannot take back, and the agent owns the rest. Its axis is reversibility, which is narrower than the leverage table: a `contract` or `new-slice` trigger can be reversible and still belong to the user. The post does not change this decision. [Human, agent, and control roles](../architecture/human-agent-control-roles.md) gives the full split and the open conflicts.
+
 ## Open
 
 Whether `[AGENT-DECIDED]` by default actually drops questions per run to the 1–2 range is unverified until the next analytics pass. The count before the choice scale is a median of 3 questions per Mold run (7 runs, 2026-10-18 to 2026-12-20), with its query text in [mold-questions-per-run](../analytics/mold-questions-per-run.md); the count after it is [issue 978](https://github.com/paulnsorensen/easy-cheese/issues/978). The 28 Bash calls per run vs 1 explorer is a delegation problem these PRs only partly address.
 
-_Source: deployment reference correction for [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729) · Updated: 2026-09-28 · Supersedes: extensionless launcher references from the initial Wedge proposal._
+_Source: deployment reference correction for [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729); outside support section from ingest hash fdccaebec6490340 · Updated: 2026-12-22 · Supersedes: extensionless launcher references from the initial Wedge proposal._
