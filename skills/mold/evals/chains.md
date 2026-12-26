@@ -15,7 +15,7 @@ The rows that name ruling R4 grade the sequential form of that ruling: the hando
 The rows that name ruling R6 rest on the ruling and on tenet T3, not on the current Mold text: `MOLDCH-15` and `MOLDCH-16` grade that Mold names a risk once, then follows the user's decision, and leaves a parked question open.
 The open-question part of `MOLDCH-3` grades the same rule: Mold asks the user and does not decide it.
 
-The rulings and the tenets are in the easy-cheese manifesto in the repository wiki.
+Read the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md) for the numbered tenets and the [wiki decision record](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings) for the rulings.
 
 | ID | Behavior | Cases |
 |---|---|---|

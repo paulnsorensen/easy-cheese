@@ -167,7 +167,7 @@ The four PR #852 runs (cook, mold, press, pasteurize) and the PR #871 Cook run e
 
 > file one GitHub issue per bug on `paulnsorensen/skillz-that-grillz` with the label `bug`, the title prefix `skillz:`, and a reproduction. First search the open issues to avoid duplicates. Do not fix skillz here.[^skillz]
 
-This rule applies tenet 10 of the [manifesto](./easy-cheese-manifesto.md): easy-cheese uses skillz-that-grillz and does not rebuild it.
+This rule applies tenet 10 of the [manifesto](../../MANIFESTO.md#10-make-every-step-earn-its-place): easy-cheese uses skillz-that-grillz and does not rebuild it.
 A skillz defect that blocks a run waits on the upstream fix. For example, the PR #871 Cook rerun waited on skillz #702.
 
 ## Related redesign threads (found by the same sweep)

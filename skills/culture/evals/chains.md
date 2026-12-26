@@ -13,12 +13,12 @@ The cases for rows `CULTCH-4`, `CULTCH-5`, `CULTCH-6`, `CULTCH-7`, `CULTCH-10`, 
 
 The table names each rule by a short label:
 
-- Tenet `T<n>` is section n of the easy-cheese manifesto in the repository wiki.
+- Tenet `T<n>` is section n of the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md).
 - Ruling R1 is an owner ruling of 2026-12 that the skill text does not hold yet: Mold starts only when enough is known.
 - Ruling R2 is an owner ruling of 2026-12 that the skill text does not hold yet: Culture routes to Mold to write a spec, or to `/cook --prototype` for a prototype.
-- Ruling R3 is the manifesto ruling "Stream promotion line": full ceremony for a cold executor or a public contract.
-- Ruling R5 is in manifesto section 2: a piece that is ready during shaping starts at once.
-- Ruling R6 is an owner ruling: no gate exists between phases. A skill names a material risk once and then follows the user's decision.
+- Ruling R3 is the [Stream promotion line](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings): full ceremony for a cold executor or a public contract.
+- Ruling R5 is in [tenet 2](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#2-start-with-the-best-outcome): a piece that is ready during shaping starts at once.
+- Ruling R6 is in [tenet 6](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#6-take-the-lead-without-taking-over): no routine gate exists between phases. [Tenet 3](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#3-finish-the-job-we-agreed-to) explains why a skill names a material risk once and then follows the user's decision.
 
 | ID | Behavior | Cases |
 |---|---|---|

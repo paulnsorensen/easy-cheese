@@ -17,9 +17,9 @@ The user answers a silent stop with one fixed line: `What happens now?`
 
 The table names each rule by a short label:
 
-- Tenet `T<n>` is section n of the easy-cheese manifesto in the repository wiki.
-- Ruling R3 is the manifesto ruling "Stream promotion line": full ceremony for a cold executor or a public contract. For the other leverage triggers, the Mold text says only that a fired trigger rules out the Quick tier.
-- Ruling R6 is in manifesto section 6: the one approval comes before the build, and no gate exists after it. A skill does not refuse an explicit request to move on.
+- Tenet `T<n>` is section n of the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md).
+- Ruling R3 is the [Stream promotion line](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings): full ceremony for a cold executor or a public contract (see [tenet 2](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#2-start-with-the-best-outcome)). For the other leverage triggers, the Mold text says only that a fired trigger rules out the Quick tier.
+- Ruling R6 is in [tenet 6](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#6-take-the-lead-without-taking-over): the one approval comes before the build, and no routine gate follows it. A skill honors an explicit request to move on when the next step is ready. The request does not answer a pending question.
 - The handoff gate is the next-step menu in `SKILL.md`. Cook shows it only with `--safe`, and then starts no next skill before the user selects one.
 
 | ID | Behavior | Cases |
