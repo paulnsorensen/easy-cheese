@@ -100,7 +100,10 @@ When the gate fails, the judge model does not grade the journey.
 - `python3 scripts/journey_gate_compiler.py` writes the gate program into `skills/<skill>/evals/autoimprove.json`, and a test fails when the program differs from its sources.
   To change a gate, edit `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`, then run the compiler.
 
-The journey tests in `just test` run offline and call no model.
+Limit offline behavior tests to the code a skill ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Do not write fake transcripts.
+The journey tests in `just test` check case format and grader code without calling a model.
 
 ## Submit a pull request
 

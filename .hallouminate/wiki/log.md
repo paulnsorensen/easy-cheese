@@ -210,3 +210,10 @@
 - 2026-12-27 · pr-985 · merged · architecture/journey-eval-gates.md · a live Claude trace holds no user turns, a `result` event ends each turn, and a loaded skill body is synthetic user text; the cheese gate size after #985.
 
 - 2026-12-26 · cheese-same-turn-dispatch · curated · architecture/journey-eval-gates.md, easy-cheese-manifesto.md, age-selection-recheck.md · the owner ruled that Cheese announces a route and starts it in the same turn; the chain gate checks this with `announced-not-dispatched` and `dispatched-unannounced`. No live run.
+
+- 2026-12-27 · 6aa0545bfd8341fb · merged · architecture/journey-case-authoring.md · Keep journey cases and table rows. Check format and preview the split offline.
+- 2026-12-27 · 6aa0545bfd8341fb · merged · architecture/journey-eval-gates.md · Distinguish grader unit tests from live skill runs and record the staged text limit.
+- 2026-12-27 · 6aa0545bfd8341fb · merged · draft-grader-rules.md · Keep the draft case counts and separate offline checks from approval.
+- 2026-12-27 · 6aa0545bfd8341fb · new-page · decisions/live-runs-test-skill-instructions.md · Only live runs test instructions. This supersedes the example rule in #1005.
+
+- 2026-12-27 · PR #1027 · clarified · decisions/live-runs-test-skill-instructions.md · Static checks verify required wording. Only live runs show whether an agent follows it. Aligned the case and grader guides.

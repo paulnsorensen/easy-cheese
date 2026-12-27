@@ -84,27 +84,19 @@ The compiler writes each gate into one argument string. A test requires fewer th
 
 The compiler shortens indentation for all three gates.[^35] Pull request #991 added Melt, which was 65,533 bytes at `ea4560f7`. Plate is now the largest gate at 65,511 bytes. It can grow by 24 bytes while staying below the unchanged limit. A change to the shared `common.py` adds code to every gate.
 
-## Examples
+## Offline checks and live evidence
 
-At `e2e2ce36`, each case in the three draft suites has a passing and a failing example. Counts distinguish all rows in `journey-gates.json` from examples with a usable trace.
+At `1987dfb5`, Affinage had 22 cases, Hard-cheese had 21, and Melt had 22. Checking case format or running a grader unit test does not approve a draft contract or establish a baseline.
 
-| Suite | Cases paired | Rows recorded | Usable pass / fail examples |
-| --- | ---: | ---: | ---: |
-| affinage | 22/22 | 55 | 23 / 31 |
-| hard-cheese | 21/21 | 57 | 24 / 32 |
-| melt | 22/22 | 57 | 24 / 32 |
-
-Each suite has one negative control without a usable trace. Those rows are not proof examples. The replay checks the deterministic gate. It does not approve the contract, establish a baseline, or test live behavior.
-
-PRs #940 to #952 added pairs for other skills.[^36] At `cf6f57af`, before the last pair PRs landed, Affinage had 1 of 22 cases paired, Hard-cheese had 21 of 21, and Melt had 3 of 22. The later merges #968 and #986 completed the remaining Affinage and Melt pairs.
+Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions. Do not write fake transcripts. See [Live runs test skill instructions](./decisions/live-runs-test-skill-instructions.md).
 
 ## Not recorded
 
-No live baseline for these three suites is recorded. The search covered the three `evals` directories, the wiki, `docs`, and the merged pull requests. The only mention of a live run is in #824: an early melt run stopped with `isolation-failed`.[^4] That run used an early version of the suite. The PRs #958 and #959 state that their tests use synthetic traces and that no live trials ran.[^37]
+No live baseline for these three suites is recorded. The search covered the three `evals` directories, the wiki, `docs`, and the merged pull requests. The only mention of a live run is in #824: an early melt run stopped with `isolation-failed`.[^4] That run used an early version of the suite. The PRs #958 and #959 state that their tests use synthetic traces and that no live trials ran.[^36]
 
 [^1]: `skills/*/evals/autoimprove.json:3`; draft in affinage, hard-cheese, melt; approved in the other eleven.
 [^2]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`.
-[^3]: `tests/python/test_journey_evals.py:229`.
+[^3]: `tests/python/test_journey_evals.py`, `test_journey_contract_pairs_the_journey_grader`.
 [^4]: #824.
 [^5]: skillz `packages/skillz/src/skillz_experiments/_contract.py:316-321`; `packages/skillz/src/skillz_experiments/run/_run.py:82,89` calls `intake_contract` (`packages/skillz/src/skillz_experiments/_intake.py:416-425`).
 [^6]: skillz `packages/skillz/src/skillz_experiments/_validate.py:45-52`.
@@ -135,9 +127,8 @@ No live baseline for these three suites is recorded. The search covered the thre
 [^31]: `scripts/journey_gates/melt.py:161-269`.
 [^32]: `tests/python/test_journey_gates_melt.py:230,334,339-437`.
 [^33]: `scripts/journey_gates/melt.py` (search for `BUILTINS` and `--unset` found nothing).
-[^34]: `tests/python/test_journey_gates.py:2206-2208`.
+[^34]: `tests/python/test_journey_gates.py`, `test_compiled_gate_fits_one_argv_string`.
 [^35]: `scripts/journey_gate_compiler.py:73-99`.
-[^36]: #940 to #952 (file lists).
-[^37]: #958 and #959 bodies.
+[^36]: #958 and #959 bodies.
 
-_Source: scripts/journey_gates/{affinage,hard-cheese,melt}.py, their rule tests, the compiler, skillz contract code, and PRs #824, #958, #959, #967, #968, #986, #991 · Updated: 2026-12-21 · Supersedes: nothing_
+_Source: scripts/journey_gates/{affinage,hard-cheese,melt}.py, their rule tests, the compiler, skillz contract code, and PRs #824, #958, #959, #967, #991; owner ruling and case counts at `1987dfb5` · Updated: 2026-12-27 · Supersedes: the example requirement in #1005_

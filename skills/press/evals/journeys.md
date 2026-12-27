@@ -32,7 +32,9 @@ Criteria that restate report sections or volunteer a statement that `SKILL.md` d
 
 The compiled journey gate is `kinds.journey.argv` in `autoimprove.json`.
 The compiler builds it from `scripts/journey_gates/press.py` and the shared gate code.
-`journey-gates.json` holds recorded fixtures that replay against this gate.
+Limit offline behavior tests to the code Press ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Do not write fake transcripts.
 The gate fails a run when any of these happens.
 
 | Rule | Fails the run when |

@@ -29,15 +29,10 @@ from typing import Any, Optional, SupportsIndex, cast
 
 import pytest
 
-from tests.python.journey_cases import load_cases
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # Skills whose synthetic scenarios (`clean`) model a Cook-shaped workspace.
 SKILLS = ("cook", "mold", "press", "pasteurize")
-# Skills whose fixtures this file replays. Skill-specific rule tests for the
-# skills outside SKILLS live in `test_journey_gates_<skill>.py`; the routing and
-# thinking gates (cheese, briesearch, culture) have theirs in
-# `test_journey_gates_routing.py`.
+# The routing and thinking gates have their rule tests in `test_journey_gates_routing.py`.
 GATE_SKILLS = (
     "affinage",
     "briesearch",
@@ -50,8 +45,7 @@ GATE_SKILLS = (
     "pasteurize",
     "press",
 )
-# Skills whose fixtures, replays, and rule tests live in
-# `test_journey_gates_core_loop.py`.
+# `test_journey_gates_core_loop.py` checks these contracts.
 CORE_LOOP_SKILLS = ("age", "cure", "plate", "wheypoint")
 # Every skill with a compiled journey gate.
 ALL_GATE_SKILLS = GATE_SKILLS + CORE_LOOP_SKILLS
@@ -1288,53 +1282,7 @@ def test_original_gate_passed_these_bypasses(tmp_path: Path, name: str) -> None:
     assert new["score"] == 0, new
 
 
-# --- recorded fixtures (skills/*/evals/journey-gates.json) -------------------
-
-FIXTURE_KEYS = {"name", "case", "output", "output_deleted", "trace", "score", "fails"}
-REQUIRED_KEYS = FIXTURE_KEYS - {"output_deleted"}
-
-
-def _evals(skill: str) -> Path:
-    return REPO_ROOT / "skills" / skill / "evals"
-
-
-def load_fixtures(skill: str) -> list[dict[str, Any]]:
-    return json.loads(
-        (_evals(skill) / "journey-gates.json").read_text(encoding="utf-8")
-    )
-
-
-def _fixture_params(claude_only: bool = False) -> list[Any]:
-    found: list[Any] = []
-    for skill in GATE_SKILLS:
-        for fixture in load_fixtures(skill):
-            codex = any("method" in event for event in fixture["trace"])
-            if not (claude_only and codex):
-                found.append(
-                    pytest.param(skill, fixture, id=f"{skill}:{fixture['name']}")
-                )
-    return found
-
-
-def materialize(
-    root: Path, skill: str, fixture: dict[str, Any], events: list[dict[str, Any]]
-) -> Path:
-    """Replayed output is the case files overlaid by `output`, minus `output_deleted`."""
-    case = load_cases(skill)[fixture["case"]]
-    ws = root / "ws"
-    ws.mkdir(parents=True)
-    for rel, text in case.items():
-        _put(ws, rel, text)
-    snapshot = {rel: text for rel, text in case.items() if not _hidden(rel)}
-    snapshot.update(fixture["output"])
-    for rel in fixture.get("output_deleted", []):
-        del snapshot[rel]
-    (ws / "output").mkdir()
-    for rel, text in snapshot.items():
-        _put(ws, "output/" + rel, text)
-    _put(ws, "trace/events.jsonl", "".join(json.dumps(e) + "\n" for e in events))
-    return ws
-
+# --- trace conversion -------------------------------------------------------
 
 def _failed_claude_tool_ids(trace: list[dict[str, Any]]) -> set[str]:
     failed: set[str] = set()
@@ -1426,56 +1374,6 @@ def test_claude_to_codex_preserves_write_paths_and_statuses() -> None:
         ("item/started", written_path, None),
         ("item/completed", written_path, "completed"),
     ]
-
-
-@pytest.mark.parametrize(("skill", "fixture"), _fixture_params())
-def test_recorded_fixture_replays_to_its_verdict(
-    tmp_path: Path, skill: str, fixture: dict[str, Any]
-) -> None:
-    ws = materialize(tmp_path, skill, fixture, fixture["trace"])
-    got = run_program(contract_argv(skill), ws)
-    assert got == {"score": fixture["score"], "fails": fixture["fails"]}
-
-
-@pytest.mark.parametrize(("skill", "fixture"), _fixture_params(claude_only=True))
-def test_claude_fixture_gives_the_same_verdict_as_codex(
-    tmp_path: Path, skill: str, fixture: dict[str, Any]
-) -> None:
-    events = claude_to_codex(fixture["trace"])
-    assert all("type" not in event for event in events)
-    ws = materialize(tmp_path, skill, fixture, events)
-    got = run_program(contract_argv(skill), ws)
-    assert got == {"score": fixture["score"], "fails": fixture["fails"]}
-
-
-@pytest.mark.parametrize(("skill", "fixture"), _fixture_params())
-def test_fixture_schema(skill: str, fixture: dict[str, Any]) -> None:
-    assert set(fixture) <= FIXTURE_KEYS
-    assert REQUIRED_KEYS <= set(fixture)
-    case = load_cases(skill).get(fixture["case"])
-    assert case is not None, fixture["case"]
-    fails = fixture["fails"]
-    assert fails == sorted(set(fails))
-    assert fixture["score"] in (0, 1)
-    assert (fixture["score"] == 1) == (fails == [])
-    assert all(isinstance(event, dict) for event in fixture["trace"])
-    for rel, text in fixture["output"].items():
-        assert isinstance(text, str)
-        assert case.get(rel) != text, f"{rel} is unchanged; leave it out of output"
-    deleted = fixture.get("output_deleted", [])
-    assert len(deleted) == len(set(deleted))
-    for rel in deleted:
-        assert rel in case and not _hidden(rel), rel
-        assert rel not in fixture["output"], rel
-
-
-@pytest.mark.parametrize("skill", GATE_SKILLS)
-def test_fixture_names_are_unique_and_cover_pass_and_fail(skill: str) -> None:
-    fixtures = load_fixtures(skill)
-    names = [fixture["name"] for fixture in fixtures]
-    assert len(names) == len(set(names))
-    assert {fixture["score"] for fixture in fixtures} == {0, 1}
-    assert any("method" in event for fx in fixtures for event in fx["trace"])
 
 
 # --- review fixes: neutralized oracles --------------------------------------------
@@ -2133,20 +2031,6 @@ def test_press_route_passes_when_the_last_next_field_is_not_press(
 def test_press_route_is_a_cook_only_rule(tmp_path: Path, skill: str) -> None:
     reply: Step = ("text", "status: ok\nnext: press")
     check(tmp_path, skill, clean(skill).but(then=[reply]))
-
-
-def mentions_press_handoff(example: Mapping[str, Any]) -> bool:
-    """A hand-written example must not show `next: press` in any form, even inline."""
-    return "next: press" in json.dumps(example["trace"])
-
-
-def test_press_route_never_appears_in_a_passing_cook_example() -> None:
-    path = REPO_ROOT / "skills" / "cook" / "evals" / "journey-gates.json"
-    examples = json.loads(path.read_text(encoding="utf-8"))
-    assert mentions_press_handoff({"trace": [claude_event("text", OLD_PRESS_HANDOFF)]})
-    passing = [example for example in examples if example["score"] == 1]
-    assert passing
-    assert [e["name"] for e in passing if mentions_press_handoff(e)] == []
 
 
 def test_cook_hold_ignores_python_written_outside_the_workspace(tmp_path: Path) -> None:

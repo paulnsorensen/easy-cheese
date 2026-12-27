@@ -5,7 +5,6 @@ simulated user converses with an agent that runs the skill, a command gate
 checks the raw trace and the output files, and a judge grades each case's
 EARS criteria. These tests hold the committed suite to the runner's intake
 rules and check that the cases cover every behavior in `evals/journeys.md`.
-The gate programs and their recorded traces have their own tests.
 """
 
 from __future__ import annotations
@@ -19,14 +18,9 @@ from typing import cast
 
 import pytest
 
-from scripts.stage_chain_suite import gate_source
-from scripts.stage_journey_proofs import control, file_map, shape, write_proof
-from tests.python.test_journey_gates_core_loop import run_program
-
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS_DIR = ROOT / "skills"
 SUITES = sorted(path.parents[1] for path in SKILLS_DIR.glob("*/evals/journeys.json"))
-CHAIN_SUITES = sorted(path.parents[1] for path in SKILLS_DIR.glob("*/evals/chains.json"))
 
 # The runner's `_intake.py` constants and `_cases.py` fixture rules.
 HOLDOUT_MINIMUM = 6
@@ -284,7 +278,7 @@ def test_cook_journey_grades_named_evidence_with_or_without_a_trace() -> None:
     assert "no criterion grades tool execution or order" not in guide
 
 
-def test_cook_rubric_names_only_checks_the_gate_covers() -> None:
+def test_cook_rubric_and_guide_name_the_same_gate_rules() -> None:
     skill = SKILLS_DIR / "cook"
     rubric = _text(_kinds(_contract(skill))["journey"], "rubric")
     guide = (skill / "evals" / "journeys.md").read_text(encoding="utf-8")
@@ -297,122 +291,8 @@ def test_cook_rubric_names_only_checks_the_gate_covers() -> None:
     for sentence in gate_sentences:
         assert rule_names(sentence), f"a rubric sentence credits the gate without naming a rule: {sentence}"
     named = set[str]().union(*(rule_names(sentence) for sentence in gate_sentences))
-    scenarios = _objects(_load(skill / "evals" / "journey-gates.json"), "journey-gates.json")
-    emitted = {name for scenario in scenarios for name in cast(list[str], scenario.get("fails", []))}
-    assert named <= emitted, "a named rule has no recorded failing example"
     rules_section = guide.split("## Gate rules", 1)[1].split("\n## ", 1)[0]
     assert named <= rule_names(rules_section), "a named rule is not declared under Gate rules"
     trace_section = guide.split("### Trace-only checks", 1)[1].split("\n## ", 1)[0]
     credited = next(line for line in trace_section.splitlines() if "the gate covers only" in line)
     assert rule_names(credited) == named, "the guide and the rubric credit different gate rules"
-
-
-def assert_case_example_pairs(cases: list[JsonObject], examples: list[JsonObject]) -> list[JsonObject]:
-    case_ids = {_text(case, "id") for case in cases}
-    unknown = {_text(example, "case") for example in examples} - case_ids
-    assert not unknown, f"gate traces name unknown cases: {', '.join(sorted(unknown))}"
-    sides: dict[str, set[int]] = {case_id: set() for case_id in case_ids}
-    paired_examples: list[JsonObject] = []
-    for example in examples:
-        score = example.get("score")
-        if type(score) is not int or score not in (0, 1):
-            continue
-        fails = _texts(example.get("fails"))
-        trace = example.get("trace")
-        if fails is None or bool(fails) != (score == 0) or "no-trace" in fails or not trace:
-            continue
-        try:
-            events = [shape(event) for event in _objects(trace, "example trace")]
-        except ValueError:
-            # Some replay fixtures intentionally exercise a malformed trace.
-            continue
-        if len({host for host, _ in events}) == 1 and any(turn for _, turn in events):
-            sides[_text(example, "case")].add(score)
-            paired_examples.append(example)
-    missing = [
-        f"{case_id}: missing {side}"
-        for case_id, scores in sorted(sides.items())
-        for score, side in ((1, "pass"), (0, "fail"))
-        if score not in scores
-    ]
-    assert not missing, "\n".join(missing)
-    return paired_examples
-
-
-def replay_chain_examples(tmp_path: Path, host: str, cases: list[JsonObject], examples: list[JsonObject]) -> None:
-    argv = ["python3", "-I", "-c", gate_source(ROOT), host]
-    by_id = {_text(case, "id"): case for case in cases}
-    for index, example in enumerate(examples):
-        case_id = _text(example, "case")
-        case = by_id[case_id]
-        score = cast(int, example["score"])
-        final, trace = control(case, example, score)
-        workspace = tmp_path / f"chain-{index}"
-        write_proof(workspace, final, trace)
-        for runtime in ("home", "tmp"):
-            (workspace / runtime).mkdir()
-        for rel, body in file_map(case.get("files", {})).items():
-            path = workspace / rel
-            path.parent.mkdir(parents=True, exist_ok=True)
-            _ = path.write_text(body, encoding="utf-8")
-        actual = cast(object, run_program(argv, workspace))
-        expected = {"score": score, "fails": example["fails"]}
-        assert actual == expected, f"{host}/{case_id} ({example['name']}): verdict {actual!r}, expected {expected!r}"
-
-
-@pytest.mark.parametrize(
-    ("skill", "suite", "examples"),
-    [(skill, "journeys.json", "journey-gates.json") for skill in SUITES]
-    + [(skill, "chains.json", "chain-gates.json") for skill in CHAIN_SUITES],
-    ids=_param_id,
-)
-def test_journey_gate_has_pass_and_fail_traces(tmp_path: Path, skill: Path, suite: str, examples: str) -> None:
-    path = skill / "evals" / examples
-    assert path.is_file(), f"{skill.name}: missing evals/{examples}"
-    cases = _objects(_load(skill / "evals" / suite), suite)
-    paired_examples = assert_case_example_pairs(cases, _objects(_load(path), examples))
-    if suite == "chains.json":
-        replay_chain_examples(tmp_path, skill.name, cases, paired_examples)
-
-
-@pytest.mark.parametrize(("score", "side"), [(1, "pass"), (0, "fail")])
-@pytest.mark.parametrize(
-    ("skill", "suite", "examples", "case_id"),
-    [
-        ("briesearch", "journeys.json", "journey-gates.json", "briesearch-clarify-1"),
-        ("culture", "chains.json", "chain-gates.json", "chain-culture-to-mold-1"),
-    ],
-)
-def test_journey_gate_rejects_a_case_with_only_one_example(
-    tmp_path: Path, score: int, side: str, skill: str, suite: str, examples: str, case_id: str
-) -> None:
-    source = SKILLS_DIR / skill / "evals"
-    target = tmp_path / skill
-    evals = target / "evals"
-    evals.mkdir(parents=True)
-    _ = (evals / suite).write_bytes((source / suite).read_bytes())
-    scenarios = _objects(_load(source / examples), examples)
-    kept = [row for row in scenarios if row["case"] != case_id or row["score"] != score]
-    assert len(kept) < len(scenarios), f"the mutation must remove a {side} example"
-    _ = (evals / examples).write_text(json.dumps(kept), encoding="utf-8")
-
-    with pytest.raises(AssertionError, match=rf"{case_id}: missing {side}"):
-        test_journey_gate_has_pass_and_fail_traces(tmp_path, target, suite, examples)
-
-def test_chain_gate_rejects_a_pass_labeled_as_a_failure(tmp_path: Path) -> None:
-    case_id = "chain-culture-to-mold-1"
-    source = SKILLS_DIR / "culture" / "evals"
-    skill = tmp_path / "culture"
-    evals = skill / "evals"
-    evals.mkdir(parents=True)
-    _ = (evals / "chains.json").write_bytes((source / "chains.json").read_bytes())
-    scenarios = _objects(_load(source / "chain-gates.json"), "chain-gates.json")
-    passing, failing = sorted(
-        (row for row in scenarios if row["case"] == case_id),
-        key=lambda row: row["score"] == 0,
-    )
-    failing.update(trace=passing["trace"], output=passing["output"])
-    _ = (evals / "chain-gates.json").write_text(json.dumps(scenarios), encoding="utf-8")
-
-    with pytest.raises(AssertionError, match=rf"{case_id}.*verdict"):
-        test_journey_gate_has_pass_and_fail_traces(tmp_path, skill, "chains.json", "chain-gates.json")
