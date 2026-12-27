@@ -72,9 +72,12 @@ This binds only the router; an invoked skill follows its own rules.
    Add the best hits to `handoff_context.wiki_hits` as `[{page, line, why}]`.
    See [`references/handoff-gate.md`](references/handoff-gate.md) section Context payloads.
    When no wiki corpus exists, use [`references/optional-plugins.md`](references/optional-plugins.md).
-6. **Announce** — print a short block (Intent / Reason / Target, plus wiki hits when present) per the format in `## Output`. Cite the signal that drove the routing decision.
-7. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
-8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement.
+6. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
+7. **Announce** — print the short block (Intent / Reason / Target, then wiki hits) per `## Output`.
+8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement, in the same turn.
+   Do not ask whether to start the skill, and do not end the turn first.
+   Only `clarify`, a rejected direction, or a resume gate stops here to ask.
+   A vague idea is no exception: `/culture` asks the first question.
    With `--safe`, issue a handoff gate from [`references/handoff-gate.md`](references/handoff-gate.md).
    Pre-select the recommended target, include an alternative, and put `Stop` last.
    Wait for the user's selection before dispatch.
@@ -188,7 +191,6 @@ Always emit, in order:
    This line is the terminal routing boundary. Never put a duration or a timestamp in it. The host timestamps the line. See [`references/routing-receipt.md`](references/routing-receipt.md) for all fields and rules.
 
 Then dispatch in the same turn only if the gates allow it.
-Under `--safe`, use the handoff gate.
 For `clarify`, replace the dispatch with the single clarifying question.
 The receipt still prints, with `target=clarify` and the actual probe count.
 
@@ -198,8 +200,7 @@ Dispatch `/cook` and `/pasteurize` with `--auto` by default.
 Forward `--open-pr` only when the user supplied it.
 `/age` needs it, or `--auto`, to open a new PR.
 Forward `--hard` on every route that accepts it, including the retired `/ultracook` redirect.
-Under `--safe`, dispatch waits for the user's gate selection.
-The auto variant stays the pre-selected recommended target.
+Under `--safe`, the auto variant stays the pre-selected recommended target.
 
 Default targets per intent:
 
@@ -224,7 +225,6 @@ Default targets per intent:
 - **age-then-cure** — `/age <slug>` (recommended). Safe-mode alternative: `/cure <slug>` when a fresh report already exists.
 
 Pre-select only the highest-confidence target.
-Without `--safe`, show the target as a decision and dispatch it directly.
 Run the captured dispatch packet immediately after a non-stop choice.
 
 ## Rules
