@@ -16,20 +16,19 @@ from easy_cheese.shared.wheypoint import resolve
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
 REFERENCE = SKILLS / "cheese" / "references" / "verification-conditions.md"
-QUESTION = "what would have to be true"
+ORDER = "each thing that must be true for you to verify"
 
-# skill -> (file that asks, text that asks, artifact the block gates, text that starts the gated step)
+# skill -> (file that orders the block, artifact the block gates, text that starts the gated step)
+# Cook and Pasteurize order a file: in live runs, no Cook agent printed the block before it edited.
 ENTRY_POINTS = {
-    "culture": ("culture/SKILL.md", QUESTION, "no block, no recommendation", "3. Explore trade-offs"),
-    "mold": ("mold/SKILL.md", QUESTION, "no block, no fork or spec", "2. **Route**"),
-    # Cook got an order and a file: in live runs, no agent printed the block when Cook only asked.
-    "cook": (
-        "cook/SKILL.md",
-        "List each thing that must be true for you to verify the claim and the behavior 100%",
-        "before your first edit, create `.cheese/cook/<slug>-proof.md`",
-        "2. **Implement**",
+    "culture": ("culture/SKILL.md", "no block, no recommendation", "3. Explore trade-offs"),
+    "mold": ("mold/SKILL.md", "no block, no fork or spec", "2. **Route**"),
+    "cook": ("cook/SKILL.md", "before your first edit, create `.cheese/proof/<slug>.md`", "2. **Implement**"),
+    "pasteurize": (
+        "pasteurize/references/feedback-loops.md",
+        "before you build the loop, create `.cheese/proof/<slug>.md`",
+        "1. Run a failing",
     ),
-    "pasteurize": ("pasteurize/references/feedback-loops.md", QUESTION, "no block, no loop", "1. Run a failing"),
 }
 TEMPLATES = ("curdle.md", "mini-spec-mode.md")
 
@@ -39,12 +38,11 @@ def _flat(path: Path) -> str:
 
 
 @pytest.mark.parametrize("skill", ENTRY_POINTS)
-def test_skill_asks_the_question_before_its_first_artifact(skill: str) -> None:
-    name, question, gate, next_step = ENTRY_POINTS[skill]
+def test_skill_orders_the_block_before_its_first_artifact(skill: str) -> None:
+    name, gate, next_step = ENTRY_POINTS[skill]
     path = SKILLS / name
     body = _flat(path)
-    asked = body.index(question)
-    assert asked < body.index(next_step), "the question comes after the step that it must change"
+    assert body.index(ORDER) < body.index(next_step), "the order comes after the step that it must change"
     before_step = body[: body.index(next_step)]
     assert gate in before_step.lower()
     links: list[str] = re.findall(r"\]\(([^)]*verification-conditions\.md)\)", before_step)
@@ -52,15 +50,28 @@ def test_skill_asks_the_question_before_its_first_artifact(skill: str) -> None:
     assert all((path.parent / link).resolve() == REFERENCE for link in links)
 
 
-def test_an_interrupted_cook_can_start_again_after_it_wrote_the_proof_file(tmp_path: Path) -> None:
-    """The proof file has no handoff preamble, so it must not take the path of the handoff."""
-    named = re.search(r"create `(\.cheese/cook/[^`]+)`", _flat(SKILLS / "cook" / "SKILL.md"))
-    assert named is not None
-    proof = tmp_path / named[1].replace("<slug>", "retry-upload")
-    proof.parent.mkdir(parents=True)
-    proof.write_text("Proof: a dropped connection never loses a file\n", encoding="utf-8")
+def test_pasteurize_orders_the_block_in_the_skill_body() -> None:
+    """An order that sits only in a reference is lost when the agent does not open it."""
+    body = _flat(SKILLS / "pasteurize" / "SKILL.md")
+    assert "Before you build the loop, create `.cheese/proof/<slug>.md`" in body
+    assert body.index(ORDER) < body.index("## Phase 2")
 
-    result = resolve.resolve("retry-upload", corpus_root=tmp_path / "corpus", workspace_root=tmp_path)
+
+@pytest.mark.parametrize("slug", ["retry-upload", "retry-upload-proof", "proof"])
+def test_a_proof_file_never_reads_as_a_handoff(slug: str, tmp_path: Path) -> None:
+    """The proof file has no handoff preamble, so no slug may resolve to it.
+
+    A run that stopped after it wrote the file could not start again otherwise.
+    """
+    for name in ("cook/SKILL.md", "pasteurize/references/feedback-loops.md"):
+        named = re.search(r"create `(\.cheese/[^`]+)`", _flat(SKILLS / name))
+        assert named is not None
+        template: str = named[1]
+        proof = tmp_path / template.replace("<slug>", "retry-upload")
+        proof.parent.mkdir(parents=True, exist_ok=True)
+        _ = proof.write_text("Proof: a dropped connection never loses a file\n", encoding="utf-8")
+
+    result = resolve.resolve(slug, corpus_root=tmp_path / "corpus", workspace_root=tmp_path)
 
     assert result.outcome is resolve.ResolutionOutcome.NOT_FOUND, result.detail
 

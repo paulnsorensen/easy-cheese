@@ -74,7 +74,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 ## Flow
 
 1. **Contract** — Confirm behavior, non-goals, scope, and gates.
-   Before your first edit, create `.cheese/cook/<slug>-proof.md` with this block. List each thing that must be true for you to verify the claim and the behavior 100% ([rules](../cheese/references/verification-conditions.md)):
+   Before your first edit, create `.cheese/proof/<slug>.md` with this block. List each thing that must be true for you to verify the claim and the behavior 100% ([rules](../cheese/references/verification-conditions.md)):
 
    ```text
    Proof: <the claim, as a person observes it>

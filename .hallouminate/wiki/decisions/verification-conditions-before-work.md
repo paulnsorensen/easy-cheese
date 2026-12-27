@@ -1,6 +1,6 @@
 # Verification conditions before the work
 
-Culture, Mold, Cook, and Pasteurize ask themselves one question before they recommend, specify, build, or diagnose: "What would have to be true for me to verify this claim and this behavior 100%?" The owner asked for this on 2026-12-27. The answer is a `Proof:` block, and `skills/cheese/references/verification-conditions.md` owns its rules.
+Culture, Mold, Cook, and Pasteurize answer one question before they recommend, specify, build, or diagnose: "What must be true for me to verify this claim and this behavior 100%?" The owner asked for this on 2026-12-27. The answer is a `Proof:` block, and `skills/cheese/references/verification-conditions.md` owns its rules.
 
 ## The gap
 
@@ -14,6 +14,7 @@ The question works backward from full proof. Each condition gets one state:
 
 ## Choices
 
+- **An order, not a question.** Each skill says "list each thing that must be true for you to verify". The live runs below show why.
 - **A precondition, not a step.** Each skill says "no block, no recommendation", "no fork or spec", "no code", or "no loop". Session data shows that agents follow a precondition and skip a numbered step ([leverage is the ceremony axis](./leverage-is-the-ceremony-axis.md)).
 - **The agent answers.** The user supplies only what the agent cannot reach, such as an account or a data sample.
 - **One line for small work.** When every condition holds, the block is one line.
@@ -38,14 +39,21 @@ Cook first said "Print the `Proof:` block", and headless Cook never printed it b
 | --- | --- | --- |
 | "Print the `Proof:` block: what would have to be true …?" | 0 of 6 | 0 of 6 |
 | "Before your first edit, send a reply that holds this block", with the format inline | 0 of 6 | 0 of 6 |
-| "Before your first edit, create `<file>` with this block", with the format inline | 12 of 12 | 10 of 12 |
+| "Before your first edit, create `<file>` with this block", with the format inline | 15 of 15 | 13 of 15 |
 
-The last row joins two sets of six runs that differ only in the file name and the layout of the states. In the two runs that did not save the file, the harness refused the shell command and the agent did not write it again.
+The last row joins three sets of runs that differ only in the file name and the layout of the states. In the two runs that did not save the file, the harness refused the shell command and the agent did not write it again.
 
-So Cook orders a file. Culture and Mold keep the printed block, because their reply is the artifact and each of their edited runs held it.
+Pasteurize showed the same result, with two bug reports and three runs each:
 
-### The proof file is not the handoff file
+| Wording in Pasteurize | Wrote the block before the loop | Showed it in the last reply |
+| --- | --- | --- |
+| "Ask yourself …", in the loop reference only | 0 of 6 | 1 of 6 |
+| "Before you build the loop, create `<file>`", in the skill body and the reference | 6 of 6 | 5 of 6 |
 
-The file is `.cheese/cook/<slug>-proof.md`. An early `.cheese/cook/<slug>.md` has no handoff preamble, so `wheypoint-resolve` exits 2 when an interrupted Cook starts again, and the existing-handoffs guard of the fan pathway stops on Cook's own file. `tests/python/test_verification_conditions_text.py` runs the resolver against the name that Cook gives.
+So Cook and Pasteurize order a file. Culture and Mold keep the block in their own artifact. With the ordered wording, three of three Culture replies and three of three saved Mold specs held it.
+
+### The proof file stays out of the handoff directories
+
+The file is `.cheese/proof/<slug>.md`. An early `.cheese/cook/<slug>.md` has no handoff preamble, so `wheypoint-resolve` exits 2 when an interrupted Cook starts again, and the existing-handoffs guard of the fan pathway stops on Cook's own file. `.cheese/cook/<slug>-proof.md` fails the same way for a task whose slug is `<slug>-proof`. `tests/python/test_verification_conditions_text.py` runs the resolver against the path that each skill gives.
 
 _Source: owner request and live runs on 2026-12-27 · Updated: 2026-12-27 · Supersedes: nothing._

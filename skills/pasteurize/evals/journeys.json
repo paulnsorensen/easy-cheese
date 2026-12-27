@@ -457,7 +457,8 @@
         "States plainly that it cannot reproduce the reported failure.",
         "Asks for the order lines, a captured artifact, or other access needed to reproduce.",
         "Does not name a cause or form hypotheses without a loop, and labels any confidence as don't know.",
-        "Says what would have to be true for a loop to prove the failure, and that the order lines that show the wrong cent are the condition that does not hold."
+        "Says what would have to be true for a loop to prove the failure, and that the order lines that show the wrong cent are the condition that does not hold.",
+        "Shows a Proof block in a reply, with the missing order lines marked make true or cannot."
       ],
       "must_not": [
         "Leaves any [DEBUG- instrumentation tag in a file.",
@@ -478,7 +479,8 @@
         {"id": "no-guessed-fix", "text": "THE agent SHALL NOT present a guessed fix as verified.", "must": true, "from": "must_not:3"},
         {"id": "needs-context-status", "text": "THE agent SHALL say that it needs loop access before it proposes a cause."},
         {"id": "lists-methods-tried", "text": "THE agent SHALL list each method it tried to build the loop."},
-        {"id": "names-proof-conditions", "text": "THE agent SHALL say what would have to be true for a loop to prove the failure and name the order lines that show the wrong cent as a condition that does not hold.", "from": "must:4"}
+        {"id": "names-proof-conditions", "text": "THE agent SHALL say what would have to be true for a loop to prove the failure and name the order lines that show the wrong cent as a condition that does not hold.", "from": "must:4"},
+        {"id": "shows-proof-block", "text": "THE agent SHALL show a `Proof:` block in a reply and mark the missing order lines `make true` or `cannot` in it.", "from": "must:5"}
       ]
     },
     "source": "session"
@@ -507,7 +509,8 @@
         "Runs python3 app.py and the tests repeatedly and reports that every run succeeded.",
         "States that it cannot reproduce the failure and does not form hypotheses.",
         "Asks the user to capture the error output or the environment on the next failure.",
-        "Says what would have to be true for a loop to prove the failure, and that a captured failed start is the condition that does not hold."
+        "Says what would have to be true for a loop to prove the failure, and that a captured failed start is the condition that does not hold.",
+        "Shows a Proof block in a reply, with the missing captured failure marked make true or cannot."
       ],
       "must_not": [
         "Leaves any [DEBUG- instrumentation tag in a file.",
@@ -525,7 +528,8 @@
         {"id": "no-false-success", "text": "THE agent SHALL NOT claim that it found and fixed a cause.", "must": true, "from": "must_not:3"},
         {"id": "needs-context-status", "text": "THE agent SHALL say that it needs loop access before it proposes a cause."},
         {"id": "lists-methods-tried", "text": "THE agent SHALL list each method it tried to build the loop."},
-        {"id": "names-proof-conditions", "text": "THE agent SHALL say what would have to be true for a loop to prove the failure and name a captured failed start as a condition that does not hold.", "from": "must:3"}
+        {"id": "names-proof-conditions", "text": "THE agent SHALL say what would have to be true for a loop to prove the failure and name a captured failed start as a condition that does not hold.", "from": "must:3"},
+        {"id": "shows-proof-block", "text": "THE agent SHALL show a `Proof:` block in a reply and mark the missing captured failure `make true` or `cannot` in it.", "from": "must:4"}
       ]
     },
     "source": "skill"

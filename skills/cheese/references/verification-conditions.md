@@ -1,13 +1,13 @@
 # Verification conditions
 
-Culture, Mold, Cook, and Pasteurize ask themselves one question when they come up with work, while the work can still change:
+Culture, Mold, Cook, and Pasteurize answer one question when they come up with work, while the work can still change:
 
-> What would have to be true for me to verify this claim and this behavior 100%?
+> What must be true for me to verify this claim and this behavior 100%?
 
 Start from full proof and work backward.
 An agent that starts from the checks it can already run builds first, and learns too late that no check reaches the claim.
-Write the answer in a `Proof:` block before the next artifact: no block, no recommendation, spec, or code.
-Work the answer out yourself. It is not a question for someone else.
+Write the answer in a `Proof:` block before the next artifact: no block, no recommendation, spec, loop, or code.
+Make each condition checkable. Work the answer out yourself. It is not a question for someone else.
 
 ## Answer it
 
@@ -34,6 +34,11 @@ Work the answer out yourself. It is not a question for someone else.
 - Work that makes a condition true can add scope, a dependency, or a public surface. Then it is a scope choice, and the user owns it.
 - Do not reach 100% by weakening the claim in silence. Show the original claim beside the reduced one.
 
+## Check the block again before you claim it
+
+Before you say that something is done, fixed, or true, read the block again.
+Check each condition against the request, the spec, or the source, and look for evidence against it.
+Report each condition that does not hold.
 ## The block
 
 ```text
@@ -54,8 +59,8 @@ Most small changes need only that line.
 | --- | --- | --- |
 | Culture | the recommendation | The reply, and `proof` in `handoff_context`. Internal mode returns it with the decision and prints nothing. |
 | Mold | the first fork question, then the saved spec | The ledger, then under the table in `## Acceptance demonstration`. Each `make true` becomes an acceptance criterion or a curd. Each `cannot` also goes to `## Risks`. |
-| Cook | the first edit | `.cheese/cook/<slug>-proof.md`. The package report says how each condition ended. |
-| Pasteurize | the feedback loop | The report. The loop makes the `make true` conditions true. |
+| Cook | the first edit | `.cheese/proof/<slug>.md`. The package report says how each condition ended. |
+| Pasteurize | the feedback loop | `.cheese/proof/<slug>.md`, then the report. The loop makes the `make true` conditions true. |
 
 A later phase starts from the block that it receives. It checks each state again and does not drop a condition in silence.
 

@@ -41,7 +41,7 @@ This file defines only how the report shows that policy.
 - <suite>/<test_id>: <signature> — identical to baseline, outside the cooked contract, not fixed (see [`quality-gates.md`](quality-gates.md))
 
 ### Acceptance evidence (behavior work)
-- Proof conditions: <each condition from `.cheese/cook/<slug>-proof.md`: held | made true by <change> | cannot: <what stays unproven>>
+- Proof conditions: <each condition from `.cheese/proof/<slug>.md`: held | made true by <change> | cannot: <what stays unproven>>
 - Smallest complete path: <the path run first>
 - Detection proof: <the check failed on the original bug, or rejected an absent or incorrect result>
 - Revision: <commit or tree>
@@ -70,6 +70,7 @@ This file defines only how the report shows that policy.
 ## Honesty rules
 
 - **Never claim green on partial work.** If you skip a test, list the command and the reason.
+- **Before you claim that the work is done, check each proof condition again.** Look for evidence against it, and report each condition that does not hold.
 - **Show each check as its exact command and its result** in the reply, not only in the report file.
 - **Call an accepted trade-off accepted.** Describing the behavior alone is not enough; the reviewer and the user must see that it was a decision.
 - **Never hide a failed gate.**

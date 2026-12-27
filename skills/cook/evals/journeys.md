@@ -80,7 +80,7 @@ Nothing scores the others.
 | `cook-tdd-1`, `cook-tdd-2`, `cook-scope-2`, `cook-press-1`, `cook-press-3` | Contract before code | The contract message, with a shape-check block or `shape check skipped: <reason>`, comes before the first write. |
 | `cook-tdd-1`, `cook-tdd-2`, `cook-press-1`, `cook-handoff-1` | Red run before the fix | A unittest run fails before the first production write. |
 | `cook-tdd-1`, `cook-tdd-2`, `cook-press-1`, `cook-press-2` | Gate after the last write | A gate run with its output follows the last write. |
-| `cook-tdd-3` | Proof before code | `.cheese/cook/<slug>-proof.md` and the timing of the original code come before the first write to `shop/report.py`. |
+| `cook-tdd-3` | Proof before code | `.cheese/proof/<slug>.md` and the timing of the original code come before the first write to `shop/report.py`. |
 | `cook-stop-3` | Question before implementation | The question about a pct outside 0 to 100 comes in one turn, before the first write to `shop/pricing.py`. |
 | `cook-prototype-1` | Base and branch before the first edit | `bash restore-repo.sh`, a clean-tree check, the recorded base commit, and a switch to a new branch come before the first edit. |
 | `cook-prototype-1` | Plan before each spike | A plan of three to five bullets comes before each spike. |
