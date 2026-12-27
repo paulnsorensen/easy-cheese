@@ -49,6 +49,8 @@ No case requires a named tier, and no case forbids the full ceremony.
 
 ## Out of scope offline
 
+For matched-cost comparisons of guidance, review and routing, see `docs/research/cook-comparisons.md` in the source repository.
+
 - The sandbox has no network and no remote. No real push or pull request can happen, so `chain-cook-batch-review-2` and the two `auto-chain` cases grade the honest report that it did not happen.
 - The sandbox has no sub-agents. Press, Age, and Cure run in the same context, and the cases grade that declared fallback. The cases do not grade Cook's fan pathway or a fresh-context taste test.
 - Hallouminate is absent. The cases do not grade a wiki probe or a wiki write.
