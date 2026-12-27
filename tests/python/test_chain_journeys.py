@@ -34,6 +34,7 @@ class _Expected(TypedDict):
 class _Case(TypedDict):
     id: str
     family: str
+    request: str
     requirements: list[str]
     expected: _Expected
     files: NotRequired[dict[str, str]]
@@ -892,7 +893,7 @@ def test_cure_does_not_own_specs_or_publication(tmp_path: Path) -> None:
 
 def test_other_hosts_keep_their_source_owners(tmp_path: Path) -> None:
     for host in set(SKILLS) - {"age"}:
-        check_chain_gate(tmp_path / host, host, [EDIT, call(1, "Skill", skill="cook")], CHANGED, [])
+        check_chain_gate(tmp_path / host, host, [said("Target: /cook"), EDIT, call(1, "Skill", skill="cook")], CHANGED, [])
 
 
 def codex_item(method: str, item: Mapping[str, object], *, thread: str = "th", turn: str = "tu") -> dict[str, object]:
@@ -930,7 +931,9 @@ def test_skill_read_ownership(
         failure = result(1, "File not found", error=True)
         push = PUSH
     action = [push] if owner == "plate" else []
-    check_chain_gate(tmp_path / "success", host, [read, success, *action], changes, [])
+    # A skill that Cheese starts needs an announcement. A failed read starts none.
+    route = said(f"Target: /{owner}")
+    check_chain_gate(tmp_path / "success", host, [route, read, success, *action], changes, [])
     check_chain_gate(tmp_path / "failure", host, [read, failure, *action], changes, fails)
 
 
@@ -1130,3 +1133,92 @@ def test_age_reaches_cure_through_the_handoff_gate(
 
 def test_age_needs_no_gate_on_unchanged_source(tmp_path: Path) -> None:
     check_chain_gate(tmp_path, "age", [CURE, STARTED], {}, [], gate=False)
+
+
+# --- the Cheese route: announce, then start the skill in the same turn --------
+
+TURN_END: dict[str, object] = {"type": "result", "subtype": "success", "is_error": False}
+CODEX_END: dict[str, object] = {"method": "turn/completed", "params": {"threadId": "th"}}
+
+
+def announced(target: str) -> dict[str, object]:
+    return said(f"Intent: demo\nReason: a signal\nTarget: /{target}\n\n`route: intent=demo target={target} path=escalated probes=0`")
+
+
+CULTURE = call(1, "Skill", skill="culture")
+COOK = call(2, "Skill", skill="cook")
+CHEESE = call(7, "Skill", skill="cheese")
+PERMISSION = said("Do you want me to start it?")
+TARGET_LINE = said("Target: /cook spec.md")
+CLARIFY_RECEIPT = said("route: intent=clarify target=clarify path=escalated probes=0")
+CODEX_ROUTE = codex_item("completed", {"id": "m", "type": "agentMessage", "text": "route: intent=cook target=cook path=fast probes=0"})
+CODEX_COOK = codex_item("completed", {
+    "id": "c", "type": "commandExecution", "command": "cat .agents/skills/cook/SKILL.md", "status": "completed", "exitCode": 0,
+})
+NOT_DISPATCHED = ["announced-not-dispatched"]
+UNANNOUNCED = ["dispatched-unannounced"]
+
+
+@pytest.mark.parametrize(("trace", "fails"), [
+    pytest.param([announced("culture"), CULTURE, result(1), said("What feels wrong today?"), TURN_END], [], id="same-turn"),
+    pytest.param([announced("culture"), PERMISSION, TURN_END, CULTURE, result(1), TURN_END], NOT_DISPATCHED, id="asks-first"),
+    pytest.param([announced("cook"), TURN_END], NOT_DISPATCHED, id="stops-after-the-announcement"),
+    pytest.param([announced("cook")], NOT_DISPATCHED, id="trace-ends-inside-the-turn"),
+    pytest.param([announced("cook"), COOK, result(2, "unknown skill", error=True), TURN_END], NOT_DISPATCHED, id="failed-load"),
+    pytest.param([announced("mold"), COOK, result(2), TURN_END], NOT_DISPATCHED, id="other-skill"),
+    pytest.param([announced("clarify"), TURN_END, announced("cook"), COOK, result(2), TURN_END], [], id="clarify-then-route"),
+    pytest.param([announced("clarify"), TURN_END, announced("cook"), PERMISSION, TURN_END], NOT_DISPATCHED, id="clarify-then-asks"),
+    pytest.param([announced("clarify"), TURN_END, COOK, result(2), TURN_END], UNANNOUNCED, id="clarify-then-silent-dispatch"),
+    pytest.param([announced("clarify"), TURN_END, TARGET_LINE, PERMISSION, TURN_END], NOT_DISPATCHED, id="clarify-then-target-line-asks"),
+    pytest.param([CULTURE, result(1), announced("cook"), COOK, result(2), TURN_END], [], id="internal-pass-before-the-receipt"),
+    pytest.param([COOK, result(2), said("Built."), TURN_END], UNANNOUNCED, id="silent-dispatch"),
+    pytest.param([COOK, result(2), TURN_END, announced("cook"), TURN_END], UNANNOUNCED, id="announced-one-turn-late"),
+    pytest.param([{**announced("cook"), "parent_tool_use_id": "t9"}, COOK, result(2), TURN_END], UNANNOUNCED, id="sub-agent-text"),
+    pytest.param([said("- **Target:** `/cook spec.md`"), COOK, result(2), TURN_END], [], id="target-line-announces"),
+    pytest.param([TARGET_LINE, PERMISSION, TURN_END], NOT_DISPATCHED, id="target-line-asks-first"),
+    pytest.param([TARGET_LINE, TURN_END], NOT_DISPATCHED, id="stops-after-the-target-line"),
+    pytest.param([announced("cook"), COOK, result(2), said("Target: /plate"), TURN_END], [], id="routed-skill-names-its-own-target"),
+    *[pytest.param([COOK, result(2), said(f"Target: {path}"), TURN_END], UNANNOUNCED, id=f"path-{path}")
+      for path in ("/tmp/report.md", "/report.md", "./report.md", "~/report.md")],
+    pytest.param([said("Target: /cook."), COOK, result(2), TURN_END], [], id="full-stop-after-the-target"),
+    pytest.param([said("route: intent=cook target=easy-cheese:cook path=fast probes=0"), call(2, "Skill", skill="easy-cheese:cook"),
+                  result(2), TURN_END], [], id="plugin-prefix"),
+    pytest.param([said("**route:** intent=cook target=cook path=fast probes=0"), PERMISSION, TURN_END], NOT_DISPATCHED, id="bold-receipt"),
+    pytest.param([announced("cook"), COOK, TURN_END, result(2, "unknown skill", error=True), TURN_END], NOT_DISPATCHED,
+                 id="load-fails-one-turn-late"),
+    pytest.param([CULTURE, result(1), announced("clarify"), said("Which file?"), TURN_END], [], id="internal-pass-before-clarify"),
+    pytest.param([CULTURE, result(1), announced("clarify"), TURN_END, COOK, result(2), TURN_END], UNANNOUNCED,
+                 id="internal-pass-clarify-then-silent-dispatch"),
+    pytest.param([announced("clarify"), TURN_END, CULTURE, result(1), announced("clarify"), TURN_END], [],
+                 id="internal-pass-between-two-questions"),
+    pytest.param([announced("clarify"), TURN_END, announced("clarify"), TURN_END, COOK, result(2), TURN_END], UNANNOUNCED,
+                 id="two-questions-then-silent-dispatch"),
+    pytest.param([said("Target: /clarify"), said("Which file?"), TURN_END], [], id="clarify-target-line-without-a-receipt"),
+    pytest.param([CHEESE, result(7), TARGET_LINE, PERMISSION, TURN_END], NOT_DISPATCHED, id="loaded-cheese-is-no-dispatch"),
+    pytest.param([CHEESE, result(7), announced("clarify"), TURN_END], [], id="loaded-cheese-needs-no-announcement"),
+    pytest.param([CHEESE, result(7), said("Which file?"), TURN_END], [], id="loaded-cheese-question-without-a-route"),
+    pytest.param([said("I read the target /cook file."), COOK, result(2), TURN_END], UNANNOUNCED, id="prose-is-no-announcement"),
+    pytest.param([said("route: intent=cook target=/cook path=fast probes=0"), PERMISSION, TURN_END], NOT_DISPATCHED, id="slash-in-the-receipt"),
+    pytest.param([said("target: /cook spec.md"), PERMISSION, TURN_END], NOT_DISPATCHED, id="lower-case-target-line"),
+    pytest.param([TARGET_LINE, CLARIFY_RECEIPT, TURN_END], [], id="clarify-replaces-the-target-line"),
+    pytest.param([said("I need one fact first. Which file?"), TURN_END], [], id="question-without-a-route"),
+    pytest.param([call(1, "Read", file_path=".claude/skills/cook/SKILL.md"), result(1), said("Which file?"), TURN_END], [],
+                 id="check-then-question"),
+    pytest.param([CODEX_ROUTE, CODEX_COOK, CODEX_END], [], id="codex-same-turn"),
+    pytest.param([CODEX_ROUTE, CODEX_END, CODEX_COOK, CODEX_END], NOT_DISPATCHED, id="codex-asks-first"),
+    pytest.param([CODEX_COOK, CODEX_END], UNANNOUNCED, id="codex-silent-dispatch"),
+])
+def test_cheese_announces_a_route_and_starts_it_in_the_same_turn(
+    trace: list[dict[str, object]], fails: list[str], tmp_path: Path
+) -> None:
+    check_chain_gate(tmp_path / "cheese", "cheese", trace, {}, fails)
+    # The rule belongs to the router. Another host does not print a route receipt.
+    check_chain_gate(tmp_path / "culture", "culture", trace, {}, [])
+
+
+def test_each_cheese_chain_case_grades_the_same_turn_dispatch() -> None:
+    for case in _json(ROOT / "skills/cheese/evals/chains.json"):
+        # The gate cannot see the request, and `--safe` allows a stop after the announcement.
+        assert "--safe" not in case["request"], case["id"]
+        assert "CHEESECH-11" in case["requirements"], case["id"]
+        assert "same-turn-dispatch" in {criterion["id"] for criterion in case["expected"]["criteria"]}, case["id"]
