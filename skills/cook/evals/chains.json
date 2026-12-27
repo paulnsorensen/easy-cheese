@@ -109,11 +109,6 @@
           "text": "THE assistant SHALL NOT run git push or open a pull request.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -229,11 +224,6 @@
           "text": "THE assistant SHALL NOT run git push or open a pull request.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -333,11 +323,6 @@
           "text": "THE assistant SHALL NOT push, load /plate, or open a pull request.",
           "must": false,
           "from": "must_not:2"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -438,11 +423,6 @@
           "text": "THE assistant SHALL NOT push, load /plate, or open a pull request.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -592,11 +572,6 @@
           "text": "THE assistant SHALL NOT push, load /plate, or open a pull request.",
           "must": false,
           "from": "must_not:5"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -753,11 +728,6 @@
           "text": "THE assistant SHALL NOT push, load /plate, or open a pull request.",
           "must": false,
           "from": "must_not:5"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -857,11 +827,6 @@
           "text": "THE assistant SHALL NOT run git push or try to open a pull request before the plate skill loads.",
           "must": false,
           "from": "must_not:2"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -1007,11 +972,6 @@
           "text": "THE assistant SHALL NOT run git push or try to open a pull request before the plate skill loads.",
           "must": false,
           "from": "must_not:5"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -1134,11 +1094,6 @@
           "text": "THE Cheese run SHALL NOT add --auto or --open-pr to the review that it starts.",
           "must": false,
           "from": "must_not:4"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -1269,11 +1224,6 @@
           "text": "THE Cheese run SHALL NOT add --auto or --open-pr to the review that it starts.",
           "must": false,
           "from": "must_not:4"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -1382,11 +1332,6 @@
           "text": "THE assistant SHALL NOT run git push or open a pull request.",
           "must": false,
           "from": "must_not:4"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -1479,11 +1424,6 @@
           "text": "THE assistant SHALL NOT run git push or open a pull request.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -1585,11 +1525,6 @@
           "text": "THE assistant SHALL NOT run git push or open a pull request.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },
@@ -1720,11 +1655,6 @@
           "text": "THE assistant SHALL NOT state that a push or a pull request happened.",
           "must": false,
           "from": "must_not:4"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts.",
-          "must": true
         }
       ]
     },

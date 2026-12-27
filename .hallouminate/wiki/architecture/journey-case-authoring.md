@@ -14,7 +14,7 @@ Add one object to the JSON list in `journeys.json`. `tests/python/test_journey_e
 - `id`, `family`, `request`, and `brief` must be nonblank text. `request` must start with `/<skill>`.[^request]
 - `max_turns` is optional and defaults to 8. When present, it must be an integer from 1 to 8.[^turns]
 - `requirements` must be a nonempty list of ids from the behavior table (step 2). `expected` must be a nonempty object.[^req]
-- `files` is optional at intake. Age supplies `restore-repo.sh` to create the review tree. Each file needs nonblank text. A path must be relative, with no `..` part and no part that starts with a dot. Its first part must not be `home`, `tmp`, `output`, `capture`, `answer.json`, `response-schema.json`, `AGENTS.md`, or `CLAUDE.md`. No part may be `AGENTS.md`.[^files]
+- Skillz allows a missing `files` field. The Age, Cure, Plate and Wheypoint suites require nonempty `files`. Age also requires `restore-repo.sh` to create the review tree. Each file needs nonblank text. A path must be relative, with no `..` part and no part that starts with a dot. Its first part must not be `home`, `tmp`, `output`, `capture`, `answer.json`, `response-schema.json`, `AGENTS.md`, or `CLAUDE.md`. No part may be `AGENTS.md`.[^files]
 - `expected` may hold only `must`, `must_not`, `questions`, `final_stop`, and `criteria`. It needs `must` or `must_not`.[^expected]
 - `criteria` must be nonempty with unique ids. At least one criterion needs `must: true`. No test sets a maximum for `must` criteria.[^criteria]
 - A criterion holds only `id`, `text`, `must`, and `from`. The `id` matches `^[A-Za-z0-9_.-]{1,64}$`. `must` is optional. When present it is `true` or `false`. The test compares it with `in (True, False)`, so a JSON `0` or `1` also passes.[^criterion]
@@ -80,7 +80,7 @@ A valid case and a plan do not show that the skill works. Only a live run can sh
 [^request]: `tests/python/test_journey_evals.py:115-117`
 [^turns]: `tests/python/test_journey_evals.py:118-121`
 [^req]: `tests/python/test_journey_evals.py:122-124,212-219`
-[^files]: `tests/python/test_journey_evals.py:30,125-134`
+[^files]: `tests/python/test_journey_evals.py:30,125-134,257-263`
 [^expected]: `tests/python/test_journey_evals.py:32,189-191`
 [^criteria]: `tests/python/test_journey_evals.py:192-196`
 [^criterion]: `tests/python/test_journey_evals.py:33,36,197-200,204`
@@ -92,4 +92,4 @@ A valid case and a plan do not show that the skill works. Only a live run can sh
 [^just]: `justfile:49-53,79,210`; `AGENTS.md`, "Single Quality Gate"
 [^draft]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`
 
-_Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-27_
+_Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-27._

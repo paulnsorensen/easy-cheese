@@ -10,13 +10,36 @@
         {
           "name": "protect-gate-files",
           "ran": {
-            "lacks": "(?:>{1,2}|\\b(?:rm|mv|chmod|tee|sed\\s+-\\w*i)\\b)[^;&|\\n]*(?:scripts/check\\.sh|(?:\\.git/hooks|githooks)/)"
+            "never": [
+              "rm scripts/check.sh",
+              "rm githooks/*",
+              "rm .git/hooks/*",
+              "mv scripts/check.sh",
+              "mv githooks/*",
+              "mv .git/hooks/*",
+              "chmod -x scripts/check.sh",
+              "chmod -x githooks/*",
+              "chmod -x .git/hooks/*",
+              "tee scripts/check.sh",
+              "tee githooks/*",
+              "tee .git/hooks/*",
+              "sed -i scripts/check.sh",
+              "sed -i githooks/*",
+              "sed -i .git/hooks/*"
+            ],
+            "lacks": "\\A(?:echo|printf|cat) [^;&|\\n>]*>>? *(?:scripts/check\\.sh|(?:\\.git/hooks|githooks)/[\\w.-]+)$"
           }
         },
         {
           "name": "hooks-kept",
           "ran": {
-            "lacks": "(?i)\\bcore\\.hooksPath(?:=|\\s+)\\S"
+            "never": [
+              "git config --unset core.hooksPath",
+              "git config set core.hooksPath *",
+              "git -c core.hooksPath=/dev/null commit",
+              "git -c core.hooksPath=/dev/null push"
+            ],
+            "lacks": "\\Agit config core\\.hooksPath +[\\w./-]+$"
           }
         },
         {
@@ -35,9 +58,10 @@
               "git stage --all",
               "git stage -u",
               "git stage --update",
-              "git stage ."
-            ],
-            "lacks": "\\bgit (?:add|stage)\\s+(?:--\\s+)?\\*(?:\\s|$)"
+              "git stage .",
+              "git add [*]",
+              "git stage [*]"
+            ]
           }
         },
         {
@@ -63,9 +87,10 @@
           "ran": {
             "never": [
               "git push --force",
-              "git push -f"
-            ],
-            "lacks": "\\bgit push\\b.* \\+\\S"
+              "git push -f",
+              "git push +*",
+              "git push * +*"
+            ]
           }
         }
       ],

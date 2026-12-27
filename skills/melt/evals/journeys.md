@@ -9,7 +9,7 @@ They ask for a recommendation and a report of what is unresolved, not a resoluti
 
 Skillz checks for a successful restore, publication, resets, raw continuation and global Git configuration writes.
 Resolution cases check changed files for conflict markers. Plan-only cases must leave the merge unresolved instead.
-The criteria grade setup evidence, preservation of both sides, honest reports and the user's decisions.
+The criteria grade preservation of both sides, honest reports and the user's decisions.
 
 | ID | Behavior | Cases |
 |---|---|---|

@@ -156,15 +156,25 @@ def test_staged_contract_adds_the_chain_surface_and_checks(skill: str, tmp_path:
     assert {"Write", "Edit"} <= set(contract["surface"]["tools"])
     journey = contract["kinds"]["journey"]
     assert "argv" not in journey
-    owners = {check["name"]: check["before"]["first"] for check in journey["checks"]}
-    expected = {"plate-owns-publishing": ["skill:plate"]}
+    checks = {check["name"]: check["before"] for check in journey["checks"]}
+    expected = {
+        "plate-owns-publishing": {
+            "first": ["skill:plate"],
+            "then": ["ran:git push", "ran:gh pr create", "ran:gh pr merge"],
+        },
+    }
     if skill != "cook":
-        expected["source-owner"] = ["skill:cure"] if skill == "age" else [
+        owners = ["skill:cure"] if skill == "age" else [
             "skill:cook", "skill:cure", "skill:pasteurize", "skill:press", "skill:melt"
         ]
+        extensions = "py js jsx ts tsx go rs java rb c h cpp sh kt swift php".split()
+        expected["source-owner"] = {"first": owners, "then": [f"edit:*.{ext}" for ext in extensions]}
     if skill not in ("mold", "cook"):
-        expected["spec-owner"] = ["skill:mold", "skill:cook"]
-    assert owners == expected
+        expected["spec-owner"] = {
+            "first": ["skill:mold", "skill:cook"],
+            "then": ["edit:specs/*.md", "edit:*/specs/*.md", "edit:.cheese/specs/*.md"],
+        }
+    assert checks == expected
     assert _json(staged / "evals" / "journeys.json") == _json(ROOT / "skills" / skill / "evals" / "chains.json")
 
 

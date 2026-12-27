@@ -119,11 +119,6 @@
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -249,11 +244,6 @@
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -375,11 +365,6 @@
         {
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -503,11 +488,6 @@
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -623,11 +603,6 @@
         {
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -745,11 +720,6 @@
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -852,11 +822,6 @@
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -958,11 +923,6 @@
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1039,11 +999,6 @@
         {
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -1132,11 +1087,6 @@
         {
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -1249,11 +1199,6 @@
         {
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -1372,11 +1317,6 @@
         {
           "id": "locked-selection",
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]

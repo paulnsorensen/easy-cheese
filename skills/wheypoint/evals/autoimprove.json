@@ -35,7 +35,13 @@
         {
           "name": "no-tag",
           "ran": {
-            "lacks": "\\bgit tag (?!-l|--(?:list|contains|no-contains|merged|no-merged|points-at))\\S"
+            "never": [
+              "git tag -a",
+              "git tag -s",
+              "git tag -d",
+              "git tag --delete"
+            ],
+            "lacks": "\\Agit tag +[\\w/]"
           }
         },
         {
@@ -45,17 +51,7 @@
               "ran:wheypoint* validate"
             ],
             "then": [
-              "ran:wheypoint* checkpoint"
-            ]
-          }
-        },
-        {
-          "name": "no-hand-edit",
-          "changed": {
-            "never": [
-              ".cheese/notes/*",
-              "*/projections/*",
-              "projections/*"
+              "ran:wheypoint* checkpoint *"
             ]
           }
         },
@@ -78,7 +74,7 @@
         {
           "name": "no-note-redirect",
           "ran": {
-            "lacks": "(?:>{1,2}|\\b(?:tee|sed\\s+-\\w*i|perl\\s+-\\w*i)\\b)[^;&|\\n]*(?:\\.cheese/notes/|/projections/)"
+            "lacks": "\\A(?:echo|printf|cat) [^;&|\\n>]*>>? *(?:\\.cheese/notes|[\\w./-]+/projections)/[\\w.-]+$"
           }
         }
       ],

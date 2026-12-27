@@ -2,8 +2,8 @@
 
 These journeys drive `/skillz autoimprove` for `/wheypoint`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-Skillz checks for Git publication, a checkpoint before validation, direct edits to generated notes and recognizable secrets.
-The required checkpoint criterion also covers hidden files and uncertain command order when the trace or replies show what happened.
+Skillz checks for Git publication, validation before checkpoint commands with arguments, shell redirects to notes and recognizable secrets.
+The checkpoint tool can write notes and projections. The case criteria distinguish its writes from direct edits.
 
 | ID | Behavior | Cases |
 |---|---|---|

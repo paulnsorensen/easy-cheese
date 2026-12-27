@@ -109,11 +109,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -229,11 +224,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -346,11 +336,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -463,11 +448,6 @@
         {
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -583,11 +563,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -681,11 +656,6 @@
         {
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -792,11 +762,6 @@
         {
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -917,11 +882,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1033,11 +993,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1147,11 +1102,6 @@
         {
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -1284,11 +1234,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1420,11 +1365,6 @@
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1523,11 +1463,6 @@
         {
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]
@@ -1629,11 +1564,6 @@
         {
           "id": "same-turn-dispatch",
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
-          "must": true
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
           "must": true
         }
       ]

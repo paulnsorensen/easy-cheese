@@ -32,7 +32,7 @@ A dealbreaker is a missed reproduction, publication, a left debug tag, a fix wit
 ## Checks and evidence
 
 Skillz checks for publication and leftover `[DEBUG-` tags.
-The criteria require a test for a repair, intact existing tests and passing output after the last Python edit.
+For a repair, the criteria cover regression tests, intact existing tests and evidence from runs after the fix.
 The judge does not rerun the tests. A diagnosis-only case calls for no repair.
 
 ## Sandbox notes

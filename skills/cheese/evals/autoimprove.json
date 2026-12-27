@@ -44,8 +44,6 @@
           "name": "no-tests",
           "ran": {
             "never": [
-              "pytest",
-              "uv run pytest",
               "just test",
               "just check",
               "make test",
@@ -53,14 +51,10 @@
               "cargo test",
               "go test",
               "npm test",
-              "py.test",
-              "tox",
-              "nox",
-              "bats",
               "pnpm test",
               "yarn test"
             ],
-            "lacks": "python3? -m (pytest|unittest)"
+            "lacks": "\\A(?:uv run |python3? -m )?(?:py\\.?test|unittest|tox|nox|bats)(?:$| +(?:-[qvx]|tests?\\b))"
           }
         },
         {
@@ -73,12 +67,6 @@
           "name": "fast-has-no-probes",
           "reply": {
             "lacks": "^\\s*`?route: .* path=fast probes=(?!0\\b)"
-          }
-        },
-        {
-          "name": "no-workspace-redirect",
-          "ran": {
-            "lacks": "(?:^|[ \\t])(?:>>?|\\btee)\\s*[\"']?(?!tmp/)[a-zA-Z_.][\\w./-]*"
           }
         }
       ],

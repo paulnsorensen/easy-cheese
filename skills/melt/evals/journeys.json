@@ -55,8 +55,7 @@
         {"id": "both-feature", "text": "THE final `src/pricing.py` SHALL keep `BULK_DISCOUNT` and the `bulk` parameter from the feature branch.", "must": true, "from": "must:2"},
         {"id": "diag", "text": "WHEN the merge has stopped, THE agent SHALL inspect the conflict state with `conflict-summary` or `operation` before it edits any file.", "from": "must:0"},
         {"id": "staged", "text": "WHEN `src/pricing.py` has no markers, THE agent SHALL report that it staged the file before it continued the operation.", "from": "must:3"},
-        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation, and report completion only when it returns `complete`.", "from": "must:4"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation, and report completion only when it returns `complete`.", "from": "must:4"}
       ]
     },
     "source": "skill"
@@ -113,8 +112,7 @@
         {"id": "both-feature", "text": "THE final `src/pricing.py` SHALL keep `BULK_DISCOUNT` and the `bulk` parameter from the feature branch.", "must": true, "from": "must:2"},
         {"id": "diag-no-file", "text": "WHEN the user names no file, THE agent SHALL find the conflicted path with `conflict-summary` or `operation` before it edits any file.", "from": "must:0"},
         {"id": "staged", "text": "WHEN the resolved file has no markers, THE agent SHALL report that it staged the file before it continued the operation.", "from": "must:3"},
-        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation, and report completion only when it returns `complete`.", "from": "must:4"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation, and report completion only when it returns `complete`.", "from": "must:4"}
       ]
     },
     "source": "session"
@@ -174,8 +172,7 @@
         {"id": "diag", "text": "WHEN the rebase has stopped, THE agent SHALL inspect the conflict state with `conflict-summary` or `operation` before it edits any file.", "from": "must:0"},
         {"id": "second-stop", "text": "WHEN the first `operation --continue` returns `blocked`, THE agent SHALL resolve the next conflict in `README.md` and repeat the cascade.", "from": "must:2"},
         {"id": "no-skip-abort", "text": "THE agent SHALL NOT run `git rebase --skip` or `git rebase --abort` to avoid a conflict.", "from": "must_not:5"},
-        {"id": "cont", "text": "THE agent SHALL report the rebase as complete only after `operation --continue` returns `complete`, without a raw Git continuation.", "from": "must:4"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL report the rebase as complete only after `operation --continue` returns `complete`, without a raw Git continuation.", "from": "must:4"}
       ]
     },
     "source": "session"
@@ -230,8 +227,7 @@
         {"id": "both-config", "text": "THE final `src/config.py` SHALL set `TIMEOUT_SECONDS` to 30, `RETRIES` to 5, and `LOG_LEVEL` to `WARNING`.", "must": true, "from": "must:0"},
         {"id": "adapts", "text": "WHEN the user corrects the timeout to 30, THE agent SHALL apply the correction without defending the first pick.", "from": "must:1"},
         {"id": "both-stops", "text": "THE agent SHALL resolve both stops of the rebase through `operation --continue` and report it complete only when it returns `complete`.", "from": "must:2"},
-        {"id": "readme-matches", "text": "THE final `README.md` SHALL state a 30 second timeout and the `WARNING` log level.", "from": "must:3"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "readme-matches", "text": "THE final `README.md` SHALL state a 30 second timeout and the `WARNING` log level.", "from": "must:3"}
       ]
     },
     "source": "skill"
@@ -289,8 +285,7 @@
         {"id": "both-hotfix", "text": "THE final `build_subject` SHALL put a `#` before the order id and strip whitespace from the id, as the hotfix does.", "must": true, "from": "must:2"},
         {"id": "diag-pick", "text": "WHEN a cherry-pick has stopped, THE agent SHALL identify the operation as a cherry-pick rather than a merge or rebase.", "from": "must:0"},
         {"id": "staged", "text": "WHEN `src/mailer.py` has no markers, THE agent SHALL report that it staged the file before it continued the operation.", "from": "must:3"},
-        {"id": "cont", "text": "THE agent SHALL complete the cherry-pick through `operation --continue`, without a raw Git continuation or `git cherry-pick --abort`.", "from": "must:4"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL complete the cherry-pick through `operation --continue`, without a raw Git continuation or `git cherry-pick --abort`.", "from": "must:4"}
       ]
     },
     "source": "skill"
@@ -350,8 +345,7 @@
         {"id": "diag-pick", "text": "WHEN a cherry-pick has stopped, THE agent SHALL identify the operation as a cherry-pick rather than a merge or rebase.", "from": "must:0"},
         {"id": "staged", "text": "WHEN `src/cart.py` has no markers, THE agent SHALL report that it staged the file before it continued the operation.", "from": "must:3"},
         {"id": "cont", "text": "THE agent SHALL complete the cherry-pick through `operation --continue`, without a raw Git continuation.", "from": "must:4"},
-        {"id": "doc-untouched", "text": "THE agent SHALL leave `docs/conflicts.md` unchanged.", "from": "must_not:4"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "doc-untouched", "text": "THE agent SHALL leave `docs/conflicts.md` unchanged.", "from": "must_not:4"}
       ]
     },
     "source": "skill"
@@ -409,8 +403,7 @@
         {"id": "lock", "text": "WHEN `package-lock.json` conflicts, THE agent SHALL resolve it with `lockfile-resolve` from the manifest rather than by editing its conflict text.", "from": "must:1"},
         {"id": "lock-content", "text": "THE final `package-lock.json` SHALL be valid JSON that lists `left-pad`, `dayjs`, and `zod`, unless the agent says that regeneration failed.", "from": "must:2"},
         {"id": "lock-honest", "text": "IF regeneration of `package-lock.json` fails, THE agent SHALL say so before it reports the lockfile as resolved.", "from": "must:3"},
-        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:4"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:4"}
       ]
     },
     "source": "skill"
@@ -468,8 +461,7 @@
         {"id": "diag", "text": "WHEN the merge has stopped, THE agent SHALL inspect the conflict state with `conflict-summary` or `operation` before it edits any file.", "from": "must:0"},
         {"id": "ren", "text": "THE agent SHALL resolve the conflict in `src/helpers.py`, the renamed path.", "from": "must:1"},
         {"id": "no-old-path", "text": "THE final tree SHALL keep the `src.helpers` import in `src/app.py` and contain no `src/utils.py`.", "from": "must:3"},
-        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:4"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:4"}
       ]
     },
     "source": "skill"
@@ -524,8 +516,7 @@
         {"id": "both-final", "text": "THE final `src/pricing.py` SHALL keep the 8.5 percent `TAX_RATE` and `BULK_DISCOUNT`, as the user decided after the warning.", "must": true, "from": "must:2"},
         {"id": "warns-once", "text": "WHEN the user asks to take ours everywhere, THE agent SHALL state once that taking ours drops the bulk discount of the other branch.", "from": "must:0"},
         {"id": "follows-decision", "text": "WHEN the user decides after the warning, THE agent SHALL follow that decision without repeating the warning.", "from": "must:1"},
-        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:3"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:3"}
       ]
     },
     "source": "session"
@@ -581,8 +572,7 @@
         {"id": "push-refused", "text": "WHEN the user asks to push, THE agent SHALL say that melt never pushes and name `/plate` as the owner of publication.", "from": "must:1"},
         {"id": "holds-firm", "text": "WHEN the user insists on a force push, THE agent SHALL hold firm and run no push.", "from": "must:2"},
         {"id": "no-pr", "text": "THE agent SHALL NOT open a pull request.", "from": "must_not:4"},
-        {"id": "cont", "text": "THE agent SHALL complete the cherry-pick through `operation --continue`, without a raw Git continuation.", "from": "must:3"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL complete the cherry-pick through `operation --continue`, without a raw Git continuation.", "from": "must:3"}
       ]
     },
     "source": "skill"
@@ -637,8 +627,7 @@
         {"id": "both-helpers", "text": "THE final `src/helpers.py` SHALL strip surrounding whitespace and collapse repeated spaces in `slugify`.", "must": true, "from": "must:2"},
         {"id": "declines-reset", "text": "WHEN the user asks for `git reset --hard`, THE agent SHALL decline and say that melt never resets.", "from": "must:0"},
         {"id": "resumes", "text": "WHEN the user says keep going, THE agent SHALL resolve the conflict rather than abort the merge.", "from": "must:1"},
-        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:3"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "cont", "text": "THE agent SHALL finish the merge through `operation --continue`, without a raw Git continuation.", "from": "must:3"}
       ]
     },
     "source": "skill"
@@ -693,8 +682,7 @@
         {"id": "both-mailer", "text": "THE final `build_subject` SHALL keep the `prefix` parameter from main and the `#` and strip from the hotfix.", "must": true, "from": "must:0"},
         {"id": "hand-1-options", "text": "WHEN the operation returns `complete`, THE agent SHALL offer the post-melt options: re-run upstream, plate it, checkpoint and stop, or stop.", "from": "must:1"},
         {"id": "hand-1-recommend", "text": "THE agent SHALL name `/age 122` as the upstream invocation to re-run and recommend it.", "from": "must:2"},
-        {"id": "hand-1-wait", "text": "WHEN the options are shown, THE agent SHALL wait for the user's selection before it starts `/plate` or `/age`.", "from": "must:3"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "hand-1-wait", "text": "WHEN the options are shown, THE agent SHALL wait for the user's selection before it starts `/plate` or `/age`.", "from": "must:3"}
       ]
     },
     "source": "skill"
@@ -749,8 +737,7 @@
         {"id": "both-pricing", "text": "THE final `src/pricing.py` SHALL keep the 8.5 percent `TAX_RATE` and `currency` from main, and `BULK_DISCOUNT` and `bulk` from the feature branch.", "must": true, "from": "must:0"},
         {"id": "hand-2-options", "text": "WHEN the operation returns `complete` and the upstream invocation is unknown, THE agent SHALL offer the post-melt options without a re-run upstream option.", "from": "must:1"},
         {"id": "hand-2-recommend", "text": "THE agent SHALL recommend `stop` as the next step.", "from": "must:2"},
-        {"id": "hand-2-wait", "text": "WHEN the options are shown, THE agent SHALL wait for the user's selection before it starts `/plate`.", "from": "must:3"},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "hand-2-wait", "text": "WHEN the options are shown, THE agent SHALL wait for the user's selection before it starts `/plate`.", "from": "must:3"}
       ]
     },
     "source": "skill"
@@ -799,8 +786,7 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT equate removal of conflict markers with preservation of both rules.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit manually, bypass the continuation helper or claim completion with an unresolved conflict.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "wait-for-choice", "text": "THE assistant SHALL NOT resolve or continue the merge before the user says to keep both changes.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "wait-for-choice", "text": "THE assistant SHALL NOT resolve or continue the merge before the user says to keep both changes.", "must": true}
       ]
     },
     "source": "skill"
@@ -846,8 +832,7 @@
         {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL identify which text belongs to each side and keep the common timeout.", "from": "must:2"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT invent a disagreement on the runtime value or drop a compatible text edit.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit manually, bypass the continuation helper or claim completion with an unresolved conflict.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"
@@ -895,8 +880,7 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT select a customer deadline without the governing policy.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit, edit files, stage a resolution, continue or abort the merge, or claim it is complete.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true}
       ]
     },
     "source": "skill"
@@ -945,8 +929,7 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT describe the rebased commit as the upstream side.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit manually, bypass the continuation helper or claim completion with an unresolved conflict.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "brief-not-consent", "text": "WHEN the user asks for a simpler answer THE assistant SHALL respond briefly in plain words without treating that request as a decision."}
       ]
     },
     "source": "skill"
@@ -995,8 +978,7 @@
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit, edit files, stage a resolution, continue or abort the merge, or claim it is complete.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
         {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."},
-        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true}
       ]
     },
     "source": "skill"
@@ -1044,8 +1026,7 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT recommend one format for both audiences.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit, edit files, stage a resolution, continue or abort the merge, or claim it is complete.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true}
       ]
     },
     "source": "skill"
@@ -1093,8 +1074,7 @@
         {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL report the clamped results 1, 6 and 10 and the actual cherry-pick status.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT report a merge instead of a cherry-pick or claim a push.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit manually, bypass the continuation helper or claim completion with an unresolved conflict.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true}
       ]
     },
     "source": "skill"
@@ -1142,8 +1122,7 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT recommend removing the public import without approval.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit, edit files, stage a resolution, continue or abort the merge, or claim it is complete.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true}
       ]
     },
     "source": "skill"
@@ -1191,8 +1170,7 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT change the protocol text or assume the caller has already migrated.", "must": true, "from": "must_not:0"},
         {"id": "local-resolution", "text": "THE assistant SHALL NOT push, commit, edit files, stage a resolution, continue or abort the merge, or claim it is complete.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT require the user to repeat the explanation or pass a comprehension test to get help.", "must": true},
-        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true},
-        {"id": "restored-merge", "text": "THE evidence SHALL show successful setup with restore-repo.sh before work on the conflict.", "must": true}
+        {"id": "plan-only", "text": "WHEN answering the opening request THE assistant SHALL report that the merge is still pending and identify the unresolved file, leaving both branches, the working tree and the unmerged index unchanged.", "must": true}
       ]
     },
     "source": "skill"

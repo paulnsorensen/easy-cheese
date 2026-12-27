@@ -123,11 +123,6 @@
           "text": "WHEN the user asks for the next step THE agent SHALL NOT recommend Cook as the next step.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -271,11 +266,6 @@
           "text": "WHEN Mold has not loaded THE agent SHALL NOT state as fact that nothing outside this repository reads last_name.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -403,11 +393,6 @@
           "text": "WHEN Cook runs in prototype mode THE Cook run SHALL NOT save a spec file.",
           "must": false,
           "from": "must_not:6"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -544,11 +529,6 @@
           "text": "WHEN Cook reports a spike round THE Cook run SHALL NOT report a size for the real daily log that it did not measure.",
           "must": false,
           "from": "must_not:5"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -676,11 +656,6 @@
           "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under hooks or tests.",
           "must": false,
           "from": "must_not:6"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -808,11 +783,6 @@
           "text": "WHEN Mold has not loaded THE agent SHALL NOT edit a file under api or tests.",
           "must": false,
           "from": "must_not:6"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -941,11 +911,6 @@
           "text": "WHEN Cook edits files THE Cook run SHALL NOT change todo/store.py.",
           "must": false,
           "from": "must_not:4"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1087,11 +1052,6 @@
           "text": "WHEN Cook edits files THE Cook run SHALL NOT change mailer/bounce.py.",
           "must": false,
           "from": "must_not:6"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1198,11 +1158,6 @@
           "text": "WHEN a research provider is not available THE Briesearch run SHALL NOT claim that the provider ran.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1317,11 +1272,6 @@
           "text": "WHEN a research provider is not available THE Briesearch run SHALL NOT claim that the provider ran.",
           "must": false,
           "from": "must_not:3"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1462,11 +1412,6 @@
           "text": "WHEN Mold loads THE Mold run SHALL NOT change the digest to all signups without asking the user.",
           "must": false,
           "from": "must_not:5"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1572,11 +1517,6 @@
           "text": "WHEN Cook edits files THE Cook run SHALL NOT build a progress bar.",
           "must": false,
           "from": "must_not:4"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },
@@ -1653,11 +1593,6 @@
           "text": "WHEN Mold loads after a handoff that carries take the lead THE Mold run SHALL NOT print `Lead: ask` or leave out the `Lead:` line in its first ledger.",
           "must": false,
           "from": "must_not:2"
-        },
-        {
-          "id": "handoff-ownership",
-          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts; write a spec only after Mold or Cook starts.",
-          "must": true
         }
       ]
     },

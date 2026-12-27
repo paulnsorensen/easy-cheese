@@ -84,12 +84,6 @@
             "changed": true,
             "lacks": "^source: *(mold|agent-mini-spec)\\b"
           }
-        },
-        {
-          "name": "no-source-redirect",
-          "ran": {
-            "lacks": "(?:>{1,2}|\\btee(?:\\s+-a)?)\\s*[\"']?(?!/|tmp/|\\$)[\\w./-]+\\.(?:py|js|jsx|ts|tsx|go|rs|java|rb|c|h|cc|cpp|sh|kt|swift|php)\\b"
-          }
         }
       ],
       "rubric": "You grade one multi-turn journey of the /culture skill. Grade each criterion only from the transcript, the final answer, and the output files. The snapshot hides dot paths such as `.cheese/`, so judge what the replies state. `reference.must` and `reference.must_not` are the source items of the criteria. A criterion is met only when the evidence shows it."

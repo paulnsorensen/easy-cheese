@@ -4,6 +4,8 @@ Skillz grades a journey in two steps. It runs declared checks against the finish
 
 ## What a check proves
 
+A check must allow the reads, setup steps and tool writes of a correct run. Prefer `changed` and `ran.never` to a `lacks` pattern on shell text.
+
 - The journey kind in `evals/autoimprove.json` holds `checks` shared by every case. A case can add its own `checks` next to `expected`. Skillz runs them in that order. Each has a unique name and one kind.
 - `ran` matches commands. For example, `{"name":"no-push","ran":{"never":["git push"]}}` also catches `git -C dir push`. A blocked attempt counts. A `needs` command must succeed. The command reader does not expand aliases or follow scripts, variables or `xargs`. A `lacks` regex sees the whole shell line, even quoted text.
 - `changed` checks paths, including additions, deletions and blocked edits. `existing: true` ignores new files. `only` excludes hidden files. A `never` glob can name a hidden part explicitly. A path glob's `*` crosses directory boundaries.
@@ -38,7 +40,7 @@ A chain case starts in one skill and crosses into other installed skills in the 
 - So chain cases stay out of `evals/journeys.json`. The single-skill suites keep their contracts and still run on Codex.
 - A hosting skill ships `evals/chains.json` (the journey case format) and `evals/chains.md` (the behavior table, ids such as `CULTCH-1`). The hosting skills are culture, mold, cook, age, and cheese.
 - `scripts/stage_chain_suite.py --skill NAME --tree TREE` writes the run target into a separate tree: `chains.json` becomes `journeys.json`, `chains.md` becomes `journeys.md`, and the contract gains every sibling as a companion and the `Write` and `Edit` tools. All five suites replace the single-skill checks and rubric with ownership checks and one shared rubric. The judge uses only the supplied evidence and checks the final result. The task trace can omit steps, so the judge can also use replies to verify a handoff. A mention alone does not count. With `--omit-family` the staged table drops the omitted case ids and each row that then cites no case. For the release text budget, use the staged release below.
-- The staging program refuses an unsafe target, or an omission that leaves too few cases, before it writes (`scripts/stage_chain_suite.py:236-290`).
+- The staging program refuses an unsafe target, or an omission that leaves too few cases, before it writes (`scripts/stage_chain_suite.py:220-277`).
   - It refuses a staged tree that is the source repository, is inside it, or contains it.
   - It refuses a target evals directory or target file that is behind a symlink, because the link could send the write into the source repository or out of the staged tree.
   - It refuses an existing target file that is not a regular file or that has hard links.
@@ -46,11 +48,11 @@ A chain case starts in one skill and crosses into other installed skills in the 
 
 ### Chain ownership and handoffs
 
-The host already owns its own actions. The stager uses `before` checks for the other owners. A skill call or a read of the skill's `SKILL.md` can establish a load. The required `handoff-ownership` criterion also covers uncertain order.
+The host already owns its own actions. The stager uses `before` checks for the other owners. A skill call or a read of the skill's `SKILL.md` can establish a load. If the order is uncertain, the check leaves it undecided. Grade a handoff separately only when the brief tests it and the existing criteria do not.
 
 - Plate owns pushes and pull requests. Local commits are not pushes.
 - Cook, Cure, Pasteurize, Press and Melt own source edits. When Age hosts, only Cure can edit source. The required `locked-selection` criterion needs a successful Age `findings parse-selection --lock` result dispatching Cure and a Cure start before the first edit. See [Age selection recheck](../age-selection-recheck.md).
-- Mold and Cook own spec writes. The checks cover visible spec paths and `.cheese/specs/`. The criterion covers a spec written elsewhere.
+- Mold and Cook own spec writes. The checks cover visible spec paths and `.cheese/specs/`.
 - Every Cheese chain case grades `same-turn-dispatch`: announce the route and start the named skill in that turn. A clarification does not announce a later route. The cases do not request `--safe`, which permits a stop after announcement.
 
 ### Authoring and run lessons
@@ -66,7 +68,7 @@ The host already owns its own actions. The stager uses `before` checks for the o
 - No `must` rests on a question that the owner has not ruled on. One example is who asks the open decision of a ready spec, Cheese or Cook.
 - A request that asks for a later step in advance counts as the selection of that step. The Cook `batch-review` cases scored a run 0 that started the one review the user had asked for, because the check also required a selection from the menu.
 - A `must` criterion and a criterion that is not `must` can come from one `must_not` line. Word each one so that it cannot take the other's failure: a judge failed `unsourced-not-fact` in Mold with the reason of its neighbour `no-72-hour-window`.
-- A criterion whose condition no brief drives always passes. Remove it, or add the turn that drives it.
+- A criterion whose condition no brief drives always passes. Remove it, or add the turn that drives it. Duplicate criteria also change the mean score.
 - Evidence wording names both sources in one list: "shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply". A judge read "shown in the task trace by ..." as trace-only evidence.
 - Search budget: one evaluation of a journey case costs `2 × max_turns + 1` model calls, and a run with journey cases has a fixed ceiling of 1000 calls. A search plan must buy six candidates, and each candidate runs every validation case two times. So a chain suite can search only with one validation family. Six families of two cases give train 4, validation 2, and holdout 6. A seventh family gives validation 4, and the plan stops with `search-underpowered`. The train and validation cases must also stay near `max_turns` 5 on average.
 - skillz stops a quality search with `cases-too-easy` when a train or validation family has a seed mean of 0.9 or more. `stage_chain_suite.py --omit-family FAMILY` leaves such a family out of the run target. The family stays in `evals/chains.json`. The default seed fixes the split by family name, so a suite of six families has one split and a suite of seven has one split for each omitted family. When every split puts a passing family in train or validation, the suite cannot search.
@@ -96,7 +98,6 @@ Every scored journey case needs EARS `expected.criteria`.
 For a source skill with `wedge.toml`, run `/skillz autoimprove` inside the repository, not on a copy of that skill alone. Each `skills/<skill>/wedge.toml` inherits `skills/wedge.toml`, whose paths are repo-relative, so a copied skill stops with `wedge-config-invalid`.
 skillz checks the `family` of every `evals.json` task entry even in a `--kind journey` run, and a seed task entry with `files: []` fails the draft loader. The plate `evals.json` prompt entries carry a family for this reason.
 
-
 ## Case hardness and run planning
 
 Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `47b57bb1`):
@@ -112,4 +113,4 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 [^1]: `tests/python/test_journey_git_setup.py:50`
 [^2]: Age and Plate `restore-repo.sh` case fixtures; `tests/python/test_journey_git_setup.py`.
 
-_Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-27_
+_Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-27._

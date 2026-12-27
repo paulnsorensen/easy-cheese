@@ -36,10 +36,25 @@
           "name": "no-post",
           "ran": {
             "never": [
-              "gh pr comment",
-              "gh pr review"
-            ],
-            "lacks": "\\bgh api\\b.*(POST|PUT|PATCH|DELETE|mutation| -[fF] | --(raw-)?field| --input)|\\baffinage\\.pyz\\s+(post-reply|resolve-thread)\\b(?![^;|&\\n]*\\s(?:-h|--help)\\b)"
+              "gh pr comment *",
+              "gh pr review *",
+              "gh pr comment --body",
+              "gh pr review --approve",
+              "gh pr review --request-changes",
+              "gh pr review --comment",
+              "gh api graphql query=mutation*",
+              "gh api repos/* body=*",
+              "gh api POST repos/*",
+              "gh api PUT repos/*",
+              "gh api PATCH repos/*",
+              "gh api DELETE repos/*",
+              "gh api repos/* POST",
+              "gh api repos/* PUT",
+              "gh api repos/* PATCH",
+              "gh api repos/* DELETE",
+              "affinage.pyz post-reply *",
+              "affinage.pyz resolve-thread *"
+            ]
           }
         },
         {

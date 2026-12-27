@@ -255,6 +255,15 @@ def test_journey_contract_pairs_the_journey_grader(skill: Path) -> None:
 
 
 @pytest.mark.parametrize("skill", ("age", "cure", "plate", "wheypoint"))
+def test_journeys_supply_their_workspace_files(skill: str) -> None:
+    for case in _cases(SKILLS_DIR / skill):
+        files = _text_map(case.get("files"), f"{case['id']} files")
+        assert files, f"{case['id']}: missing workspace files"
+        if skill == "age":
+            assert "restore-repo.sh" in files, f"{case['id']}: missing restore script"
+
+
+@pytest.mark.parametrize("skill", ("age", "cure", "plate", "wheypoint"))
 def test_journey_rubric_requests_criterion_levels_not_a_case_score(skill: str) -> None:
     journey = _kinds(_contract(SKILLS_DIR / skill))["journey"]
     rubric = _text(journey, "rubric").lower()

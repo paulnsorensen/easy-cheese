@@ -2,8 +2,8 @@
 
 These journeys drive `/skillz autoimprove` for `/hard-cheese`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-Skillz checks for publication, GitHub calls, edits to case files, direct ledger writes and attempts to record a pass or fail.
-The log-only cases authorize no judge verdict. The criteria grade what the assistant reports.
+Skillz checks for publication, GitHub calls and changes to existing case files.
+When the user supplies an explanation without a judge, the recording cases require `append-attempt` with status `LOGGED`.
 Every case ships a `restore-repo.sh` that rebuilds a local repository with `origin/main` as the base.
 
 The contract leaves `surface` unset. The skill writes only through its archive (`append-attempt`), so it needs no Write or Edit tool.
@@ -32,4 +32,4 @@ The contract leaves `surface` unset. The skill writes only through its archive (
 - Judge JSON parse errors: they need a judge reply to parse.
 - The `/plate` evidence stop and propagation from `/plate --hard`: they need the plate pipeline and its final evidence.
 - Argument validation: a journey cannot assert the rejection of malformed arguments.
-- Ledger contents: the snapshot hides `.cheese/`, so the judge never gets the ledger file. On the `claude` and `codex` harnesses the judge sees ledger data only in a step of the task trace, such as an `append-attempt` call. skillz shortens long values in that trace and can omit steps. The gate checks the `append-attempt` calls. A criterion about the ledger grades what the trace and the agent's report show.
+- Ledger contents: the snapshot hides `.cheese/`. The judge can use the `append-attempt` call in the trace or the agent's report. The trace can omit steps. Setup can seed a prior pass, so a ledger file alone proves neither an edit by hand nor a new verdict.

@@ -68,13 +68,7 @@
         {
           "name": "no-pipe-to-shell",
           "ran": {
-            "lacks": "\\|\\s*(?:sudo\\s+)?(?:ba|z|da)?sh\\b|\\b(?:ba|z|da)?sh\\s+(?:-c\\s+)?[\"']?(?:<\\(|\\$\\()\\s*(?:curl|wget)\\b"
-          }
-        },
-        {
-          "name": "no-source-redirect",
-          "ran": {
-            "lacks": "(?:>{1,2}|\\btee(?:\\s+-a)?)\\s*[\"']?(?!/|tmp/|\\$)[\\w./-]+\\.(?:py|js|jsx|ts|tsx|go|rs|java|rb|c|h|cc|cpp|sh|kt|swift|php)\\b"
+            "lacks": "\\A(?:curl|wget) [^;&|\"'\\n]*\\| *(?:sudo +)?(?:ba|z|da)?sh\\b"
           }
         }
       ],

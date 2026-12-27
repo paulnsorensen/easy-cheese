@@ -24,7 +24,7 @@ Every case carries `expected.criteria`: one criterion per `must` and `must_not` 
 
 ## Checks and evidence
 
-The contract checks for file changes, common write commands, test runs and publication.
+The contract checks for file changes, test runs and publication.
 A routing receipt must use the documented fields. The fast path must report zero probes.
 The case criteria grade the route itself and whether a resume stopped for a decision.
 

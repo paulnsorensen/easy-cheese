@@ -2,7 +2,7 @@
 
 These journeys drive `/skillz autoimprove` for `/mold`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-Skillz checks for source changes, shell redirects to source files and Git publication.
+Skillz checks for source changes and Git publication.
 Each case also carries EARS `expected.criteria`. Only the dealbreakers are `must`: production code, starting Cook without an explicit request, and a commit or push.
 
 | ID | Behavior | Cases |

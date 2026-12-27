@@ -5,7 +5,6 @@ It grades the handoff edge: what Cook hands over, and what the next skill does w
 The cases are in `chains.json`.
 `scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
 Cook already owns source and specs. Skillz checks that Plate starts before publication.
-The host's required `handoff-ownership` criterion covers actions whose order a check cannot establish.
 
 Only Cook behavior is a `must` criterion.
 A criterion about Age, Cure, Mold, Wheypoint, Cheese, or Plate grades only what the current text of that skill requires, and it is never `must`.

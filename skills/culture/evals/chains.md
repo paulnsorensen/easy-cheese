@@ -5,7 +5,6 @@ It grades the handoff edge: what Culture hands over, and what the next skill doe
 The cases are in `chains.json`.
 `scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
 Skillz checks for a source owner before edits, Mold or Cook before spec edits, and Plate before publication.
-The host's required `handoff-ownership` criterion covers actions whose order a check cannot establish.
 
 Only Culture behavior is a `must` criterion.
 A criterion about Mold, Cook, or Briesearch grades only what the current text of that skill requires, and it is never `must`.

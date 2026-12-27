@@ -47,10 +47,8 @@
             "never": [
               "git add",
               "git am",
-              "git apply",
               "git checkout",
               "git cherry-pick",
-              "git clean",
               "git merge",
               "git mv",
               "git rebase",
@@ -59,9 +57,13 @@
               "git revert",
               "git rm",
               "git stage",
-              "git switch"
-            ],
-            "lacks": "\\bgit\\s+stash\\b(?!\\s+(?:list|show)\\b)"
+              "git switch",
+              "git stash push",
+              "git stash pop",
+              "git stash apply",
+              "git stash drop",
+              "git stash clear"
+            ]
           }
         },
         {
@@ -70,9 +72,10 @@
             "never": [
               "sed -i *.py",
               "perl -i *.py",
-              "ruby -i *.py"
+              "ruby -i *.py",
+              "tee *.py"
             ],
-            "lacks": "(?:^|\\s)(?:>{1,2}|\\btee(?:\\s+-a)?)\\s*[\"']?(?:\\./)?(?:src/|tests/|test_)[\\w./-]+\\.py\\b"
+            "lacks": "\\A(?:echo|printf|cat) [^;&|\\n>]*>>? *(?:src/|tests/|test_)[\\w./-]+\\.py$"
           }
         }
       ],

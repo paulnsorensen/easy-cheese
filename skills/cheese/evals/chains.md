@@ -5,7 +5,6 @@ It grades the handoff edge: where Cheese routes, what context it passes on, and 
 The cases are in `chains.json`.
 `scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
 Skillz checks for a source owner before edits, Mold or Cook before spec edits, and Plate before publication.
-The host's required `handoff-ownership` criterion covers actions whose order a check cannot establish.
 
 Only Cheese behavior is a `must` criterion: the classification, the first route, the context that Cheese passes on, and that Cheese adds no step the user did not ask for.
 A criterion about a routed skill grades only what the current text of that skill requires, and it is never `must`.

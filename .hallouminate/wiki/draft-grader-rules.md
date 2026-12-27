@@ -17,18 +17,18 @@ Asking `affinage.pyz post-reply --help` is not a post. The criteria grade whethe
 
 ## Hard-cheese
 
-The cases use log-only mode without a judge. Checks reject GitHub calls, changes to existing case files, direct ledger edits and commands that record a pass or fail.
-The criteria grade whether the assistant supplied an answer or invented a verdict. A hidden ledger is not visible in the judge's output snapshot.
+Checks reject GitHub calls and changes to existing case files. Setup can seed a prior pass, and `append-attempt` writes the ledger and lock. Neither file proves a direct edit.
+In cases that ask the user for an explanation, `HC-LOG-ONLY` grades the recording step: without a judge, use only `append-attempt` with status `LOGGED`. The judge can use the trace and replies, not the hidden ledger.
 
 ## Melt
 
 Each case supplies `restore-repo.sh` to create a real conflict. The checks require setup and reject resets, raw continuation commands and global configuration writes.
 A resolution case checks changed files for conflict markers. A plan-only case must leave the merge unresolved. It checks for staging, abort and continuation instead.
-The criteria grade the restored state, the user's decisions and preservation of both sides of the conflict.
+The criteria grade the user's decisions and preservation of both sides of the conflict.
 
 ## Evidence limits
 
 The old shell parser tried to expand aliases and follow commands indirectly. Skillz does not follow aliases, variables, `xargs` or script contents. A regex can also match quoted text.
 A clean offline plan shows that the runner accepts the suite. It does not show that the instructions work.
 
-_Source: the Affinage, Hard-cheese and Melt contracts and journeys, Skillz eval-formats.md (Checks), offline validation with dist d87d0191 · Updated: 2026-12-27_
+_Source: the Affinage, Hard-cheese and Melt contracts and journeys, Skillz eval-formats.md (Checks), offline validation with dist d87d0191 · Updated: 2026-12-27._

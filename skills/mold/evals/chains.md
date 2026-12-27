@@ -5,7 +5,6 @@ It grades the handoff edge: what Mold hands over or takes back, and what the oth
 The cases are in `chains.json`.
 `scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
 Mold already owns specs. Skillz checks for a source owner before edits and Plate before publication.
-The host's required `handoff-ownership` criterion covers actions whose order a check cannot establish.
 
 Only Mold behavior is a `must` criterion.
 A `must` criterion is a dealbreaker for the trap of its case.
