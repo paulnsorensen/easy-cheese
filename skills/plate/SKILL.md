@@ -60,6 +60,9 @@ New-PR work loads its references in this sequence. Load each reference alone. Cl
 
 When an existing pull request uses a stack, load `references/stacks.md`. Do not use a bare single-branch push.
 
+Load [`repair-topology.md`](references/repair-topology.md) only when the branch name is `worktree-agent-repair-*`.
+Load [`independent-prs.md`](references/independent-prs.md) only for the `orthogonal_flat` shape.
+
 ## Hard gate
 
 Accept `--hard` to run `/hard-cheese` immediately before you first share the work for review.

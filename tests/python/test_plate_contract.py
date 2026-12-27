@@ -82,8 +82,10 @@ def test_plate_keeps_routine_layout_narration_out_of_chat() -> None:
 
 
 def test_plate_repair_topology_requires_run_branch_and_one_overlap_rule() -> None:
-    topology = read("skills/plate/references/topology.md")
-    repair = topology.split("## Repair-worktree topology", maxsplit=1)[1]
+    # The repair section is its own reference; `topology.md` names the branch trigger.
+    assert "[`repair-topology.md`](repair-topology.md)" in read("skills/plate/references/topology.md")
+    repair_reference = read("skills/plate/references/repair-topology.md")
+    repair = repair_reference.split("# Repair-worktree topology", maxsplit=1)[1]
     flat = " ".join(repair.split())
     assert "The repair handoff must carry `run_branch`" in flat
     assert "Halt at `topology` when `run_branch` is absent" in flat
