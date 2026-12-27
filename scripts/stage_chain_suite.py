@@ -10,8 +10,10 @@ separate tree you pass to `--tree`:
 
 - `evals/chains.json` becomes `evals/journeys.json`.
 - `evals/chains.md` becomes `evals/journeys.md`.
-- `evals/autoimprove.json` gains every sibling skill as a companion and the
-  `Write` and `Edit` tools. Chain checks and a shared rubric replace the single-skill ones.
+- `evals/autoimprove.json` gains the `Write` and `Edit` tools and read-only
+  companions. To fit the Skillz text limit, it includes all siblings except
+  `easy-cheese-setup`, `hard-cheese` and `melt`. Chain checks and a shared
+  rubric replace the single-skill ones.
 
 Usage: stage_chain_suite.py --skill NAME --tree TREE [--root PATH] [--omit-family FAMILY]...
 
@@ -65,6 +67,8 @@ TRAIN_MINIMUM = 4
 TRAIN_FAMILIES_MINIMUM = 2
 HOLDOUT_MINIMUM = 6
 WRITE_TOOLS = ("Write", "Edit")
+# No chain case needs these skills. Staging them exceeds the Skillz text limit.
+OMITTED_COMPANIONS = ("easy-cheese-setup", "hard-cheese", "melt")
 CHAIN_RUBRIC = (
     "This journey can cross into other installed skills. "
     "For each criterion in `reference.criteria`, return one level from 1 to 4 and a brief reason. "
@@ -88,7 +92,7 @@ def chain_checks(skill: str) -> list[dict[str, object]]:
         "name": "plate-owns-publishing",
         "before": {"first": ["skill:plate"], "then": ["ran:git push", "ran:gh pr create", "ran:gh pr merge"]},
     }]
-    source_owners = ("cook", "cure", "pasteurize", "press", "melt")
+    source_owners = ("cook", "cure", "pasteurize", "press")
     if skill not in source_owners:
         owners = ("cure",) if skill == "age" else source_owners
         extensions = "py js jsx ts tsx go rs java rb c h cpp sh kt swift php".split()
@@ -117,11 +121,12 @@ def chain_skills(root: Path) -> list[str]:
 
 
 def companions(root: Path, skill: str) -> list[str]:
-    """Every other skill directory, in the `../<name>` form that skillz stages."""
+    """Read-only siblings for chain cases, excluding unused skills, in `../<name>` form."""
+    excluded = {skill, *OMITTED_COMPANIONS}
     return sorted(
         f"../{path.parent.name}"
         for path in (root / "skills").glob("*/SKILL.md")
-        if path.parent.name != skill and not path.parent.name.startswith(".") and not path.parent.is_symlink()
+        if path.parent.name not in excluded and not path.parent.name.startswith(".") and not path.parent.is_symlink()
     )
 
 

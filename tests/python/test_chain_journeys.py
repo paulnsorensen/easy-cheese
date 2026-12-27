@@ -87,6 +87,15 @@ def test_chain_cases_stay_out_of_the_single_skill_suite(skill: str) -> None:
 
 
 @pytest.mark.parametrize("skill", SKILLS)
+def test_chain_cases_only_name_staged_skills(skill: str) -> None:
+    unavailable = {*stager.OMITTED_COMPANIONS, "--hard"}
+    for case in _json(ROOT / "skills" / skill / "evals" / "chains.json"):
+        text = re.sub(r"\\[nrt]", " ", json.dumps(case, ensure_ascii=False))
+        found = unavailable.intersection(re.findall(r"[\w-]+", text.casefold()))
+        assert not found, f"{case['id']} needs unstaged skills: {sorted(found)}"
+
+
+@pytest.mark.parametrize("skill", SKILLS)
 def test_each_chain_case_is_listed_in_its_behavior_rows(skill: str) -> None:
     evals = ROOT / "skills" / skill / "evals"
     rows: dict[str, str] = {}
@@ -150,7 +159,11 @@ def test_age_chain_restores_git_with_read_only_home(tmp_path: Path, case: _Case)
 def test_staged_contract_adds_the_chain_surface_and_checks(skill: str, tmp_path: Path) -> None:
     staged: Path = stager.stage(ROOT, skill, tmp_path)
     contract = _contract(staged / "evals" / "autoimprove.json")
-    siblings = sorted(f"../{path.parent.name}" for path in (ROOT / "skills").glob("*/SKILL.md") if path.parent.name != skill)
+    siblings = sorted(
+        f"../{path.parent.name}"
+        for path in (ROOT / "skills").glob("*/SKILL.md")
+        if path.parent.name not in {skill, "easy-cheese-setup", "hard-cheese", "melt"}
+    )
     assert contract["surface"]["companions"] == siblings
     assert f"../{skill}" not in siblings and len(siblings) >= 10
     assert {"Write", "Edit"} <= set(contract["surface"]["tools"])
@@ -165,7 +178,7 @@ def test_staged_contract_adds_the_chain_surface_and_checks(skill: str, tmp_path:
     }
     if skill != "cook":
         owners = ["skill:cure"] if skill == "age" else [
-            "skill:cook", "skill:cure", "skill:pasteurize", "skill:press", "skill:melt"
+            "skill:cook", "skill:cure", "skill:pasteurize", "skill:press"
         ]
         extensions = "py js jsx ts tsx go rs java rb c h cpp sh kt swift php".split()
         expected["source-owner"] = {"first": owners, "then": [f"edit:*.{ext}" for ext in extensions]}

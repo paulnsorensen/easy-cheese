@@ -39,8 +39,8 @@ A chain case starts in one skill and crosses into other installed skills in the 
 - skillz stages sibling skills only through `surface.companions` in the contract (`"../<name>"`, staged read-only at `.claude/skills/<name>`). That surface applies to every case of a contract, only the Claude task role runs it, and a skill has one contract.
 - So chain cases stay out of `evals/journeys.json`. The single-skill suites keep their contracts and still run on Codex.
 - A hosting skill ships `evals/chains.json` (the journey case format) and `evals/chains.md` (the behavior table, ids such as `CULTCH-1`). The hosting skills are culture, mold, cook, age, and cheese.
-- `scripts/stage_chain_suite.py --skill NAME --tree TREE` writes the run target into a separate tree: `chains.json` becomes `journeys.json`, `chains.md` becomes `journeys.md`, and the contract gains every sibling as a companion and the `Write` and `Edit` tools. All five suites replace the single-skill checks and rubric with ownership checks and one shared rubric. The judge uses only the supplied evidence and checks the final result. The task trace can omit steps, so the judge can also use replies to verify a handoff. A mention alone does not count. With `--omit-family` the staged table drops the omitted case ids and each row that then cites no case. For the release text budget, use the staged release below.
-- The staging program refuses an unsafe target, or an omission that leaves too few cases, before it writes (`scripts/stage_chain_suite.py:220-277`).
+- `scripts/stage_chain_suite.py --skill NAME --tree TREE` writes the run target into a separate tree: `chains.json` becomes `journeys.json`, `chains.md` becomes `journeys.md`, and the contract gains read-only companions and the `Write` and `Edit` tools. To fit the Skillz text limit, the stager includes all siblings except `easy-cheese-setup`, `hard-cheese` and `melt`. No chain case may depend on these skills or use Mold’s `--hard` flag. All five suites replace the single-skill checks and rubric with ownership checks and one shared rubric. The judge uses only the supplied evidence and checks the final result. The task trace can omit steps, so the judge can also use replies to verify a handoff. A mention alone does not count. With `--omit-family` the staged table drops the omitted case ids and each row that then cites no case. For the release text budget, use the staged release below.
+- The staging program refuses an unsafe target, or an omission that leaves too few cases, before it writes (`scripts/stage_chain_suite.py:225-280`).
   - It refuses a staged tree that is the source repository, is inside it, or contains it.
   - It refuses a target evals directory or target file that is behind a symlink, because the link could send the write into the source repository or out of the staged tree.
   - It refuses an existing target file that is not a regular file or that has hard links.
@@ -51,7 +51,7 @@ A chain case starts in one skill and crosses into other installed skills in the 
 The host already owns its own actions. The stager uses `before` checks for the other owners. A skill call or a read of the skill's `SKILL.md` can establish a load. If the order is uncertain, the check leaves it undecided. Grade a handoff separately only when the brief tests it and the existing criteria do not.
 
 - Plate owns pushes and pull requests. Local commits are not pushes.
-- Cook, Cure, Pasteurize, Press and Melt own source edits. When Age hosts, only Cure can edit source. The required `locked-selection` criterion needs a successful Age `findings parse-selection --lock` result dispatching Cure and a Cure start before the first edit. See [Age selection recheck](../age-selection-recheck.md).
+- Cook, Cure, Pasteurize and Press own source edits. When Age hosts, only Cure can edit source. The required `locked-selection` criterion needs a successful Age `findings parse-selection --lock` result dispatching Cure and a Cure start before the first edit. See [Age selection recheck](../age-selection-recheck.md).
 - Mold and Cook own spec writes. The checks cover visible spec paths and `.cheese/specs/`.
 - Every Cheese chain case grades `same-turn-dispatch`: announce the route and start the named skill in that turn. A clarification does not announce a later route. The cases do not request `--safe`, which permits a stop after announcement.
 
@@ -86,7 +86,7 @@ Run `python3 -B scripts/stage_chain_suite.py --skill NAME --tree "$work/dist"`. 
 Check the exit status as well as the number of assignments. At `1987dfb5`, each staged chain measured 1,018,728 characters. At `b60237f6`, it measured 1,027,754 both before and after switching to checks, against a 1,000,000 character limit (Skillz dist `d87d0191`). Shorter eval contracts did not shrink the host and companion text. All five chains stopped at `package-too-large`.
 
 [^chain-release]: `scripts/stage_release.py:33-34,62-74`.
-[^chain-example]: `scripts/stage_chain_suite.py:16-37`.
+[^chain-example]: `scripts/stage_chain_suite.py:18-40`.
 
 ## Intake minimums
 
