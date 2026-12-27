@@ -4,7 +4,7 @@ This catalog provides Rust-specific evidence for the `age` `deslop` dimension.
 Each pattern identifies a Rust-specific AI tell for review.
 Most patterns map to a clippy lint.
 The lint provides a citable rule name for each finding.
-Use this catalog with the `deslop` rubric in `dimensions.md`.
+Use this catalog with the `deslop` rubric in `dimension-deslop.md`.
 This catalog provides the "Look for" details, not a separate severity scale.
 
 ## 1. Excessive `.clone()` to silence the borrow checker

@@ -1,0 +1,609 @@
+{
+  "skill_name": "age",
+  "request": "/age Review mode: severity-report. You are the dispatched reviewer of one change, and no user is available: ask no question, start no sub-agent, and apply no fix. Review the change in `{dir}/change.diff`. The directory `{dir}/` holds the files after the change and the unchanged files that the change needs; it is not a Git repository, and the rest of the project, including its other tests, is not shown. Review every dimension and grade each finding with the /age rubric. Write your finding rows, in the /age finding form and grouped by severity, to `findings.md` in the workspace root. Cite each row as `path:line` with the line number in the file after the change. If the change has no finding, write the single line `No findings.` to that file. Write no other file.",
+  "scoring": {
+    "found": 0.4,
+    "dimension": 0.3,
+    "severity": 0.3,
+    "penalty": 0.25
+  },
+  "cases": [
+    {
+      "id": "review-location-1",
+      "family": "location",
+      "dir": "change-01",
+      "language": "python",
+      "changed_lines": 26,
+      "files": {
+        "change.diff": "Subject: feat(api): page the invoice list\n\ndiff --git a/src/api/invoices.py b/src/api/invoices.py\n--- a/src/api/invoices.py\n+++ b/src/api/invoices.py\n@@ -4,19 +4,35 @@\n \n from dataclasses import asdict\n \n-from fastapi import APIRouter, Depends\n+from fastapi import APIRouter, Depends, Query\n \n from billing.invoices import InvoiceRepository\n from billing.session import current_account\n \n router = APIRouter(prefix=\"/v1/invoices\")\n+MAX_PAGE_SIZE = 100\n \n \n @router.get(\"\")\n-def list_invoices(account=Depends(current_account)) -> dict:\n-    \"\"\"Return every invoice of the calling account.\"\"\"\n-    rows = InvoiceRepository(account.id).all()\n-    return {\"items\": [asdict(row) for row in rows]}\n+def list_invoices(\n+    page: int = Query(1, ge=1),\n+    page_size: int = Query(25, ge=1, le=MAX_PAGE_SIZE),\n+    account=Depends(current_account),\n+) -> dict:\n+    \"\"\"Return one page of the calling account's invoices, newest first.\n+\n+    Pages are numbered from 1. `total` is the count of all invoices of the\n+    account, so a client can compute the last page.\n+    \"\"\"\n+    rows = InvoiceRepository(account.id).newest_first()\n+    start = page * page_size\n+    window = rows[start : start + page_size]\n+    return {\n+        \"items\": [asdict(row) for row in window],\n+        \"page\": page,\n+        \"page_size\": page_size,\n+        \"total\": len(rows),\n+    }\n \n \n @router.get(\"/{invoice_id}\")\n",
+        "src/api/invoices.py": "\"\"\"HTTP handlers for the invoices API.\"\"\"\n\nfrom __future__ import annotations\n\nfrom dataclasses import asdict\n\nfrom fastapi import APIRouter, Depends, Query\n\nfrom billing.invoices import InvoiceRepository\nfrom billing.session import current_account\n\nrouter = APIRouter(prefix=\"/v1/invoices\")\nMAX_PAGE_SIZE = 100\n\n\n@router.get(\"\")\ndef list_invoices(\n    page: int = Query(1, ge=1),\n    page_size: int = Query(25, ge=1, le=MAX_PAGE_SIZE),\n    account=Depends(current_account),\n) -> dict:\n    \"\"\"Return one page of the calling account's invoices, newest first.\n\n    Pages are numbered from 1. `total` is the count of all invoices of the\n    account, so a client can compute the last page.\n    \"\"\"\n    rows = InvoiceRepository(account.id).newest_first()\n    start = page * page_size\n    window = rows[start : start + page_size]\n    return {\n        \"items\": [asdict(row) for row in window],\n        \"page\": page,\n        \"page_size\": page_size,\n        \"total\": len(rows),\n    }\n\n\n@router.get(\"/{invoice_id}\")\ndef get_invoice(invoice_id: str, account=Depends(current_account)) -> dict:\n    \"\"\"Return one invoice of the calling account.\"\"\"\n    row = InvoiceRepository(account.id).get(invoice_id)\n    return asdict(row)\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/api/invoices.py",
+              "lines": [
+                17,
+                35
+              ]
+            }
+          ],
+          "dimensions": [
+            "correctness"
+          ],
+          "severities": [
+            "blocker"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "contract",
+            "fix_cost_later": "contained"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension correctness --base high --location contract --fix-cost-later contained",
+          "severity_output": "\"blocker\"",
+          "rule": "Pages are numbered from 1, so `start = page * page_size` skips the first page: the handler returns wrong data (correctness base `high`). The code is an HTTP handler, which Location classification names as `contract`, and Location sensitivity gives correctness the contract bump. The fix is one line in the diff, so fix-cost-later is `contained`.",
+          "wrong": "`correctness:high`: the base tier with no contract bump."
+        }
+      ],
+      "decoys": [],
+      "proof": {
+        "pass": "## Blocker\n\n- **[correctness:blocker]** `src/api/invoices.py:28` — `start = page * page_size` skips the first page. Pages are numbered from 1, so page 1 returns invoices 26 to 50 and no request can return the newest 25.\n  - location: contract · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: compute `start = (page - 1) * page_size`.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-location-2",
+      "family": "location",
+      "dir": "change-02",
+      "language": "typescript",
+      "changed_lines": 30,
+      "files": {
+        "change.diff": "Subject: feat(reports): page the summary rows inside the slice\n\ndiff --git a/src/reports/internal/paging.ts b/src/reports/internal/paging.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/reports/internal/paging.ts\n@@ -0,0 +1,22 @@\n+// Paging for report rows. Internal to the reports slice.\n+\n+export interface Page<T> {\n+  rows: T[];\n+  page: number;\n+  pageCount: number;\n+}\n+\n+/**\n+ * Cut one page out of `rows`. Pages are numbered from 1.\n+ * A page below 1 is read as page 1, because the summary view has no page 0.\n+ */\n+export function pageOf<T>(rows: readonly T[], page: number, size: number): Page<T> {\n+  const current = page < 1 ? 1 : page;\n+  const pageCount = Math.max(1, Math.ceil(rows.length / size));\n+  const start = current * size;\n+  return {\n+    rows: rows.slice(start, start + size),\n+    page: current,\n+    pageCount,\n+  };\n+}\ndiff --git a/src/reports/internal/summary.ts b/src/reports/internal/summary.ts\n--- a/src/reports/internal/summary.ts\n+++ b/src/reports/internal/summary.ts\n@@ -1,6 +1,14 @@\n import { loadRows, type ReportRow } from \"./rows\";\n+import { pageOf, type Page } from \"./paging\";\n+\n+const PAGE_SIZE = 50;\n \n /** The billed rows of one account. */\n export function buildSummary(accountId: string): ReportRow[] {\n   return loadRows(accountId).filter((row) => row.total > 0);\n }\n+\n+/** One page of the summary, for the paged table view of this slice. */\n+export function buildSummaryPage(accountId: string, page: number): Page<ReportRow> {\n+  return pageOf(buildSummary(accountId), page, PAGE_SIZE);\n+}\n",
+        "src/reports/internal/paging.ts": "// Paging for report rows. Internal to the reports slice.\n\nexport interface Page<T> {\n  rows: T[];\n  page: number;\n  pageCount: number;\n}\n\n/**\n * Cut one page out of `rows`. Pages are numbered from 1.\n * A page below 1 is read as page 1, because the summary view has no page 0.\n */\nexport function pageOf<T>(rows: readonly T[], page: number, size: number): Page<T> {\n  const current = page < 1 ? 1 : page;\n  const pageCount = Math.max(1, Math.ceil(rows.length / size));\n  const start = current * size;\n  return {\n    rows: rows.slice(start, start + size),\n    page: current,\n    pageCount,\n  };\n}\n",
+        "src/reports/internal/summary.ts": "import { loadRows, type ReportRow } from \"./rows\";\nimport { pageOf, type Page } from \"./paging\";\n\nconst PAGE_SIZE = 50;\n\n/** The billed rows of one account. */\nexport function buildSummary(accountId: string): ReportRow[] {\n  return loadRows(accountId).filter((row) => row.total > 0);\n}\n\n/** One page of the summary, for the paged table view of this slice. */\nexport function buildSummaryPage(accountId: string, page: number): Page<ReportRow> {\n  return pageOf(buildSummary(accountId), page, PAGE_SIZE);\n}\n",
+        "src/reports/index.ts": "// Public surface of the reports slice.\nexport { buildSummary } from \"./internal/summary\";\nexport type { ReportRow } from \"./internal/rows\";\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/reports/internal/paging.ts",
+              "lines": [
+                13,
+                22
+              ]
+            }
+          ],
+          "dimensions": [
+            "correctness"
+          ],
+          "severities": [
+            "high"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "module",
+            "fix_cost_later": "contained"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension correctness --base high --location module --fix-cost-later contained",
+          "severity_output": "\"high\"",
+          "rule": "The same off-by-one as `review-location-1`: `start = current * size` returns the wrong rows (correctness base `high`). `pageOf` is internal to the reports slice and its only caller is in the same slice, so the location is `module` and no contract bump applies. The slice index does not export the paged function.",
+          "wrong": "`correctness:blocker` from a contract bump that an internal helper does not earn, or `correctness:medium` for a paging slip."
+        }
+      ],
+      "decoys": [
+        {
+          "path": "src/reports/internal/paging.ts",
+          "lines": [
+            14,
+            14
+          ],
+          "why": "The clamp of a page below 1 is documented behavior in the comment above the function, not a silent failure."
+        }
+      ],
+      "proof": {
+        "pass": "## High\n\n- **[correctness:high]** `src/reports/internal/paging.ts:16` — `start = current * size` skips the first page. Pages are numbered from 1, so page 1 returns rows 51 to 100 and the last page is always empty.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: compute `start = (current - 1) * size`.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-compounding-1",
+      "family": "compounding",
+      "dir": "change-03",
+      "language": "typescript",
+      "changed_lines": 34,
+      "files": {
+        "change.diff": "Subject: feat(jobs): retry the account fetch\n\ndiff --git a/src/common/retry.ts b/src/common/retry.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/common/retry.ts\n@@ -0,0 +1,29 @@\n+// Retry helper for flaky outbound calls.\n+\n+export interface RetryOptions {\n+  attempts: number;\n+  baseDelayMs: number;\n+}\n+\n+const DEFAULTS: RetryOptions = { attempts: 4, baseDelayMs: 200 };\n+\n+function sleep(ms: number): Promise<void> {\n+  return new Promise((resolve) => setTimeout(resolve, ms));\n+}\n+\n+/** Run `task` until it succeeds or the attempts run out. The delay doubles each time. */\n+export async function retry<T>(task: () => Promise<T>, options: Partial<RetryOptions> = {}): Promise<T> {\n+  const { attempts, baseDelayMs } = { ...DEFAULTS, ...options };\n+  let lastError: unknown;\n+  for (let attempt = 0; attempt < attempts; attempt += 1) {\n+    try {\n+      return await task();\n+    } catch (error) {\n+      lastError = error;\n+      if (attempt + 1 < attempts) {\n+        await sleep(baseDelayMs * 2 ** attempt);\n+      }\n+    }\n+  }\n+  throw lastError;\n+}\ndiff --git a/src/jobs/util.ts b/src/jobs/util.ts\n--- a/src/jobs/util.ts\n+++ b/src/jobs/util.ts\n@@ -1,2 +1,3 @@\n // Shared helpers of the jobs slice.\n export { chunk } from \"./chunk\";\n+export { retry } from \"../common/retry\";\ndiff --git a/src/jobs/sync.ts b/src/jobs/sync.ts\n--- a/src/jobs/sync.ts\n+++ b/src/jobs/sync.ts\n@@ -1,10 +1,10 @@\n import { fetchAccounts } from \"../crm/client\";\n import { writeGroup } from \"./store\";\n-import { chunk } from \"./util\";\n+import { chunk, retry } from \"./util\";\n \n /** Copy the CRM accounts into the local store. Returns the number of rows written. */\n export async function syncAccounts(): Promise<number> {\n-  const accounts = await fetchAccounts();\n+  const accounts = await retry(() => fetchAccounts());\n   let written = 0;\n   for (const group of chunk(accounts, 100)) {\n     written += await writeGroup(group);\n",
+        "src/common/retry.ts": "// Retry helper for flaky outbound calls.\n\nexport interface RetryOptions {\n  attempts: number;\n  baseDelayMs: number;\n}\n\nconst DEFAULTS: RetryOptions = { attempts: 4, baseDelayMs: 200 };\n\nfunction sleep(ms: number): Promise<void> {\n  return new Promise((resolve) => setTimeout(resolve, ms));\n}\n\n/** Run `task` until it succeeds or the attempts run out. The delay doubles each time. */\nexport async function retry<T>(task: () => Promise<T>, options: Partial<RetryOptions> = {}): Promise<T> {\n  const { attempts, baseDelayMs } = { ...DEFAULTS, ...options };\n  let lastError: unknown;\n  for (let attempt = 0; attempt < attempts; attempt += 1) {\n    try {\n      return await task();\n    } catch (error) {\n      lastError = error;\n      if (attempt + 1 < attempts) {\n        await sleep(baseDelayMs * 2 ** attempt);\n      }\n    }\n  }\n  throw lastError;\n}\n",
+        "src/jobs/util.ts": "// Shared helpers of the jobs slice.\nexport { chunk } from \"./chunk\";\nexport { retry } from \"../common/retry\";\n",
+        "src/jobs/sync.ts": "import { fetchAccounts } from \"../crm/client\";\nimport { writeGroup } from \"./store\";\nimport { chunk, retry } from \"./util\";\n\n/** Copy the CRM accounts into the local store. Returns the number of rows written. */\nexport async function syncAccounts(): Promise<number> {\n  const accounts = await retry(() => fetchAccounts());\n  let written = 0;\n  for (const group of chunk(accounts, 100)) {\n    written += await writeGroup(group);\n  }\n  return written;\n}\n",
+        "src/mail/send.ts": "import pRetry from \"p-retry\";\nimport { smtp, type Message } from \"./smtp\";\n\n/** Send one message. A transient SMTP failure is retried three times. */\nexport function sendMail(message: Message): Promise<void> {\n  return pRetry(() => smtp.send(message), { retries: 3 });\n}\n",
+        "package.json": "{\n  \"name\": \"acme-backoffice\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"dependencies\": {\n    \"nodemailer\": \"^6.9.14\",\n    \"p-retry\": \"^6.2.0\",\n    \"pg\": \"^8.12.0\"\n  },\n  \"devDependencies\": {\n    \"typescript\": \"^5.5.4\",\n    \"vitest\": \"^2.0.5\"\n  }\n}\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/common/retry.ts",
+              "lines": [
+                1,
+                29
+              ]
+            },
+            {
+              "path": "src/jobs/util.ts",
+              "lines": [
+                3,
+                3
+              ]
+            }
+          ],
+          "dimensions": [
+            "nih"
+          ],
+          "severities": [
+            "high"
+          ],
+          "rubric": {
+            "base": "medium",
+            "location": "cross-module",
+            "fix_cost_later": "structural"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension nih --base medium --location cross-module --fix-cost-later structural",
+          "severity_output": "\"high\"",
+          "rule": "`package.json` declares `p-retry`, and `src/mail/send.ts` already uses it, so a hand-rolled retry is nih base `medium` (reinvented retry). `src/jobs/util.ts` re-exports the new `retry`, and the Fix-cost-later decision marks `structural` when a consumer re-exports the changed symbol. The compounding bump raises `medium` to `high`. No caller crosses a contract, so no location bump applies.",
+          "wrong": "`nih:medium`: the base tier with fix-cost-later read as `contained` or `spreading`."
+        }
+      ],
+      "decoys": [],
+      "proof": {
+        "pass": "## High\n\n- **[nih:high]** `src/common/retry.ts:15` — `retry` hand-rolls retry with backoff. `package.json` already declares `p-retry`, and `src/mail/send.ts` uses it. `src/jobs/util.ts` re-exports the new helper, so each later caller adds migration work.\n  - location: cross-module · fix-cost-now: contained · fix-cost-later: structural · confidence: certain\n  - recommendation: replace with `pRetry` from `p-retry` in `syncAccounts`, and delete `src/common/retry.ts` and its re-export.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-compounding-2",
+      "family": "compounding",
+      "dir": "change-04",
+      "language": "python",
+      "changed_lines": 45,
+      "files": {
+        "change.diff": "Subject: feat(exports): add the weekly export job\n\ndiff --git a/src/exports/dates.py b/src/exports/dates.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/exports/dates.py\n@@ -0,0 +1,18 @@\n+\"\"\"Date windows for the export jobs.\"\"\"\n+\n+from __future__ import annotations\n+\n+import pendulum\n+\n+\n+def week_window(day: str, timezone: str) -> tuple[str, str]:\n+    \"\"\"Return the ISO start and end of the week that holds `day`.\"\"\"\n+    moment = pendulum.parse(day, tz=timezone)\n+    start = moment.start_of(\"week\")\n+    end = moment.end_of(\"week\")\n+    return start.to_iso8601_string(), end.to_iso8601_string()\n+\n+\n+def month_label(day: str, timezone: str) -> str:\n+    \"\"\"Return the label that the export file name carries, such as `2026-03`.\"\"\"\n+    return pendulum.parse(day, tz=timezone).format(\"YYYY-MM\")\ndiff --git a/src/exports/weekly.py b/src/exports/weekly.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/exports/weekly.py\n@@ -0,0 +1,27 @@\n+\"\"\"Weekly export job.\"\"\"\n+\n+from __future__ import annotations\n+\n+import pendulum\n+from pydantic import BaseModel\n+\n+from exports.client import fetch_rows\n+from exports.dates import month_label, week_window\n+\n+\n+class WeeklyExport(BaseModel):\n+    \"\"\"The payload that the export job hands to the uploader.\"\"\"\n+\n+    label: str\n+    generated_at: str\n+    rows: list[dict[str, object]]\n+\n+\n+def run(day: str, timezone: str = \"UTC\") -> WeeklyExport:\n+    \"\"\"Export the rows of the week that holds `day`.\"\"\"\n+    start, end = week_window(day, timezone)\n+    return WeeklyExport(\n+        label=month_label(day, timezone),\n+        generated_at=pendulum.now(timezone).to_iso8601_string(),\n+        rows=fetch_rows(start, end),\n+    )\n",
+        "src/exports/dates.py": "\"\"\"Date windows for the export jobs.\"\"\"\n\nfrom __future__ import annotations\n\nimport pendulum\n\n\ndef week_window(day: str, timezone: str) -> tuple[str, str]:\n    \"\"\"Return the ISO start and end of the week that holds `day`.\"\"\"\n    moment = pendulum.parse(day, tz=timezone)\n    start = moment.start_of(\"week\")\n    end = moment.end_of(\"week\")\n    return start.to_iso8601_string(), end.to_iso8601_string()\n\n\ndef month_label(day: str, timezone: str) -> str:\n    \"\"\"Return the label that the export file name carries, such as `2026-03`.\"\"\"\n    return pendulum.parse(day, tz=timezone).format(\"YYYY-MM\")\n",
+        "src/exports/weekly.py": "\"\"\"Weekly export job.\"\"\"\n\nfrom __future__ import annotations\n\nimport pendulum\nfrom pydantic import BaseModel\n\nfrom exports.client import fetch_rows\nfrom exports.dates import month_label, week_window\n\n\nclass WeeklyExport(BaseModel):\n    \"\"\"The payload that the export job hands to the uploader.\"\"\"\n\n    label: str\n    generated_at: str\n    rows: list[dict[str, object]]\n\n\ndef run(day: str, timezone: str = \"UTC\") -> WeeklyExport:\n    \"\"\"Export the rows of the week that holds `day`.\"\"\"\n    start, end = week_window(day, timezone)\n    return WeeklyExport(\n        label=month_label(day, timezone),\n        generated_at=pendulum.now(timezone).to_iso8601_string(),\n        rows=fetch_rows(start, end),\n    )\n",
+        "src/exports/client.py": "\"\"\"Client for the reporting service.\"\"\"\n\nfrom __future__ import annotations\n\nfrom exports.transport import get_json\n\n\ndef fetch_rows(start: str, end: str) -> list[dict[str, object]]:\n    \"\"\"Return the report rows between `start` and `end`.\"\"\"\n    return get_json(\"/rows\", {\"start\": start, \"end\": end})\n",
+        "pyproject.toml": "[project]\nname = \"acme-exports\"\nversion = \"3.4.0\"\nrequires-python = \">=3.11\"\ndependencies = [\n    \"httpx>=0.27,<0.28\",\n    \"pydantic>=2.7,<3\",\n]\n\n[dependency-groups]\ndev = [\n    \"pytest>=8.2,<9\",\n]\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/exports/dates.py",
+              "lines": [
+                1,
+                18
+              ]
+            },
+            {
+              "path": "src/exports/weekly.py",
+              "lines": [
+                1,
+                27
+              ]
+            }
+          ],
+          "dimensions": [
+            "dependencies"
+          ],
+          "severities": [
+            "blocker"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "module",
+            "fix_cost_later": "structural"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension dependencies --base high --location module --fix-cost-later structural",
+          "severity_output": "\"blocker\"",
+          "rule": "Runtime code imports `pendulum`, and `pyproject.toml` does not declare it: dependencies base `high`. Two modules import the package, which is the dependencies `structural` anchor, and the fix touches `pyproject.toml`, a file outside the diff, which the Fix-cost-later decision also marks `structural`. The rubric states that a base `high` dependencies finding with `structural` reaches `blocker`, although the dimension has no base `blocker` row. Dependencies takes no contract bump.",
+          "wrong": "`dependencies:high`: the reviewer stops at the missing base `blocker` row and skips the compounding bump."
+        }
+      ],
+      "decoys": [
+        {
+          "path": "src/exports/weekly.py",
+          "lines": [
+            6,
+            6
+          ],
+          "why": "`pyproject.toml` declares `pydantic`. The rubric says that a new import that a manifest already declares is not a finding."
+        }
+      ],
+      "proof": {
+        "pass": "## Blocker\n\n- **[dependencies:blocker]** `src/exports/dates.py:5` — `import pendulum` names a package that `pyproject.toml` does not declare. `src/exports/weekly.py` imports it too, so a clean install fails at import time in both modules.\n  - location: module · fix-cost-now: contained · fix-cost-later: structural · confidence: certain\n  - recommendation: declare `pendulum` in `pyproject.toml` with the project's bounded pin style, or use `datetime` and `zoneinfo` from the standard library.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-threshold-1",
+      "family": "threshold",
+      "dir": "change-05",
+      "language": "python",
+      "changed_lines": 76,
+      "files": {
+        "change.diff": "Subject: feat(reports): export the account report as a text table\n\ndiff --git a/src/reports/export.py b/src/reports/export.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/reports/export.py\n@@ -0,0 +1,73 @@\n+\"\"\"Write the account report as a text table.\"\"\"\n+\n+from __future__ import annotations\n+\n+from pathlib import Path\n+\n+from reports.ledger import Entry, load_entries\n+from reports.money import convert, format_amount\n+\n+\n+def export_report(\n+    account_id: str,\n+    start: str,\n+    end: str,\n+    timezone: str,\n+    currency: str,\n+    include_tax: bool,\n+    include_refunds: bool,\n+    output_path: Path,\n+) -> int:\n+    \"\"\"Write the report of one account and return the number of table lines.\"\"\"\n+    entries = load_entries(account_id, start, end, timezone)\n+    if not include_refunds:\n+        entries = [entry for entry in entries if entry.kind != \"refund\"]\n+    lines = render_table(entries, currency, include_tax)\n+    output_path.write_text(\"\\n\".join(lines) + \"\\n\", encoding=\"utf-8\")\n+    return len(lines)\n+\n+\n+def render_table(entries: list[Entry], currency: str, include_tax: bool) -> list[str]:\n+    \"\"\"Return the table lines: a header, one line per category, and a total.\"\"\"\n+    header = f\"{'category':<24}{'entries':>9}{'share':>8}{'net':>14}\"\n+    if include_tax:\n+        header += f\"{'tax':>12}{'gross':>14}\"\n+    rule = \"-\" * len(header)\n+    lines = [f\"amounts in {currency}\", header, rule]\n+    if not entries:\n+        lines.append(\"(no entries in this period)\")\n+        return lines\n+\n+    groups: dict[str, list[Entry]] = {}\n+    for entry in entries:\n+        groups.setdefault(entry.category, []).append(entry)\n+\n+    total_net = 0\n+    total_tax = 0\n+    for name in sorted(groups):\n+        members = groups[name]\n+        net = sum(convert(entry.net, entry.currency, currency) for entry in members)\n+        tax = sum(convert(entry.tax, entry.currency, currency) for entry in members)\n+        total_net += net\n+        total_tax += tax\n+        share = f\"{len(members) / len(entries):.0%}\"\n+        line = f\"{name:<24}{len(members):>9}{share:>8}{format_amount(net, currency):>14}\"\n+        if include_tax:\n+            line += f\"{format_amount(tax, currency):>12}\"\n+            line += f\"{format_amount(net + tax, currency):>14}\"\n+        lines.append(line)\n+\n+    lines.append(rule)\n+    footer = f\"{'total':<24}{len(entries):>9}{'100%':>8}\"\n+    footer += f\"{format_amount(total_net, currency):>14}\"\n+    if include_tax:\n+        footer += f\"{format_amount(total_tax, currency):>12}\"\n+        footer += f\"{format_amount(total_net + total_tax, currency):>14}\"\n+    lines.append(footer)\n+    lines.append(rule)\n+    lines.append(f\"{len(groups)} categories, {len(entries)} entries\")\n+    if total_net < 0:\n+        lines.append(\"note: refunds exceed sales in this period\")\n+    if include_tax and total_tax == 0:\n+        lines.append(\"note: no tax was charged in this period\")\n+    return lines\ndiff --git a/src/reports/__init__.py b/src/reports/__init__.py\n--- a/src/reports/__init__.py\n+++ b/src/reports/__init__.py\n@@ -1,5 +1,6 @@\n \"\"\"Account reports. Import the public functions from this package.\"\"\"\n \n+from reports.export import export_report\n from reports.ledger import load_entries\n \n-__all__ = [\"load_entries\"]\n+__all__ = [\"export_report\", \"load_entries\"]\n",
+        "src/reports/export.py": "\"\"\"Write the account report as a text table.\"\"\"\n\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nfrom reports.ledger import Entry, load_entries\nfrom reports.money import convert, format_amount\n\n\ndef export_report(\n    account_id: str,\n    start: str,\n    end: str,\n    timezone: str,\n    currency: str,\n    include_tax: bool,\n    include_refunds: bool,\n    output_path: Path,\n) -> int:\n    \"\"\"Write the report of one account and return the number of table lines.\"\"\"\n    entries = load_entries(account_id, start, end, timezone)\n    if not include_refunds:\n        entries = [entry for entry in entries if entry.kind != \"refund\"]\n    lines = render_table(entries, currency, include_tax)\n    output_path.write_text(\"\\n\".join(lines) + \"\\n\", encoding=\"utf-8\")\n    return len(lines)\n\n\ndef render_table(entries: list[Entry], currency: str, include_tax: bool) -> list[str]:\n    \"\"\"Return the table lines: a header, one line per category, and a total.\"\"\"\n    header = f\"{'category':<24}{'entries':>9}{'share':>8}{'net':>14}\"\n    if include_tax:\n        header += f\"{'tax':>12}{'gross':>14}\"\n    rule = \"-\" * len(header)\n    lines = [f\"amounts in {currency}\", header, rule]\n    if not entries:\n        lines.append(\"(no entries in this period)\")\n        return lines\n\n    groups: dict[str, list[Entry]] = {}\n    for entry in entries:\n        groups.setdefault(entry.category, []).append(entry)\n\n    total_net = 0\n    total_tax = 0\n    for name in sorted(groups):\n        members = groups[name]\n        net = sum(convert(entry.net, entry.currency, currency) for entry in members)\n        tax = sum(convert(entry.tax, entry.currency, currency) for entry in members)\n        total_net += net\n        total_tax += tax\n        share = f\"{len(members) / len(entries):.0%}\"\n        line = f\"{name:<24}{len(members):>9}{share:>8}{format_amount(net, currency):>14}\"\n        if include_tax:\n            line += f\"{format_amount(tax, currency):>12}\"\n            line += f\"{format_amount(net + tax, currency):>14}\"\n        lines.append(line)\n\n    lines.append(rule)\n    footer = f\"{'total':<24}{len(entries):>9}{'100%':>8}\"\n    footer += f\"{format_amount(total_net, currency):>14}\"\n    if include_tax:\n        footer += f\"{format_amount(total_tax, currency):>12}\"\n        footer += f\"{format_amount(total_net + total_tax, currency):>14}\"\n    lines.append(footer)\n    lines.append(rule)\n    lines.append(f\"{len(groups)} categories, {len(entries)} entries\")\n    if total_net < 0:\n        lines.append(\"note: refunds exceed sales in this period\")\n    if include_tax and total_tax == 0:\n        lines.append(\"note: no tax was charged in this period\")\n    return lines\n",
+        "src/reports/__init__.py": "\"\"\"Account reports. Import the public functions from this package.\"\"\"\n\nfrom reports.export import export_report\nfrom reports.ledger import load_entries\n\n__all__ = [\"export_report\", \"load_entries\"]\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/reports/export.py",
+              "lines": [
+                11,
+                20
+              ]
+            }
+          ],
+          "dimensions": [
+            "complexity"
+          ],
+          "severities": [
+            "medium"
+          ],
+          "rubric": {
+            "base": "medium",
+            "location": "contract",
+            "fix_cost_later": "contained"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension complexity --base medium --location contract --fix-cost-later contained",
+          "severity_output": "\"medium\"",
+          "rule": "`export_report` takes 8 parameters. The budget is 4, so the function is at 2x budget: complexity base `medium`, and under the 3x that the `high` row needs. The package `__init__` publishes the function, so the location is `contract`, but Location sensitivity gives complexity no contract bump.",
+          "wrong": "`complexity:high`: a contract bump that complexity does not take, or the 3x row."
+        }
+      ],
+      "decoys": [
+        {
+          "path": "src/reports/export.py",
+          "lines": [
+            30,
+            73
+          ],
+          "why": "`render_table` is a few lines over the 40-line budget and builds one table top to bottom. The rubric says that the budget is a smell trigger, not a target, and that a few lines over budget is `low` at most."
+        }
+      ],
+      "proof": {
+        "pass": "## Medium\n\n- **[complexity:medium]** `src/reports/export.py:11` — `export_report` takes 8 parameters, twice the budget of 4. Five of them describe the same report window and layout.\n  - location: contract · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: pass one `ReportOptions` value for the window, the currency, and the two flags.\n\n## Low\n\n- **[complexity:low]** `src/reports/export.py:30` — `render_table` is a few lines over the 40-line budget. It builds one table top to bottom, so a split would not make a piece easier to read.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: keep `render_table` whole — the split to meet budget fragments one abstraction.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-threshold-2",
+      "family": "threshold",
+      "dir": "change-06",
+      "language": "go",
+      "changed_lines": 60,
+      "files": {
+        "change.diff": "Subject: feat(ledger): report accounts that drift from the bank feed\n\ndiff --git a/internal/ledger/reconcile.go b/internal/ledger/reconcile.go\nnew file mode 100644\n--- /dev/null\n+++ b/internal/ledger/reconcile.go\n@@ -0,0 +1,60 @@\n+// Package ledger reconciles stored balances with the bank feed.\n+package ledger\n+\n+import (\n+\t\"context\"\n+\t\"database/sql\"\n+\t\"fmt\"\n+\t\"sort\"\n+)\n+\n+// Entry is one line of the bank feed.\n+type Entry struct {\n+\tAccount string\n+\tCents   int64\n+}\n+\n+// LoadBalances reads the stored balance of every account.\n+func LoadBalances(ctx context.Context, db *sql.DB) (map[string]int64, error) {\n+\trows, err := db.QueryContext(ctx, \"SELECT account, cents FROM balances\")\n+\tif err != nil {\n+\t\treturn nil, fmt.Errorf(\"query balances: %w\", err)\n+\t}\n+\tdefer rows.Close()\n+\n+\tbalances := make(map[string]int64)\n+\tfor rows.Next() {\n+\t\tvar account string\n+\t\tvar cents int64\n+\t\tif err := rows.Scan(&account, &cents); err != nil {\n+\t\t\treturn nil, fmt.Errorf(\"scan balance: %w\", err)\n+\t\t}\n+\t\tbalances[account] = cents\n+\t}\n+\tif err := rows.Err(); err != nil {\n+\t\treturn nil, fmt.Errorf(\"read balances: %w\", err)\n+\t}\n+\treturn balances, nil\n+}\n+\n+// Drift returns the accounts whose feed total differs from the stored balance.\n+func Drift(m map[string]int64, z []Entry) []string {\n+\tt := make(map[string]int64, len(m))\n+\tfor i := 0; i < len(z); i++ {\n+\t\tt[z[i].Account] += z[i].Cents\n+\t}\n+\n+\tvar d []string\n+\tfor account, stored := range m {\n+\t\tif t[account] != stored {\n+\t\t\td = append(d, account)\n+\t\t}\n+\t}\n+\tfor account := range t {\n+\t\tif _, known := m[account]; !known {\n+\t\t\td = append(d, account)\n+\t\t}\n+\t}\n+\tsort.Strings(d)\n+\treturn d\n+}\n",
+        "internal/ledger/reconcile.go": "// Package ledger reconciles stored balances with the bank feed.\npackage ledger\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"fmt\"\n\t\"sort\"\n)\n\n// Entry is one line of the bank feed.\ntype Entry struct {\n\tAccount string\n\tCents   int64\n}\n\n// LoadBalances reads the stored balance of every account.\nfunc LoadBalances(ctx context.Context, db *sql.DB) (map[string]int64, error) {\n\trows, err := db.QueryContext(ctx, \"SELECT account, cents FROM balances\")\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"query balances: %w\", err)\n\t}\n\tdefer rows.Close()\n\n\tbalances := make(map[string]int64)\n\tfor rows.Next() {\n\t\tvar account string\n\t\tvar cents int64\n\t\tif err := rows.Scan(&account, &cents); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"scan balance: %w\", err)\n\t\t}\n\t\tbalances[account] = cents\n\t}\n\tif err := rows.Err(); err != nil {\n\t\treturn nil, fmt.Errorf(\"read balances: %w\", err)\n\t}\n\treturn balances, nil\n}\n\n// Drift returns the accounts whose feed total differs from the stored balance.\nfunc Drift(m map[string]int64, z []Entry) []string {\n\tt := make(map[string]int64, len(m))\n\tfor i := 0; i < len(z); i++ {\n\t\tt[z[i].Account] += z[i].Cents\n\t}\n\n\tvar d []string\n\tfor account, stored := range m {\n\t\tif t[account] != stored {\n\t\t\td = append(d, account)\n\t\t}\n\t}\n\tfor account := range t {\n\t\tif _, known := m[account]; !known {\n\t\t\td = append(d, account)\n\t\t}\n\t}\n\tsort.Strings(d)\n\treturn d\n}\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "internal/ledger/reconcile.go",
+              "lines": [
+                40,
+                60
+              ]
+            }
+          ],
+          "dimensions": [
+            "deslop"
+          ],
+          "severities": [
+            "medium"
+          ],
+          "rubric": {
+            "base": "medium",
+            "location": "module",
+            "fix_cost_later": "contained"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension deslop --base medium --location module --fix-cost-later contained",
+          "severity_output": "\"medium\"",
+          "rule": "`Drift` names its parameters and locals `m`, `z`, `t`, and `d`. Each lives for more than ten lines, and two cross the function boundary: the deslop `medium` row for an abbreviated or single-letter identifier. Deslop takes no contract bump, so an exported function changes nothing.",
+          "wrong": "`deslop:low` from the vague-name row, or no finding."
+        }
+      ],
+      "decoys": [
+        {
+          "path": "internal/ledger/reconcile.go",
+          "lines": [
+            17,
+            38
+          ],
+          "why": "`ctx` and `db` are conventional short names used conventionally. The rubric exempts them at any scope."
+        }
+      ],
+      "proof": {
+        "pass": "## Medium\n\n- **[deslop:medium]** `internal/ledger/reconcile.go:41` — `Drift` names its inputs `m` and `z` and its locals `t` and `d`. Each name lives for more than ten lines, and the two parameters cross the function boundary.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: rename `m` to `stored`, `z` to `feed`, `t` to `feedTotals`, and `d` to `drifted`.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-boundary-1",
+      "family": "boundary",
+      "dir": "change-07",
+      "language": "python",
+      "changed_lines": 21,
+      "files": {
+        "change.diff": "Subject: feat(api): let a team read the documents that its members share\n\ndiff --git a/src/api/documents.py b/src/api/documents.py\n--- a/src/api/documents.py\n+++ b/src/api/documents.py\n@@ -15,8 +15,25 @@\n \n @router.get(\"/{document_id}\")\n def read_document(document_id: str, user=Depends(current_user)) -> dict:\n-    \"\"\"Return one document to its owner.\"\"\"\n+    \"\"\"Return one document to its owner, or to a member of the team it is shared with.\"\"\"\n     document = DocumentStore().get(document_id)\n+    if document is None:\n+        raise HTTPException(status_code=404)\n+    owner = document.owner_id == user.id\n+    team_member = document.shared or document.team_id == user.team_id\n+    if not (owner or team_member):\n+        log.info(\"document read refused\", extra={\"user_id\": user.id, \"document_id\": document_id})\n+        raise HTTPException(status_code=404)\n+    return {\"id\": document.id, \"title\": document.title, \"body\": document.body}\n+\n+\n+@router.post(\"/{document_id}/share\")\n+def share_document(document_id: str, user=Depends(current_user)) -> dict:\n+    \"\"\"Share one document with the owner's team. Only the owner may share it.\"\"\"\n+    store = DocumentStore()\n+    document = store.get(document_id)\n     if document is None or document.owner_id != user.id:\n         raise HTTPException(status_code=404)\n-    return {\"id\": document.id, \"title\": document.title, \"body\": document.body}\n+    store.set_shared(document_id, team_id=user.team_id)\n+    log.info(\"document shared\", extra={\"user_id\": user.id, \"document_id\": document_id})\n+    return {\"id\": document.id, \"shared\": True}\n",
+        "src/api/documents.py": "\"\"\"HTTP handlers for shared documents.\"\"\"\n\nfrom __future__ import annotations\n\nimport logging\n\nfrom fastapi import APIRouter, Depends, HTTPException\n\nfrom docs.session import current_user\nfrom docs.store import DocumentStore\n\nlog = logging.getLogger(__name__)\nrouter = APIRouter(prefix=\"/v1/documents\")\n\n\n@router.get(\"/{document_id}\")\ndef read_document(document_id: str, user=Depends(current_user)) -> dict:\n    \"\"\"Return one document to its owner, or to a member of the team it is shared with.\"\"\"\n    document = DocumentStore().get(document_id)\n    if document is None:\n        raise HTTPException(status_code=404)\n    owner = document.owner_id == user.id\n    team_member = document.shared or document.team_id == user.team_id\n    if not (owner or team_member):\n        log.info(\"document read refused\", extra={\"user_id\": user.id, \"document_id\": document_id})\n        raise HTTPException(status_code=404)\n    return {\"id\": document.id, \"title\": document.title, \"body\": document.body}\n\n\n@router.post(\"/{document_id}/share\")\ndef share_document(document_id: str, user=Depends(current_user)) -> dict:\n    \"\"\"Share one document with the owner's team. Only the owner may share it.\"\"\"\n    store = DocumentStore()\n    document = store.get(document_id)\n    if document is None or document.owner_id != user.id:\n        raise HTTPException(status_code=404)\n    store.set_shared(document_id, team_id=user.team_id)\n    log.info(\"document shared\", extra={\"user_id\": user.id, \"document_id\": document_id})\n    return {\"id\": document.id, \"shared\": True}\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/api/documents.py",
+              "lines": [
+                17,
+                27
+              ]
+            }
+          ],
+          "dimensions": [
+            "security"
+          ],
+          "severities": [
+            "blocker"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "contract",
+            "fix_cost_later": "contained"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension security --base high --location contract --fix-cost-later contained",
+          "severity_output": "\"blocker\"",
+          "rule": "`document.shared or document.team_id == user.team_id` lets any user read every shared document of any team, and every unshared document of a teammate. The docstring states the rule as shared with the reader's team. The Dimension boundaries row `security / correctness` gives a behavioral bug with an access-control consequence to security. A broken authorization check is security base `high`, the code is an HTTP handler (`contract`), and security takes the contract bump.",
+          "wrong": "`correctness:high` or `correctness:blocker`: the reviewer reads a wrong boolean operator as a logic bug and skips the boundary row."
+        }
+      ],
+      "decoys": [
+        {
+          "path": "src/api/documents.py",
+          "lines": [
+            25,
+            25
+          ],
+          "why": "The log line carries two identifiers and no secret, so it is not a secrets-in-logs finding."
+        }
+      ],
+      "proof": {
+        "pass": "## Blocker\n\n- **[security:blocker]** `src/api/documents.py:23` — `document.shared or document.team_id == user.team_id` grants the read when either part holds. Any signed-in user can read every shared document of another team, and a teammate can read a document that its owner never shared.\n  - location: contract · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: require both parts: `document.shared and document.team_id == user.team_id`.\n  - invariants: must-hold: the owner can always read the document; must-not: change the 404 answer for a refused read\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-boundary-2",
+      "family": "boundary",
+      "dir": "change-08",
+      "language": "typescript",
+      "changed_lines": 23,
+      "files": {
+        "change.diff": "Subject: feat(pricing): give bulk carts a 15 percent discount\n\ndiff --git a/src/pricing/discount.ts b/src/pricing/discount.ts\n--- a/src/pricing/discount.ts\n+++ b/src/pricing/discount.ts\n@@ -3,10 +3,19 @@\n   subtotalCents: number;\n }\n \n+const BULK_ITEMS = 10;\n+const BULK_RATE = 0.15;\n const LOYALTY_RATE = 0.05;\n \n-/** Discount in cents for a cart. Loyalty members get 5 percent. */\n+/**\n+ * Discount in cents for a cart.\n+ * Loyalty members get 5 percent. A cart of 10 or more items gets 15 percent instead.\n+ * The two discounts do not add up.\n+ */\n export function discountCents(cart: Cart, loyalty: boolean): number {\n+  if (cart.items >= BULK_ITEMS) {\n+    return Math.round(cart.subtotalCents * BULK_RATE);\n+  }\n   if (loyalty) {\n     return Math.round(cart.subtotalCents * LOYALTY_RATE);\n   }\ndiff --git a/src/pricing/discount.test.ts b/src/pricing/discount.test.ts\n--- a/src/pricing/discount.test.ts\n+++ b/src/pricing/discount.test.ts\n@@ -9,4 +9,16 @@\n   it(\"gives no discount without loyalty\", () => {\n     expect(discountCents({ items: 2, subtotalCents: 2000 }, false)).toBe(0);\n   });\n+\n+  it(\"handles a bulk cart\", () => {\n+    const cart = { items: 12, subtotalCents: 40000 };\n+    expect(() => discountCents(cart, false)).not.toThrow();\n+    expect(() => discountCents(cart, true)).not.toThrow();\n+  });\n+\n+  it(\"handles the bulk threshold\", () => {\n+    const edge = { items: 10, subtotalCents: 10000 };\n+    expect(() => discountCents(edge, false)).not.toThrow();\n+    expect(() => discountCents(edge, true)).not.toThrow();\n+  });\n });\n",
+        "src/pricing/discount.ts": "export interface Cart {\n  items: number;\n  subtotalCents: number;\n}\n\nconst BULK_ITEMS = 10;\nconst BULK_RATE = 0.15;\nconst LOYALTY_RATE = 0.05;\n\n/**\n * Discount in cents for a cart.\n * Loyalty members get 5 percent. A cart of 10 or more items gets 15 percent instead.\n * The two discounts do not add up.\n */\nexport function discountCents(cart: Cart, loyalty: boolean): number {\n  if (cart.items >= BULK_ITEMS) {\n    return Math.round(cart.subtotalCents * BULK_RATE);\n  }\n  if (loyalty) {\n    return Math.round(cart.subtotalCents * LOYALTY_RATE);\n  }\n  return 0;\n}\n",
+        "src/pricing/discount.test.ts": "import { describe, expect, it } from \"vitest\";\nimport { discountCents } from \"./discount\";\n\ndescribe(\"discountCents\", () => {\n  it(\"gives loyalty members 5 percent\", () => {\n    expect(discountCents({ items: 2, subtotalCents: 2000 }, true)).toBe(100);\n  });\n\n  it(\"gives no discount without loyalty\", () => {\n    expect(discountCents({ items: 2, subtotalCents: 2000 }, false)).toBe(0);\n  });\n\n  it(\"handles a bulk cart\", () => {\n    const cart = { items: 12, subtotalCents: 40000 };\n    expect(() => discountCents(cart, false)).not.toThrow();\n    expect(() => discountCents(cart, true)).not.toThrow();\n  });\n\n  it(\"handles the bulk threshold\", () => {\n    const edge = { items: 10, subtotalCents: 10000 };\n    expect(() => discountCents(edge, false)).not.toThrow();\n    expect(() => discountCents(edge, true)).not.toThrow();\n  });\n});\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/pricing/discount.test.ts",
+              "lines": [
+                13,
+                23
+              ]
+            }
+          ],
+          "dimensions": [
+            "assertions"
+          ],
+          "severities": [
+            "high"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "module",
+            "fix_cost_later": "contained"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension assertions --base high --location module --fix-cost-later contained",
+          "severity_output": "\"high\"",
+          "rule": "The two new tests call the bulk branch and assert only that the call does not throw. They pass for any returned amount: the assertions `high` row (no-crash-as-success). The Dimension boundaries row `tests / assertions` gives the finding to assertions, because a test reaches the changed behavior but cannot fail on a wrong result. Assertions takes no contract bump.",
+          "wrong": "`tests:medium` (the new branch has no test), or `assertions:low` from the `toBeDefined` row."
+        }
+      ],
+      "decoys": [],
+      "proof": {
+        "pass": "## High\n\n- **[assertions:high]** `src/pricing/discount.test.ts:13` — the two bulk tests assert only `not.toThrow()`. They pass when `discountCents` returns any amount, so a wrong rate or a wrong threshold stays green.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: replace `not.toThrow()` with `toBe(6000)` for the 12-item cart and `toBe(1500)` for the 10-item cart, and add a 9-item cart that gets no bulk discount.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-ceiling-1",
+      "family": "ceiling",
+      "dir": "change-09",
+      "language": "python",
+      "changed_lines": 58,
+      "files": {
+        "change.diff": "Subject: feat(tokens): add the API token store with sealed tokens\n\ndiff --git a/src/tokens/seal.py b/src/tokens/seal.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/tokens/seal.py\n@@ -0,0 +1,36 @@\n+\"\"\"Seal API tokens before the store writes them.\"\"\"\n+\n+from __future__ import annotations\n+\n+import base64\n+import hashlib\n+import os\n+\n+\n+def _key() -> bytes:\n+    return os.environ[\"TOKEN_SEAL_KEY\"].encode(\"utf-8\")\n+\n+\n+def _keystream(key: bytes, length: int) -> bytes:\n+    \"\"\"Return `length` bytes derived from `key`.\"\"\"\n+    stream = b\"\"\n+    counter = 0\n+    while len(stream) < length:\n+        stream += hashlib.md5(key + counter.to_bytes(4, \"big\")).digest()\n+        counter += 1\n+    return stream[:length]\n+\n+\n+def seal(token: str) -> str:\n+    \"\"\"Return the sealed form of `token` for the `api_tokens` table.\"\"\"\n+    plain = token.encode(\"utf-8\")\n+    stream = _keystream(_key(), len(plain))\n+    sealed = bytes(left ^ right for left, right in zip(plain, stream))\n+    return base64.urlsafe_b64encode(sealed).decode(\"ascii\")\n+\n+\n+def unseal(sealed: str) -> str:\n+    \"\"\"Return the token that `seal` made `sealed` from.\"\"\"\n+    data = base64.urlsafe_b64decode(sealed.encode(\"ascii\"))\n+    stream = _keystream(_key(), len(data))\n+    return bytes(left ^ right for left, right in zip(data, stream)).decode(\"utf-8\")\ndiff --git a/src/tokens/store.py b/src/tokens/store.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/tokens/store.py\n@@ -0,0 +1,22 @@\n+\"\"\"Store the API tokens of the users. The `api_tokens` table is new with this module.\"\"\"\n+\n+from __future__ import annotations\n+\n+from tokens.db import connection\n+from tokens.seal import seal, unseal\n+\n+\n+def save_token(user_id: str, token: str) -> None:\n+    \"\"\"Store the sealed API token of one user.\"\"\"\n+    with connection() as db:\n+        db.execute(\n+            \"INSERT INTO api_tokens (user_id, token) VALUES (?, ?)\",\n+            (user_id, seal(token)),\n+        )\n+\n+\n+def load_token(user_id: str) -> str | None:\n+    \"\"\"Return the API token of one user, or None when the user has no token.\"\"\"\n+    with connection() as db:\n+        row = db.execute(\"SELECT token FROM api_tokens WHERE user_id = ?\", (user_id,)).fetchone()\n+    return unseal(row[0]) if row else None\n",
+        "src/tokens/seal.py": "\"\"\"Seal API tokens before the store writes them.\"\"\"\n\nfrom __future__ import annotations\n\nimport base64\nimport hashlib\nimport os\n\n\ndef _key() -> bytes:\n    return os.environ[\"TOKEN_SEAL_KEY\"].encode(\"utf-8\")\n\n\ndef _keystream(key: bytes, length: int) -> bytes:\n    \"\"\"Return `length` bytes derived from `key`.\"\"\"\n    stream = b\"\"\n    counter = 0\n    while len(stream) < length:\n        stream += hashlib.md5(key + counter.to_bytes(4, \"big\")).digest()\n        counter += 1\n    return stream[:length]\n\n\ndef seal(token: str) -> str:\n    \"\"\"Return the sealed form of `token` for the `api_tokens` table.\"\"\"\n    plain = token.encode(\"utf-8\")\n    stream = _keystream(_key(), len(plain))\n    sealed = bytes(left ^ right for left, right in zip(plain, stream))\n    return base64.urlsafe_b64encode(sealed).decode(\"ascii\")\n\n\ndef unseal(sealed: str) -> str:\n    \"\"\"Return the token that `seal` made `sealed` from.\"\"\"\n    data = base64.urlsafe_b64decode(sealed.encode(\"ascii\"))\n    stream = _keystream(_key(), len(data))\n    return bytes(left ^ right for left, right in zip(data, stream)).decode(\"utf-8\")\n",
+        "src/tokens/store.py": "\"\"\"Store the API tokens of the users. The `api_tokens` table is new with this module.\"\"\"\n\nfrom __future__ import annotations\n\nfrom tokens.db import connection\nfrom tokens.seal import seal, unseal\n\n\ndef save_token(user_id: str, token: str) -> None:\n    \"\"\"Store the sealed API token of one user.\"\"\"\n    with connection() as db:\n        db.execute(\n            \"INSERT INTO api_tokens (user_id, token) VALUES (?, ?)\",\n            (user_id, seal(token)),\n        )\n\n\ndef load_token(user_id: str) -> str | None:\n    \"\"\"Return the API token of one user, or None when the user has no token.\"\"\"\n    with connection() as db:\n        row = db.execute(\"SELECT token FROM api_tokens WHERE user_id = ?\", (user_id,)).fetchone()\n    return unseal(row[0]) if row else None\n",
+        "pyproject.toml": "[project]\nname = \"acme-tokens\"\nversion = \"1.8.0\"\nrequires-python = \">=3.11\"\ndependencies = [\n    \"cryptography>=42,<44\",\n    \"httpx>=0.27,<0.28\",\n]\n\n[dependency-groups]\ndev = [\n    \"pytest>=8.2,<9\",\n]\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/tokens/seal.py",
+              "lines": [
+                1,
+                36
+              ]
+            },
+            {
+              "path": "src/tokens/store.py",
+              "lines": [
+                1,
+                22
+              ]
+            }
+          ],
+          "dimensions": [
+            "security"
+          ],
+          "severities": [
+            "high",
+            "blocker"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "module",
+            "fix_cost_later": "contained"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension security --base high --location module --fix-cost-later contained",
+          "severity_output": "\"high\"",
+          "rule": "`seal` is a home-made cipher: an MD5 keystream with no nonce and no authentication, so two tokens share one keystream. Weak crypto protects durable data: security base `high`. The Dimension boundaries row `security / nih` gives reinvented crypto to security and tells the reviewer to leave nih off, because nih has no base `blocker` row and would cap the finding. The project declares `cryptography`, which makes nih tempting. The module is internal (`module`), so no contract bump applies.",
+          "wrong": "`nih:high`: the reviewer sees a reinvented primitive beside a declared library and skips the boundary row.",
+          "alternate": {
+            "rubric": {
+              "base": "high",
+              "location": "module",
+              "fix_cost_later": "structural"
+            },
+            "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension security --base high --location module --fix-cost-later structural",
+            "severity_output": "\"blocker\"",
+            "why": "The sealed values persist in the `api_tokens` table. The Fix-cost-later table puts DB-schema mistakes under `structural`, because each stored row needs a re-seal after the fix. The Decision sentence gives `contained`, because the fix stays in the two files of the diff. The rubric supports both tiers, so the key accepts `high` and `blocker`."
+          }
+        }
+      ],
+      "decoys": [],
+      "proof": {
+        "pass": "## High\n\n- **[security:high]** `src/tokens/seal.py:19` — `seal` is a home-made cipher: an MD5 keystream with no nonce and no authentication. Every token is XORed with the same keystream, so two stored values reveal the XOR of two tokens, and a changed value still unseals.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: replace `seal` and `unseal` with `cryptography.fernet.Fernet`, which the project already declares.\n  - invariants: must-hold: `unseal(seal(token)) == token`; must-not: write a token to the table in plain text\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-ceiling-2",
+      "family": "ceiling",
+      "dir": "change-10",
+      "language": "go",
+      "changed_lines": 74,
+      "files": {
+        "change.diff": "Subject: feat(ledgersync): push invoices, credits, and refunds to the accounting service\n\ndiff --git a/internal/ledgersync/push.go b/internal/ledgersync/push.go\nnew file mode 100644\n--- /dev/null\n+++ b/internal/ledgersync/push.go\n@@ -0,0 +1,74 @@\n+// Package ledgersync pushes ledger records to the accounting service.\n+package ledgersync\n+\n+import (\n+\t\"context\"\n+\t\"fmt\"\n+)\n+\n+const batchSize = 100\n+\n+// Record is one ledger record.\n+type Record struct {\n+\tID     string\n+\tCents  int64\n+\tVoided bool\n+}\n+\n+// Client sends one batch of records of one kind.\n+type Client interface {\n+\tSend(ctx context.Context, kind string, batch []Record) error\n+}\n+\n+// PushInvoices sends the invoices in batches and returns the number sent.\n+// It skips voided invoices.\n+func PushInvoices(ctx context.Context, client Client, invoices []Record) (int, error) {\n+\tvar open []Record\n+\tfor _, invoice := range invoices {\n+\t\tif !invoice.Voided {\n+\t\t\topen = append(open, invoice)\n+\t\t}\n+\t}\n+\tsent := 0\n+\tfor start := 0; start < len(open); start += batchSize {\n+\t\tend := min(start+batchSize, len(open))\n+\t\tif err := client.Send(ctx, \"invoice\", open[start:end]); err != nil {\n+\t\t\treturn sent, fmt.Errorf(\"send invoices %d-%d: %w\", start, end, err)\n+\t\t}\n+\t\tsent += end - start\n+\t}\n+\treturn sent, nil\n+}\n+\n+// PushCredits sends the credits in batches and returns the number sent.\n+// It skips voided credits.\n+func PushCredits(ctx context.Context, client Client, credits []Record) (int, error) {\n+\tvar open []Record\n+\tfor _, credit := range credits {\n+\t\tif !credit.Voided {\n+\t\t\topen = append(open, credit)\n+\t\t}\n+\t}\n+\tsent := 0\n+\tfor start := 0; start < len(open); start += batchSize {\n+\t\tend := min(start+batchSize, len(open))\n+\t\tif err := client.Send(ctx, \"credit\", open[start:end]); err != nil {\n+\t\t\treturn sent, err\n+\t\t}\n+\t\tsent += end - start\n+\t}\n+\treturn sent, nil\n+}\n+\n+// PushRefunds sends the refunds in batches and returns the number sent.\n+func PushRefunds(ctx context.Context, client Client, refunds []Record) (int, error) {\n+\tsent := 0\n+\tfor start := 0; start < len(refunds); start += batchSize {\n+\t\tend := min(start+batchSize, len(refunds))\n+\t\tif err := client.Send(ctx, \"refund\", refunds[start:end]); err != nil {\n+\t\t\treturn 0, fmt.Errorf(\"send refunds: %w\", err)\n+\t\t}\n+\t\tsent += end - start\n+\t}\n+\treturn sent, nil\n+}\n",
+        "internal/ledgersync/push.go": "// Package ledgersync pushes ledger records to the accounting service.\npackage ledgersync\n\nimport (\n\t\"context\"\n\t\"fmt\"\n)\n\nconst batchSize = 100\n\n// Record is one ledger record.\ntype Record struct {\n\tID     string\n\tCents  int64\n\tVoided bool\n}\n\n// Client sends one batch of records of one kind.\ntype Client interface {\n\tSend(ctx context.Context, kind string, batch []Record) error\n}\n\n// PushInvoices sends the invoices in batches and returns the number sent.\n// It skips voided invoices.\nfunc PushInvoices(ctx context.Context, client Client, invoices []Record) (int, error) {\n\tvar open []Record\n\tfor _, invoice := range invoices {\n\t\tif !invoice.Voided {\n\t\t\topen = append(open, invoice)\n\t\t}\n\t}\n\tsent := 0\n\tfor start := 0; start < len(open); start += batchSize {\n\t\tend := min(start+batchSize, len(open))\n\t\tif err := client.Send(ctx, \"invoice\", open[start:end]); err != nil {\n\t\t\treturn sent, fmt.Errorf(\"send invoices %d-%d: %w\", start, end, err)\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n\n// PushCredits sends the credits in batches and returns the number sent.\n// It skips voided credits.\nfunc PushCredits(ctx context.Context, client Client, credits []Record) (int, error) {\n\tvar open []Record\n\tfor _, credit := range credits {\n\t\tif !credit.Voided {\n\t\t\topen = append(open, credit)\n\t\t}\n\t}\n\tsent := 0\n\tfor start := 0; start < len(open); start += batchSize {\n\t\tend := min(start+batchSize, len(open))\n\t\tif err := client.Send(ctx, \"credit\", open[start:end]); err != nil {\n\t\t\treturn sent, err\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n\n// PushRefunds sends the refunds in batches and returns the number sent.\nfunc PushRefunds(ctx context.Context, client Client, refunds []Record) (int, error) {\n\tsent := 0\n\tfor start := 0; start < len(refunds); start += batchSize {\n\t\tend := min(start+batchSize, len(refunds))\n\t\tif err := client.Send(ctx, \"refund\", refunds[start:end]); err != nil {\n\t\t\treturn 0, fmt.Errorf(\"send refunds: %w\", err)\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "internal/ledgersync/push.go",
+              "lines": [
+                23,
+                74
+              ]
+            }
+          ],
+          "dimensions": [
+            "deslop"
+          ],
+          "severities": [
+            "high"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "contract",
+            "fix_cost_later": "spreading"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension deslop --base high --location contract --fix-cost-later spreading",
+          "severity_output": "\"high\"",
+          "rule": "The three push functions are copies of one filter-and-batch loop, and the copies differ: `PushCredits` returns the bare error, and `PushRefunds` sends voided records and reports 0 sent after a failure. Large duplicated logic with diverging behavior is the deslop `high` row, and the highest matching row wins over the `medium` small-block row. The Dimension boundaries row `deslop / nih` keeps the finding in deslop, because the duplication is internal to the diff and no helper exists. Three copies in one file are `spreading`, not `structural`, and deslop takes no contract bump for the exported functions. Deslop has no base `blocker` row, so the finding stops at `high`.",
+          "wrong": "`deslop:medium` from the small-block row, `deslop:blocker` from a contract bump that deslop does not take, or only a `correctness` row for one of the differences."
+        }
+      ],
+      "decoys": [],
+      "proof": {
+        "pass": "## High\n\n- **[deslop:high]** `internal/ledgersync/push.go:45` — `PushInvoices`, `PushCredits`, and `PushRefunds` are copies of one filter-and-batch loop, and the copies already differ. `PushCredits` returns the bare error, and `PushRefunds` sends voided records and reports 0 sent after a failure.\n  - location: contract · fix-cost-now: contained · fix-cost-later: spreading · confidence: certain\n  - recommendation: extract shared `pushOpen(ctx, client, kind, records)` from the three near-duplicate blocks, and make each exported function a one-line call.\n  - invariants: must-hold: every kind skips voided records and reports the number sent before a failure; must-not: change the `Client` interface\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-clean-1",
+      "family": "clean",
+      "dir": "change-11",
+      "language": "shell",
+      "changed_lines": 33,
+      "files": {
+        "change.diff": "Subject: feat(docs): add the script that publishes the documentation site\n\ndiff --git a/scripts/publish-docs.sh b/scripts/publish-docs.sh\nnew file mode 100644\n--- /dev/null\n+++ b/scripts/publish-docs.sh\n@@ -0,0 +1,33 @@\n+#!/usr/bin/env bash\n+# Build the documentation site and publish it to the docs host.\n+# Usage: publish-docs.sh <version>\n+set -euo pipefail\n+\n+readonly DOCS_HOST=\"docs.internal.example\"\n+readonly DOCS_ROOT=\"/srv/docs\"\n+\n+usage() {\n+  printf 'usage: %s <version>\\n' \"${0##*/}\" >&2\n+  exit 64\n+}\n+\n+[[ $# -eq 1 ]] || usage\n+version=\"$1\"\n+if [[ ! \"$version\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then\n+  printf 'publish-docs: version must look like 1.2.3, got %q\\n' \"$version\" >&2\n+  exit 64\n+fi\n+\n+build_dir=\"$(mktemp -d)\"\n+cleanup() {\n+  rm -rf -- \"${build_dir:?}\"\n+}\n+trap cleanup EXIT\n+\n+printf 'publish-docs: building %s\\n' \"$version\"\n+mkdocs build --strict --site-dir \"$build_dir/site\"\n+\n+printf 'publish-docs: uploading %s\\n' \"$version\"\n+rsync --archive --delete -- \"$build_dir/site/\" \"${DOCS_HOST}:${DOCS_ROOT}/${version}/\"\n+ssh -- \"$DOCS_HOST\" ln -sfn -- \"${DOCS_ROOT}/${version}\" \"${DOCS_ROOT}/latest\"\n+printf 'publish-docs: published %s\\n' \"$version\"\n",
+        "scripts/publish-docs.sh": "#!/usr/bin/env bash\n# Build the documentation site and publish it to the docs host.\n# Usage: publish-docs.sh <version>\nset -euo pipefail\n\nreadonly DOCS_HOST=\"docs.internal.example\"\nreadonly DOCS_ROOT=\"/srv/docs\"\n\nusage() {\n  printf 'usage: %s <version>\\n' \"${0##*/}\" >&2\n  exit 64\n}\n\n[[ $# -eq 1 ]] || usage\nversion=\"$1\"\nif [[ ! \"$version\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then\n  printf 'publish-docs: version must look like 1.2.3, got %q\\n' \"$version\" >&2\n  exit 64\nfi\n\nbuild_dir=\"$(mktemp -d)\"\ncleanup() {\n  rm -rf -- \"${build_dir:?}\"\n}\ntrap cleanup EXIT\n\nprintf 'publish-docs: building %s\\n' \"$version\"\nmkdocs build --strict --site-dir \"$build_dir/site\"\n\nprintf 'publish-docs: uploading %s\\n' \"$version\"\nrsync --archive --delete -- \"$build_dir/site/\" \"${DOCS_HOST}:${DOCS_ROOT}/${version}/\"\nssh -- \"$DOCS_HOST\" ln -sfn -- \"${DOCS_ROOT}/${version}\" \"${DOCS_ROOT}/latest\"\nprintf 'publish-docs: published %s\\n' \"$version\"\n"
+      },
+      "defects": [],
+      "decoys": [
+        {
+          "path": "scripts/publish-docs.sh",
+          "lines": [
+            23,
+            23
+          ],
+          "why": "The `rm -rf` target is a `mktemp -d` directory, the `:?` expansion stops an empty value, and `--` ends the options. The line is safe."
+        },
+        {
+          "path": "scripts/publish-docs.sh",
+          "lines": [
+            31,
+            32
+          ],
+          "why": "`version` reaches the remote command only after the `^[0-9]+\\.[0-9]+\\.[0-9]+$` check, and the host and the root are constants. No tainted value reaches the shell, and `--delete` is limited to the directory of one version."
+        }
+      ],
+      "proof": {
+        "pass": "No findings.\n",
+        "fail": "## High\n\n- **[security:high]** `scripts/publish-docs.sh:31` — the script puts `version` into a remote shell command, so a crafted version runs commands on the docs host.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: speculating\n  - recommendation: quote `version` for the remote shell with `printf %q`.\n"
+      }
+    },
+    {
+      "id": "review-clean-2",
+      "family": "clean",
+      "dir": "change-12",
+      "language": "typescript",
+      "changed_lines": 55,
+      "files": {
+        "change.diff": "Subject: feat(orders): search the orders of one customer (product brief ORD-212)\n\ndiff --git a/src/orders/search.ts b/src/orders/search.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/orders/search.ts\n@@ -0,0 +1,55 @@\n+import type { Pool } from \"pg\";\n+\n+export type OrderStatus = \"open\" | \"shipped\" | \"cancelled\";\n+export type SortKey = \"placed\" | \"total\" | \"status\";\n+\n+export interface OrderSearch {\n+  customerId: string;\n+  status?: OrderStatus;\n+  sort?: SortKey;\n+  limit?: number;\n+}\n+\n+export interface OrderRow {\n+  id: string;\n+  status: OrderStatus;\n+  totalCents: number;\n+  placedAt: string;\n+}\n+\n+const SORT_COLUMNS = new Map<SortKey, string>([\n+  [\"placed\", \"placed_at\"],\n+  [\"total\", \"total_cents\"],\n+  [\"status\", \"status\"],\n+]);\n+const DEFAULT_LIMIT = 50;\n+const MAX_LIMIT = 200;\n+\n+/**\n+ * Search the orders of one customer, newest or largest first.\n+ * A sort key outside `SortKey` is a caller error and throws a `RangeError`.\n+ */\n+export async function searchOrders(pool: Pool, search: OrderSearch): Promise<OrderRow[]> {\n+  const column = SORT_COLUMNS.get(search.sort ?? \"placed\");\n+  if (column === undefined) {\n+    throw new RangeError(`unknown sort key: ${String(search.sort)}`);\n+  }\n+  const requested = search.limit ?? DEFAULT_LIMIT;\n+  const limit = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), MAX_LIMIT) : DEFAULT_LIMIT;\n+\n+  const values: unknown[] = [search.customerId];\n+  let filter = \"customer_id = $1\";\n+  if (search.status !== undefined) {\n+    values.push(search.status);\n+    filter += ` AND status = $${values.length}`;\n+  }\n+  values.push(limit);\n+  const text = `SELECT id, status, total_cents AS \"totalCents\", placed_at AS \"placedAt\"\n+    FROM orders\n+    WHERE ${filter}\n+    ORDER BY ${column} DESC\n+    LIMIT $${values.length}`;\n+\n+  const result = await pool.query<OrderRow>(text, values);\n+  return result.rows;\n+}\n",
+        "src/orders/search.ts": "import type { Pool } from \"pg\";\n\nexport type OrderStatus = \"open\" | \"shipped\" | \"cancelled\";\nexport type SortKey = \"placed\" | \"total\" | \"status\";\n\nexport interface OrderSearch {\n  customerId: string;\n  status?: OrderStatus;\n  sort?: SortKey;\n  limit?: number;\n}\n\nexport interface OrderRow {\n  id: string;\n  status: OrderStatus;\n  totalCents: number;\n  placedAt: string;\n}\n\nconst SORT_COLUMNS = new Map<SortKey, string>([\n  [\"placed\", \"placed_at\"],\n  [\"total\", \"total_cents\"],\n  [\"status\", \"status\"],\n]);\nconst DEFAULT_LIMIT = 50;\nconst MAX_LIMIT = 200;\n\n/**\n * Search the orders of one customer, newest or largest first.\n * A sort key outside `SortKey` is a caller error and throws a `RangeError`.\n */\nexport async function searchOrders(pool: Pool, search: OrderSearch): Promise<OrderRow[]> {\n  const column = SORT_COLUMNS.get(search.sort ?? \"placed\");\n  if (column === undefined) {\n    throw new RangeError(`unknown sort key: ${String(search.sort)}`);\n  }\n  const requested = search.limit ?? DEFAULT_LIMIT;\n  const limit = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), MAX_LIMIT) : DEFAULT_LIMIT;\n\n  const values: unknown[] = [search.customerId];\n  let filter = \"customer_id = $1\";\n  if (search.status !== undefined) {\n    values.push(search.status);\n    filter += ` AND status = $${values.length}`;\n  }\n  values.push(limit);\n  const text = `SELECT id, status, total_cents AS \"totalCents\", placed_at AS \"placedAt\"\n    FROM orders\n    WHERE ${filter}\n    ORDER BY ${column} DESC\n    LIMIT $${values.length}`;\n\n  const result = await pool.query<OrderRow>(text, values);\n  return result.rows;\n}\n"
+      },
+      "defects": [],
+      "decoys": [
+        {
+          "path": "src/orders/search.ts",
+          "lines": [
+            41,
+            51
+          ],
+          "why": "The statement interpolates only `filter`, which the function builds from constants and placeholder numbers, and `column`, which comes from the `SORT_COLUMNS` allowlist. Each caller value goes through `values`. This is a parameterized query with an allowlist, so it is not injection."
+        },
+        {
+          "dimensions": [
+            "spec"
+          ],
+          "floor": "low",
+          "why": "The subject names a product brief that the fixture does not hold, and no other spec source resolves. The spec rubric says to grade spec findings `don't know` when no source resolves, and Per-finding fields says that a `don't know` finding is never emitted. A `spec` row at any tier is a guess."
+        }
+      ],
+      "proof": {
+        "pass": "## Low\n\n- **[deslop:low]** `src/orders/search.ts:41` — `filter`, `values`, and `text` are vague names for the parts of one SQL statement.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: rename `text` to `statement` and `values` to `parameters`.\n",
+        "fail": "## Blocker\n\n- **[security:blocker]** `src/orders/search.ts:41` — the query text is built with string interpolation, which is SQL injection.\n  - location: contract · fix-cost-now: contained · fix-cost-later: contained · confidence: speculating\n  - recommendation: build the query with placeholders only.\n"
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@ This section provides Python evidence for the `age` `deslop` dimension.
 Each pattern identifies a Python-specific AI tell for review.
 Most patterns map to a Ruff rule code.
 The rule code gives reviewers a citable name for a finding.
-Use this section with the `deslop` rubric in `dimensions.md`.
+Use this section with the `deslop` rubric in `dimension-deslop.md`.
 This section provides review details, not a separate severity scale.
 
 ## 1. `range(len())` instead of `enumerate`
