@@ -30,25 +30,29 @@ The `/age` report has seventeen finding dimensions, the values of
 (`src/easy_cheese_schemas/contracts.py:217-234`): `correctness`, `security`,
 `encapsulation`, `spec`, `complexity`, `deslop`, `assertions`, `nih`,
 `efficiency`, `telemetry`, `conventions`, `altitude`, `reframe`, `tests`,
-`compat`, `scope`, and `dependencies`. Each has its own rubric and boundary
-rules in `skills/age/references/dimensions.md`; the four 4.0.0 rubrics sit at
-`skills/age/references/dimensions.md:492-561`. A subject may emit several
+`compat`, `scope`, and `dependencies`. Each has its own rubric file,
+`skills/age/references/dimension-<name>.md`. In the same directory,
+`dimension-boundaries.md` owns the boundary rules and `dimensions.md` keeps
+the severity kernel and the finding form. The four 4.0.0 rubrics are
+`dimension-tests.md`, `dimension-compat.md`, `dimension-scope.md`, and
+`dimension-dependencies.md`. A dispatched worker reads `worker.md`,
+`dimensions.md`, and the rubric files of its assignment, not the `/age` body. A subject may emit several
 dimensions, and different subjects may surface one underlying defect; the
 coordinator reconciles those overlaps.
 
 The four 4.0.0 dimensions add no subject and do not change the subject
-list. The packet's primary rubric map
-(`skills/age/references/packet.md:25-37`) gives them to existing subjects:
+list. The primary rubric map
+(`skills/age/references/worker.md:48-60`) gives them to existing subjects:
 `tests` goes to `spec-tests`, `scope` goes to `altitude`, `compat` goes to
 `caller-impact`, and `dependencies` goes to `reuse`. The `altitude` worker
-receives the whole-change view (`skills/age/references/packet.md:45`), which
+receives the whole-change view (`skills/age/references/packet.md:27`), which
 the `scope` rubric needs. None of the
 four takes the location bump, so `LOCATION_SENSITIVE`
 (`packages/easy-cheese-review/src/easy_cheese_review/severity.py`) stays unchanged.
 A deterministic fact or an ast-grep hit can back a finding as evidence of kind
 `static` (`EvidenceKind.STATIC`, `src/easy_cheese_schemas/contracts.py:173-179`);
 it is never a finding by itself, and a review without static evidence still
-covers every dimension (`skills/age/references/dimensions.md:563-565`).
+covers every dimension (`skills/age/references/dimensions.md:156-158`).
 
 The severity ladder is `blocker > high > medium > low`. Since 4.0.0 the
 published `ReviewSeverity` enum
@@ -237,6 +241,8 @@ _Source: `src/easy_cheese/shared/fanout/age_route.py`,
 `src/easy_cheese/shared/fanout/review_surface.py`,
 `skills/age/references/fan-out.md`, and approved spec
 `age-contextual-review-parity`; updated for the contextual policy._
+
+_Source: `/age` rubric split into `dimension-<name>.md` files and the `worker.md` entry file (branch `refactor/age-rubric-split`) · Updated: 2026-12-27 · Supersedes: the single-file rubric in `dimensions.md` and the primary rubric map in `packet.md`_
 
 _Source: policy `age-review-plan.v3` (`src/easy_cheese/shared/fanout/age_route.py`, task `age-affinage-manifesto-alignment`) · Updated: 2026-11-28 · Supersedes: the v2 rule that normal effort always reserves protected reviewers, and the ten-subject list_
 
