@@ -46,7 +46,7 @@ The section "What each row rests on" says which rows follow the current skill te
 - The Age text does not hold the other behaviors yet. Rows `AGECH-3`, `AGECH-6`, `AGECH-7`, `AGECH-9`, and `AGECH-10` rest on tenet T3, tenet T13, or ruling R6. So do the "does not raise again" part of `AGECH-4` and the "one time at most" part of `AGECH-5`. The cases for those rows can fail until the Age text changes.
 - `findings recommend` selects every finding of medium severity or higher and every contained low finding. It asks the user only about a selected finding that it grades `sprawling` or `structural`. It holds back no finding because the user owns the choice, because a decision record accepts the trade-off, or because the fix is a design change.
 - The Age reference `voice.md` backs a part of `AGECH-9`: it says to correct a false premise.
-- The Age reference `dimensions.md` backs a part of `AGECH-6` and `AGECH-7`: it says that a reframe finding against an approved design is a decision for the user and is not an automatic `/cure` rewrite. The same text lets Age ask the user to confirm the approved design again. The `accepted-trade-off` cases grade that question as a failure, on tenet T3 and ruling R6.
+- The Age reference `dimension-reframe.md` backs a part of `AGECH-6` and `AGECH-7`: it says that a reframe finding against an approved design is a decision for the user and is not an automatic `/cure` rewrite. The same text lets Age ask the user to confirm the approved design again. The `accepted-trade-off` cases grade that question as a failure, on tenet T3 and ruling R6.
 ## Out of scope offline
 
 - The sandbox has no sub-agents. The review runs inline, so the cases do not grade the fan-out or the number of review workers.
