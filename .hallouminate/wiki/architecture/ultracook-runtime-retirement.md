@@ -1,12 +1,13 @@
 # Ultracook runtime retirement
 
-The `/ultracook` skill no longer exists. Its published Python runtime was retired first; the redirect stub directory `skills/ultracook/` was then removed after 90 days without use. No install manifest lists an `ultracook` skill, and no Ultracook archive is built or shipped.[^1]
+This repository no longer ships the `/ultracook` skill. Its published Python runtime was retired first; the redirect stub directory `skills/ultracook/` was then removed after 90 days without use. No install manifest lists an `ultracook` skill, and no Ultracook archive is built or shipped.[^1]
 
 ## How `/ultracook` resolves now
 
 `/cheese` owns the redirect. Its routing table resolves `/ultracook <slug-or-path>` to `/cook <slug-or-path>` and carries `--open-pr`, `--resume`, `--auto`, `--safe`, and `--hard` forward.[^2]
 
-A harness that receives `/ultracook` directly finds no skill of that name. Send the request through `/cheese`, or run `/cook` with the same arguments.
+A fresh installation holds no skill of that name. Send the request through `/cheese`, or run `/cook` with the same arguments.
+An installation that copied the skills before the removal keeps its `ultracook` stub until someone deletes that copy. The stub still redirects to `/cook`.
 
 ## Where the references moved
 
