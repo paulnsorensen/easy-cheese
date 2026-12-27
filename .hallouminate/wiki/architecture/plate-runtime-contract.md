@@ -27,7 +27,7 @@ Plate prose invokes only `skills/plate/scripts/plate.pyz`. Source lives in `src/
 [^4]: architecture/skill-python-bundle-doctrine.md:37-49
 [^5]: src/easy_cheese/skills/plate/commands.py; uv.lock; skills/plate/wedge.toml; skills/plate/scripts/plate.pyz
 [^6]: src/easy_cheese/skills/plate/pr_body.py; tests/python/test_plate_pr_body.py; skills/plate/references/ordinary-pr.md § Body contract
-[^7]: src/easy_cheese/skills/plate/flat_carve.py; src/easy_cheese/shared/fanout/pr_plan_to_branches.py; skills/plate/references/ordinary-pr.md § Independent PRs
+[^7]: src/easy_cheese/skills/plate/flat_carve.py; src/easy_cheese/shared/fanout/pr_plan_to_branches.py; skills/plate/references/independent-prs.md
 [^8]: src/easy_cheese/skills/plate/diagram_trigger.py; src/easy_cheese/skills/plate/pr_body.py `_resolve_need` and `_diagram_need`; tests/python/test_plate_diagram_trigger.py; skills/plate/references/ordinary-pr.md § Diagram; skills/plate/evals/evals.json ids 41 and 48 ([PR #835](https://github.com/paulnsorensen/easy-cheese/pull/835))
 [^9]: src/easy_cheese/skills/plate/pr_body.py `check_body` and `_pr_refs`; tests/python/test_plate_pr_body.py; skills/plate/references/ordinary-pr.md § Diagram; skills/plate/references/stacks.md; skills/plate/evals/evals.json ids 2, 33, and 49
 
