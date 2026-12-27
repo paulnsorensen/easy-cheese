@@ -28,7 +28,7 @@ git-tracking axis (`skills/cheese/references/formatting.md:103`).
 - [docs-mermaid-rendering](./docs-mermaid-rendering.md) — Docs Mermaid rendering
 - [domain-model](./domain-model.md) — Easy Cheese domain model
 - [draft-grader-rules](./draft-grader-rules.md) — Draft grader rules
-- [easy-cheese-manifesto](./easy-cheese-manifesto.md) — Easy-cheese manifesto: decision record
+- [easy-cheese-manifesto](./easy-cheese-manifesto.md) — Easy-cheese manifesto
 - [fanout-engine-entities](./fanout-engine-entities.md) — Fan-out engine entities
 - [log](./log.md) — Ingest Log
 - [post-pr-wiki-writeback](./post-pr-wiki-writeback.md) — Post-PR wiki write-back — plan and followups

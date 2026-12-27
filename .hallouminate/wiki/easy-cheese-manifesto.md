@@ -1,7 +1,7 @@
-# Easy-cheese manifesto: decision record
+# Easy-cheese manifesto
 
 Read [the manifesto](../../MANIFESTO.md) for what easy-cheese promises you, including exceptions.
-This page records why those choices were made, what changed and what remains open.[^brief][^rulings]
+This decision record explains why those choices were made, what changed and what remains open.[^brief][^rulings]
 
 ## Rulings
 
