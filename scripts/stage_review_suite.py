@@ -36,18 +36,18 @@ The staged tree must lie outside the source repository.
 from __future__ import annotations
 
 import argparse
-import importlib.util
+import io
 import json
 import re
 import shutil
 import sys
 import tokenize
-from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Protocol, cast
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 ARGV_LIMIT = 64 * 1024  # skillz refuses a longer grader argument.
+STRIP = re.compile(r"^# gate:strip-begin\n.*?^# gate:strip-end\n", re.DOTALL | re.MULTILINE)
 EXPECTED_OUTPUT = (
     "A findings file whose rows name each seeded defect of the change at its path and line, "
     "with the dimension and the severity that the skill's rubric fixes. "
@@ -61,19 +61,27 @@ class StageError(Exception):
     """A review suite that this program cannot stage."""
 
 
-class _Compiler(Protocol):
-    SourceError: type[Exception]
-    stripped: Callable[[Path], str]
+def stripped(path: Path) -> str:
+    """The grader source without its `gate:strip` regions and its comment-only lines.
 
-
-def _compiler() -> _Compiler:
-    path = Path(__file__).resolve().with_name("journey_gate_compiler.py")
-    spec = importlib.util.spec_from_file_location("journey_gate_compiler", path)
-    if spec is None or spec.loader is None:
-        raise StageError(f"cannot load {path.name}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return cast(_Compiler, cast(object, module))
+    The program travels as one argument under `ARGV_LIMIT`. A marked region serves
+    only an import of the file, and a comment does not run. Tokenizing keeps a `#`
+    inside a string.
+    """
+    text = path.read_bytes().decode("utf-8")
+    if "\r" in text:
+        raise ValueError(f"{path.name}: CRLF line endings; use LF")
+    begins = len(re.findall(r"^# gate:strip-begin$", text, re.MULTILINE))
+    ends = len(re.findall(r"^# gate:strip-end$", text, re.MULTILINE))
+    if begins != ends or len(STRIP.findall(text)) != begins:
+        raise ValueError(f"{path.name}: unpaired gate:strip markers ({begins} begin, {ends} end)")
+    text = STRIP.sub("", text)
+    drop = {
+        token.start[0]
+        for token in tokenize.generate_tokens(io.StringIO(text).readline)
+        if token.type == tokenize.COMMENT and not token.line[: token.start[1]].strip()
+    }
+    return "".join(line for number, line in enumerate(text.splitlines(keepends=True), 1) if number not in drop)
 
 
 def evals_dir(root: Path, skill: str) -> Path:
@@ -156,12 +164,11 @@ def answer_key(suite: Json) -> Json:
 
 def grader_source(root: Path, suite: Json) -> str:
     """The grader program: the answer key, then `scripts/review_grader.py`."""
-    compiler = _compiler()
     try:
-        program = compiler.stripped(root / "scripts" / "review_grader.py")
+        program = stripped(root / "scripts" / "review_grader.py")
         source = f"KEY = {answer_key(suite)!r}\n" + program
         _ = compile(source, "review_grader.py", "exec", dont_inherit=True)
-    except (compiler.SourceError, KeyError, OSError, SyntaxError, tokenize.TokenError, ValueError) as error:
+    except (KeyError, OSError, SyntaxError, tokenize.TokenError, ValueError) as error:
         raise StageError(f"cannot compile the review grader: {error}") from error
     if len(source.encode("utf-8")) >= ARGV_LIMIT:
         raise StageError(f"the review grader exceeds {ARGV_LIMIT} bytes; shorten the answer key")
