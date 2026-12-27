@@ -11,7 +11,7 @@ The compiler finds each skill from its gate module, so a new suite needs only `s
 - skillz also accepts a `gate` file under `evals/gates/`, but that file would be Python under `skills/`.
 - Inline `argv` keeps the doctrine and still gives the sources lint, type checks, and unit tests.
 - `common.py` holds the shared code. Each skill module imports it inside a `# gate:strip-begin` / `# gate:strip-end` block, which the compiler drops. The compiler exits 2 on an unpaired marker or CRLF.
-- Each compiled gate is one argv string, which must stay under 65,536 UTF-8 bytes (`test_compiled_gate_fits_one_argv_string`, `tests/python/test_journey_gates.py:2206-2208`). Every gate inlines all of `common.py`, which is 55,830 bytes after the compiler drops strip blocks and comment-only lines, before indentation shortening. At `e2e2ce36`, the five largest values of `kinds.journey.argv[3]` are plate 65,511 bytes, affinage 65,470, hard-cheese 64,883, age 64,766, and wheypoint 61,315. The other nine are between 55,684 (melt) and 60,418 (cheese). Plate can grow by 24 bytes while staying below the limit. Make room in `common.py` or in the skill's gate source before adding code that would exceed the limit.
+- Each compiled gate is one argv string, which must stay under 65,536 UTF-8 bytes (`test_compiled_gate_fits_one_argv_string`, `tests/python/test_journey_gates.py:2206-2208`). Every gate inlines all of `common.py`, which is 55,830 bytes after the compiler drops strip blocks and comment-only lines, before indentation shortening. At `e2e2ce36`, the five largest values of `kinds.journey.argv[3]` are plate 65,511 bytes, affinage 65,470, hard-cheese 64,883, age 64,766, and wheypoint 61,315. The other nine are between 55,684 (melt) and 60,418 (cheese). #985 raised cheese to 62,048. Plate can grow by 24 bytes while staying below the limit. Make room in `common.py` or in the skill's gate source before adding code that would exceed the limit.
 - For affinage, hard-cheese, and melt, the compiler shortens leading spaces to one space for each block level (`_short_indent`, `scripts/journey_gate_compiler.py:73-101`). Melt joined that list in #991, where its compiled gate shrank from 65,533 to 55,684 bytes. `test_compiler_preserves_gate_program` checks equivalent tokens except for indentation, identical syntax trees, and no changes beyond leading spaces. It requires the unshortened source for every other gate (`tests/python/test_journey_gates.py:2211-2240`).
 - The strip block also drops the skill module's own imports. A module that `common.py` does not import (for example `shutil` or `tempfile`) must sit below `# gate:strip-end`, or the compiled gate raises `NameError`. Put the `# pyright:` pragma inside the strip block.
 
@@ -28,6 +28,8 @@ The compiler finds each skill from its gate module, so a new suite needs only `s
 - Codex writes raw App Server messages: `method: item/started|item/completed`, items `commandExecution`, `fileChange`, `agentMessage`.
 - `common.py` normalizes both into ordered `text`, `shell`, and `write` steps. A gate that reads only the Claude shape sees no tool calls on Codex, so every gate must read both shapes.
 - The test file converts every Claude-shaped fixture to the Codex shape and requires the same verdict.
+- A live Claude trace holds no user turns. skillz starts Claude Code without `--replay-user-messages` and keeps only its stdout, so a rule that waits for the user's request or reply never fires.[^3] A `result` event ends each turn, and the runner sends the next reply only after it. Claude Code also writes a loaded skill body as a `user` text event with `isSynthetic: true`, which is not a reply.
+- A fixture may show user turns to the reader. Test a rule on the trace without them. The `resume-dispatch` rule of `cheese.py` first passed its tests and could not fire in a live run (#985).
 
 ## Grading workspace facts
 
@@ -185,5 +187,6 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 
 [^1]: `tests/python/test_journey_git_setup.py:50`
 [^2]: `skills/age/evals/journeys.json:146`; `skills/plate/evals/journeys.json:89`; `tests/python/test_journey_git_setup.py:69`
+[^3]: skillz `harness/_claude/_transport.py`, `_base` and `converse`, and `harness/_claude/_journey.py`, `TurnRunner.step`, in the installed `skillz-experiment.pyz` of 2026-12-26. Claude Code 2.1.358 gave this event shape against a local stub server, with no model call.
 
-_Source: Age and Plate Git setup regressions; gate sizes, chain gate rules, and contract states read from the code at commit `e2e2ce36` · Updated: 2026-12-25 · Supersedes: writing journey Git settings to `$HOME/.config/git/config`; the gate sizes "about 56-61 KB for most skills, and 65.5 KB for plate"; the criteria check workaround for skillz #694_
+_Source: Age and Plate Git setup regressions; gate sizes, chain gate rules, and contract states read from the code at commit `e2e2ce36` · Updated: 2026-12-27 · Supersedes: writing journey Git settings to `$HOME/.config/git/config`; the gate sizes "about 56-61 KB for most skills, and 65.5 KB for plate"; the criteria check workaround for skillz #694_

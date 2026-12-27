@@ -206,3 +206,5 @@
 - 2026-12-26 · c4db1b51e9b64d33 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: identify a repeated unaided failure and compare the same tasks with and without a skill.
 
 - 2026-12-26 · 5f3600c09457f0ff · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: compare rescues, regressions and effort, not adherence alone. All 13 frozen probes passed across the three pages.
+
+- 2026-12-27 · pr-985 · merged · architecture/journey-eval-gates.md · a live Claude trace holds no user turns, a `result` event ends each turn, and a loaded skill body is synthetic user text; the cheese gate size after #985.
