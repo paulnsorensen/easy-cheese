@@ -35,7 +35,8 @@ evidence = scan(
 print(evidence.to_json())
 ```
 
-`scan` runs the rules only through `ast-grep scan -c <packaged sgconfig.yml>`.
+`scan` reads the changed files whose suffix is in `SCAN_SUFFIXES`. The facts read only those in `CODE_SUFFIXES`.
+It runs the rules only through `ast-grep scan -c <packaged sgconfig.yml>`.
 It never reads an `sgconfig.yml` or a rule file from the scanned tree.
 Hits are evidence for a reviewer to confirm or reject. They are not findings by themselves.
 

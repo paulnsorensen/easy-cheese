@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -71,6 +72,41 @@ def test_without_hunks_every_hit_on_changed_files_stays(repo: Path, ast_grep_bin
     evidence = scan(repo, ["src/store.py"], ast_grep=ast_grep_binary)
     assert [hit.line for hit in evidence.hits] == [4, 11]
 
+
+def test_every_suffix_that_ast_grep_parses_gets_hits(
+    tmp_path: Path, write_tree: WriteTree, ast_grep_binary: str
+) -> None:
+    script = "try { f(); } catch (e) {}\n"
+    python = "try:\n    f()\nexcept Exception:\n    pass\n"
+    files = {"a.mts": script, "a.cts": script, "a.pyi": python, "a.py3": python, "a.py": python}
+    head = write_tree(tmp_path / "head", files)
+
+    evidence = scan(head, list(files), ast_grep=ast_grep_binary)
+
+    assert evidence.status == "ok"
+    assert {hit.path for hit in evidence.hits} == set(files)
+    # The facts still read only the CODE_SUFFIXES files.
+    assert evidence.facts["tests"].detail == scan(head, ["a.py"], ast_grep=ast_grep_binary).facts["tests"].detail
+
+
+def test_a_minified_file_does_not_hold_one_source_copy_per_hit(
+    tmp_path: Path, write_tree: WriteTree, ast_grep_binary: str
+) -> None:
+    """ast-grep repeats the full source line in each row, and here that line is the whole file."""
+    blocks = 200
+    bundle = "/*" + "x" * 300_000 + "*/" + "try{f()}catch(e){};" * blocks + "\n"
+    head = write_tree(tmp_path / "head", {"bundle.js": bundle})
+
+    tracemalloc.start()
+    try:
+        evidence = scan(head, ["bundle.js"], ast_grep=ast_grep_binary)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    assert evidence.status == "ok"
+    assert len(evidence.hits) == blocks
+    assert peak < 10_000_000  # 200 rows of 300 KB are 60 MB
 
 def test_planted_sgconfig_and_rules_change_nothing(
     repo: Path, ast_grep_binary: str, write_tree: WriteTree
