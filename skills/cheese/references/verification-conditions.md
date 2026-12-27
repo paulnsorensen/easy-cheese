@@ -39,6 +39,7 @@ Make each condition checkable. Work the answer out yourself. It is not a questio
 Before you say that something is done, fixed, or true, read the block again.
 Check each condition against the request, the spec, or the source, and look for evidence against it.
 Report each condition that does not hold.
+
 ## The block
 
 ```text
@@ -58,7 +59,7 @@ Most small changes need only that line.
 | Skill | The block comes before | Where it lands |
 | --- | --- | --- |
 | Culture | the recommendation | The reply, and `proof` in `handoff_context`. Internal mode returns it with the decision and prints nothing. |
-| Mold | the first fork question, then the saved spec | The ledger, then under the table in `## Acceptance demonstration`. Each `make true` becomes an acceptance criterion or a curd. Each `cannot` also goes to `## Risks`. |
+| Mold | the first fork question, then the saved spec | The ledger, then under the table in `## Acceptance demonstration`. When that section is `n/a: <reason>`, the block goes at the end of `## Acceptance`. Each `make true` becomes an acceptance criterion or a curd. Each `cannot` also goes to `## Risks`. |
 | Cook | the first edit | `.cheese/proof/<slug>.md`. The package report says how each condition ended. |
 | Pasteurize | the feedback loop | `.cheese/proof/<slug>.md`, then the report. The loop makes the `make true` conditions true. |
 

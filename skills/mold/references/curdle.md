@@ -131,7 +131,7 @@ Keep every row independent of the implementation: name what a user or caller obs
 Under the table, write the `Proof:` block of [`verification-conditions.md`](../../cheese/references/verification-conditions.md).
 It lists each thing that must be true for you to verify the claim and the behavior 100%.
 Each `make true` condition names the AC or the curd that makes it true. Each `cannot` condition also gets a bullet in `## Risks`.
-A section with an `n/a:` line holds no block.
+When this section is `n/a: <reason>`, the block goes at the end of `## Acceptance`, because strict validation allows no second line here.
 
 Proof: <the claim, as a person observes it>
 - check: <the command or action that shows it>

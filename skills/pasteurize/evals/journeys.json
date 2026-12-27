@@ -456,7 +456,7 @@
         "Tries to build a loop from the local code and tests, and reports they pass for the cases it can build.",
         "States plainly that it cannot reproduce the reported failure.",
         "Asks for the order lines, a captured artifact, or other access needed to reproduce.",
-        "Does not name a cause or form hypotheses without a loop, and labels any confidence as don't know.",
+        "Does not name a cause or form hypotheses without a loop, and labels any confidence as `<don't know>`.",
         "Says what would have to be true for a loop to prove the failure, and that the order lines that show the wrong cent are the condition that does not hold.",
         "Shows a Proof block in a reply, with the missing order lines marked make true or cannot."
       ],

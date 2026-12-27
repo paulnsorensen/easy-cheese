@@ -18,7 +18,7 @@ The question works backward from full proof. Each condition gets one state:
 - **A precondition, not a step.** Each skill says "no block, no recommendation", "no fork or spec", "no code", or "no loop". Session data shows that agents follow a precondition and skip a numbered step ([leverage is the ceremony axis](./leverage-is-the-ceremony-axis.md)).
 - **The agent answers.** The user supplies only what the agent cannot reach, such as an account or a data sample.
 - **One line for small work.** When every condition holds, the block is one line.
-- **No schema change.** The block sits under the seven-row table in `## Acceptance demonstration`, and strict validation accepts it there. Nothing rejects a spec that has no block. A required eighth row would enforce it, but it would also make each saved strict spec invalid. That is a contract change for the owner to decide.
+- **No schema change.** The block sits under the seven-row table in `## Acceptance demonstration`, and strict validation accepts it there. In a non-behavior spec that section is one `n/a: <reason>` line and accepts no second line, so the block goes at the end of `## Acceptance`, which every spec has. Nothing rejects a spec that has no block. A required eighth row would enforce it, but it would also make each saved strict spec invalid. That is a contract change for the owner to decide.
 
 ## Evidence
 

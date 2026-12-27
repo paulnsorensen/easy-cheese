@@ -6,6 +6,7 @@ the validator invent probe outcomes that nobody recorded.
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +16,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VALIDATOR = REPO_ROOT / "src" / "easy_cheese" / "skills" / "mold" / "validate_spec.py"
 TEMPLATE = REPO_ROOT / "skills" / "mold" / "references" / "mini-spec-mode.md"
+FULL_SPEC = REPO_ROOT / "tests" / "python" / "fixtures" / "spec_format" / "valid_spec.md"
 
 FILLED_MINI_SPEC = """---
 slug: sample-mini-spec
@@ -139,11 +141,10 @@ Proof: no supplier row is ever dropped silently
 NOT_APPLICABLE = "n/a: documentation-only change with no runtime behavior to demonstrate.\n"
 
 
-def _strict_errors(tmp_path: Path, demonstration: str) -> str:
-    """Return the strict validation errors of a mini-spec with this demonstration."""
-    assert NOT_APPLICABLE in FILLED_MINI_SPEC
-    spec = tmp_path / "mini-spec.md"
-    _ = spec.write_text(FILLED_MINI_SPEC.replace(NOT_APPLICABLE, demonstration), encoding="utf-8")
+def _strict_output(tmp_path: Path, text: str) -> str:
+    """Return the strict validation errors of a spec, or an empty string when it passes."""
+    spec = tmp_path / "spec.md"
+    _ = spec.write_text(text, encoding="utf-8")
     result = subprocess.run(
         [sys.executable, str(VALIDATOR), "--strict", str(spec)],
         capture_output=True,
@@ -152,6 +153,12 @@ def _strict_errors(tmp_path: Path, demonstration: str) -> str:
     output = result.stdout + result.stderr
     assert (result.returncode != 0) == ("ERROR:" in output), output
     return output if result.returncode else ""
+
+
+def _strict_errors(tmp_path: Path, demonstration: str) -> str:
+    """Return the strict validation errors of a mini-spec with this demonstration."""
+    assert NOT_APPLICABLE in FILLED_MINI_SPEC
+    return _strict_output(tmp_path, FILLED_MINI_SPEC.replace(NOT_APPLICABLE, demonstration))
 
 
 def test_a_proof_block_under_the_demonstration_table_passes(tmp_path: Path) -> None:
@@ -163,3 +170,25 @@ def test_a_proof_block_does_not_replace_the_demonstration_table(tmp_path: Path) 
     """A spec with conditions still needs its seven rows, and an `n/a:` section holds no block."""
     assert "Acceptance demonstration" in _strict_errors(tmp_path, PROOF)
     assert "Acceptance demonstration" in _strict_errors(tmp_path, NOT_APPLICABLE + PROOF)
+
+
+@pytest.mark.parametrize(
+    "guide",
+    [
+        "cheese/references/verification-conditions.md",
+        "mold/references/curdle.md",
+        "mold/references/mini-spec-mode.md",
+    ],
+)
+def test_a_spec_without_a_demonstration_keeps_its_proof_block(guide: str, tmp_path: Path) -> None:
+    """Each guide names a section that can hold the block of a docs-only spec."""
+    body = " ".join((REPO_ROOT / "skills" / guide).read_text(encoding="utf-8").split())
+    place = re.search(r"`n/a: <reason>`, the block goes at the end of `## (\w+)`", body)
+    assert place is not None, "no place for the block of a non-behavior spec"
+    demonstration = re.compile(r"(## Acceptance demonstration\n\n).*?(?=\n## )", re.S)
+    section = re.compile(rf"(## {place[1]}\n.*?)(?=\n## )", re.S)
+    for spec in (FILLED_MINI_SPEC, FULL_SPEC.read_text(encoding="utf-8")):
+        docs_only = demonstration.sub(lambda found: found[1] + NOT_APPLICABLE, spec, count=1)
+        with_block = section.sub(lambda found: found[1] + PROOF, docs_only, count=1)
+        assert docs_only.count("Proof:") == 0 and with_block.count("Proof:") == 1
+        assert _strict_output(tmp_path, with_block) == ""
