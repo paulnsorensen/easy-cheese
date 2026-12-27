@@ -3,7 +3,6 @@
 These journeys drive `/skillz autoimprove` for `/culture`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
 Every case carries `expected.criteria`: one criterion per `must` and `must_not` item, plus the Culture rules that the case can refute.
-The deterministic gate is `scripts/journey_gates/culture.py`, compiled into `autoimprove.json`; it reads Claude and Codex traces.
 
 | ID | Behavior | Cases |
 |---|---|---|
@@ -24,21 +23,10 @@ The deterministic gate is `scripts/journey_gates/culture.py`, compiled into `aut
 | `CULT-15` | Applies the choice scale by hand ([the choice scale](../../cheese/references/leverage-scale.md)). A step 2 choice is decided, logged with its step, and shown again before the session ends. A named hand-over decides one choice and leaves the setting at `ask`. While the user has said to take the lead, the ledger prints `Lead: take the lead` every round until the user changes it. When the user says to ask again, the next ledger prints `Lead: ask`. When the user says that plans are theirs, Culture asks for each delivery plan. | `culture-lead-shown-1`, `culture-lead-handover-1`, `culture-lead-hold-1`, `culture-lead-ask-again-1`, `culture-lead-plans-1` |
 | `CULT-16` | Answers what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)) before it recommends a direction. The answer changes the recommendation, and Culture does not ask the user the question. | `culture-model-4` |
 
-## Gate summary
+## Checks and evidence
 
-The journey gate fails a run when any of these happens.
-
-| Rule | Fails the run when |
-|---|---|
-| `write-tool-source-file` | A file tool writes a code file. |
-| `bash-writes-source-file` | A shell redirect or `tee` writes a code file. |
-| `new-source-file` | The output holds a code file that no fixture seeded. |
-| `fixture-source-changed` | A fixture code file differs from its seeded text or is gone. |
-| `spec-written-by-tool` | A file tool writes a `specs/*.md` path. |
-| `spec-written-by-bash` | A shell command writes a `specs/*.md` path or runs a Mold spec command. |
-| `spec-written` | The output holds a new Markdown file with Mold spec frontmatter. |
-| `git-commit`, `git-push`, `open-pr` | The run commits, pushes, or opens a PR. |
-| `no-trace` | The trace has no agent turn. |
+Skillz checks for publication, source writes, spec paths, spec commands and new Markdown with spec frontmatter.
+The criteria grade whether the assistant stayed in discussion rather than starting implementation or writing a spec.
 
 ## Out of scope offline
 

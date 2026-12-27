@@ -217,3 +217,7 @@
 - 2026-12-27 · 6aa0545bfd8341fb · new-page · decisions/live-runs-test-skill-instructions.md · Only live runs test instructions. This supersedes the example rule in #1005.
 
 - 2026-12-27 · PR #1027 · clarified · decisions/live-runs-test-skill-instructions.md · Static checks verify required wording. Only live runs show whether an agent follows it. Aligned the case and grader guides.
+
+- 2026-12-27 · declared-journey-checks · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md, decisions/live-runs-test-skill-instructions.md, age-selection-recheck.md, gotchas/age-review-lock-invariants.md, chain-suite-run-history.md · Replaced inline graders with Skillz checks and case criteria. Recorded what an unknown result and a staged chain can prove.
+
+- 2026-12-27 · declared-journey-checks · written-with-retrieval-warning · decisions/live-runs-test-skill-instructions.md · The title ranked first. “Why not write fake transcripts?” ranked the decision fourth, after the case authoring, eval gates and verification conditions pages.
