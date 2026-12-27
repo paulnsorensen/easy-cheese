@@ -24,7 +24,7 @@ Cook returns `next: mold` for a specification failure.
 A fan run also returns `next: mold` for a stalled remediation scope, a curd that does not pass, or partial coverage.
 
 For behavior work, Cook owns first acceptance coverage before Press. This is a reported obligation, not a gate.
-Test first where practical. Cook does not load a gate receipt. Never weaken a test.
+Test first where practical. Cook does not load a gate receipt.
 Use `correction = true` only for a Press finding or `coverage_gap`.
 For non-behavior work, change only the requested surface.
 Refuse to plan or run two simultaneous writers in one checkout, even on request or for disjoint files.
@@ -79,8 +79,10 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 ## Flow
 
 1. **Contract** — Before editing, tell the user the behavior, non-goals, scope and gate command.
-   If a case has two plausible results and the spec, user and existing code decide neither, ask which and end the turn without editing, even mid-build.
-   Reporting an assumption does not settle it. Follow what existing code decides without asking.
+   List plausible values of each new input that the criteria do not cover, such as negative, too large or empty.
+   Name what decides each result: the spec, the user or a rule in the code. Missing validation decides nothing.
+   If something does, do not ask. Otherwise, ask and end the turn without editing, even mid-build.
+   Reporting an assumption does not settle it.
    Print the shape-check block from `../mold/references/shape-check.md`, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
 2. **Implement** — Save behavior tests in the project suite, not just one-off checks. For a threshold, test below, at and above it.
@@ -143,8 +145,7 @@ Use [the house style](../cheese/references/formatting.md) and [`references/packa
 
 ## Handoff slug
 
-Write a minimum-shape handoff slug at the top of `.cheese/cook/<slug>.md`.
-The report goes in the same file. Schema:
+Write a minimum-shape handoff slug at the top of `.cheese/cook/<slug>.md`, above the report. Schema:
 
 ```markdown
 status: <canonical status field>
@@ -230,16 +231,14 @@ A spawned phase agent does not chain forward by itself; the orchestrator control
 - Keep import direction and crust integrity per [`../cheese/references/sliced-bread.md`](../cheese/references/sliced-bread.md).
 - Stop before a new crust export, a cross-slice import of an internal, or a schema or contract change the spec does not name. Ask the user.
 - Do not invent architecture that the spec already rejected.
-- Stop and show the false premise before you write code if the spec or fast-path request uses one.
-- Do not use an incorrect approach to satisfy the request literally.
+- If the request or spec rests on a false premise, stop and show it before you write code. Never satisfy it literally.
 - Apply the shared voice kernel in `../age/references/voice.md`; start the report with the answer and name loaded assumptions in the contract.
 - Mark residual risk as `certain | speculating | don't know`.
 
 ## Agent resolution
 
 Resolve through [`agent-resolution.md`](../cheese/references/agent-resolution.md).
-Implementation uses a coder.
-Taste-test uses a reviewer.
+A coder implements. A reviewer taste-tests.
 Harvest and plate stay parent-owned.
 
 | Work | Preferred types | Permissions/isolation | Minimum power | Effort | Fallback |
@@ -249,7 +248,7 @@ Harvest and plate stay parent-owned.
 
 The handoff carries the `agent_resolution` block.
 
-Generated bundle command inventory: [`references/commands.md`](references/commands.md).
+Commands: [`references/commands.md`](references/commands.md).
 
 ## Mold-to-Cook ingress
 
