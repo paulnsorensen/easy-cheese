@@ -104,6 +104,18 @@ def test_plate_repair_topology_requires_run_branch_and_one_overlap_rule() -> Non
     assert "worktree_harvest" not in repair
 
 
+def test_plate_allows_the_independent_pr_reference_on_each_route_that_names_it() -> None:
+    # `topology.md` sends two routes to `independent-prs.md`: the `orthogonal_flat` shape,
+    # and the independent parts beside a `stacked_linear` chain.
+    topology = " ".join(read("skills/plate/references/topology.md").split())
+    assert "Publish each independent part through `independent-prs.md`" in topology
+    rule = next(line for line in read("skills/plate/SKILL.md").splitlines() if "independent-prs.md" in line)
+    assert "`orthogonal_flat`" in rule
+    assert "excludes from a stack" in rule
+    scope = " ".join(read("skills/plate/references/independent-prs.md").split())
+    assert "the independent parts that `topology.md` excludes from a stack" in scope
+
+
 def test_plate_final_writing_gate_precedes_publication() -> None:
     skill = read("skills/plate/SKILL.md")
     durable = read("skills/plate/references/durable-writes.md")

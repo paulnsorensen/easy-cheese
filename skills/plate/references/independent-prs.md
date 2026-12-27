@@ -1,6 +1,7 @@
 # Independent PRs
 
-Use this section for the `orthogonal_flat` shape. Base every group on the trunk. A group has no `depends_on`.
+Use this file for the `orthogonal_flat` shape and for the independent parts that `topology.md` excludes from a stack.
+Base every group on the trunk. A group has no `depends_on`.
 Record the evidence as topology `stacked`, provider `ordinary`, and a `pr_plan` with shape `orthogonal_flat`.
 `validate-publication` accepts provider `ordinary` with topology `stacked` only for that plan shape.
 Emit the carving commands once: `python3 skills/plate/scripts/plate.pyz carve-flat --source-branch <source> --pr-plan <plan-path>`.
