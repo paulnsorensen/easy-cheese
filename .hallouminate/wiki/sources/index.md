@@ -26,6 +26,7 @@ It gives the canonical URL, the date of the last check, and the claims that the 
 - [spec-kit-spec-template](./spec-kit-spec-template.md) — GitHub Spec Kit spec template
 - [structurizr-export](./structurizr-export.md) — Structurizr export command
 - [swe-ci-continuous-integration-benchmark](./swe-ci-continuous-integration-benchmark.md) — SWE-CI: Evaluating Agent Capabilities in Maintaining Codebases via Continuous Integration
+- [swe-skills-bench](./swe-skills-bench.md) — SWE-Skills-Bench: Do Agent Skills Actually Help in Real-World Software Engineering?
 - [when-can-llms-correct-their-own-mistakes](./when-can-llms-correct-their-own-mistakes.md) — When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs
 - [when-skill-libraries-help-coding-agents](./when-skill-libraries-help-coding-agents.md) — When Skill Libraries Help Coding Agents: Lessons for Practice
 <!-- HALLOUMINATE:INDEX-END -->

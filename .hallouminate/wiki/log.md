@@ -202,3 +202,15 @@
 - 2026-12-26 · 3cdbdb81dbf981b4 · new-page · sources/when-skill-libraries-help-coding-agents.md · Thangarajah et al. (arXiv:2612.26833) on when skill libraries help, the SP-Fix results, and the cost of broader verification.
 - 2026-12-26 · 3cdbdb81dbf981b4 · merged · skill-optimization-landscape.md · Compare skill versions on the same tasks. Count gains, losses and cost separately from routing and adherence.
 - 2026-12-26 · 3cdbdb81dbf981b4 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Propose checking each requirement in Cook and targeting the weakest claim in Press. A partial discount fix passed the recorded checks.
+
+- 2026-12-26 · c4db1b51e9b64d33 · new-page · sources/swe-skills-bench.md · Han et al. v2: paired checks for 98 individual skills, missing procedures and interference from templates.
+
+- 2026-12-26 · 5f3600c09457f0ff · new-page · sources/when-skill-libraries-help-coding-agents.md · Thangarajah et al. v1: outcomes in 54 library settings, limits of workflow diagnostics and the gains, regressions and effort of SP-Fix.
+
+- 2026-12-26 · c4db1b51e9b64d33 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: identify a repeated unaided failure and compare the same tasks with and without a skill.
+
+- 2026-12-26 · 5f3600c09457f0ff · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: compare rescues, regressions and effort, not adherence alone. All 13 frozen probes passed across the three pages.
+
+- 2026-12-27 · pr-985 · merged · architecture/journey-eval-gates.md · a live Claude trace holds no user turns, a `result` event ends each turn, and a loaded skill body is synthetic user text; the cheese gate size after #985.
+
+- 2026-12-26 · cheese-same-turn-dispatch · curated · architecture/journey-eval-gates.md, easy-cheese-manifesto.md, age-selection-recheck.md · the owner ruled that Cheese announces a route and starts it in the same turn; the chain gate checks this with `announced-not-dispatched` and `dispatched-unannounced`. No live run.

@@ -182,6 +182,7 @@ Teaching should not add a required quiz or a gate.
 | Stream canvas role | Feedback only, for now | Tenet 12 |
 | Mold entry | Mold starts only when enough is known. Otherwise it names what is missing and returns the session to Culture with the notes kept. Mold's Explore mode goes away. Skill text: `skills/mold/references/modes.md` § Not enough known | Owner, 2026-12-13; graded by the Mold chain suite |
 | Culture exits | Culture routes to Mold to write a spec, or to Cook's prototype mode for a prototype. Skill text: `skills/culture/SKILL.md` § Handoff | Owner, 2026-12-13; graded by the Culture chain suite |
+| Cheese dispatch | Cheese announces a route and starts that skill in the same turn, for an obvious task and for a vague idea. Skill text: `skills/cheese/SKILL.md` § Flow | Owner, 2026-12-26; graded by the Cheese chain suite |
 | Quizzes | Hard-cheese is opt-in. Teaching may offer a quiz and never requires one | Owner, 2026-12-20; tenets 5 and 13 |
 | Gate vocabulary | Artifact schema, receipt, gate; no gate between phases | Tenet 6 |
 | One approval | The user approves once, before building. Cook then runs to an open pull request without a question | [one-gate-before-build](./decisions/one-gate-before-build.md) |

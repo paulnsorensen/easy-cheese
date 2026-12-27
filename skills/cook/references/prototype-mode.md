@@ -32,7 +32,7 @@ Prototype mode keeps the code and grows it.
    Announce each fired id.
    A fired trigger does not stop the loop, but it changes the stabilize route.
 6. Start the prototype log in `.cheese/cook/<slug>.md` under `## Prototype log`.
-   Do not create a second file.
+   Do not create a second log.
 
 ## The round
 
@@ -41,6 +41,7 @@ Keep each round small enough for the user to check in one read.
 
 1. **Plan** — Show three to five bullets.
    Name the next step, the files it touches, and what the user sees at the end of the round.
+   Before the Spike, write `.cheese/proof/<slug>.md`: list each thing that must be true for the Check step to prove 100% that this step works ([rules](../../cheese/references/verification-conditions.md)).
    Do not write a spec file.
    Do not wait for approval unless the step is destructive or a new trigger fires.
 2. **Spike** — Build the step for real in the working tree.
@@ -49,6 +50,7 @@ Keep each round small enough for the user to check in one read.
    Use an existing test, the app, a command, or a script.
    Spike code needs no test first; stabilize adds the tests.
 3. **Check** — Report what changed, the evidence that it works, and each open question.
+   Ask about uncovered input values here, not before the Spike. Name what the spike does with each one for now.
    Append one entry to the prototype log: the plan, the files, and the evidence.
    Then offer this menu and wait:
    - **Refine** — the user gives feedback; start the next round.

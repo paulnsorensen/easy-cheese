@@ -134,12 +134,26 @@ hard gate, as ArchUnit does in Java ([archunit](../sources/archunit-use-cases.md
 
 ### 7. Skill experiments: separate three claims
 
-For skill optimization work
-([skill-optimization-landscape](../skill-optimization-landscape.md)), report
-three verdicts per run: the run completed, the artifact reproduces the
-candidate, and the candidate improved reserved tasks. Give each task a
-reference solution and a negative control. Keep the reserve untouched during
-iteration.
+An easy-cheese skill experiment can show that a run finished, that its
+artifact reproduces the candidate, or that the candidate improves outcomes
+on reserved tasks. Report each verdict separately. For the third claim,
+start with a failure the unaided agent repeats. Explain how the skill
+would prevent it. For example, if the agent tests a helper but misses a
+broken packaged command, have it run the installed command and check
+the result a user sees.
+
+Compare the same reserved tasks with and without the skill. Hold the
+revision, model, harness, budget and acceptance checks fixed. Keep the
+tasks out of [skill optimization](../skill-optimization-landscape.md)
+and give each a reference solution and a negative control. Count tasks
+only the assisted run solved and tasks only the unaided run solved.
+Report effort, such as tool calls per task, alongside both counts.
+
+Two studies motivate this proposal. Neither tested easy-cheese. This is
+an experiment to try, not a new rule.
+
+- Han et al.'s [SWE-Skills-Bench](../sources/swe-skills-bench.md) found that skills can supply missing procedures, but a template can also override explicit task requirements.[^skill]
+- Thangarajah et al.'s [When Skill Libraries Help Coding Agents: Lessons for Practice](../sources/when-skill-libraries-help-coding-agents.md) found that workflow adherence alone did not establish better task resolution. Tracking requirements through verification helped on SWE-bench Pro but took more work.[^library] Use routing, adherence and scope to investigate a result, not to score success.
 
 ## Verification scope for multi-requirement bug fixes
 
@@ -195,5 +209,7 @@ defects separately.
 [^cook]: `skills/cook/references/tdd-loop.md:19-29`, `skills/cook/references/package-report.md:43-50`, `skills/press/references/gap-analysis.md:13-36`.
 [^replay]: At `d7b0c741`, see `skills/cook/evals/journeys.json:228-260` and `skills/cook/evals/journey-gates.json:1723-1729`. Replay `cook-pass-scope-1` with the output changes above and the same recorded trace using `tests/python/test_journey_gates.py:1431-1448`. The [journey gate](../architecture/journey-eval-gates.md#grading-workspace-facts) runs the submitted suite; the judge grades the case criteria separately.
 [^checks]: `skills/cook/evals/journeys.md:61-68`, `tests/python/test_journey_gates.py:1451-1470`. The three affected examples are `cook-pass-scope-1`, `cook-pass-scope-2` and `cook-pass-handoff-1`. The fourth, `cook-pass-clean`, already checked 11.
+[^skill]: Han et al., [SWE-Skills-Bench](../sources/swe-skills-bench.md), section 4.2.
+[^library]: Thangarajah et al., [skill library study](../sources/when-skill-libraries-help-coding-agents.md), sections V–VII and IX.
 
-_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; Thangarajah et al., arXiv:2612.26833 · Updated: 2026-12-26 · Supersedes: "None of these is adopted" · 2026-12-20_
+_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; suggestion 7 draws on Han et al. (v2) and Thangarajah et al. (v1); verification scope section from Thangarajah et al., arXiv:2612.26833 · Updated: 2026-12-26 · Supersedes: "None of these is adopted" · 2026-12-20_

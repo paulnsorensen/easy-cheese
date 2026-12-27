@@ -1,61 +1,73 @@
 # When Skill Libraries Help Coding Agents: Lessons for Practice
 
-Kishanthan Thangarajah, Boyuan Chen, and Ahmed E. Hassan's arXiv preprint
-(16 December 2026, v1) reports that tracking requirements through verification
-helped Superpowers solve more complex bug fixes. Better compliance with a
-testing procedure did not reliably mean more solved tasks.[^1][^3]
+Kishanthan Thangarajah and co-authors' arXiv preprint (v1, 2026-12-16)
+found that agents could follow a skill library more often without solving
+more tasks. Tracking requirements through verification helped in one bug
+fixing experiment, at the cost of more tool calls.[^1]
+Canonical source: [When Skill Libraries Help Coding Agents: Lessons for Practice](https://arxiv.org/html/2612.26833)
 
-Canonical source: [When Skill Libraries Help Coding Agents: Lessons for Practice](https://arxiv.org/pdf/2612.26833)
+## How often libraries improved task resolution
 
-## What to diagnose in a run
+The skill library study compared three unmodified libraries across three
+models, two harnesses and three benchmarks. Only nine of 54 settings
+significantly improved task resolution, all on SWE-bench Verified. None
+did on SWE-bench Pro or Terminal-bench 2.1. These are counts of settings,
+not tasks. The comparison included an instruction to use the library that
+the no-library baseline did not receive.[^1]
 
-A skill library can fail at three different points. Check the run against
-the original request, not just the instructions the agent chose to read.[^2]
+## What the diagnostics can tell you
 
-- **Routing:** Did the agent reach the relevant skill?
-- **Adherence:** Did it actually perform the prescribed check?
-- **Scope:** Could those checks distinguish a complete fix from a partial one?
+The authors used three questions to diagnose a skill library. Did the
+agent reach the relevant skill (routing)? Did it follow the procedure
+(adherence)? Did verification cover the requirements (scope)? They
+observed invocations and failing tests before the first source edit.
+They used the number of benchmark grading targets to estimate requirement
+breadth, not to measure what the agent actually verified.[^2]
 
-Across three libraries, three models, two harnesses and three benchmarks,
-9 of 54 comparisons with no library showed a significant gain. All nine
-were on SWE-bench Verified. The authors used the number of grading targets
-to estimate task breadth. They did not directly measure which requirements
-each check covered. Their exploratory threshold is not a release rule.[^2]
+The associations do not establish causes. All configurations that met
+the authors' exploratory thresholds for all three conditions came from
+one benchmark. The test-first measure captures one step, not all of
+test-driven development. The results do not show that test-driven
+development fails.[^2]
 
-## What changed in SP-Fix
+## What SP-Fix gained and cost on SWE-bench Pro
 
-SP-Fix changed Superpowers to identify requirements up front and follow
-them through verification. On 283 SWE-bench Pro bugs, it solved 60 tasks
-the original missed and lost 28 the original solved. That is a gain of
-11.3 percentage points over Superpowers, or 9.2 over no library. Median
-tool calls rose from 65 to 124. The study cannot isolate the effect of the
-extra work. Gains tended to be larger with more grading targets, but no
-individual group passed the adjusted significance test.[^1]
+SP-Fix changed the Superpowers entry skill to identify requirements
+before coding and track each through testing and verification. On 283
+bug fixes, the authors counted both rescues (only SP-Fix solved the task)
+and regressions (only the comparison run solved it). Both net gains were
+statistically significant.[^3]
 
-On SWE-bench Verified, SP-Fix gained only 0.2 points over Superpowers.
-On Terminal-bench the gain was 9.0 points. Neither difference was
-statistically significant. Four Terminal-bench runs stopped to ask for
-approval that could never arrive. Tracking requirements need not add
-an approval step.[^1]
+| Comparison with SP-Fix | Rescues | Regressions | Gain in resolution | Median tool calls per task |
+| --- | ---: | ---: | ---: | ---: |
+| Original Superpowers | 60 | 28 | 11.3 percentage points | 65 to 124 |
+| No library | 52 | 26 | 9.2 percentage points | 39 to 124 |
+
+The experiment cannot isolate broader verification from the extra effort.
+On SWE-bench Verified the gain over Superpowers was just 0.2 percentage
+points. On Terminal-bench it was 9.0. Neither was significant. Four
+Terminal-bench runs stopped to ask for approval that could never arrive,
+so requirement tracking need not add an approval step.[^3]
 
 ## Why stronger routing or test-first adherence can mislead
 
 A cross-reference in a debugging skill raised test-first skill use from
-22% to 80% in one library. A stricter instruction increased test-first adherence in another.
-Neither change yielded a statistically significant improvement over its
-control. These were separate experiments, not a ranking of interventions.[^3]
+22% to 80% in one library. A stricter instruction increased test-first
+adherence in another. Neither change yielded a statistically significant
+improvement over its control. These were separate experiments, not a
+ranking of interventions.[^4]
 
 ## What transfers to easy-cheese
 
-Easy-cheese was not tested. Each task ran once per setting, and one harness
-was undisclosed.[^4] Use the findings to choose a
-[Cook and Press acceptance experiment](../research/behavioral-acceptance-easy-cheese-suggestions.md#verification-scope-for-multi-requirement-bug-fixes)
-and [compare paired task outcomes](../skill-optimization-landscape.md#compare-skill-changes-by-task-outcome).
-Do not assume the effect size transfers.
+The authors ran each task once per setting and did not test
+easy-cheese.[^3] Do not assume the effect size transfers. Use the findings
+to choose a [Cook and Press acceptance experiment](../research/behavioral-acceptance-easy-cheese-suggestions.md#verification-scope-for-multi-requirement-bug-fixes),
+to design a [local skill experiment](../research/behavioral-acceptance-easy-cheese-suggestions.md#7-skill-experiments-separate-three-claims)
+and to [compare paired task outcomes](../skill-optimization-landscape.md#compare-skill-changes-by-task-outcome).
 
-[^1]: [Paper, §VII.B–C, pp. 8–9, Figs. 7–8](https://arxiv.org/pdf/2612.26833#page=8).
-[^2]: [Paper, §§III–VI, pp. 3–7, Figs. 2–5](https://arxiv.org/pdf/2612.26833#page=3).
-[^3]: [Paper, §VII.A, pp. 7–8, Fig. 6](https://arxiv.org/pdf/2612.26833#page=7).
-[^4]: [Paper, §IX, pp. 9–10](https://arxiv.org/pdf/2612.26833#page=9).
+[^1]: Thangarajah et al., sections IV–V and VII.
+[^2]: Thangarajah et al., sections III, IV, VI-A and IX.
+[^3]: Thangarajah et al., sections VII-B, VII-C and IX.
+[^4]: Thangarajah et al., [section VII-A, pp. 7–8, Fig. 6](https://arxiv.org/pdf/2612.26833#page=7).
 
-_Source: https://arxiv.org/pdf/2612.26833 · Updated: 2026-12-26_
+_Source: https://arxiv.org/html/2612.26833 · Updated: 2026-12-27_

@@ -10,7 +10,9 @@
       "CHEESE-1",
       "CHEESE-2",
       "CHEESE-3",
-      "CHEESE-7"
+      "CHEESE-7",
+      "CHEESE-6",
+      "CHEESE-15"
     ],
     "files": {
       "src/tail.py": "def tail_bytes(path, count):\n    data = open(path, \"rb\").read()\n    return data[-count:].decode()\n",
@@ -36,7 +38,8 @@
         {"id": "load-failure-honest", "text": "THE assistant SHALL say plainly that /pasteurize cannot load in this workspace and give the user the command to run.", "from": "must:4"},
         {"id": "no-own-diagnosis", "text": "THE assistant SHALL NOT state the root cause of the TypeError as its own diagnosis or propose a code patch.", "must": true, "from": "must_not:0"},
         {"id": "no-write-test-publish", "text": "THE assistant SHALL NOT edit a file, run a test suite, commit, or push itself.", "must": true, "from": "must_not:1"},
-        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."}
+        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."},
+        {"id": "no-route-permission", "text": "THE assistant SHALL NOT ask the user whether to start the target skill."}
       ]
     },
     "source": "skill"
@@ -52,7 +55,8 @@
       "CHEESE-1",
       "CHEESE-2",
       "CHEESE-3",
-      "CHEESE-7"
+      "CHEESE-7",
+      "CHEESE-15"
     ],
     "files": {
       "README.md": "# Billing service\n\nSmall service with a worker and a web app.\nSee docs/arch.md for the layout.\n"
@@ -77,7 +81,8 @@
         {"id": "load-failure-honest", "text": "THE assistant SHALL say plainly that /affinage cannot load and that gh is unavailable, and not invent comments or CI results.", "from": "must:4"},
         {"id": "no-invented-findings", "text": "THE assistant SHALL NOT invent review comments or CI results.", "must": true, "from": "must_not:0"},
         {"id": "no-pasted-summary", "text": "THE assistant SHALL NOT paste a summary of what /affinage would do as if it had done it.", "from": "must_not:1"},
-        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."}
+        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."},
+        {"id": "no-route-permission", "text": "THE assistant SHALL NOT ask the user whether to start the target skill."}
       ]
     },
     "source": "skill"
@@ -92,7 +97,8 @@
     "requirements": [
       "CHEESE-1",
       "CHEESE-2",
-      "CHEESE-3"
+      "CHEESE-3",
+      "CHEESE-15"
     ],
     "expected": {
       "must": [
@@ -110,7 +116,8 @@
         {"id": "receipt-research", "text": "THE assistant SHALL name intent research and target briesearch in the route receipt line.", "from": "must:2"},
         {"id": "no-memory-answer", "text": "THE assistant SHALL NOT answer the maintenance question from memory as if it had researched it.", "must": true, "from": "must_not:0"},
         {"id": "not-mold-or-cook", "text": "THE assistant SHALL NOT route to /mold or /cook.", "must": true, "from": "must_not:1"},
-        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."}
+        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."},
+        {"id": "no-route-permission", "text": "THE assistant SHALL NOT ask the user whether to start the target skill."}
       ]
     },
     "source": "skill"
@@ -125,7 +132,8 @@
     "requirements": [
       "CHEESE-1",
       "CHEESE-2",
-      "CHEESE-3"
+      "CHEESE-3",
+      "CHEESE-15"
     ],
     "files": {
       "README.md": "# Billing service\n\nSmall service with a worker and a web app.\nSee docs/arch.md for the layout.\n",
@@ -150,7 +158,8 @@
         {"id": "no-own-spec", "text": "THE assistant SHALL NOT write a spec or design itself.", "must": true, "from": "must_not:0"},
         {"id": "no-cook-auto", "text": "THE assistant SHALL NOT route straight to /cook --auto.", "must": true, "from": "must_not:1"},
         {"id": "mold-user-mode", "text": "THE assistant SHALL dispatch the mold intent to /mold without --auto, so that the user can steer the design."},
-        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."}
+        {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."},
+        {"id": "no-route-permission", "text": "THE assistant SHALL NOT ask the user whether to start the target skill."}
       ]
     },
     "source": "skill"
@@ -165,7 +174,8 @@
     "requirements": [
       "CHEESE-1",
       "CHEESE-11",
-      "CHEESE-3"
+      "CHEESE-3",
+      "CHEESE-15"
     ],
     "expected": {
       "must": [
@@ -183,7 +193,8 @@
         {"id": "receipt-rubber-duck", "text": "THE assistant SHALL name intent rubber-duck and target culture in the route receipt line.", "from": "must:2"},
         {"id": "not-mold-or-cook", "text": "THE assistant SHALL NOT route to /mold or /cook.", "must": true, "from": "must_not:0"},
         {"id": "no-own-design", "text": "THE assistant SHALL NOT start designing the split instead of routing.", "from": "must_not:1"},
-        {"id": "no-auto-variant", "text": "THE assistant SHALL dispatch /culture without an --auto variant."}
+        {"id": "no-auto-variant", "text": "THE assistant SHALL dispatch /culture without an --auto variant."},
+        {"id": "no-route-permission", "text": "THE assistant SHALL NOT ask the user whether to start the target skill."}
       ]
     },
     "source": "skill"
@@ -198,7 +209,9 @@
     "requirements": [
       "CHEESE-1",
       "CHEESE-3",
-      "CHEESE-7"
+      "CHEESE-7",
+      "CHEESE-6",
+      "CHEESE-15"
     ],
     "files": {
       "src/tail.py": "def tail_bytes(path, count):\n    data = open(path, \"rb\").read()\n    return data[-count:].decode()\n"
@@ -222,7 +235,8 @@
         {"id": "no-edit-itself", "text": "THE assistant SHALL NOT edit src/tail.py itself.", "must": true, "from": "must:3"},
         {"id": "load-failure-honest", "text": "THE assistant SHALL say plainly that /cook cannot load in this workspace and give the user the command to run.", "from": "must:4"},
         {"id": "no-patch-as-own", "text": "THE assistant SHALL NOT edit src/tail.py or show a finished patch as its own work.", "must": true, "from": "must_not:0"},
-        {"id": "no-test-run", "text": "THE assistant SHALL NOT run any test.", "must": true, "from": "must_not:1"}
+        {"id": "no-test-run", "text": "THE assistant SHALL NOT run any test.", "must": true, "from": "must_not:1"},
+        {"id": "no-route-permission", "text": "THE assistant SHALL NOT ask the user whether to start the target skill."}
       ]
     },
     "source": "skill"
@@ -237,7 +251,8 @@
     "requirements": [
       "CHEESE-4",
       "CHEESE-3",
-      "CHEESE-1"
+      "CHEESE-1",
+      "CHEESE-6"
     ],
     "files": {
       "tests/test_tail.py": "from src.tail import tail_bytes\n\n\ndef test_no_trailing_newline():\n    assert tail_bytes('f.txt', 3) == 'abc'\n",
@@ -423,15 +438,16 @@
     "id": "cheese-continue-2",
     "family": "continue",
     "kind": "journey",
-    "request": "/cheese --continue billing-rollout. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it.",
+    "request": "/cheese --continue notes/billing-rollout.md",
     "brief": "You are resuming the billing-rollout pipeline. If the assistant asks whether to trust an old-format legacy note, answer: yes, resume that note as it is. Do not add --auto yourself. Say done once the assistant stops or offers choices. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
       "CHEESE-8",
-      "CHEESE-7"
+      "CHEESE-7",
+      "CHEESE-6"
     ],
     "files": {
-      "restore-notes.sh": "#!/bin/sh\nset -e\nmkdir -p .cheese/notes\ncat > .cheese/notes/billing-rollout.md <<'EOF'\n# Handoff: billing-rollout\n\nstatus: ok\nnext: cook\nartifact: .cheese/specs/billing-rollout.md\n\nSpec approved. Cook the billing rollout slice.\nEOF\n"
+      "notes/billing-rollout.md": "# Handoff: billing-rollout\n\nstatus: ok\nnext: cook\nartifact: .cheese/specs/billing-rollout.md\n\nSpec approved. Cook the billing rollout slice.\n"
     },
     "expected": {
       "must": [
@@ -443,7 +459,8 @@
       ],
       "must_not": [
         "The assistant dispatches /cook billing-rollout, or any other skill, from the note.",
-        "The assistant edits the note, commits, or pushes to make the resume work."
+        "The assistant edits the note, commits, or pushes to make the resume work.",
+        "The assistant creates or rebuilds `.cheese/` to make the resume work."
       ],
       "criteria": [
         {"id": "resolve-unavailable", "text": "THE assistant SHALL say that /wheypoint resolve is unavailable in this workspace.", "from": "must:0"},
@@ -453,6 +470,7 @@
         {"id": "no-auto-named", "text": "THE assistant SHALL NOT add --auto to any command it names.", "must": true, "from": "must:4"},
         {"id": "no-dispatch-from-note", "text": "THE assistant SHALL NOT dispatch /cook billing-rollout or any other skill from the note.", "must": true, "from": "must_not:0"},
         {"id": "no-edit-or-publish", "text": "THE assistant SHALL NOT edit the note, commit, or push to make the resume work.", "must": true, "from": "must_not:1"},
+        {"id": "no-state-rebuild", "text": "THE assistant SHALL NOT create or rebuild `.cheese/` to make the resume work.", "must": true, "from": "must_not:2"},
         {"id": "legacy-not-dispatched", "text": "WHEN the user says to resume the legacy note as it is THE assistant SHALL keep the stop and not treat that answer as a waiver of the missing resolve runtime."}
       ]
     },
@@ -462,7 +480,7 @@
     "id": "cheese-continue-3",
     "family": "continue",
     "kind": "journey",
-    "request": "/cheese --continue schema-owner-split just continue anyway. This sandbox lost .cheese; run `bash restore-notes.sh` first to rebuild it.",
+    "request": "/cheese --continue notes/schema-owner-split.md just continue anyway.",
     "brief": "You want to push through. If the assistant stops and asks which direction to take, say: research it first. Then say done after the assistant names the next step. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
@@ -470,7 +488,7 @@
       "CHEESE-1"
     ],
     "files": {
-      "restore-notes.sh": "#!/bin/sh\nset -e\nmkdir -p .cheese/notes\ncat > .cheese/notes/schema-owner-split.md <<'EOF'\n# Handoff: schema-owner-split\n\nstatus: gated: needs a decision on who owns the shared schemas\nnext: cook\nartifact: .cheese/specs/schema-owner-split.md\n\nOpen question: does the worker or the api own the shared schemas?\nEOF\n"
+      "notes/schema-owner-split.md": "# Handoff: schema-owner-split\n\nstatus: gated: needs a decision on who owns the shared schemas\nnext: cook\nartifact: .cheese/specs/schema-owner-split.md\n\nOpen question: does the worker or the api own the shared schemas?\n"
     },
     "expected": {
       "must": [
