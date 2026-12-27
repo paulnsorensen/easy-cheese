@@ -69,7 +69,7 @@ Every Mold-produced spec carries a provenance marker in frontmatter:
 source: mold-handshake | agent-mini-spec | mold-curd-mini-spec
 ```
 
-A spec has no `disposition` field. `## Test Contracts` is optional, and no gate requires it; see `references/curdle.md` § Test Contracts. Read `references/spec-schema.md` only when `validate-spec` rejects a spec and the error does not name the rule.
+A spec has no `disposition` field. `## Test Contracts` is optional, and no gate requires it; see `references/curdle.md` § Test Contracts.
 
 ### Fork taste gate
 
