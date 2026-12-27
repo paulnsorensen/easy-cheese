@@ -41,7 +41,7 @@ This file defines only how the report shows that policy.
 - <suite>/<test_id>: <signature> — identical to baseline, outside the cooked contract, not fixed (see [`quality-gates.md`](quality-gates.md))
 
 ### Acceptance evidence (behavior work)
-- Proof conditions: <each condition from the Contract's `Proof:` block: held | made true by <change> | cannot: <what stays unproven>>
+- Proof conditions: <each condition from `.cheese/cook/<slug>-proof.md`: held | made true by <change> | cannot: <what stays unproven>>
 - Smallest complete path: <the path run first>
 - Detection proof: <the check failed on the original bug, or rejected an absent or incorrect result>
 - Revision: <commit or tree>

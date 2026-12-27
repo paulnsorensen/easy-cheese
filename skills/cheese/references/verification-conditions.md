@@ -6,8 +6,8 @@ Culture, Mold, Cook, and Pasteurize ask themselves one question when they come u
 
 Start from full proof and work backward.
 An agent that starts from the checks it can already run builds first, and learns too late that no check reaches the claim.
-The answer goes in a `Proof:` block, and the next artifact waits for it: no block, no recommendation, spec, or code.
-Do not ask the user the question. Answer it.
+Write the answer in a `Proof:` block before the next artifact: no block, no recommendation, spec, or code.
+Work the answer out yourself. It is not a question for someone else.
 
 ## Answer it
 
@@ -54,7 +54,7 @@ Most small changes need only that line.
 | --- | --- | --- |
 | Culture | the recommendation | The reply, and `proof` in `handoff_context`. Internal mode returns it with the decision and prints nothing. |
 | Mold | the first fork question, then the saved spec | The ledger, then under the table in `## Acceptance demonstration`. Each `make true` becomes an acceptance criterion or a curd. Each `cannot` also goes to `## Risks`. |
-| Cook | the first edit | The Contract. The package report says how each condition ended. |
+| Cook | the first edit | `.cheese/cook/<slug>-proof.md`. The package report says how each condition ended. |
 | Pasteurize | the feedback loop | The report. The loop makes the `make true` conditions true. |
 
 A later phase starts from the block that it receives. It checks each state again and does not drop a condition in silence.

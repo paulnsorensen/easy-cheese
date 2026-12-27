@@ -30,6 +30,22 @@ One run per case and version, on Claude Sonnet, with a small email sender that h
 | Culture | Raised the missing provider guarantee. No list of conditions. | Listed the conditions with the recommendation, and split "always" into its own unproven part. |
 | Pasteurize | Built a loop against a local fake. | Also named the caller and the production logs as conditions out of reach. |
 
-In both versions, headless Cook did not print its Contract in a reply before the edit, so the block did not appear there either. The effect showed in the tests and in the report. The journey cases therefore grade the report, not the order of the replies.
+### An order to write a file gets the block; an order to print it does not
+
+Cook first said "Print the `Proof:` block", and headless Cook never printed it before the edit. Three wordings were compared on Claude Sonnet, with two tasks and three runs each. Each run stopped at its first change to a `.py` file.
+
+| Wording in Cook | Wrote the block before the first edit | Saved it |
+| --- | --- | --- |
+| "Print the `Proof:` block: what would have to be true …?" | 0 of 6 | 0 of 6 |
+| "Before your first edit, send a reply that holds this block", with the format inline | 0 of 6 | 0 of 6 |
+| "Before your first edit, create `<file>` with this block", with the format inline | 12 of 12 | 10 of 12 |
+
+The last row joins two sets of six runs that differ only in the file name and the layout of the states. In the two runs that did not save the file, the harness refused the shell command and the agent did not write it again.
+
+So Cook orders a file. Culture and Mold keep the printed block, because their reply is the artifact and each of their edited runs held it.
+
+### The proof file is not the handoff file
+
+The file is `.cheese/cook/<slug>-proof.md`. An early `.cheese/cook/<slug>.md` has no handoff preamble, so `wheypoint-resolve` exits 2 when an interrupted Cook starts again, and the existing-handoffs guard of the fan pathway stops on Cook's own file. `tests/python/test_verification_conditions_text.py` runs the resolver against the name that Cook gives.
 
 _Source: owner request and live runs on 2026-12-27 · Updated: 2026-12-27 · Supersedes: nothing._
