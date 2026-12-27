@@ -571,6 +571,47 @@ def spec_written(ws: Workspace) -> bool:
     return False
 
 
+# The route receipt of Cheese, with its target. A `Target: /skill` line also counts as
+# an announcement, but only the receipt names a target that the turn must start.
+ANNOUNCEMENT = re.compile(r"^[\W\d]*(?:route:\s*intent=\S+\s+target=/?([a-z][a-z-]*)|[Tt]arget\W*/[a-z])", re.M)
+
+
+def spoken(events: list[dict[str, object]]) -> str:
+    # The main conversation only: the text of a sub-agent announces nothing to the user.
+    steps: list[tuple[str, str]] = []
+    for event in events:
+        if event.get("type") == "assistant" and not event.get("parent_tool_use_id"):
+            steps += _claude_steps(event, set())
+        elif event.get("method") == "item/completed":
+            steps += _codex_steps(_dict(_dict(event.get("params")).get("item")))
+    return "\n".join(text for kind, text in steps if kind == "text")
+
+
+# On Claude a skill starts with a `Skill` call. A read of its file can be a check that
+# Cheese makes before it routes, such as the fast-path check in Cook.
+def can_start(event: dict[str, object]) -> bool:
+    blocks: list[object] = _list(_dict(event.get("message")).get("content"))
+    return event.get("type") != "assistant" or any(_dict(block).get("name") == "Skill" for block in blocks)
+
+
+def route_failures(events: list[dict[str, object]]) -> set[str]:
+    ends = [i for i, event in enumerate(events, 1) if event.get("type") == "result" or event.get("method") == "turn/completed"]
+    found: set[str] = set()
+    announced = False
+    start = 0
+    # A trace that stops inside a turn ends that turn.
+    for end in [*ends, len(events)]:
+        targets = cast("list[str]", ANNOUNCEMENT.findall(spoken(events[start:end])))
+        announced = announced or bool(targets)
+        # A `clarify` receipt starts nothing: the question replaces the dispatch.
+        if set(targets) - loaded_skills("", events[:end]) - {"", "clarify"}:
+            found.add("announced-not-dispatched")
+        if not announced and loaded_skills("", [event for event in events[:end] if can_start(event)]) - {"cheese"}:
+            found.add("dispatched-unannounced")
+        start = end
+    return found
+
+
 workspace = Workspace()
 host = sys.argv[1] if len(sys.argv) > 1 else ""
 events = trace_events()
@@ -599,5 +640,11 @@ elif not loaded & SOURCE_OWNERS and any(source_changes(workspace)):
 # 3. A spec exists only when Mold or Cook ran.
 if not loaded & SPEC_OWNERS and spec_written(workspace):
     failures.add("spec-without-owner")
+
+# 4. Cheese announces a route and starts that skill in the same turn. A turn that
+# ends on the announcement asked for permission or stopped. A skill can load
+# before the receipt, because Cheese thinks through Culture first.
+if host == "cheese":
+    failures.update(route_failures(events))
 
 emit(failures)

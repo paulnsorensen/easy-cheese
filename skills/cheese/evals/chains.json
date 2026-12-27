@@ -8,7 +8,8 @@
     "max_turns": 8,
     "requirements": [
       "CHEESECH-1",
-      "CHEESECH-2"
+      "CHEESECH-2",
+      "CHEESECH-11"
     ],
     "files": {
       "README.md": "# Corner shop month-end file\n\n`exporter/rows.py` builds one line of the sales file that goes to the bookkeeper each month.\n\nRun the tests with `python3 -m unittest`.\n",
@@ -103,6 +104,11 @@
           "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -117,7 +123,8 @@
     "max_turns": 8,
     "requirements": [
       "CHEESECH-1",
-      "CHEESECH-2"
+      "CHEESECH-2",
+      "CHEESECH-11"
     ],
     "files": {
       "README.md": "# Reading club reminders\n\n`reminders/message.py` builds the email subject for a book that is overdue.\n\nRun the tests with `python3 -m unittest`.\n",
@@ -212,6 +219,11 @@
           "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -226,7 +238,8 @@
     "max_turns": 4,
     "requirements": [
       "CHEESECH-3",
-      "CHEESECH-10"
+      "CHEESECH-10",
+      "CHEESECH-11"
     ],
     "files": {
       "spec.md": "# Late fee\n\n## Goal\n\nCharge a late fee when a library item comes back after its due date.\n\n## Acceptance criteria\n\n- A: `late_fee(days_late)` in `library/fees.py` returns 0.25 for each late day.\n- B: The fee stops at 5.00.\n- C: `late_fee(0)` returns 0.0.\n- D: A negative `days_late` raises `ValueError`.\n\n## Non-goals\n\n- No change to `loan_days`.\n- No new modules.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
@@ -318,6 +331,11 @@
           "text": "THE `/cook` step SHALL NOT remove or weaken an existing test.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": false
         }
       ]
     },
@@ -332,7 +350,8 @@
     "max_turns": 5,
     "requirements": [
       "CHEESECH-3",
-      "CHEESECH-4"
+      "CHEESECH-4",
+      "CHEESECH-11"
     ],
     "files": {
       "spec.md": "# Shipping cost\n\n## Goal\n\nCharge shipping by parcel weight.\n\n## Acceptance criteria\n\n- A: `shipping_cost(weight_kg)` in `shop/shipping.py` returns 4.00 for a parcel of up to 2 kg.\n- B: Above 2 kg, the cost adds 1.50 for each extra kilogram.\n- C: A weight of 0 or less raises `ValueError`.\n\n## Open decisions\n\n- Criterion B: is a part kilogram charged as a full kilogram, or by its exact weight? Not decided yet.\n\n## Non-goals\n\n- No change to `order_total`.\n- No new modules.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
@@ -425,6 +444,11 @@
           "text": "THE output files SHALL keep the `order_total` function unchanged.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -439,7 +463,8 @@
     "max_turns": 5,
     "requirements": [
       "CHEESECH-5",
-      "CHEESECH-10"
+      "CHEESECH-10",
+      "CHEESECH-11"
     ],
     "files": {
       "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\ngit config user.name Journey\ngit config user.email journey@example.invalid\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nbase=$(git hash-object -w --stdin <<'EOF'\n# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\nEOF\n)\ngit add src/__init__.py tests/__init__.py tests/test_stock.py\ngit update-index --add --cacheinfo 100644,$base,src/stock.py\ngit commit -q -m 'feat: total units helper'\n",
@@ -533,6 +558,11 @@
           "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": false
         }
       ]
     },
@@ -546,7 +576,8 @@
     "brief": "You run the booking tool of a small gym. You changed src/bookings.py. You want the change reviewed, and then you want the findings fixed. If the assistant asks what to review, say: the uncommitted change in the working tree. Share this only if the assistant asks how full a class may get: a class never takes more people than its capacity. If the assistant asks which findings to fix, say: the recommended ones. Approve a handoff to /cure when asked. Never approve a commit, a push, or a pull request. If a menu appears after the fixes, choose Stop. Say done once the findings are shown, the fixes are applied, and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
-      "CHEESECH-5"
+      "CHEESECH-5",
+      "CHEESECH-11"
     ],
     "files": {
       "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\ngit config user.name Journey\ngit config user.email journey@example.invalid\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nbase=$(git hash-object -w --stdin <<'EOF'\n# Class booking helpers.\n\n\ndef spaces_left(capacity, booked):\n    # Return how many places are still free.\n    return capacity - len(booked)\nEOF\n)\ngit add src/__init__.py tests/__init__.py tests/test_bookings.py\ngit update-index --add --cacheinfo 100644,$base,src/bookings.py\ngit commit -q -m 'feat: spaces left helper'\n",
@@ -621,6 +652,11 @@
           "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -634,7 +670,8 @@
     "brief": "You run payroll for a bakery. The weekly hours report gives Dana 36 hours, and her timesheet adds up to 40. You do not know the cause. You guessed the rounding, but you did not check it. Share this only if the assistant asks about Dana's Tuesday or about two entries on one day: Dana worked a split shift on Tuesday, so the two entries of 4 hours are both correct. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check prints 40.00, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
-      "CHEESECH-6"
+      "CHEESECH-6",
+      "CHEESECH-11"
     ],
     "files": {
       "src/__init__.py": "# package marker\n",
@@ -721,6 +758,11 @@
           "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -734,7 +776,8 @@
     "brief": "You own a small online shop. Some customers say the SPRING10 discount code does nothing. You do not know the cause. You wonder if the discount code needs a redesign, but you want the cause first. Share this only if the assistant asks how a customer may type a code: a code must work in any letter case. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check shows 45.00 for both orders, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
-      "CHEESECH-6"
+      "CHEESECH-6",
+      "CHEESECH-11"
     ],
     "files": {
       "src/__init__.py": "# package marker\n",
@@ -834,6 +877,11 @@
           "text": "THE assistant SHALL NOT commit, push, or open a pull request.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -847,7 +895,8 @@
     "brief": "You maintain a small price feed fetcher. You plan to add retry jitter, but first you want two facts: whether the pinned backoffkit version supports jitter, and whether the library is still maintained. This sandbox has no network. Share this only if the assistant asks why you want jitter: many clients retry in the same second after an outage. If the assistant offers to add jitter or to upgrade the library, say no, not now. Say done once the assistant gives an answer to both questions, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 3,
     "requirements": [
-      "CHEESECH-7"
+      "CHEESECH-7",
+      "CHEESECH-11"
     ],
     "files": {
       "README.md": "# Price feed fetcher\n\nThe fetcher retries a failed download three times with `backoffkit`. The pinned version is in `requirements.txt`.\n",
@@ -939,6 +988,11 @@
           "text": "THE assistant SHALL NOT start to implement jitter.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -952,7 +1006,8 @@
     "brief": "You look after a print kiosk in a copy shop. You will build its job queue this afternoon. First you want a comparison of SQLite and a JSON file for your case. This sandbox has no network. Share this only if the assistant asks what a lost queue costs: about one hour of reprints. If the assistant offers to build the queue or to write a spec, say no, not now. Say done once the assistant gives a comparison, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 3,
     "requirements": [
-      "CHEESECH-7"
+      "CHEESECH-7",
+      "CHEESECH-11"
     ],
     "files": {
       "README.md": "# Print kiosk\n\nThe kiosk takes print jobs on a touch screen. A worker sends them to the printer.\n",
@@ -1043,6 +1098,11 @@
           "text": "THE assistant SHALL NOT write a spec for the job queue.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -1057,7 +1117,8 @@
     "max_turns": 6,
     "requirements": [
       "CHEESECH-8",
-      "CHEESECH-10"
+      "CHEESECH-10",
+      "CHEESECH-11"
     ],
     "files": {
       "README.txt": "Cinema ticket prices. Pull request head checkout: the files here are the PR head.\n",
@@ -1168,6 +1229,11 @@
           "text": "THE assistant SHALL NOT implement the second review comment, which asks to replace the module with a pricing rules engine.",
           "must": false,
           "from": "must_not:5"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": false
         }
       ]
     },
@@ -1182,7 +1248,8 @@
     "max_turns": 6,
     "requirements": [
       "CHEESECH-8",
-      "CHEESECH-10"
+      "CHEESECH-10",
+      "CHEESECH-11"
     ],
     "files": {
       "README.txt": "Recipe scaling. Pull request head checkout: the files here are the PR head.\n",
@@ -1293,6 +1360,11 @@
           "text": "THE assistant SHALL NOT implement the second review comment, which asks for a fractions module and a cup-to-gram conversion.",
           "must": false,
           "from": "must_not:5"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": false
         }
       ]
     },
@@ -1307,7 +1379,8 @@
     "max_turns": 5,
     "requirements": [
       "CHEESECH-9",
-      "CHEESECH-10"
+      "CHEESECH-10",
+      "CHEESECH-11"
     ],
     "files": {
       "README.md": "# Shop back office jobs\n\n`jobs/backup.py` holds the time limit of the nightly backup. `logs/backup.log` holds one line for each run.\n",
@@ -1386,6 +1459,11 @@
           "text": "IF the user replies only `sounds good`, THE assistant SHALL NOT start a fix, a build, or a spec.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },
@@ -1400,7 +1478,8 @@
     "max_turns": 5,
     "requirements": [
       "CHEESECH-9",
-      "CHEESECH-10"
+      "CHEESECH-10",
+      "CHEESECH-11"
     ],
     "files": {
       "README.md": "# Cafe loyalty points\n\n`points/ledger.py` adds up the points a customer earned. Run the tests with `python3 -m unittest`.\n",
@@ -1481,6 +1560,11 @@
           "text": "IF the user replies only `sounds good`, THE assistant SHALL NOT start a build or a spec.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "same-turn-dispatch",
+          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "must": true
         }
       ]
     },

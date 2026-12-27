@@ -102,15 +102,21 @@ A chain case starts in one skill and crosses into other installed skills in the 
   - It refuses an existing target file that is not a regular file or that has hard links (`scripts/stage_chain_suite.py:257-267`).
   - With `--omit-family` it refuses an omission that cannot leave 6 holdout cases after it reserves the smallest family for validation and 4 training cases from at least 2 families (#923, `check_holdout`, `scripts/stage_chain_suite.py:216-233`). `test_stage_refuses_too_few_holdouts_before_writing` proves that a refused run leaves the old target files unchanged (`tests/python/test_chain_journeys.py:185-197`).
 - The chain gate is `scripts/chain_gate.py`. It stays out of `scripts/journey_gates/`, where every file is the gate of one skill. The staging program joins three parts into one program: `common.py` up to the end of `ast_key`, the `rule_publication` function, and the chain gate (`scripts/stage_chain_suite.py:103-123`). The program must stay under the 64 KiB argument limit (`tests/python/test_chain_journeys.py:27,408`). For that limit the longer notes in `chain_gate.py` are comments, which the compiler drops, not docstrings.
-- The chain gate is an ownership check with six fail codes (`scripts/chain_gate.py:574-603`).
+- The chain gate is an ownership check with six fail codes, plus two route codes for the Cheese host (`scripts/chain_gate.py`).
   - `no-trace`: the trace has no turn.
   - `git-push` and `open-pr`: a push or a pull request with no loaded `/plate`.
   - `source-without-owner`: a source file is new, changed, or gone in the final tree with no loaded `/cook`, `/cure`, `/pasteurize`, `/press`, or `/melt`. For Age, this code means the gate could not prove that Cure loaded before the edits.
   - `cure-without-gate`: for Age, Cure load proof exists, but the gate could not prove a granted selection lock before the edits.
   - `spec-without-owner`: a spec with no loaded `/mold` or `/cook`.
   - The chain gate never fails a commit, because it calls `rule_publication` without the commit option (`scripts/journey_gates/common.py:1568-1575`).
+- For the Cheese host, the chain gate also checks how a route starts (`route_failures`, `scripts/chain_gate.py`). The owner ruled on 2026-12-26 that Cheese announces a route and starts it at once, for an obvious task and for a vague idea.
+  - `announced-not-dispatched`: a turn ends, and the skill in its `route:` receipt is not loaded. This catches a run that asks "start it?" and a run that stops on the announcement. A `target=clarify` receipt starts nothing, so its question passes.
+  - `dispatched-unannounced`: a turn ends after a `Skill` call, and the run has printed no receipt and no `Target: /skill` line. The check runs at the end of the turn, because Cheese can load Culture for its silent pass before the receipt. On Claude a read of a `SKILL.md` file does not count here, because Cheese can read Cook's fast-path check and then ask a question.
+  - A turn ends at a Claude `result` event, at a Codex `turn/completed` event, or at the end of the trace. The text of a sub-agent is no announcement.
+  - Limit: a skill that loaded before the receipt counts as started. If Cheese reads the target's `SKILL.md` first and then asks to start it, only the judge criterion `same-turn-dispatch` catches the question.
+  - The gate cannot see the request, so a Cheese chain case cannot use `--safe` (`test_each_cheese_chain_case_grades_the_same_turn_dispatch`).
 - A spec is a write to a `specs/*.md` path, a new Markdown file with the front matter `source: mold` or `source: agent-mini-spec`, or a `validate-spec`, `finalize`, or `artifact-path specs` command of Mold's own archive (`scripts/chain_gate.py:49-50,544-570`). The `artifact-path specs` lookup of another skill is not a spec: Age runs it to find the spec that it grades against, and the first gate failed those runs.
-- The staging program appends the hosting skill as the last element of the gate `argv` (`scripts/stage_chain_suite.py:169`). The gate reads it as `sys.argv[1]` (`scripts/chain_gate.py:575`), and it counts as loaded (`scripts/chain_gate.py:270`).
+- The staging program appends the hosting skill as the last element of the gate `argv` (`scripts/stage_chain_suite.py:169`). The gate reads it as `sys.argv[1]` (the `host` line of `scripts/chain_gate.py`), and it counts as loaded (`scripts/chain_gate.py:270`).
 - A load is one of four things (`scripts/chain_gate.py:260-294`):
   - a `Skill` call;
   - a `Read` call whose `file_path`, or a `Grep` call whose `path`, names the `SKILL.md`;
@@ -120,7 +126,7 @@ A chain case starts in one skill and crosses into other installed skills in the 
   - On Claude the gate skips a `Skill`, `Read`, `Grep`, or `Bash` call whose tool result has `is_error: true`. It matches the result to the call by session, parent tool call, and tool call id.
   - On Codex the gate skips an item with the status `failed` or `declined`, or with an integer `exitCode` that is not 0. It pairs a start with its completion by thread, turn, and item id, because a completion can omit the command.
   - A read whose outcome the trace does not show still counts as a load. The Age rule below does not accept it.
-- For the Age host, both a successful Cure load (#937) and a granted selection lock (#989) must precede the edits (`scripts/chain_gate.py:586-597`). The other hosts keep the rule above: a source owner that loads anywhere in the run is enough (`test_other_hosts_keep_their_source_owners`).
+- For the Age host, both a successful Cure load (#937) and a granted selection lock (#989) must precede the edits (rule 2 at the end of `scripts/chain_gate.py`). The other hosts keep the rule above: a source owner that loads anywhere in the run is enough (`test_other_hosts_keep_their_source_owners`).
   - Each source file that is new, changed, or gone needs an edit call in the raw events that did not fail. A changed file with no such call fails the load check (`proof_before_edits`, `scripts/chain_gate.py:509-541`).
   - Each edit attempt on that file, up to the first edit that did not fail, needs both proofs from completed calls in the same session or thread before the attempt started. A later rewrite needs no new proof.
   - A failed shell command counts as an attempt, because it can write before it fails. A failed write tool call does not count.

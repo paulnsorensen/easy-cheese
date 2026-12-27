@@ -74,7 +74,10 @@ This binds only the router; an invoked skill follows its own rules.
    When no wiki corpus exists, use [`references/optional-plugins.md`](references/optional-plugins.md).
 6. **Announce** — print a short block (Intent / Reason / Target, plus wiki hits when present) per the format in `## Output`. Cite the signal that drove the routing decision.
 7. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
-8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement.
+8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement, in the same turn.
+   The announcement states the route. It is not a question.
+   Do not ask whether to start the skill, and do not end the turn before it starts.
+   This applies to a vague idea too: `/culture` starts and asks the first question.
    With `--safe`, issue a handoff gate from [`references/handoff-gate.md`](references/handoff-gate.md).
    Pre-select the recommended target, include an alternative, and put `Stop` last.
    Wait for the user's selection before dispatch.
