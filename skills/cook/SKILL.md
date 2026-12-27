@@ -196,8 +196,8 @@ Each key takes one line, so never inline the mapping.
 
 **Pipeline:** culture → mold → cook (⇄ press) → age → cure → plate
 
-For behavior work, do not report `status: ok`, offer review or show a menu before green Press.
-If Press has not run, run it now. On halt, report why and stop.
+Unless `next: mold`, behavior work needs green Press before `status: ok`, a review offer or a menu.
+If it has not run, run it now. On halt, report why and stop.
 Ask for no other approval between phases; see [the handoff gate](../cheese/references/handoff-gate.md).
 Follow `## Auto mode` this turn unless the user limits the chain.
 
