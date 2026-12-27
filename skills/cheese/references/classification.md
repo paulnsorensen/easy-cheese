@@ -130,7 +130,8 @@ A fired leverage trigger does not block this intent.
 The loop announces the trigger and stabilize routes to `/mold` before any review or publication.
 Cook keeps the code unless the user chooses discard. Mold's isolated Prototype Cycle instead discards its code.
 
-**Inferred opportunity.** Offer a trial up front only if the request already shows a consequential choice that one small, reversible trial can settle more cheaply than discussion or lookup.
+**Inferred opportunity.** Cheese makes the offer before dispatch. The silent Culture pass never asks.
+Offer a trial only if the request already shows a consequential choice that one small, reversible trial can settle more cheaply than discussion or lookup.
 Examples include CLI feel, comparing two layouts on one screen, or testing feasibility on representative input.
 Do not add a menu to routine work. If the question is still vague, let user-facing Culture weigh the evidence first.
 

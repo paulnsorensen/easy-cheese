@@ -54,7 +54,6 @@ This binds only the router; an invoked skill follows its own rules.
    [`references/continue-resume.md`](references/continue-resume.md) owns the resume gates.
 1. **Think first (silent).** Model the problem internally per `skills/culture/SKILL.md` — restate the ask, list candidate targets, name the deciding signal. Output is the classification that drives step 2.
 2. **Classify** — match `$ARGUMENTS` against the intent shapes in `references/classification.md`. Pick the highest-confidence shape; below the threshold, route to `clarify` (handled by the tier-3 escalation in step 4).
-   If the request suggests a trial but does not authorize it, apply the prototype offer rule there before dispatch. Cheese asks, never the silent Culture pass.
 3. **Clarity check (`cook` intents only).** Run Cook's fast-path check for a `cook` intent.
    Dispatch a `mold` intent to `/mold`'s user mode instead.
    Direct `plate` intents bypass this check.
