@@ -27,8 +27,9 @@ REFERENCES = REPO_ROOT / "skills" / "age" / "references"
 PACKAGE = REPO_ROOT / "packages" / "easy-cheese-review"
 
 # Commands, tools, skills, paths, and a present user that only an /age run has.
+_SKILLS = "|".join(sorted(path.name for path in (REPO_ROOT / "skills").iterdir() if path.is_dir()))
 _AGE_ONLY = re.compile(
-    r"(?<![\w/])/(?:age|cure|cook|press|plate|mold|affinage)\b"
+    rf"(?<![\w/])/(?:{_SKILLS})\b"
     + r"|\.pyz\b|\btilth|\bLSP\b|`gh \w|\.cheese/|\.\./|\bthe user\b(?!-)"
 )
 _REFERENCE_NAME = re.compile(r"[\w<>-]+\.md\b")
@@ -74,6 +75,7 @@ def test_one_rule_edit_reaches_the_skill_and_the_built_wheel(tmp_path: Path) -> 
     _ = rule.write_text(edited, encoding="utf-8")
 
     # `uv build` builds the wheel from the sdist, as publish-pypi.yml does.
+    # The build needs the network, or a uv cache that holds hatchling.
     built = subprocess.run(
         ["uv", "build", "--quiet", "--out-dir", str(tmp_path / "dist"), str(package)],
         capture_output=True, text=True, check=False,
@@ -111,6 +113,13 @@ def test_the_recorded_content_matches_the_declared_version() -> None:
         "packages/easy-cheese-review/pyproject.toml, then run "
         "`python3 scripts/review_package_content.py`."
     )
+
+
+def test_a_stray_dotfile_does_not_change_the_record(tmp_path: Path) -> None:
+    package = _copy_sources(tmp_path)
+    before = review_package_content.digest(package)
+    _ = (package / "src" / "easy_cheese_review" / ".DS_Store").write_bytes(b"\0")
+    assert review_package_content.digest(package) == before
 
 
 def test_a_rule_edit_breaks_the_record_until_the_version_rises(

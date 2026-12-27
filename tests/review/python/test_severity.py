@@ -78,7 +78,7 @@ class TestBump:
 
 class TestComputeSeverity:
     def test_no_bumps(self, severity: _SeverityModule) -> None:
-        # Class-private encapsulation leak example from dimensions.md.
+        # Class-private encapsulation leak example from grading.md.
         assert (
             severity.compute_severity(
                 dimension="encapsulation",
@@ -147,7 +147,7 @@ class TestComputeSeverity:
         )
 
     def test_both_bumps_canonical_example(self, severity: _SeverityModule) -> None:
-        # The dimensions.md "mental shortcut": encapsulation leak at slice index.
+        # The grading.md § Severity computation example: encapsulation leak at slice index.
         # base high → contract bump (high→blocker) → structural bump (capped) = blocker.
         assert (
             severity.compute_severity(

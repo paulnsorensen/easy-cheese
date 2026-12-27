@@ -7,6 +7,7 @@ The package holds four parts:
 - `easy_cheese_review.severity`: the `/age` severity rubric as code (base severity, contract and structural bumps, fix-cost-now buckets).
 - `easy_cheese_review.rules`: an ast-grep rule pack for Python and TypeScript/JavaScript. Every rule carries `metadata: {dimension, base}`.
 - `easy_cheese_review.scan` and `easy_cheese_review.facts`: a scan of changed files and four deterministic facts (`compat`, `dependencies`, `tests`, `scope`).
+
 Install it from PyPI:
 
 ```sh
@@ -69,10 +70,12 @@ for name, text in rubric_files().items():
 ```
 
 The files name each other by bare file name, so keep them in one directory.
-They name no command, tool, or output format. The reviewer that installs them adds its own.
+They need no `/age` command or tool, and they leave the report format to the reviewer that installs them.
+Only `dimension-conventions.md` sets a form: the four parts that a conventions claim must name.
 
 The source of these files is `skills/age/references/` in the easy-cheese repository, where `/age` reads them.
 The sdist carries a copy, and a wheel built from the sdist carries it too.
+An unpacked sdist can build a wheel, but not a second sdist, because the source directory is absent there.
 A wheel built straight from a checkout has no rule files, and `rubric_files()` raises `FileNotFoundError`.
 
 ## Result

@@ -46,7 +46,9 @@ The package also ships the review rules that `/age` shares with other reviewers.
 `skills/age/references/` holds the only copy, because an installed skill must work without the Python package.
 The sdist build takes the files from there through `force-include`, and the wheel build starts from the sdist.
 Two other designs fail: Wedge refuses a source tree with a symbolic link, and a committed second copy can drift.
-`content.json` ties the shipped files to the version, so a rule edit without a release fails a test instead of staying unpublished without notice.
+`content.json` ties the shipped files to the version, so a rule edit without a new record fails a test.
+`scripts/review_package_content.py` refuses a new record for a version that is already on PyPI.
+One case stays open: an edit that is recorded before the declared version reaches PyPI, and merged after it does, stays unpublished.
 
 A separate project directory lets the package build its own wheel and sdist without a second `pyproject.toml` at the repository root.
 The package may import only `easy_cheese_schemas`, never `easy_cheese`.

@@ -43,7 +43,7 @@ coordinator reconciles those overlaps.
 
 The four 4.0.0 dimensions add no subject and do not change the subject
 list. The primary rubric map
-(`skills/age/references/worker.md:48-60`) gives them to existing subjects:
+(`skills/age/references/worker.md` § Primary rubric map) gives them to existing subjects:
 `tests` goes to `spec-tests`, `scope` goes to `altitude`, `compat` goes to
 `caller-impact`, and `dependencies` goes to `reuse`. The `altitude` worker
 receives the whole-change view (`skills/age/references/packet.md:27`), which

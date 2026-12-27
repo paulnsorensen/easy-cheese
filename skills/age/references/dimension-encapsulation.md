@@ -1,6 +1,6 @@
 # encapsulation
 
-Look for cross-module access to internals, public APIs that leak implementation types, and parameters that carry excess context. Look for new exports without a use case. Check import direction and the public surface of each module (its index, `__init__`, or exported names, also called its crust). Flag a new export that the change does not explain. Also look for a domain invariant lifted from its producer and enforced above it by every caller. Check whether the producer could absorb error, default, or configuration decisions instead of exporting them.
+Look for cross-module access to internals, public APIs that leak implementation types, and parameters that carry excess context. Look for new exports without a use case. Check import direction and the public surface of each module (its index, `__init__`, or exported names, also called its crust). Also look for a domain invariant lifted from its producer and enforced above it by every caller. Check whether the producer could absorb error, default, or configuration decisions instead of exporting them.
 
 | Base | Trigger |
 | --- | --- |

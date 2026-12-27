@@ -104,7 +104,7 @@ For every changed behavior, inspect the enclosing function or method and one cal
 
 ### Removed behavior and dropped invariants
 
-For every line the diff deletes or replaces, name the behavior or invariant it enforced, then search the replacement code and its callers for where that invariant is re-established. Treat removed guards, validations, error paths, cleanup, tests covering a real case, and telemetry as candidates until the replacement provides equivalent protection. A missing re-establishment is a correctness finding; a named requirement that is no longer met also receives a `spec` finding.
+For every line the diff deletes or replaces, name the behavior or invariant it enforced, then search the replacement code and its callers for where that invariant is re-established. Treat removed guards, validations, error paths, cleanup, tests covering a real case, and telemetry as candidates until the replacement provides equivalent protection. A missing re-establishment is a finding in the dimension that owns the lost protection, or in `correctness` when no other dimension owns it; a named requirement that is no longer met also receives a `spec` finding.
 
 ### Caller impact
 

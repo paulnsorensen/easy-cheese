@@ -24,5 +24,5 @@ def rubric_files() -> dict[str, str]:
         raise FileNotFoundError(
             f"{root} is missing. Only a build that starts from the sdist holds the rules."
         )
-    files = sorted((entry for entry in root.iterdir()), key=lambda entry: entry.name)
+    files = sorted(root.iterdir(), key=lambda entry: entry.name)
     return {entry.name: entry.read_text(encoding="utf-8") for entry in files}

@@ -2,13 +2,16 @@
 
 The package ships its own source and the /age rules that its pyproject.toml
 lists. A rule edit alone does not start publish-pypi.yml, because only a new
-version does. `content.json` records the declared version and a digest of the
-shipped files, and a test compares it with the tree. A changed rule therefore
-fails the test until the version rises and this script records it again.
+version does. `content.json` records the declared version and a digest of these
+files, and a test compares it with the tree. A changed rule therefore fails the
+test until this script records it again.
 
 Usage: python3 scripts/review_package_content.py
 
 The script reads PyPI and refuses to change the record of a published version.
+Two cases stay open. An edit that is recorded before the declared version
+reaches PyPI, and merged after it does, stays unpublished. The digest also
+leaves out README.md, LICENSE, and the metadata in pyproject.toml.
 """
 
 from __future__ import annotations
@@ -45,11 +48,12 @@ def shared_rules(package: Path) -> dict[str, Path]:
 
 
 def digest(package: Path) -> str:
-    """Hash each shipped file with its sdist path."""
+    """Hash each source and rule file with its sdist path. Skip caches and dotfiles."""
     files = {
         path.relative_to(package).as_posix(): path
         for path in (package / "src").rglob("*")
-        if path.is_file() and "__pycache__" not in path.parts
+        if path.is_file()
+        and not any(part.startswith((".", "__pycache__")) for part in path.relative_to(package).parts)
     }
     files.update(shared_rules(package))
     total = hashlib.sha256()

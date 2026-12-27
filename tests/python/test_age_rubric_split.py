@@ -81,5 +81,9 @@ def test_each_rubric_file_has_a_base_table_and_names_the_boundaries_file() -> No
 
 def test_fan_out_dispatch_names_the_worker_entry_file() -> None:
     dispatch = _section(_text(REFERENCES / "fan-out.md"), "## Dispatch and shared evidence")
+    entry = _text(REFERENCES / "worker.md").split("\n## ", 1)[0]
     assert "`worker.md`" in dispatch
     assert "not to load `/age`" in dispatch
+    for name in ("grading.md", "dimensions.md"):
+        assert f"`{name}`" in dispatch
+        assert f"`{name}`" in entry
