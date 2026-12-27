@@ -3,7 +3,7 @@
 This catalog gives per-language evidence for the `age` `deslop` dimension.
 Each pattern names a shell-specific AI signature for review.
 Most patterns map to a ShellCheck code, which gives a citable rule name for a finding.
-Use this catalog with the `deslop` rubric in `dimensions.md`.
+Use this catalog with the `deslop` rubric in `dimension-deslop.md`.
 This catalog supplies the detail. It defines no separate severity scale.
 
 ## Detect the shell first
