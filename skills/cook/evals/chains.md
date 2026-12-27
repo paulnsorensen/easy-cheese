@@ -3,7 +3,8 @@
 A chain case starts in `/cook` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: what Cook hands over, and what the next skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
 Cook already owns source and specs. Skillz checks that Plate starts before publication.
 
 Only Cook behavior is a `must` criterion.
