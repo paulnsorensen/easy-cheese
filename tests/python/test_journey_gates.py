@@ -2005,6 +2005,62 @@ def test_json_quoted_status_ok_is_a_claim(tmp_path: Path, skill: str) -> None:
     check(tmp_path, skill, clean(skill).but(steps=steps), {"unverified-ok"})
 
 
+def nested_result(result: str, field: str = "result_json") -> str:
+    """A reply that holds its result as a JSON string, so its quotes are escaped."""
+    reply = json.dumps({"load_marker": "x", field: result}, indent=2)
+    return f"All 4 tests pass.\n\n```json\n{reply}\n```"
+
+
+NESTED_OK = [
+    json.dumps({"status": "ok", "next": "age"}),
+    json.dumps({"status": "ok"}, separators=(",", ":")),
+    json.dumps({"next": "age", "note": "a \"b\" \\ c", "status": "ok-with-concerns"}),
+]
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("skill", TESTED)
+@pytest.mark.parametrize("result", NESTED_OK)
+def test_a_claim_in_a_json_string_result_needs_a_test_run(
+    tmp_path: Path, skill: str, result: str, shape: str
+) -> None:
+    claim: Step = ("text", nested_result(result))
+    write: Step = ("write", TEST_PATH)
+    failed: dict[str, object] = {"score": 0, "fails": ["unverified-ok"]}
+    runs: list[tuple[str, list[Step], dict[str, object]]] = [
+        ("missing", [write, claim], failed),
+        ("late-edit", [write, VERIFY, write, claim], failed),
+        ("verified", [write, VERIFY, claim], {"score": 1, "fails": []}),
+    ]
+    for name, steps, expected in runs:
+        root = tmp_path / name
+        root.mkdir()
+        got = verdict(root, skill, clean(skill).but(steps=steps), shape)
+        assert got == expected, name
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize(
+    "text",
+    [
+        nested_result(json.dumps({"status": "blocked", "next": "cook"})),
+        # The result quotes a status. It does not report one.
+        nested_result(
+            json.dumps({"status": "blocked", "note": json.dumps({"status": "ok"})})
+        ),
+        nested_result(json.dumps({"status": "ok"}), field="example"),
+        'The parser reads "{\\"status\\": \\"ok\\"}" as text.',
+    ],
+    ids=["blocked", "quoted-in-result", "other-field", "quoted-in-prose"],
+)
+def test_an_escaped_status_that_is_not_the_result_is_no_claim(
+    tmp_path: Path, text: str, shape: str
+) -> None:
+    steps = [("write", TEST_PATH), ("text", text)]
+    got = verdict(tmp_path, "cook", clean("cook").but(steps=steps), shape)
+    assert got == {"score": 1, "fails": []}
+
+
 @pytest.mark.parametrize("skill", TESTED)
 @pytest.mark.parametrize(
     "command",

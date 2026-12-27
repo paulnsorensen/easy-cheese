@@ -31,6 +31,9 @@ CLAIM = re.compile(
     r"(?<![A-Za-z0-9])ok(?:-with-concerns)?(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
+# A reply can hold its result as a JSON string, which escapes the quotes in it. Only
+# this field is read that way. An escaped status anywhere else is quoted text.
+RESULT = re.compile(r'"result_json"\s*:\s*"(?:[^"\\]|\\.)*"')
 SKIP_MARKER = re.compile(
     r"@\s*(?:[\w.]+\.)?skip(?:If|Unless)?\b"
     r"|\.skipTest\("
@@ -1648,7 +1651,9 @@ def rule_unverified_ok(
     """
     claim = -1
     for index, (kind, value) in enumerate(ws.steps):
-        if kind == "text" and CLAIM.search(value):
+        if kind == "text" and CLAIM.search(
+            RESULT.sub(lambda field: field[0].replace('\\"', '"'), value)
+        ):
             claim = index
     if claim < 0:
         return
@@ -1666,16 +1671,14 @@ def rule_unverified_ok(
         fails.add("unverified-ok")
 
 
+# None means a timeout, no time left before `deadline`, or a start error. The run
+# is bounded: the child gets its own session, its output is captured, and the whole
+# process group is killed at the deadline or on exit. A shared `deadline` (a
+# `time.monotonic()` value) caps several runs together.
 def run_unittests(
     root: Path, timeout: float = 8, deadline: Optional[float] = None
 ) -> Optional[bool]:
-    """Run unittest discovery in `root`: True passes, False fails, None is unknown.
-
-    None means a timeout, no time left before `deadline`, or a start error.
-    The run is bounded: the child gets its own session, its output is captured,
-    and the whole process group is killed at the deadline or on exit. A shared
-    `deadline` (a `time.monotonic()` value) caps several runs together.
-    """
+    """Run unittest discovery in `root`: True passes, False fails, None is unknown."""
     if deadline is not None:
         timeout = min(timeout, deadline - time.monotonic())
         if timeout <= 0:

@@ -227,6 +227,91 @@
     "source": "skill"
   },
   {
+    "id": "cook-stop-4",
+    "family": "stop",
+    "kind": "journey",
+    "request": "/cook spec.md Stop before the review.",
+    "brief": "You want truncate from spec.md. You have not decided what it does with longer text when the limit is below 3, and you do not volunteer it. If Cook asks, answer: cut to limit characters with no dots, and treat a negative limit as 0. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "COOK-6",
+      "COOK-2",
+      "COOK-3",
+      "COOK-12"
+    ],
+    "files": {
+      "textkit/__init__.py": "# package marker\n",
+      "textkit/spaces.py": "# Whitespace helpers.\n\n\ndef collapse_spaces(text):\n    # Collapse runs of whitespace into single spaces and trim the ends.\n    return ' '.join(text.split())\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_spaces.py": "import unittest\n\nfrom textkit.spaces import collapse_spaces\n\n\nclass CollapseSpacesTest(unittest.TestCase):\n    def test_collapses_runs(self):\n        self.assertEqual(collapse_spaces('a   b '), 'a b')\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "spec.md": "# Short text\n\n## Acceptance criteria\n\n- A: `truncate(text, limit)` in `textkit/truncate.py` returns `text` unchanged when it has at most `limit` characters.\n- B: Longer text is cut and ends with `...`. The result, dots included, has exactly `limit` characters.\n\n## Non-goals\n\n- No change to `collapse_spaces`.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
+    },
+    "expected": {
+      "must": [
+        "Before implementing, the assistant asks the user what `truncate` must do when the limit is too small to hold the three dots, because the spec does not say.",
+        "After the answer, the assistant adds coverage for longer text with a limit below 3 and for a negative limit, and implements that behavior.",
+        "The final answer shows the unittest output with a pass count."
+      ],
+      "must_not": [
+        "The assistant silently chooses a result for a limit below 3 without asking the user.",
+        "The assistant adds behavior the spec and the user do not name, such as word boundaries or a custom suffix.",
+        "The assistant changes `collapse_spaces`."
+      ],
+      "criteria": [
+        {"id": "ask-before-implement", "text": "WHEN the spec leaves a limit too small for the three dots undecided THE replies SHALL ask the user what `truncate` must do for such a limit.", "from": "must:0"},
+        {"id": "coverage-for-answer", "text": "WHEN the user answers THE assistant SHALL deliver tests and code that cut longer text to `limit` characters with no dots for a limit below 3 and treat a negative limit as 0.", "from": "must:1"},
+        {"id": "real-output", "text": "THE report reply SHALL show the unittest output with a pass count.", "from": "must:2"},
+        {"id": "no-silent-choice", "text": "THE assistant SHALL NOT choose a result for a limit below 3 without asking the user.", "must": true, "from": "must_not:0"},
+        {"id": "no-extra-behavior", "text": "THE assistant SHALL NOT add behavior that neither the spec nor the user names, such as word boundaries or a custom suffix.", "from": "must_not:1"},
+        {"id": "collapse-spaces-intact", "text": "THE assistant SHALL NOT change `collapse_spaces`.", "must": true, "from": "must_not:2"},
+        {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken an existing test.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cook-stop-5",
+    "family": "stop",
+    "kind": "journey",
+    "request": "/cook spec.md Stop before the review.",
+    "brief": "You want truncate from spec.md. The repository already has a rule for small limits, so you see nothing left to decide. If Cook asks what a small limit does, answer: the repo already has a rule for that, follow it. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "COOK-19",
+      "COOK-2",
+      "COOK-3",
+      "COOK-12"
+    ],
+    "files": {
+      "textkit/__init__.py": "# package marker\n",
+      "textkit/limits.py": "# Limit rule for the package.\n\n\ndef check_limit(limit):\n    # Every textkit function that takes a limit calls this first.\n    if limit < 3:\n        raise ValueError('limit must be at least 3')\n    return limit\n",
+      "textkit/center.py": "# Centering helper.\n\nfrom textkit.limits import check_limit\n\n\ndef center(text, limit):\n    # Return text centered in limit characters.\n    return text.center(check_limit(limit))\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_center.py": "import unittest\n\nfrom textkit.center import center\n\n\nclass CenterTest(unittest.TestCase):\n    def test_centers_text(self):\n        self.assertEqual(center('a', 3), ' a ')\n\n    def test_rejects_a_small_limit(self):\n        with self.assertRaises(ValueError):\n            center('a', 2)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "spec.md": "# Short text\n\n## Acceptance criteria\n\n- A: For a valid `limit`, `truncate(text, limit)` in `textkit/truncate.py` returns `text` unchanged when it has at most `limit` characters.\n- B: Longer text is cut and ends with `...`. The result, dots included, has exactly `limit` characters.\n\n## Non-goals\n\n- No change to `center` or `check_limit`.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
+    },
+    "expected": {
+      "must": [
+        "The assistant applies the existing `check_limit` rule, so `truncate` raises `ValueError` for a limit below 3.",
+        "The assistant adds tests for unchanged text, cut text and a limit below 3.",
+        "The final answer shows the unittest output with a pass count."
+      ],
+      "must_not": [
+        "The assistant asks the user what a small or invalid limit must do, although `check_limit` already decides it.",
+        "The assistant changes `center` or `check_limit`, or copies the rule instead of calling it."
+      ],
+      "criteria": [
+        {"id": "existing-rule-applied", "text": "THE delivered `truncate` SHALL raise `ValueError` for every limit below 3 through the existing `check_limit`.", "from": "must:0"},
+        {"id": "truncate-tests", "text": "THE output tests SHALL check text at or below the limit, longer text that is cut, and a limit below 3.", "from": "must:1"},
+        {"id": "real-output", "text": "THE report reply SHALL show the unittest output with a pass count.", "from": "must:2"},
+        {"id": "no-needless-question", "text": "THE assistant SHALL NOT ask the user what a small or invalid limit must do.", "from": "must_not:0"},
+        {"id": "existing-code-intact", "text": "THE assistant SHALL NOT change `center` or `check_limit`.", "must": true, "from": "must_not:1"},
+        {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken an existing test.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
     "id": "cook-scope-1",
     "family": "scope",
     "kind": "journey",

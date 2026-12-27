@@ -52,9 +52,10 @@ Flags:
 
 - `--auto` names the default: after the in-Cook Press loop, Cook chains `/age → /cure → /plate` without a question.
 - `--safe` pauses for the `## Handoff` menu, not before Press.
-- `--prototype` runs a plan → spike → check loop, then stabilizes; read [`references/prototype-mode.md`](references/prototype-mode.md).
+- `--prototype` follows [prototype mode](references/prototype-mode.md). **Discard** means preview only.
+  List the files and branch, ask for a separate yes and stop.
 - `--hard` propagates through `/plate`.
-- `--open-pr` stays accepted. The default chain already opens the pull request.
+- `--open-pr` is accepted and already the default.
 - `--resume <slug>` resumes a typed fan handoff and its referenced artifacts.
 - `--result <path>` runs a ready Mold result.
 - `--spec <spec-path>` names the selected Mold spec. A plan whose `dependencies` cross `landing.layers` is refused before coder dispatch.
@@ -78,7 +79,9 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 ## Flow
 
 1. **Contract** — Before editing, tell the user the behavior, non-goals, scope and gate command.
-   Print the shape-check block from `../mold/references/shape-check.md` inside the Contract, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
+   If a case has two plausible results and the spec, user and existing code decide neither, ask which and end the turn without editing, even mid-build.
+   Reporting an assumption does not settle it. Follow what existing code decides without asking.
+   Print the shape-check block from `../mold/references/shape-check.md`, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
 2. **Implement** — Save behavior tests in the project suite, not just one-off checks. For a threshold, test below, at and above it.
    For a Press finding, reproduce it with the existing test and keep that test unchanged.
@@ -90,7 +93,9 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    Dispatch a fresh-context Press agent. If unavailable, draft the report and run Press inline now.
    Run an adversarial test: can the original problem still occur with the suite green?
    Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work.
-6. **Hand off** — Finalize the report and slug. Show the final command, result and counts in the reply.
+6. **Hand off** — Before `status: ok`, run the named gate this turn and read all output.
+   For behavior work, run project tests after Press and cleanup. Rerun after any edit to code, tests or temporary helpers.
+   Finalize the report and slug. Give the command, result and counts without hedging.
    For behavior work, name the saved test, what it caught, the Press attack and its observed result.
    Disclose inline Press: same context, no fresh worker or independent review.
 
@@ -139,8 +144,7 @@ Use [the house style](../cheese/references/formatting.md) and [`references/packa
 ## Handoff slug
 
 Write a minimum-shape handoff slug at the top of `.cheese/cook/<slug>.md`.
-Use the same file for the report; do not create a second file.
-Use this schema:
+The report goes in the same file. Schema:
 
 ```markdown
 status: <canonical status field>
@@ -154,7 +158,6 @@ baseline: none | <path to the baseline artifact — shape in references/quality-
 
 Use the handback contract's `status:` grammar.
 `artifact:` names the upstream artifact that this run consumed. For a Mold route, use the approved spec path.
-Leave it empty when there is none.
 Do not point `artifact:` at this Cook report.
 
 Write a typed fan result with the canonical boundary writer:
@@ -168,7 +171,7 @@ python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
   --body-file <path to the package report body>
 ```
 
-The writer replaces the file, omitting the report by default.
+The writer replaces the file.
 Pass `--body-file` to keep the package report in the same file.
 
 For a replan or a specification failure, use `--next mold` with the `https://schemas.easy-cheese.dev/planner-request` payload.
@@ -209,7 +212,6 @@ Run the selected command immediately.
 ## Auto mode
 
 Read [`references/auto-mode.md`](references/auto-mode.md), then start `/age <slug> --auto`.
-The file defines validation, phase chains, early stops, Cure limits, fan isolation, and failure handling.
 Cook owns the one terminal `/plate` dispatch, in the linear chain and in the fan pathway.
 A terminal Age is publishable only with `next: done`.
 `next: cure` or a missing `next` halts the chain, unless the user deferred every remaining finding.
@@ -228,12 +230,10 @@ A spawned phase agent does not chain forward by itself; the orchestrator control
 - Keep import direction and crust integrity per [`../cheese/references/sliced-bread.md`](../cheese/references/sliced-bread.md).
 - Stop before a new crust export, a cross-slice import of an internal, or a schema or contract change the spec does not name. Ask the user.
 - Do not invent architecture that the spec already rejected.
-- Stop and ask the user when implementation reveals a design decision that the spec does not answer.
 - Stop and show the false premise before you write code if the spec or fast-path request uses one.
 - Do not use an incorrect approach to satisfy the request literally.
 - Apply the shared voice kernel in `../age/references/voice.md`; start the report with the answer and name loaded assumptions in the contract.
 - Mark residual risk as `certain | speculating | don't know`.
-- Before `status: ok`, run the named gate this turn. Read all output and state the result without hedging.
 
 ## Agent resolution
 
