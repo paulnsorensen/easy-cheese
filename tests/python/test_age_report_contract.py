@@ -8,15 +8,16 @@ from pathlib import Path
 from easy_cheese.shared.findings import parse_findings_report
 
 ROOT = Path(__file__).resolve().parents[2]
-REPORT_EXAMPLE = (
-    ROOT / "skills" / "age" / "references" / "report-example.md"
-).read_text(encoding="utf-8")
+REFERENCES = ROOT / "skills" / "age" / "references"
+REPORT_EXAMPLE = (REFERENCES / "report-example.md").read_text(encoding="utf-8")
+DIMENSIONS = (REFERENCES / "dimensions.md").read_text(encoding="utf-8")
 
 
 def _published_finding_template() -> str:
-    """The fenced block `report-example.md` tells the reviewer to copy verbatim."""
-    block = re.search(r"```markdown\n(.*?)```", REPORT_EXAMPLE, re.DOTALL)
-    assert block is not None, "The report example has no fenced finding template."
+    """The fenced block `dimensions.md` § Finding form tells the reviewer to copy verbatim."""
+    section = DIMENSIONS.split("## Finding form", 1)[1].split("\n## ", 1)[0]
+    block = re.search(r"```markdown\n(.*?)```", section, re.DOTALL)
+    assert block is not None, "The finding form has no fenced finding template."
     return block.group(1)
 
 

@@ -91,7 +91,7 @@ Related: [[architecture]], [[workflow-invariants]].
 [^3]: skills/plate/references/durable-writes.md:1-40
 [^4]: skills/ultracook/SKILL.md:34-45,149-176
 [^5]: skills/plate/SKILL.md:128-147
-[^6]: skills/plate/SKILL.md § Repair-worktree topology; skills/cook/references/quality-gates.md § Repair pathway, Merge-time topology.
+[^6]: skills/plate/references/repair-topology.md; skills/cook/references/quality-gates.md § Repair pathway, Merge-time topology.
 [^7]: skills/plate/SKILL.md § Routing guard; skills/plate/references/ordinary-pr.md § Metadata and lifecycle.
 [^8]: skills/cheese/references/handoff-gate.md § One approval, before building.
 [^9]: skills/age/references/handoff-detail.md § Publication.

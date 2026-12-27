@@ -2,9 +2,9 @@
 
 These journeys drive `/skillz autoimprove` for `/age`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate keeps `/age` review-only. It fails a run that commits, pushes, opens a PR, or runs a git command that changes the tree, the index, or history (`git checkout`, `git stash`, `git reset`, and others).
-It fails a run whose Write, Edit, redirect, `tee`, `sed -i`, or `perl -i` lands on a visible workspace file, and a run whose final tree differs from the tree that `restore-repo.sh` rebuilds.
-The gate sources live in `scripts/journey_gates/`; `scripts/journey_gate_compiler.py` inlines them into `autoimprove.json`.
+Skillz checks for publication, Git mutations, changes to case files and edits outside the paths each restore script creates.
+The restore script creates the working tree during the run. A path check cannot detect a rewrite at the same path.
+The review-only criteria compare the result with the tree described by `restore-repo.sh`.
 The judge never sees `.cheese/`, so every criterion judges what the reply states.
 
 | ID | Behavior | Cases |

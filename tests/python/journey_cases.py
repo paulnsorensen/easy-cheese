@@ -1,4 +1,4 @@
-"""Read journey inputs without collecting the gate replay tests."""
+"""Read journey cases and their workspace files."""
 
 import json
 from pathlib import Path

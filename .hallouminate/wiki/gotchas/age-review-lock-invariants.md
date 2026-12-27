@@ -51,12 +51,12 @@ They refuse when Age started a `coder` sub-agent itself. A later load of a skill
 - The check reads raw events in order, not the agent table that the report writes about itself. A summary can hide the order.
 - Only the Claude host exposes its transcript (`CLAUDE_CODE_SESSION_ID`). On another host the check is unobserved and passes. A sub-agent inherits the session id, so an Age run inside a sub-agent checks what the parent session did; a spawn inside the sub-agent is unobserved.
 - A load is a `Skill` call, a slash command, or a real read of the `SKILL.md` (`Read`, `tilth_read`, or a shell reader such as `cat`). A command that only names the file, such as `git diff -- skills/age/SKILL.md`, is no load. The first version counted every mention, and work on this repository's own skill files then looked like an Age load.
-- A failed load still counts as a load here. This check refuses a write, so it reads doubt in the caller's favor. The chain gate is the strict reader.
-- The selection lock is also the gated step of the handoff. It returns the `/cure` dispatch as a `handoff_gate` record, and the chain gate requires a granted lock before the first source edit (`cure-without-gate`).
+- A failed load still counts as a load here. This check refuses a write, so it reads doubt in the caller's favor.
+- The selection lock is also the gated step of the handoff. It returns the `/cure` dispatch as a `handoff_gate` record, and the [Age chain criterion](../architecture/journey-eval-gates.md#chain-ownership-and-handoffs) requires evidence of that grant before the first source edit.
 - `scripts/age_coder_spawn_recheck.py` applies the same rule to saved transcripts offline. On 2026-12-21 it found no coder spawn under Age in 1,159 sessions from 2026-09-02 to 2026-12-21.
 
 [^refresh]: src/easy_cheese/skills/age/review_lock.py:257-317,430-459,536-582; tests/python/test_age_review_lock.py:507-543.
 [^hashing]: src/easy_cheese/skills/age/review_lock.py:162-204,320-382; tests/python/test_age_review_lock.py:554-580.
 [^spawn]: src/easy_cheese/skills/age/coder_spawn.py; src/easy_cheese/skills/age/handoff_gate.py; tests/python/test_age_coder_spawn.py; issue #552.
 
-_Source: r014 review invariants, PR #703 cure, and the issue #552 handoff gate · Updated: 2026-12-21_
+_Source: r014 review invariants, PR #703 cure, and the issue #552 handoff gate · Updated: 2026-12-27_

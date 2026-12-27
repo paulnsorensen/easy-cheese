@@ -171,15 +171,14 @@ is missing, Press already returns `coverage_gap`. Otherwise, aim its one
 false-success attack at the weakest claim.[^cook]
 
 Cook’s four bulk discount journeys require 10% off at **10 or more** units.
-Three passing examples originally checked 9 and 10 but missed 11. Changing
-`qty >= 10` to `qty == 10` passed both trace formats for all three. At 11
+Three recorded passing examples checked 9 and 10 but missed 11. Changing
+`qty >= 10` to `qty == 10` still passed the gate for all three. At 11
 units priced at 2.50 it returned 27.50 instead of 24.75.[^replay]
 
-The examples now check above the threshold. The regression test keeps the
-passing trace and tests, then changes only the delivered rule to start too
-early, start too late or discount only 10 units. The judge grades the code
-separately from test coverage and the report. Offline replay checks the
-recorded examples, not how the live judge scores a new submission.[^checks]
+The case criteria now cover this gap. They grade the delivered price below,
+at and above 10 units, and grade the submitted tests separately. A passing
+suite alone does not meet them. Skillz does not rerun the tests, so only a
+live run shows how the judge scores a submission.[^checks]
 
 ## What a later vendor post adds to suggestions 1 and 2
 
@@ -207,8 +206,8 @@ defects separately.
 
 [^scope]: Thangarajah, Chen and Hassan, [§VII.B–C](https://arxiv.org/pdf/2612.26833#page=8).
 [^cook]: `skills/cook/references/tdd-loop.md:19-29`, `skills/cook/references/package-report.md:43-50`, `skills/press/references/gap-analysis.md:13-36`.
-[^replay]: At `d7b0c741`, see `skills/cook/evals/journeys.json:228-260` and `skills/cook/evals/journey-gates.json:1723-1729`. Replay `cook-pass-scope-1` with the output changes above and the same recorded trace using `tests/python/test_journey_gates.py:1431-1448`. The [journey gate](../architecture/journey-eval-gates.md#grading-workspace-facts) runs the submitted suite; the judge grades the case criteria separately.
-[^checks]: `skills/cook/evals/journeys.md:61-68`, `tests/python/test_journey_gates.py:1451-1470`. The three affected examples are `cook-pass-scope-1`, `cook-pass-scope-2` and `cook-pass-handoff-1`. The fourth, `cook-pass-clean`, already checked 11.
+[^replay]: Measured at `d7b0c741` with the embedded gates and recorded examples that existed then. #1027 and #1028 later removed both.
+[^checks]: `skills/cook/evals/journeys.json`, criteria `bulk-discount-range`, `bulk-tests-delivered`, `a-to-d-tested`, `tested-change` and `verified-result`; `skills/cook/evals/journeys.md`, section Judge evidence. See [journey eval gates](../architecture/journey-eval-gates.md#what-a-criterion-proves).
 [^skill]: Han et al., [SWE-Skills-Bench](../sources/swe-skills-bench.md), section 4.2.
 [^library]: Thangarajah et al., [skill library study](../sources/when-skill-libraries-help-coding-agents.md), sections V–VII and IX.
 
