@@ -385,3 +385,150 @@ def test_refuses_a_no_trace_failure_even_with_a_real_agent_turn(tmp_path: Path, 
     done = stage(tmp_path, target=local_target)
     assert done.returncode == 1 and "no-trace control" in done.stderr
     assert not done.stdout and not list(tmp_path.glob("journey-proofs-*"))
+
+
+HOLDOUT = "cheese-route-7"
+MISSING = "cheese-route-9"
+
+
+def example(case_id: str, name: str, score: int, text: str, *, trace: list[Row] | None = None) -> Row:
+    return {
+        "case": case_id, "name": name, "score": score, "fails": [] if score else ["wrong"],
+        "trace": [CLAUDE] if trace is None else trace, "output": {"new": text},
+    }
+
+
+def write_suite(target: Path, case_ids: list[str], samples: list[Row]) -> None:
+    cases: list[Row] = [{"id": c, "family": "route", "kind": "journey", "files": {"kept": "input"}} for c in case_ids]
+    _ = (target / "evals/journeys.json").write_text(json.dumps(cases), encoding="utf-8")
+    _ = (target / "evals/journey-gates.json").write_text(json.dumps(samples), encoding="utf-8")
+
+
+SAMPLES: list[Row] = [
+    example(HOLDOUT, "holdout-no-trace", 0, "none", trace=[]),
+    example(CASE, PASS, 1, "good"),
+    example(CASE, FAIL, 0, "bad"),
+    example(HOLDOUT, "holdout-fail-first", 0, "bad-7"),
+    example(HOLDOUT, "holdout-pass-first", 1, "good-7"),
+    example(HOLDOUT, "holdout-fail-later", 0, "later"),
+    example(CASE, "cheese-pass-later", 1, "later"),
+]
+
+
+@pytest.fixture
+def all_target(local_target: Path) -> Path:
+    """A skill with a development case and a holdout case. Each case has more examples than one pair."""
+    write_suite(local_target, [CASE, HOLDOUT], SAMPLES)
+    return local_target
+
+
+def write_draft(tmp_path: Path, *case_ids: str) -> Path:
+    cases: list[Row] = [{"id": c, "kind": "journey", "request": "go"} for c in case_ids]
+    cases.insert(1, {"id": "cheese-task-1", "kind": "task"})
+    draft = tmp_path / "cases.draft.json"
+    _ = draft.write_text(json.dumps({"cases": cases, "fixtures": {"kept": True}}), encoding="utf-8")
+    return draft
+
+
+def stage_all(tmp_path: Path, target: Path, draft: Path, *dests: Path) -> subprocess.CompletedProcess[str]:
+    flags = [arg for dest in dests for arg in ("--dest", str(dest))]
+    return subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), "--all", "--target", str(target), "--draft", str(draft), *flags],
+        cwd=tmp_path, text=True, capture_output=True,
+    )
+
+
+def test_all_mode_stages_both_proofs_for_every_case_holdout_included(tmp_path: Path, all_target: Path) -> None:
+    refused = stage(
+        tmp_path, target=all_target, case_id=HOLDOUT, assignment={"split": "holdout"},
+        positive="holdout-pass-first", negative="holdout-fail-first",
+    )
+    assert refused.returncode == 1 and "development" in refused.stderr
+    draft = write_draft(tmp_path, CASE, HOLDOUT)
+    dests = [tmp_path / "old/cheese", tmp_path / "new/cheese"]
+    stale = dests[0] / "evals/proofs" / CASE / "pass/output/stale"
+    stale.parent.mkdir(parents=True)
+    _ = stale.write_bytes(b"earlier proof")
+    # The second run replaces the proofs of the first run.
+    for _ in range(2):
+        done = stage_all(tmp_path, all_target, draft, *dests)
+        assert done.returncode == 0, done.stderr
+        assert done.stdout.splitlines() == [
+            f"{CASE}: pass={PASS} fail={FAIL}",
+            f"{HOLDOUT}: pass=holdout-pass-first fail=holdout-fail-first",
+        ]
+    outputs = {CASE: {"pass": b"good", "fail": b"bad"}, HOLDOUT: {"pass": b"good-7", "fail": b"bad-7"}}
+    events = (json.dumps(CLAUDE) + "\n").encode()
+    for dest in dests:
+        assert tree(dest) == {
+            Path("evals/proofs", case_id, side, name): data
+            for case_id, sides in outputs.items() for side, text in sides.items()
+            for name, data in (("output/kept", b"input"), ("output/new", text), ("trace/events.jsonl", events))
+        }
+    staged = cast(Row, json.loads(draft.read_bytes()))
+    assert staged["fixtures"] == {"kept": True}
+    assert staged["cases"] == [
+        {"id": CASE, "kind": "journey", "request": "go", "proof": {"pass": f"evals/proofs/{CASE}/pass", "fail": f"evals/proofs/{CASE}/fail"}},
+        {"id": "cheese-task-1", "kind": "task"},
+        {"id": HOLDOUT, "kind": "journey", "request": "go", "proof": {"pass": f"evals/proofs/{HOLDOUT}/pass", "fail": f"evals/proofs/{HOLDOUT}/fail"}},
+    ]
+
+
+def test_all_mode_accepts_a_draft_that_is_a_list_of_cases(tmp_path: Path, all_target: Path) -> None:
+    draft = tmp_path / "draft.json"
+    _ = draft.write_text(json.dumps([{"id": HOLDOUT, "kind": "journey"}]), encoding="utf-8")
+    done = stage_all(tmp_path, all_target, draft, tmp_path / "old/cheese")
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "old/cheese/evals/proofs" / HOLDOUT / "fail/output/new").read_bytes() == b"bad-7"
+    assert cast(list[Row], json.loads(draft.read_bytes())) == [
+        {"id": HOLDOUT, "kind": "journey", "proof": {"pass": f"evals/proofs/{HOLDOUT}/pass", "fail": f"evals/proofs/{HOLDOUT}/fail"}},
+    ]
+
+
+@pytest.mark.parametrize("score", [0, 1])
+def test_all_mode_names_the_case_without_a_recorded_pair_and_writes_nothing(
+    tmp_path: Path, all_target: Path, score: int,
+) -> None:
+    # The holdout example with no trace stays. It is not a usable fail proof.
+    kept = [row for row in SAMPLES if not (row["case"] == HOLDOUT and row["score"] == score and row["trace"])]
+    write_suite(all_target, [CASE, HOLDOUT], kept)
+    draft = write_draft(tmp_path, CASE, HOLDOUT)
+    before = draft.read_bytes()
+    dest = tmp_path / "old/cheese"
+    done = stage_all(tmp_path, all_target, draft, dest)
+    assert done.returncode == 2 and not done.stdout
+    assert done.stderr == f"no recorded pass and fail pair for: {HOLDOUT}\n"
+    assert not dest.exists() and draft.read_bytes() == before
+
+
+def test_all_mode_names_every_draft_case_that_the_skill_does_not_record(tmp_path: Path, all_target: Path) -> None:
+    write_suite(all_target, [CASE], [*SAMPLES, example(MISSING, "pass", 1, "good"), example(MISSING, "fail", 0, "bad")])
+    draft = write_draft(tmp_path, CASE, HOLDOUT, MISSING)
+    before = draft.read_bytes()
+    dest = tmp_path / "old/cheese"
+    done = stage_all(tmp_path, all_target, draft, dest)
+    assert done.returncode == 2 and not done.stdout
+    assert done.stderr == f"no recorded pass and fail pair for: {HOLDOUT}, {MISSING}\n"
+    assert not dest.exists() and draft.read_bytes() == before
+
+
+def test_all_mode_refuses_a_case_id_that_leaves_the_proof_directory(tmp_path: Path, all_target: Path) -> None:
+    escape = "../escape"
+    write_suite(all_target, [escape], [example(escape, "pass", 1, "good"), example(escape, "fail", 0, "bad")])
+    draft = write_draft(tmp_path, escape)
+    before = draft.read_bytes()
+    dest = tmp_path / "old/cheese"
+    marker = dest / "evals/escape/marker"
+    marker.parent.mkdir(parents=True)
+    _ = marker.write_bytes(b"keep")
+    done = stage_all(tmp_path, all_target, draft, dest)
+    assert done.returncode == 1 and not done.stdout
+    assert "unsafe case id" in done.stderr and "Traceback" not in done.stderr
+    assert tree(dest) == {Path("evals/escape/marker"): b"keep"} and draft.read_bytes() == before
+
+
+def test_all_mode_refuses_a_draft_without_a_journey_case(tmp_path: Path, all_target: Path) -> None:
+    draft = write_draft(tmp_path)
+    done = stage_all(tmp_path, all_target, draft, tmp_path / "old/cheese")
+    assert done.returncode == 1 and "no journey case" in done.stderr
+    assert not (tmp_path / "old").exists()

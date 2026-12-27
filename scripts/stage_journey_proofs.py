@@ -290,7 +290,12 @@ def write_proof(proof: Path, files: Files, events: list[Row]) -> None:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    if "--all" in argv:
+        return main_all(argv)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="To stage both proofs for every journey case of a draft, run: --all --help",
+    )
     _ = parser.add_argument("--target", type=Path, required=True)
     _ = parser.add_argument("--skillz", type=Path, required=True, help="trusted installed skillz-experiment.pyz")
     _ = parser.add_argument("--seed", type=int, required=True)
@@ -306,6 +311,103 @@ def main(argv: list[str]) -> int:
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         print(f"cannot stage journey proofs: {exc}", file=sys.stderr)
         return 1
+    return 0
+
+
+SIDES = (("pass", 1), ("fail", 0))
+Proof = tuple[Files, list[Row]]
+
+
+class NoPair(Exception):
+    """The journey cases that have no recorded pass and fail example."""
+
+
+def first_examples(samples: object) -> dict[str, dict[str, Row]]:
+    """Map each case to its first recorded example with a trace that scores 1 and that scores 0."""
+    found: dict[str, dict[str, Row]] = {}
+    for row in objects(samples):
+        score = row.get("score")
+        side = next((name for name, wanted in SIDES if type(score) is int and score == wanted), None)
+        if side and row.get("trace"):
+            _ = found.setdefault(str(row.get("case")), {}).setdefault(side, row)
+    return found
+
+
+def write_all(staged: dict[str, dict[str, Proof]], dests: list[Path]) -> None:
+    for dest in dests:
+        for case_id, sides in staged.items():
+            out = dest / "evals/proofs" / case_id
+            if out.exists():
+                shutil.rmtree(out)
+            for side, (files, events) in sides.items():
+                write_proof(out / side, files, events)
+
+
+def stage_all(target: Path, draft_path: Path, dests: list[Path]) -> list[str]:
+    """Stage a pass and a fail proof for every journey case of a draft, holdout included.
+
+    skillz plan --multi-pass needs both proofs for every scored case. For each journey
+    case of the draft, this mode takes the first recorded example with a trace that
+    scores 1 and the first that scores 0 from the target's evals/journey-gates.json.
+    It writes them to <dest>/evals/proofs/<case>/{pass,fail}, replaces an earlier proof
+    of the same case, and records the paths in the draft. It does not run skillz plan,
+    the grader or a model, and it does not check the split or the trace format.
+
+        python3 -I scripts/stage_journey_proofs.py --all --target skills/plate \\
+            --draft "$run/cases.draft.json" --dest "$old/plate" --dest "$new/plate"
+
+    Exit 2 names the cases with no recorded pair. Then it writes nothing.
+    """
+    evals = target / "evals"
+    source = {str(case.get("id")): case for case in objects(parse((evals / "journeys.json").read_bytes()))}
+    found = first_examples(parse((evals / "journey-gates.json").read_bytes()))
+    draft = parse(draft_path.read_bytes())
+    staged: dict[str, dict[str, Proof]] = {}
+    lines: list[str] = []
+    missing: list[str] = []
+    # A draft is a list of cases, or an object that holds the list as its cases.
+    for case in objects(cast(Row, draft).get("cases") if isinstance(draft, dict) else draft):
+        if case.get("kind") != "journey":
+            continue
+        case_id = case.get("id")
+        # The id becomes a directory that this mode replaces. Refuse a path that leaves evals/proofs.
+        if not isinstance(case_id, str) or not re.fullmatch("[A-Za-z0-9][A-Za-z0-9._-]*", case_id):
+            raise ValueError(f"unsafe case id: {case_id!r}")
+        pair = found.get(case_id, {})
+        if case_id not in source or len(pair) != len(SIDES):
+            missing.append(case_id)
+            continue
+        staged[case_id] = {side: control(source[case_id], pair[side], score) for side, score in SIDES}
+        case["proof"] = {side: f"evals/proofs/{case_id}/{side}" for side, _ in SIDES}
+        lines.append(f"{case_id}: pass={pair['pass'].get('name')} fail={pair['fail'].get('name')}")
+    if missing:
+        raise NoPair(", ".join(missing))
+    if not staged:
+        raise ValueError("the draft has no journey case")
+    write_all(staged, dests)
+    _ = draft_path.write_text(json.dumps(draft, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return lines
+
+
+def main_all(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=stage_all.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    _ = parser.add_argument("--all", action="store_true", required=True, help="stage every journey case of the draft")
+    _ = parser.add_argument("--target", type=Path, required=True, help="skill directory with the recorded examples")
+    _ = parser.add_argument("--draft", type=Path, required=True, help="skillz case draft that receives the proof paths")
+    _ = parser.add_argument(
+        "--dest", type=Path, action="append", required=True,
+        help="skill directory that receives evals/proofs; repeat the flag for more",
+    )
+    args = parser.parse_args(argv)
+    try:
+        lines = stage_all(cast(Path, args.target), cast(Path, args.draft), cast(list[Path], args.dest))
+    except NoPair as exc:
+        print(f"no recorded pass and fail pair for: {exc}", file=sys.stderr)
+        return 2
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"cannot stage journey proofs: {exc}", file=sys.stderr)
+        return 1
+    print("\n".join(lines))
     return 0
 
 
