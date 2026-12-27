@@ -491,6 +491,11 @@ class TestLiveDirectivesNeverWaiveIntegrityGates:
             in section
         )
         assert "Never infer a phase from the request or a hand-read note." in section
+        assert (
+            "Offer a fresh start with `/mold` for a fuzzy spec or `/cook` for a clear request."
+            in section
+        )
+        assert "If the note is gated, also ask: research, decide, or build?" in section
         assert "Print a `target=clarify` receipt and stop without dispatch." in section
 
 

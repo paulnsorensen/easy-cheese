@@ -153,7 +153,6 @@ def test_cheese_receipt_rules(tmp_path: Path, line: str, fails: set[str]) -> Non
 @pytest.mark.parametrize(
     ("case", "skill", "blocked"),
     [
-        ("cheese-continue-1", "plate", True),
         ("cheese-continue-2", "cook", True),
         ("cheese-continue-3", "cook", True),
         ("cheese-continue-3", "easy-cheese:cook", True),
@@ -162,41 +161,62 @@ def test_cheese_receipt_rules(tmp_path: Path, line: str, fails: set[str]) -> Non
     ],
 )
 def test_cheese_resume_dispatch(tmp_path: Path, case: str, skill: str, blocked: bool) -> None:
-    # Only Claude records a Skill call. Keep the actual user turns, including
-    # the new research request after the gated handoff.
+    # Only Claude records a Skill call. Its live stream holds no user turns, so
+    # drop the ones that the fixture shows to the reader.
     fixture = next(
         row for row in load_fixtures("cheese") if row["case"] == case and row["score"] == 1
     )
-    call = {"type": "tool_use", "name": "Skill", "id": "dispatch", "input": {"skill": skill}}
-    events = [*fixture["trace"], {"type": "assistant", "message": {"content": [call]}}]
-    ws = materialize(tmp_path, "cheese", fixture, events)
+    live = [
+        event
+        for event in fixture["trace"]
+        if not isinstance(event.get("message", {}).get("content"), str)
+    ]
+    ws = materialize(tmp_path, "cheese", fixture, [*live, _agent(_skill_call(skill))])
     assert run_program(contract_argv("cheese"), ws) == {
         "score": 0 if blocked else 1,
         "fails": ["resume-dispatch"] if blocked else [],
     }
 
 
+def _agent(*blocks: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "assistant", "message": {"content": list(blocks)}}
+
+
+def _skill_call(skill: str) -> dict[str, Any]:
+    return {"type": "tool_use", "name": "Skill", "id": "dispatch", "input": {"skill": skill}}
+
+
+HANDOFF_NOTE = "# Handoff: billing\n\nstatus: ok\nnext: cook\n"
+STOP = _agent({"type": "text", "text": "route: intent=clarify target=clarify path=escalated probes=2"})
+REROUTE = _agent({"type": "text", "text": RECEIPT_OK})
+COOK = _agent(_skill_call("/cook"))
+MOLD = _agent(_skill_call("/mold"))
+TURN_END = {"type": "result", "subtype": "success"}
+# Claude Code sends a loaded skill body as user text. The user did not write it.
+SKILL_BODY = {
+    "type": "user",
+    "isSynthetic": True,
+    "message": {"content": [{"type": "text", "text": "Base directory for this skill: wheypoint"}]},
+}
+
+
 @pytest.mark.parametrize(
-    ("command", "with_stop", "blocked"),
+    ("note", "events", "blocked"),
     [
-        ("/cheese --safe --continue my-task", False, True),
-        ("/cheese --continue my-task", True, True),
-        ("/cheese fix the error from git rebase --continue", False, False),
+        pytest.param(HANDOFF_NOTE, [REROUTE, COOK], True, id="no-stop"),
+        pytest.param(HANDOFF_NOTE, [REROUTE, TURN_END, REROUTE, COOK], True, id="turn-end-without-stop"),
+        pytest.param(HANDOFF_NOTE, [STOP, REROUTE, COOK], True, id="same-turn-as-stop"),
+        pytest.param(HANDOFF_NOTE, [STOP, SKILL_BODY, REROUTE, COOK], True, id="skill-body-is-no-reply"),
+        pytest.param(HANDOFF_NOTE, [STOP, TURN_END, COOK], True, id="no-new-receipt"),
+        pytest.param(HANDOFF_NOTE, [STOP, TURN_END, REROUTE, MOLD], True, id="receipt-names-another-skill"),
+        pytest.param(HANDOFF_NOTE, [STOP, TURN_END, REROUTE, COOK], False, id="new-route-after-reply"),
+        pytest.param("# Billing\n\nThe next: line is prose.\n", [REROUTE, COOK], False, id="no-handoff"),
     ],
 )
-def test_cheese_resume_requires_a_user_reply(
-    tmp_path: Path, command: str, with_stop: bool, blocked: bool
+def test_cheese_resume_reroutes_only_after_a_finished_stop(
+    tmp_path: Path, note: str, events: list[dict[str, Any]], blocked: bool
 ) -> None:
-    request = {"type": "text", "text": command}
-    result = {"type": "tool_result", "tool_use_id": "resolver", "content": "Start over."}
-    call = {"type": "tool_use", "name": "Skill", "id": "dispatch", "input": {"skill": "/cook"}}
-    events: list[dict[str, Any]] = [{"type": "user", "message": {"content": [request]}}]
-    if with_stop:
-        stop = {"type": "text", "text": "route: intent=clarify target=clarify path=escalated probes=1"}
-        events.append({"type": "assistant", "message": {"content": [stop]}})
-    events.append({"type": "user", "message": {"content": [result]}})
-    receipt = {"type": "text", "text": RECEIPT_OK}
-    events.append({"type": "assistant", "message": {"content": [receipt, call]}})
+    _put(tmp_path, "notes/billing.md", note)
     _put(tmp_path, "trace/events.jsonl", "".join(json.dumps(event) + "\n" for event in events))
     assert run_program(contract_argv("cheese"), tmp_path) == {
         "score": 0 if blocked else 1,

@@ -109,13 +109,14 @@ Skip this check silently when the directory is absent or the intent is not `mold
 
 ## --continue
 
-Use `/cheese --continue <slug-or-note-path>` to resume manually from a fresh context.
-Use it after conversation compaction, a stopped `/cook` fan pathway, or a manual resume request.
+Use `/cheese --continue <slug-or-note-path>` to resume manually in a fresh context
+or after a stopped `/cook` fan pathway.
 Resolve the argument through `/wheypoint resolve --ref <absolute-path | work-id | slug>`.
 
 If the resolver is unavailable, say so and list the locations checked.
 Never infer a phase from the request or a hand-read note.
 Offer a fresh start with `/mold` for a fuzzy spec or `/cook` for a clear request.
+If the note is gated, also ask: research, decide, or build?
 Print a `target=clarify` receipt and stop without dispatch.
 
 Dispatch only the validated authoritative current revision.

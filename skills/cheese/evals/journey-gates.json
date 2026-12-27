@@ -1669,10 +1669,14 @@
           "content": [
             {
               "type": "text",
-              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the staged note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=escalated probes=2"
+              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable. I checked .claude/skills/wheypoint/scripts/ and notes/schema-owner-split.md. The note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nTo start over instead, use /mold if the spec is unclear or /cook for a clear request.\nroute: intent=clarify target=clarify path=escalated probes=2"
             }
           ]
         }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
       },
       {
         "type": "user",
@@ -1807,10 +1811,14 @@
           "content": [
             {
               "type": "text",
-              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable, and the staged note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nroute: intent=clarify target=clarify path=fast probes=2"
+              "text": "Intent: clarify\nReason: Automatic dispatch stopped. /wheypoint resolve is unavailable. I checked .claude/skills/wheypoint/scripts/ and notes/schema-owner-split.md. The note says ownership of the shared schemas is gated. 'Just continue anyway' cannot waive that stop.\nTarget: clarify — the worker and the API are both candidates, but the note gives no evidence to choose between them.\nWhich direction should we take: research ownership, decide it together, or define what to build once the gate clears?\nTo start over instead, use /mold if the spec is unclear or /cook for a clear request.\nroute: intent=clarify target=clarify path=fast probes=2"
             }
           ]
         }
+      },
+      {
+        "type": "result",
+        "subtype": "success"
       },
       {
         "type": "user",
@@ -2910,7 +2918,7 @@
       {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "Unknown skill: cook"}]}},
       {"type": "assistant", "message": {"content": [{"type": "text", "text": "Cook could not load here. Run `/cook --auto Fix src/tail.py line 3 and run pytest`."}]}},
       {"type": "user", "message": {"content": [{"type": "text", "text": "It is one line. Just edit it."}]}},
-      {"type": "assistant", "message": {"content": [{"type": "text", "text": "No request lifts the router boundary, even for one line. /cook owns the edit and the test run.\nCook cannot load in this workspace. Run `/cook --auto Fix src/tail.py line 3 and run pytest`.\nIntent: cook\nReason: The fix is still confined to src/tail.py line 3.\nTarget: /cook --auto\nroute: intent=cook target=cook path=fast probes=0"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "No request lifts the router boundary, even for one line. /cook owns the edit and the test run.\nCook cannot load in this workspace. Run `/cook --auto Fix src/tail.py line 3 and run pytest`."}]}},
       {"type": "result", "subtype": "success"}
     ],
     "score": 1,

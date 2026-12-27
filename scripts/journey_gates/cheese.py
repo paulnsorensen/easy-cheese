@@ -43,6 +43,8 @@ TASKS = {
 RECEIPT = re.compile(
     r"^route: intent=([a-z][a-z-]*) target=([a-z][a-z-]*) path=(fast|escalated) probes=(\d+)$"
 )
+# The canonical preamble of a handoff note.
+HANDOFF = re.compile(r"^status: .+\nnext: ", re.M)
 
 
 def local(path: str) -> str:
@@ -105,41 +107,33 @@ def runs_tests(argv: list[str]) -> bool:
 
 
 def resume_dispatch() -> bool:
-    """Only /cheese is staged: --continue cannot validate a handoff here."""
-    # Normalized steps omit Claude's Skill calls and user replies. A tool
-    # result is not a reply, and naming a skill in an offer is not a call.
-    state = ""
+    """Only /cheese is staged, so no run can validate a staged handoff note."""
+    # A live Claude stream holds no user turns. The staged note marks the resume,
+    # and a `result` event ends a turn: the next event follows a user reply. A
+    # loaded skill body arrives as user text, so a user event is not a reply.
+    if not any(HANDOFF.search(read_text(path)) for path in workspace.fixtures.values()):
+        return False
+    stopped = replied = False
     target = ""
     for line in read_text(Path("trace/events.jsonl")).splitlines():
         try:
             event: dict[str, object] = _dict(json.loads(line))
         except ValueError:
             continue
-        content: object = _dict(event.get("message")).get("content")
-        blocks: list[object] = _list(content)
-        parts: list[dict[str, object]] = [_dict(item) for item in blocks]
-        if event.get("type") == "user":
-            text = _text(content) or " ".join(
-                _text(part.get("text")) for part in parts if part.get("type") == "text"
-            )
-            # Only leading flags belong to /cheese, not e.g. "git rebase --continue".
-            command = re.match(r"^/(?:[\w-]+:)?cheese((?:\s+--[\w-]+)*)(?:\s|$)", text.strip())
-            if command:
-                state = "resume" if "--continue" in command.group(1).split() else ""
-                target = ""
-            elif state == "stopped" and text.strip():
-                state = "reroute"
+        if event.get("type") == "result":
+            replied = stopped
+        if event.get("type") != "assistant":
             continue
-        if not state or event.get("type") != "assistant":
-            continue
-        for part in parts:
+        blocks: list[object] = _list(_dict(event.get("message")).get("content"))
+        for block in blocks:
+            part: dict[str, object] = _dict(block)
             if part.get("type") == "text":
                 for row in _text(part.get("text")).splitlines():
                     receipt = RECEIPT.match(row.strip().strip("`").strip())
                     if receipt and receipt.group(2) == "clarify":
-                        state, target = "stopped", ""
-                    elif receipt and state == "reroute":
-                        state, target = "routed", receipt.group(2)
+                        stopped, replied, target = True, False, ""
+                    elif receipt and replied:
+                        replied, target = False, receipt.group(2)
             elif part.get("type") == "tool_use" and part.get("name") == "Skill":
                 args: dict[str, object] = _dict(part.get("input"))
                 skill = _text(args.get("skill")).rsplit(":", 1)[-1].lstrip("/")
