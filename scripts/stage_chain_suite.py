@@ -39,12 +39,12 @@ The stager prints the target skill directory. Without a draft, `plan` previews
 the seed split but gives no estimate. A draft must keep all seed cases, even
 unscored tasks. For Mold, `journeys.json` alone is not a complete draft.
 
-`--omit-family` leaves one family out of the staged suite. Use it for a search
-run when the skill already passes that family: skillz refuses a search when a
-train or validation family has no headroom. The family stays in
-`evals/chains.json`. The staged table drops omitted case ids and rows left
-with no case. If the remaining families cannot fill the holdout, staging
-refuses the omission before writing any file.
+`--omit-family` removes cases only from the staged suite, not from
+`evals/chains.json`. The staged table drops their IDs and any empty rows.
+Staging checks holdout capacity before writing. It does not assign the split.
+Choose families to omit before you see their scores. If scores guide that
+choice, use the result for development, not independent confirmation.
+Confirm the change on fresh cases.
 
 The staged evals directory must lie outside the source repository.
 """

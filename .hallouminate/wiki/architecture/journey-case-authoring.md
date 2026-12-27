@@ -6,7 +6,7 @@ The suite files live in `skills/<skill>/evals/`. Ordinary suites use `journeys.j
 
 ## 1. Write the case
 
-Add one object to the JSON list in `journeys.json`. `tests/python/test_journey_evals.py` reads every `skills/*/evals/journeys.json` and enforces these rules.
+Add one object to `journeys.json` for an ordinary case or `chains.json` for a handoff. The tests apply the same case rules to the staged chain suite.[^chain]
 
 - Allowed fields are `id`, `family`, `kind`, `request`, `brief`, `max_turns`, `requirements`, `files`, `checks`, `expected`, `source`, `regression`. An unknown field fails.[^fields]
 - `id` must be unique in the file.[^ids]
@@ -20,13 +20,15 @@ Add one object to the JSON list in `journeys.json`. `tests/python/test_journey_e
 - A criterion holds only `id`, `text`, `must`, and `from`. The `id` matches `^[A-Za-z0-9_.-]{1,64}$`. `must` is optional. When present it is `true` or `false`. The test compares it with `in (True, False)`, so a JSON `0` or `1` also passes.[^criterion]
 - `text` is one EARS statement: an optional `WHEN`, `WHILE`, `IF`, or `WHERE` clause, then `THE <subject> SHALL <response>`. It holds exactly one `SHALL` outside backtick spans.[^ears]
 - `from` is optional. A value such as `must:2` or `must_not:0` must point inside that list in `expected`.[^from]
-- The suite needs at least 4 distinct `family` values. The runner split must leave at least 6 holdout cases. The test mirrors the skillz intake rule: the smallest family is validation, the smallest set of at least 2 other families with at least 4 cases is train, and the rest is holdout.[^holdout]
+- Use at least 4 scored families. Keep variants of a case in the same family. The local test estimates holdout capacity by reserving the smallest family for validation and checking that at least 6 cases can remain after training. It does not predict the [actual split](./journey-eval-gates.md#intake-minimums).[^holdout]
 
-Two habits are conventions only. Case ids look like `<skill>-<family>-<number>`, for example `mold-mini-1`. Teaching cases use the family `teaching`. `test_journey_evals.py` checks neither.
+Ordinary case IDs such as `mold-mini-1` follow `<skill>-<family>-<number>` by convention. The `teaching` family name is also a convention. Chain case IDs must start with `chain-<skill>-`.[^chain]
 
 ## 2. Add the row to the behavior table
 
-`journeys.md` holds a table with the columns `ID`, `Behavior`, and `Cases`. A row starts with an id such as `` `MOLD-1` ``.[^table] `test_journeys_cover_the_behavior_suite` checks the table in both directions. The table needs at least one row and no repeated id. Every declared id must appear in some case's `requirements`. Every id a case cites must be declared.[^cover]
+Use `journeys.md` for ordinary cases and `chains.md` for chain cases. Each table has the columns `ID`, `Behavior`, and `Cases`. A row starts with an ID such as `` `MOLD-1` ``.[^table]
+
+The table needs at least one row and no repeated ID. Each ID must appear in some case's `requirements`, and every ID a case cites must have a row.[^cover] For a chain case, list its ID in the `Cases` column of every row it cites.[^chain]
 
 ## 3. Leave the outcome to the live run
 
@@ -86,10 +88,11 @@ A valid case and a plan do not show that the skill works. Only a live run can sh
 [^criterion]: `tests/python/test_journey_evals.py:33,36,197-200,204`
 [^ears]: `tests/python/test_journey_evals.py:38,172-175,201-203`
 [^from]: `tests/python/test_journey_evals.py:39,205-208`
-[^holdout]: `tests/python/test_journey_evals.py:26-29,137-151,160-169`
+[^holdout]: `tests/python/test_journey_evals.py:26-29,137-151,160-169`; Skillz `663aaa07`, `skills/skillz/references/autoimprove-run.md:39`.
 [^table]: `tests/python/test_journey_evals.py:35`; example at `skills/mold/evals/journeys.md:9-11`
 [^cover]: `tests/python/test_journey_evals.py:212-219`
-[^just]: `justfile:49-53,79,210`; `AGENTS.md`, "Single Quality Gate"
+[^chain]: `tests/python/test_chain_journeys.py:69-86,98-108`
+[^just]: `justfile:49-53,73,197`; `AGENTS.md`, "Single Quality Gate"
 [^draft]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`
 
-_Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-27._
+_Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-27 · Supersedes: treating the capacity estimate as the runner's split._
