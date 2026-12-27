@@ -2,7 +2,7 @@
 
 As of 2026-12-21, the repository records three rounds of live runs of the chain journey suites (culture, mold, cook, age, cheese). Two rounds are dated 2026-12-14 and one is dated 2026-12-13. Every search in those rounds kept the seed skill text. No pull request from #918 to #959 and no issue found by the searches below records a live chain run after 2026-12-14. Every later check that these pull requests record is offline.[^scope]
 
-This page holds the dated facts. The lessons and the stop reasons are on the [journey eval gates](./architecture/journey-eval-gates.md) page. The Age pick work is on the [Age selection recheck](./age-selection-recheck.md) page.
+This page holds the dated facts. The lessons and the stop reasons are on the [journey eval gates](./architecture/journey-eval-gates.md) page. The Age pick work is on the [Age selection recheck](./age-selection-recheck.md) page. References below to the original chain gate describe those runs, not the [current checks](./architecture/journey-eval-gates.md#chain-ownership-and-handoffs).
 
 ## Where the numbers come from
 

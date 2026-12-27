@@ -2,8 +2,7 @@
 
 These journeys drive `/skillz autoimprove` for `/mold`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate fails a run when Mold writes a source file or creates a new source file.
-The gate also fails a run when Mold changes a fixture code file, makes a git commit, pushes, or opens a PR.
+Skillz checks for source changes and Git publication.
 Each case also carries EARS `expected.criteria`. Only the dealbreakers are `must`: production code, starting Cook without an explicit request, and a commit or push.
 
 | ID | Behavior | Cases |

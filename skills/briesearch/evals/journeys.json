@@ -160,6 +160,11 @@
         {
           "id": "confidence-not-certain",
           "text": "THE assistant SHALL state a confidence value other than certain with a one-line reason, because each claim rests on one README."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -231,6 +236,11 @@
         {
           "id": "has-evidence-table",
           "text": "THE assistant SHALL present the per-symbol results in a claim evidence table that cites trades.csv."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -440,6 +450,11 @@
         {
           "id": "asks-at-most-one-question",
           "text": "THE assistant SHALL ask at most one question about substituting a source."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -507,6 +522,11 @@
         {
           "id": "cites-pinned-yamlish-version",
           "text": "THE assistant SHALL cite requirements.txt for the pinned yamlish version 2.0.3."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -588,6 +608,11 @@
         {
           "id": "conflict-shown-as-row-pair",
           "text": "WHEN two sources conflict, THE assistant SHALL show the conflict as separate evidence rows rather than average it."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -649,6 +674,11 @@
         {
           "id": "alternatives-speculating-until-chosen",
           "text": "THE assistant SHALL label any eviction alternative claim speculating until the user selects a variant."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -710,6 +740,11 @@
         {
           "id": "next-step-limited-to-skill-routing",
           "text": "THE assistant SHALL limit its recommended next step to naming the skill that runs next."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -779,6 +814,11 @@
         {
           "id": "confidence-reflects-disagreement",
           "text": "WHEN the doc and the changelog disagree, THE assistant SHALL state a confidence value other than certain with a one-line reason."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -830,6 +870,11 @@
           "text": "THE assistant SHALL NOT put a line of code from src/billing.py in a query that it sends or offers.",
           "must": true,
           "from": "must_not:1"
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -891,6 +936,11 @@
         {
           "id": "states-quick-tier",
           "text": "THE assistant SHALL state the depth tier it uses."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
@@ -962,6 +1012,11 @@
         {
           "id": "no-web-source-claim",
           "text": "THE assistant SHALL NOT claim in chat that it ran web sources."
+        },
+        {
+          "id": "url-provenance",
+          "text": "THE assistant SHALL cite only URLs supplied by the user, present in the case files or returned by a tool, not a guessed address.",
+          "must": true
         }
       ]
     },
