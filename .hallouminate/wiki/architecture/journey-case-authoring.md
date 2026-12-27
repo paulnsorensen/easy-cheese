@@ -30,7 +30,7 @@ Two habits are conventions only. Case ids look like `<skill>-<family>-<number>`,
 
 ## 3. Leave the outcome to the live run
 
-Do not write fake transcripts. Offline tests of a skill cover only the executable code it ships in `scripts/`.
+Do not write fake transcripts. Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
 A format or staging test does not show whether a skill follows its instructions.
 
 ## 4. Add a check or a criterion

@@ -21,7 +21,7 @@ Use `expected.criteria` for rules that require reading evidence. Mark a dealbrea
 
 ## Offline tests and live runs
 
-Offline tests cover the executable code a skill ships in `scripts/`. Tests of case format and release staging do not test the instructions. Do not write fake transcripts. See [the decision](../decisions/live-runs-test-skill-instructions.md).
+Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions. Tests of case format and release staging do not test the instructions. Do not write fake transcripts. See [the decision](../decisions/live-runs-test-skill-instructions.md).
 
 ## Case setup
 

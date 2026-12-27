@@ -105,8 +105,9 @@ An unknown result neither fails the case nor goes to the judge.
   For a chain, follow the release-tree example in `scripts/stage_chain_suite.py`.
   The [journey eval gates page](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/architecture/journey-eval-gates.md) describes the evidence and its limits.
 
-Offline tests of a skill cover only the executable code it ships in `scripts/`.
-Only a live run tests the skill's instructions. Do not write fake transcripts.
+Limit offline behavior tests to the code a skill ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Do not write fake transcripts.
 The journey tests in `just test` check case format and staging without calling a model.
 
 ## Submit a pull request

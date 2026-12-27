@@ -33,8 +33,9 @@ Criteria that restate report sections or volunteer a statement that `SKILL.md` d
 Skillz checks for publication and changes outside the test scope.
 The criteria grade preservation of tests and assertions and the run after the last edit.
 An attack that exposes a defect may fail. The report must not turn that into a green result.
-Offline tests of Press cover only the executable code it ships in `scripts/`.
-Only a live run tests the instructions. Do not write fake transcripts.
+Limit offline behavior tests to the code Press ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Do not write fake transcripts.
 
 ## Out of scope offline
 
