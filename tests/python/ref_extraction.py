@@ -1,10 +1,14 @@
-"""Shared extractor for relative markdown refs (links + backticked prose),
-used by both the live-tree resolve gate (test_reference_resolution.py) and the
-staged-tree resolve check (test_stage_release.py)."""
+"""Shared helpers that follow relative markdown refs.
+
+`relative_md_refs` serves the live-tree resolve gate (test_reference_resolution.py)
+and the staged-tree resolve check (test_stage_release.py). `expand_links` serves the
+`/cheese --continue` contract tests."""
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 
 _FENCE_RE = re.compile(r"(?m)^(`{3,})[^\n]*\n.*?^\1[ \t]*$", re.DOTALL)
 _MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
@@ -36,3 +40,28 @@ def relative_md_refs(text: str) -> list[str]:
         if _PROSE_REF_RE.match(candidate):
             refs.append(candidate.split("#", 1)[0])
     return refs
+
+
+def expand_links(section: str, root: Path) -> str:
+    """Return ``section``, then the text of each file that it links to, directly or not.
+
+    Links resolve from ``root``, without their `#fragment`. Each file appears once, in
+    depth-first order of its first link, behind a
+    `--- resolved reference: <path from root> ---` marker. Repeating a file for each
+    path of links to it would make the text grow exponentially.
+    """
+    top = root.resolve()
+    seen: set[Path] = set()
+
+    def expand(text: str, base: Path) -> str:
+        parts = [text]
+        for match in _MD_LINK_RE.finditer(text):
+            target = (base / match.group(1).split("#", 1)[0]).resolve()
+            if target.suffix != ".md" or target in seen or not target.exists():
+                continue
+            seen.add(target)
+            parts.append(f"\n--- resolved reference: {os.path.relpath(target, top)} ---\n")
+            parts.append(expand(target.read_text(encoding="utf-8"), target.parent))
+        return "".join(parts)
+
+    return expand(section, top)
