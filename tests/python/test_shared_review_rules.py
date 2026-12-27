@@ -11,18 +11,16 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 import zipfile
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import cast
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
-
-import pypi_release_check  # noqa: E402
-import review_package_content  # noqa: E402
-
 REFERENCES = REPO_ROOT / "skills" / "age" / "references"
 PACKAGE = REPO_ROOT / "packages" / "easy-cheese-review"
 
@@ -40,18 +38,16 @@ def _shared_names(references: Path = REFERENCES) -> set[str]:
     return {path.name for pattern in patterns for path in references.glob(pattern)}
 
 
-def _copy_sources(root: Path) -> Path:
-    """Copy the package and the skill that holds its rules. Return the package copy."""
-    ignore = shutil.ignore_patterns("__pycache__", "scripts")
-    _ = shutil.copytree(REPO_ROOT / "skills" / "age", root / "skills" / "age", ignore=ignore)
-    return Path(
-        shutil.copytree(PACKAGE, root / "packages" / PACKAGE.name, ignore=ignore)
-    )
+def _shipped_rules() -> dict[str, Path]:
+    """Return the rule files that the sdist takes from outside the package: member -> source."""
+    node = cast(dict[str, object], tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8")))
+    for key in ("tool", "hatch", "build", "targets", "sdist", "force-include"):
+        node = cast(dict[str, object], node[key])
+    return {str(member): (PACKAGE / source).resolve() for source, member in node.items()}
 
 
 def test_the_package_ships_every_shared_rule_file() -> None:
-    shipped = review_package_content.shared_rules(PACKAGE)
-    assert shipped == {
+    assert _shipped_rules() == {
         f"src/easy_cheese_review/rubric/{name}": REFERENCES / name for name in _shared_names()
     }
 
@@ -68,7 +64,9 @@ def test_a_shared_rule_suits_a_reviewer_without_the_age_tools(name: str) -> None
 
 
 def test_one_rule_edit_reaches_the_skill_and_the_built_wheel(tmp_path: Path) -> None:
-    package = _copy_sources(tmp_path)
+    ignore = shutil.ignore_patterns("__pycache__", "scripts")
+    _ = shutil.copytree(REPO_ROOT / "skills" / "age", tmp_path / "skills" / "age", ignore=ignore)
+    package = shutil.copytree(PACKAGE, tmp_path / "packages" / PACKAGE.name, ignore=ignore)
     references = tmp_path / "skills" / "age" / "references"
     rule = references / "dimension-security.md"
     edited = rule.read_text(encoding="utf-8") + "\nLook for a marker rule.\n"
@@ -107,44 +105,27 @@ def test_a_checkout_without_the_rules_fails_loudly() -> None:
         _ = rubric_files()
 
 
-def test_the_recorded_content_matches_the_declared_version() -> None:
-    assert review_package_content.recorded(PACKAGE) == review_package_content.expected_record(PACKAGE), (
-        "The shipped content of easy-cheese-review changed. Raise the version in "
-        "packages/easy-cheese-review/pyproject.toml, then run "
-        "`python3 scripts/review_package_content.py`."
-    )
+def test_a_push_that_touches_a_shipped_file_starts_the_release() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "publish-pypi.yml").read_text(encoding="utf-8")
+    # PyYAML reads the key `on` as the boolean True.
+    triggers = cast("dict[bool, dict[str, dict[str, list[str]]]]", yaml.safe_load(text))[True]
+    paths = triggers["push"]["paths"]
+
+    package_files = {path for path in PACKAGE.rglob("*") if path.is_file()}
+    shipped = {
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in package_files | set(_shipped_rules().values())
+        if "__pycache__" not in path.parts
+    }
+    missed = {name for name in shipped if not any(fnmatchcase(name, path) for path in paths)}
+    assert not missed
 
 
-def test_a_stray_dotfile_does_not_change_the_record(tmp_path: Path) -> None:
-    package = _copy_sources(tmp_path)
-    before = review_package_content.digest(package)
-    _ = (package / "src" / "easy_cheese_review" / ".DS_Store").write_bytes(b"\0")
-    assert review_package_content.digest(package) == before
-
-
-def test_a_rule_edit_breaks_the_record_until_the_version_rises(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    package = _copy_sources(tmp_path)
-    released = review_package_content.version(package)
-
-    def released_versions(project: str) -> set[str]:
-        assert project == "easy-cheese-review"
-        return {released}
-
-    monkeypatch.setattr(pypi_release_check, "released_versions", released_versions)
-    before = review_package_content.recorded(package)
-    rule = tmp_path / "skills" / "age" / "references" / "grading.md"
-    _ = rule.write_text(rule.read_text(encoding="utf-8") + "\nA new rule.\n", encoding="utf-8")
-
-    assert review_package_content.expected_record(package) != before
-    assert review_package_content.main(package) == 1
-    assert review_package_content.recorded(package) == before
-
-    pyproject = package / "pyproject.toml"
-    _ = pyproject.write_text(
-        pyproject.read_text(encoding="utf-8").replace(f'version = "{released}"', 'version = "99.0.0"'),
-        encoding="utf-8",
-    )
-    assert review_package_content.main(package) == 0
-    assert review_package_content.recorded(package)["version"] == "99.0.0"
+def test_the_daily_run_starts_on_dist_and_releases_main() -> None:
+    text = (REPO_ROOT / ".github" / "workflows" / "publish-pypi.yml").read_text(encoding="utf-8")
+    workflow = cast("dict[object, dict[str, object]]", yaml.safe_load(text))
+    assert workflow[True]["schedule"]
+    for job in cast("dict[str, dict[str, object]]", workflow["jobs"]).values():
+        assert "github.ref == 'refs/heads/dist'" in cast(str, job["if"])
+        checkout = cast("list[dict[str, dict[str, str]]]", job["steps"])[0]
+        assert checkout["with"]["ref"] == "main"

@@ -57,10 +57,10 @@ them while enforcement is implemented separately.
   other reviewers: `grading.md`, `dimension-*.md`, and `deslop-*.md` in
   `skills/age/references/`. That directory holds the only copy; the package
   build reads it through `force-include`. Keep `/age` commands, tools, and
-  output forms out of those files. A change to a shared rule or to the package
-  source needs a new version in `packages/easy-cheese-review/pyproject.toml`,
-  unless the current version is not on PyPI yet. Then run
-  `python3 scripts/review_package_content.py`. A test fails until you do.
+  output forms out of those files. After a merge to `main` that changes a
+  shipped file, `publish-pypi.yml` publishes the next patch version by itself.
+  Edit the version in `packages/easy-cheese-review/pyproject.toml` only for a
+  minor or major release.
 - `cli/` holds command surfaces only; it may import `shared/` and schemas.
   `shared/` code must not import `cli/`.
 - Archives may contain Python modules, bytecode, and immutable package

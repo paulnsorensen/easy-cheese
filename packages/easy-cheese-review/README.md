@@ -78,6 +78,8 @@ The sdist carries a copy, and a wheel built from the sdist carries it too.
 An unpacked sdist can build a wheel, but not a second sdist, because the source directory is absent there.
 A wheel built straight from a checkout has no rule files, and `rubric_files()` raises `FileNotFoundError`.
 
+Each change of a shipped file on `main` is published as a new patch version, so the latest version holds the rules that `/age` uses on `main`.
+
 ## Result
 
 `Evidence.to_json()` returns this shape:

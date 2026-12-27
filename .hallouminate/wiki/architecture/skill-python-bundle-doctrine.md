@@ -38,7 +38,6 @@ Wedge copies selected local runtime packages directly; this build does not creat
 ```text
 packages/easy-cheese-review/
 ├── pyproject.toml          # its own wheel; depends on easy-cheese-schemas>=4.0.1,<5
-├── content.json            # digest of the shipped files for the declared version
 └── src/easy_cheese_review/ # rubric, ast-grep rule pack (package data), facts
 ```
 
@@ -46,9 +45,12 @@ The package also ships the review rules that `/age` shares with other reviewers.
 `skills/age/references/` holds the only copy, because an installed skill must work without the Python package.
 The sdist build takes the files from there through `force-include`, and the wheel build starts from the sdist.
 Two other designs fail: Wedge refuses a source tree with a symbolic link, and a committed second copy can drift.
-`content.json` ties the shipped files to the version, so a rule edit without a new record fails a test.
-`scripts/review_package_content.py` refuses a new record for a version that is already on PyPI.
-One case stays open: an edit that is recorded before the declared version reaches PyPI, and merged after it does, stays unpublished.
+Each merge to `main` that changes a shipped file gets its own release, so a consumer can install the rules that `/age` uses.
+`scripts/review_package_release.py` compares the sdist of `main` with the latest sdist on PyPI, and publishes the next patch version when they differ.
+The version in `pyproject.toml` is a floor: raise it for a minor or major release only. The patch number on PyPI can be higher.
+The earlier design needed a version edit for each rule change, and a test compared the files with a recorded digest. It still missed an edit that merged after its version was released.
+The job installs `easy-cheese-schemas` from PyPI for its import check. A review change that cannot import with the released schemas therefore stops the job until the schemas are released.
+A daily run repeats the comparison, so a failed run delays a release by one day at most, if its cause is gone.
 
 A separate project directory lets the package build its own wheel and sdist without a second `pyproject.toml` at the repository root.
 The package may import only `easy_cheese_schemas`, never `easy_cheese`.
