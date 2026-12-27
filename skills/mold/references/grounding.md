@@ -54,6 +54,15 @@ Probe at **Ground** phase entry. In other Modes (Shape/Sketch/Grill), probe at d
 
 Skip the probe when Mold returns the session to Culture before any mode starts and no system is named (`modes.md` § Not enough known). Also skip it in Diagnose mode. Diagnose evidence comes from code and logs, not rationale documents.
 
+Before treating a hit or prior evidence as settled, check its scope and premise
+against current code and decisions. A citation can still resolve after the
+premise changes. For temporary guidance, check the stated retirement evidence
+and the actual workaround. Keep its rationale while it remains. If the workaround
+is gone and the condition is met, suggest retirement, not deletion.
+Missing evidence (including an inaccessible tracker) leaves the question unresolved.
+Cite stale, contested or unverified advice as context, not authority. Use the
+normal pass for the uncovered decision.
+
 Cite hits in that round's decision ledger under `Decided / Asking / [AGENT-DECIDED]`. See `../SKILL.md` § Rules. Put a settled wiki decision under `Decided` as an EARS requirement and cite its wiki page ([`decision-ledger.md`](decision-ledger.md)). Do not reopen it as a new question. A hit that opens a new fork goes into that fork's basis.
 
 ## Prior-evidence fast path
@@ -63,7 +72,7 @@ A session can start with prior evidence. Sources include a `/culture` synthesis,
 An item **covers** a decision only when all three conditions apply:
 
 - **Cited.** The item names evidence that a reader can check. Use a path and symbol, line range, wiki page, or dated URL.
-- **Fresh.** The citation resolves at the current HEAD. Probe the evidence again when a referent moved, changed its name, or no longer exists.
+- **Fresh.** The citation resolves at the current HEAD and its premise still holds here. Probe the evidence again when a referent moved, changed its name, or no longer exists.
 - **Decisive.** The item names the decision that it settles. A topic alone does not settle a decision.
 
 Put covered items under `Decided`. Include the source artifact and citation, such as `via: .cheese/notes/<slug>.md`. Run the normal pass for each uncovered item. The fast path skips work. It never skips a gate. It cannot skip the coherence self-check or fresh-context taste test. It also cannot skip a consequential fork that the user did not select.

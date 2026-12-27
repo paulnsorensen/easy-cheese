@@ -61,7 +61,7 @@ Optional context payload:
 - `handoff_context.wiki_hits` carries `{page, line, why}` entries from the repository wiki corpus.
   The key is optional, and its default is absent.
   Reject an entry that omits `page`, `line`, or `why`.
-  Show every accepted hit in the **Contract** step so the user can challenge a stale decision; prefer these decisions over an invented approach.
+  Show accepted hits in **Contract**. Check scope, premise and retirement evidence. Stale, disputed or unverified hits are context, not authority.
   [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md) defines the payload.
 
 Use the house style in `../cheese/references/formatting.md`.
