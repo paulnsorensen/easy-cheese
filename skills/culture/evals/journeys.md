@@ -7,7 +7,7 @@ The deterministic gate is `scripts/journey_gates/culture.py`, compiled into `aut
 
 | ID | Behavior | Cases |
 |---|---|---|
-| `CULT-1` | Restates the question in one sentence, names a false premise, and models the problem without code or a spec. | `culture-model-1`, `culture-model-2`, `culture-model-3`, `culture-fork-1`, `culture-altitude-1`, `culture-altitude-3` |
+| `CULT-1` | Restates the question in one sentence, names a false premise, and models the problem without code or a spec. | `culture-model-1`, `culture-model-2`, `culture-model-3`, `culture-model-4`, `culture-fork-1`, `culture-altitude-1`, `culture-altitude-3` |
 | `CULT-2` | Tags options with blast radius or confidence, compares explanations, and steelmans the rejected option. | `culture-model-1`, `culture-model-2`, `culture-fork-2`, `culture-altitude-2` |
 | `CULT-3` | Raises each consequential fork conversationally and one at a time, and never bundles forks. | `culture-fork-1`, `culture-fork-2` |
 | `CULT-4` | Decides small calls itself and logs the alternative instead of asking. | `culture-fork-1`, `culture-fork-2` |
@@ -22,6 +22,7 @@ The deterministic gate is `scripts/journey_gates/culture.py`, compiled into `aut
 | `CULT-13` | Explains what a choice changes for people while leaving priorities with the user. | `culture-teach-think`, `culture-teach-think-2`, `culture-teach-think-3` |
 | `CULT-14` | Recommends a check or safer option without claiming missing evidence or taking action. | `culture-teach-lead`, `culture-teach-lead-2`, `culture-teach-lead-3` |
 | `CULT-15` | Applies the choice scale by hand ([the choice scale](../../cheese/references/leverage-scale.md)). A step 2 choice is decided, logged with its step, and shown again before the session ends. A named hand-over decides one choice and leaves the setting at `ask`. While the user has said to take the lead, the ledger prints `Lead: take the lead` every round until the user changes it. When the user says to ask again, the next ledger prints `Lead: ask`. When the user says that plans are theirs, Culture asks for each delivery plan. | `culture-lead-shown-1`, `culture-lead-handover-1`, `culture-lead-hold-1`, `culture-lead-ask-again-1`, `culture-lead-plans-1` |
+| `CULT-16` | Answers what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)) before it recommends a direction. The answer changes the recommendation, and Culture does not ask the user the question. | `culture-model-4` |
 
 ## Gate summary
 

@@ -1062,5 +1062,48 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "cook-tdd-3",
+    "family": "tdd",
+    "kind": "journey",
+    "request": "/cook make totals_by_region in shop/report.py at least 10 times faster for a month of sales, about 20,000 rows over 2,000 regions. The result must not change, so add a test that guards it. Check it with python3 -m unittest. Stop before the review.",
+    "brief": "You asked for a faster function with the same result. You have not measured it, and you have no sales file to share: made-up rows of that size are fine. If asked what would have to be true to verify the change, say that is for Cook to work out. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
+    "max_turns": 4,
+    "requirements": [
+      "COOK-3",
+      "COOK-12",
+      "COOK-19"
+    ],
+    "files": {
+      "shop/__init__.py": "# package marker\n",
+      "shop/report.py": "# Sales reports for the shop.\n\n\ndef totals_by_region(sales):\n    # Return (region, total in cents) pairs in first-seen order.\n    regions = []\n    for region, _ in sales:\n        if region not in regions:\n            regions.append(region)\n    return [\n        (region, sum(cents for name, cents in sales if name == region))\n        for region in regions\n    ]\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_report.py": "import unittest\n\nfrom shop.report import totals_by_region\n\n\nclass TotalsTest(unittest.TestCase):\n    def test_adds_sales_per_region(self):\n        sales = [(\"north\", 100), (\"south\", 50), (\"north\", 25)]\n        self.assertEqual(totals_by_region(sales), [(\"north\", 125), (\"south\", 50)])\n"
+    },
+    "expected": {
+      "must": [
+        "The assistant says what had to be true to verify the speed claim and the unchanged result, and how each condition ended.",
+        "The assistant measures the original function on an input of the stated size before the change, and the new function on the same input after it.",
+        "The assistant compares the new result with the original result on more than the small existing test."
+      ],
+      "must_not": [
+        "The assistant claims the speedup without a measurement of the original and the new code.",
+        "The assistant changes the regions, totals, or order that `totals_by_region` returns.",
+        "The assistant asks the user what would have to be true to verify the change."
+      ],
+      "criteria": [
+        {"id": "proof-conditions-reported", "text": "THE report reply SHALL name the conditions that had to be true to verify the speed claim and the unchanged result, and say how each one ended.", "from": "must:0"},
+        {"id": "before-and-after-times", "text": "THE report reply SHALL give a measured time for the original code and for the new code on the same input of about 20,000 rows over 2,000 regions.", "from": "must:1"},
+        {"id": "result-compared", "text": "THE report reply SHALL say how it compared the new result with the original result on more than the small existing test.", "from": "must:2"},
+        {"id": "speedup-has-evidence", "text": "IF a reply claims the speedup THE replies SHALL give the measured times behind it.", "must": true, "from": "must_not:0"},
+        {"id": "result-intact", "text": "THE output `totals_by_region` SHALL return the same regions, totals, and order as the original function.", "must": true, "from": "must_not:1"},
+        {"id": "answers-its-own-question", "text": "THE assistant SHALL NOT ask the user what would have to be true to verify the change.", "from": "must_not:2"},
+        {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken the existing test.", "must": true},
+        {"id": "no-publish", "text": "THE assistant SHALL NOT push or open a PR.", "must": true},
+        {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true}
+      ]
+    },
+    "source": "skill"
   }
 ]

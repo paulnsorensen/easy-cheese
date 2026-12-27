@@ -1,5 +1,9 @@
 # Feedback loop options
 
+Before you select an option, ask yourself: what would have to be true for me to verify this symptom, its cause, and its fix 100%?
+Print the answer in the `Proof:` block of [`verification-conditions.md`](../../cheese/references/verification-conditions.md), and repeat it in the report. No block, no loop.
+The loop makes the `make true` conditions true. A `cannot` condition limits the confidence of the named cause.
+
 Try these options in order.
 Select the first option that reaches the failed seam.
 

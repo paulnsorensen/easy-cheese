@@ -41,6 +41,7 @@ Keep each round small enough for the user to check in one read.
 
 1. **Plan** — Show three to five bullets.
    Name the next step, the files it touches, and what the user sees at the end of the round.
+   In one bullet, answer what would have to be true for the Check step to prove that the step works 100% ([conditions](../../cheese/references/verification-conditions.md)).
    Do not write a spec file.
    Do not wait for approval unless the step is destructive or a new trigger fires.
 2. **Spike** — Build the step for real in the working tree.

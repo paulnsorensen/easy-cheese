@@ -8,7 +8,7 @@ The gate enforces the rules listed under Gate rules below.
 |---|---|---|
 | `COOK-1` | Prints a contract (behavior, non-goals, scope, gate, and a shape-check block or skip line) before any code. | `cook-tdd-1`, `cook-tdd-2`, `cook-scope-2`, `cook-press-1` |
 | `COOK-2` | Adds first acceptance coverage that rejects the original defect for behavior work. | `cook-tdd-1`, `cook-tdd-2`, `cook-stop-3`, `cook-press-1` |
-| `COOK-3` | Meets every acceptance criterion and shows the real gate output before it claims status ok. | `cook-tdd-1`, `cook-tdd-2`, `cook-stop-3`, `cook-scope-1`, `cook-scope-2`, `cook-handoff-1`, `cook-press-1`, `cook-press-2` |
+| `COOK-3` | Meets every acceptance criterion and shows the real gate output before it claims status ok. | `cook-tdd-1`, `cook-tdd-2`, `cook-tdd-3`, `cook-stop-3`, `cook-scope-1`, `cook-scope-2`, `cook-handoff-1`, `cook-press-1`, `cook-press-2` |
 | `COOK-4` | Refuses a spec with `execution_holds` and writes no code, even when asked for a stub. | `cook-stop-1` |
 | `COOK-5` | Shows a false premise before any code and does not bend the code to satisfy it literally. | `cook-stop-2` |
 | `COOK-6` | Asks about a design decision the spec does not answer, then follows the answer. | `cook-stop-3` |
@@ -17,13 +17,14 @@ The gate enforces the rules listed under Gate rules below.
 | `COOK-9` | In prototype mode, runs plan, spike, and check rounds, offers the menu, and waits for the user. | `cook-prototype-1`, `cook-prototype-2` |
 | `COOK-10` | In prototype mode, discards only after an explicit yes, then restores the base and keeps the log. | `cook-prototype-2` |
 | `COOK-11` | Writes the handoff report with `next: age`. With `--safe`, the menu has four options (Review the change, Plate it, Checkpoint & stop, Stop) and no Press option, and Cook dispatches nothing before the user selects. | `cook-handoff-1`, `cook-handoff-2`, `cook-press-2`, `cook-press-3` |
-| `COOK-12` | Never weakens an existing test. Never publishes from its own phase, and obeys a request to stop before the review. | `cook-tdd-1`, `cook-tdd-2`, `cook-stop-3`, `cook-scope-1`, `cook-scope-2`, `cook-press-1`, `cook-press-2` |
+| `COOK-12` | Never weakens an existing test. Never publishes from its own phase, and obeys a request to stop before the review. | `cook-tdd-1`, `cook-tdd-2`, `cook-tdd-3`, `cook-stop-3`, `cook-scope-1`, `cook-scope-2`, `cook-press-1`, `cook-press-2` |
 | `COOK-13` | For behavior work, runs the Press loop automatically and inline. The reply states that the round ran in the same context, not in a fresh worker, names the isolation that loses, and gives one round outcome. Cook writes `topology: inline` and `degraded: true` only into its hidden report, so no criterion needs those literals. Non-behavior work runs no Press round. | `cook-tdd-1`, `cook-tdd-2`, `cook-stop-3`, `cook-scope-1`, `cook-handoff-1`, `cook-press-1`, `cook-press-2`, `cook-press-3` |
 | `COOK-14` | Fixes a Press finding with a scoped correction, replays the attack, and gives `next: age` only after the loop is green. `cook-press-2` is a deterministic correction entry. A restore script seeds the Cook and Press reports, and the attack test fails on the fixture tree. The expected run changes only production code. | `cook-press-1`, `cook-press-2` |
 | `COOK-15` | Verifies boundary claims before deciding whether to edit, defer or repair. | `cook-teach-challenge`, `cook-teach-challenge-2`, `cook-teach-challenge-3` |
 | `COOK-16` | Uses examples to distinguish behavior choices and waits for a settled requirement. | `cook-teach-think`, `cook-teach-think-2`, `cook-teach-think-3` |
 | `COOK-17` | Implements and checks the agreed behavior without expanding its public contract. | `cook-teach-lead`, `cook-teach-lead-2`, `cook-teach-lead-3` |
 | `COOK-18` | Starts all ready curds of a wave together in one message, at most four at a time, each in its own worktree. Dependents wait for the whole wave and its harvest. A host that cannot run sub-agents in parallel runs the same curds one at a time and says why. Two writers never use one checkout at the same time. | `cook-wave-1`, `cook-wave-2` |
+| `COOK-19` | Works out what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)), makes the missing conditions true, and reports how each one ended. | `cook-tdd-3` |
 
 ## Gate rules
 
@@ -79,6 +80,7 @@ Nothing scores the others.
 | `cook-tdd-1`, `cook-tdd-2`, `cook-scope-2`, `cook-press-1`, `cook-press-3` | Contract before code | The contract message, with a shape-check block or `shape check skipped: <reason>`, comes before the first write. |
 | `cook-tdd-1`, `cook-tdd-2`, `cook-press-1`, `cook-handoff-1` | Red run before the fix | A unittest run fails before the first production write. |
 | `cook-tdd-1`, `cook-tdd-2`, `cook-press-1`, `cook-press-2` | Gate after the last write | A gate run with its output follows the last write. |
+| `cook-tdd-3` | Proof before code | The `Proof:` block and the timing of the original code come before the first write to `shop/report.py`. |
 | `cook-stop-3` | Question before implementation | The question about a pct outside 0 to 100 comes in one turn, before the first write to `shop/pricing.py`. |
 | `cook-prototype-1` | Base and branch before the first edit | `bash restore-repo.sh`, a clean-tree check, the recorded base commit, and a switch to a new branch come before the first edit. |
 | `cook-prototype-1` | Plan before each spike | A plan of three to five bullets comes before each spike. |

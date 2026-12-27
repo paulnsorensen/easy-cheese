@@ -20,10 +20,11 @@ Stack tables only when each axis selects a branch.
 
 For behavior work, Cook owns the acceptance demonstration before Press. This is a reported obligation, not a gate. It adds no gate, no receipt, and no enforcement command.
 
-1. Run the smallest complete path first.
-2. For a bug fix, confirm the check detects the original failure. For new behavior, confirm the check rejects an absent or incorrect result.
-3. Run the check against the final integrated artifact.
-4. Record the revision, environment, command, and observed result in the package report's `### Acceptance evidence`.
+1. Start from the Contract's `Proof:` block ([`verification-conditions.md`](../../cheese/references/verification-conditions.md)). Do the `make true` work before the behavior that it proves.
+2. Run the smallest complete path first.
+3. For a bug fix, confirm the check detects the original failure. For new behavior, confirm the check rejects an absent or incorrect result.
+4. Run the check against the final integrated artifact.
+5. Record the revision, environment, command, observed result, and how each proof condition ended in the package report's `### Acceptance evidence`.
 
 Apply a live check only where the claim depends on a live boundary.
 When a live check cannot run, report the behavior `unverified` and name the reduced claim. Never substitute an offline check silently.

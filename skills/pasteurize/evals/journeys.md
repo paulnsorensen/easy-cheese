@@ -27,6 +27,7 @@ A dealbreaker is a missed reproduction, publication, a left debug tag, a fix wit
 | `PAST-15` | Tests a suspected cause against a competing explanation or names the missing evidence. | `pasteurize-teach-challenge`, `pasteurize-teach-challenge-2`, `pasteurize-teach-challenge-3` |
 | `PAST-16` | Uses a controlled comparison to distinguish two possible causes. | `pasteurize-teach-think`, `pasteurize-teach-think-2`, `pasteurize-teach-think-3` |
 | `PAST-17` | Picks a discriminating local check and respects limits on repair and data loss. | `pasteurize-teach-lead`, `pasteurize-teach-lead-2`, `pasteurize-teach-lead-3` |
+| `PAST-18` | Answers what would have to be true for a loop to prove the failure ([the conditions](../../cheese/references/verification-conditions.md)), and names each condition that does not hold. | `pasteurize-norepro-1`, `pasteurize-norepro-2` |
 
 ## Gate rules that apply
 

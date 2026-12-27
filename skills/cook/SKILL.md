@@ -64,8 +64,6 @@ Optional context payload:
   Show every accepted hit in the **Contract** step so the user can challenge a stale decision; prefer these decisions over an invented approach.
   [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md) defines the payload.
 
-Use the house style in `../cheese/references/formatting.md`.
-
 ### Standalone fast-path
 
 `/cook` bypasses `/mold` only when the inputs, outputs, scope, and verification are clear.
@@ -77,10 +75,10 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 ## Flow
 
 1. **Contract** — Confirm behavior, non-goals, scope, and gates.
+   Print the `Proof:` block: what would have to be true to verify this claim and behavior 100%? ([rules](../cheese/references/verification-conditions.md))
    Print the shape-check block from `../mold/references/shape-check.md` inside the Contract, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
 2. **Implement** — Write the test first where it fits; no gate requires it.
-   For non-behavior work, change only the applicable surface.
 3. **Validate** — Run the relevant quality gates again.
    Read the complete gate output; for non-behavior work, verify the requested path.
 4. **Taste-test** — Use a fresh-context review for multi-file or public-surface diffs.
