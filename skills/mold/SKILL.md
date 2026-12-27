@@ -1,6 +1,6 @@
 ---
 name: mold
-description: Turn a high-leverage design decision into a validated spec through grounded dialogue. Use it when a leverage trigger fires (auth, irreversible effects, concurrency, contracts, destructive ops, a new slice, a cross-slice dependency, an invariant gap) or when the user asks for a spec or design. Typical phrases include "let's design X", "shape this into a spec", "what should the API for Z look like", and "/mold". A feature ask with zero fired triggers is a `/cook` mini-spec, not a mold; route it through `/cheese`. Do NOT use it for free-form discussion without artifact intent (`/culture`), direct implementation (`/cook`), or research-only questions (`/briesearch`). Ceremony scales to the ask through `references/tiers.md`, so a small clear change gets a validated mini-spec without a write-approval turn.
+description: Turn a high-leverage design decision into a validated spec through grounded dialogue. Use it when a leverage trigger fires (auth, irreversible effects, concurrency, contracts, destructive ops, a new slice, a cross-slice dependency, an invariant gap) or when the user asks for a spec or design. Typical phrases include "let's design X", "shape this into a spec", "what should the API for Z look like", and "/mold". A feature ask with zero fired triggers is a `/cook` mini-spec, not a mold; route it through `/cheese`. Do NOT use it for free-form discussion without artifact intent (`/culture`), direct implementation (`/cook`), or research-only questions (`/briesearch`).
 license: MIT
 metadata: {dispatches-agents: true}
 ---
@@ -40,11 +40,9 @@ Modes: references/modes.md. Evals: references/evals.md. Canvas: [review-canvas.m
 
 ## Agent-invoked mini-spec mode
 
-`/cheese`'s tier-1 escalation calls `/mold` after the call site passes all Cook fast-path checks. The Quick tier enters the same mode without a write-approval turn. It produces a validated draft without design dialogue. For a `/cheese` call, return the spec path and ask nothing; the user's request was the approval. Otherwise show the spec and ask one direct Cook question. On explicit selection, dispatch `/cook --auto --spec <path>` for clear standalone work; do not invent a pointer or require a planner. Append `--hard` when the user passed it.
+`/cheese`'s tier-1 escalation calls `/mold` after the call site passes all Cook fast-path checks. The Quick tier enters the same mode without a write-approval turn. For a `/cheese` call, return the spec path and ask nothing; the user's request was the approval. Otherwise show the spec and ask one direct Cook question. On explicit selection, dispatch `/cook --auto --spec <path>` for clear standalone work; do not invent a pointer or require a planner. Append `--hard` when the user passed it.
 
-The full coherence checklist does not run in this mode. The agent-introduced-scope check still runs implicitly: every distinguishing noun must come from the user's input or tier-2 `/culture`/`/briesearch` synthesis.
-
-Full procedure, the mini-spec schema, and the `## Provenance` rules: `references/mini-spec-mode.md`.
+Read `references/mini-spec-mode.md` before you write the mini-spec: it holds the full procedure, the mini-spec schema, and the `## Provenance` rules.
 
 ## Preferred tools and fallbacks
 
@@ -63,10 +61,6 @@ Mold-specific tools beyond source-code routing:
 
 `/mold` owns the dialogue, contradictions, and approval state. Do not delegate these items. Delegate evidence-heavy code work to a fresh-context `explorer` and external research to a `researcher`. **Shape uses an explorer digest as input.** Record parent-context exploration as a degraded path. See `references/context-budget.md` for budgets and checkpoints.
 
-### Gate graph
-
-`python3 skills/mold/scripts/mold.pyz gate-graph --render dot|svg|png|mermaid` renders the gate model; see `references/gate-graph.md`.
-
 ### Spec provenance and Test Contracts
 
 Every Mold-produced spec carries a provenance marker in frontmatter:
@@ -75,7 +69,7 @@ Every Mold-produced spec carries a provenance marker in frontmatter:
 source: mold-handshake | agent-mini-spec | mold-curd-mini-spec
 ```
 
-A spec has no `disposition` field. `## Test Contracts` is optional, and no gate requires it; see `references/curdle.md` § Test Contracts.
+A spec has no `disposition` field. `## Test Contracts` is optional, and no gate requires it; see `references/curdle.md` § Test Contracts. Read `references/spec-schema.md` only when `validate-spec` rejects a spec and the error does not name the rule.
 
 ### Fork taste gate
 

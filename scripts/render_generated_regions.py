@@ -56,7 +56,9 @@ class _DocumentContract(Protocol):
 
 
 
-CURDLE_PATH = REPO_ROOT / "skills" / "mold" / "references" / "curdle.md"
+MOLD_SPEC_SCHEMA_PATH = (
+    REPO_ROOT / "skills" / "mold" / "references" / "spec-schema.md"
+)
 WRITER_VIEWS_PATH = REPO_ROOT / "skills" / "cook" / "references" / "writer-views.md"
 INTERTWINE_PATH = (
     REPO_ROOT / "skills" / "cheese" / "references" / "schema-intertwine.md"
@@ -324,8 +326,8 @@ def refresh(check: bool) -> bool:
     Returns True when every surface is already up to date.
     """
     updates = {
-        CURDLE_PATH: _refreshed_region_file(
-            CURDLE_PATH, MOLD_SPEC_TAG, render_mold_spec_region()
+        MOLD_SPEC_SCHEMA_PATH: _refreshed_region_file(
+            MOLD_SPEC_SCHEMA_PATH, MOLD_SPEC_TAG, render_mold_spec_region()
         ),
         WRITER_VIEWS_PATH: _refreshed_region_file(
             WRITER_VIEWS_PATH, WRITER_VIEWS_TAG, render_writer_views_region()

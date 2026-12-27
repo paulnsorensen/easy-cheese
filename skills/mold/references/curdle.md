@@ -49,10 +49,10 @@ created: <YYYY-MM-DD>
 confidence: <low | medium | high>
 leverage: []   # fired trigger ids per `../../cheese/references/routing-policy.md` § Leverage triggers; copied from the handoff packet, extended when a later mode fires one
 gates_overridden: []   # list of unchecked handshake items if the user approved saving anyway
-execution_holds: []   # unresolved named holds (scope-audit row, needs-your-verb, ALIAS/NEW ENTITY, coherence) written at save and removed when resolved; finalize and `/cook --spec` stay held (spec-hold refusal) while it is non-empty
-agent_introduced_scope: []   # terms in the spec the user did not type — approved through the scope audit table per `handshake.md` § Scope audit table (audit trail; downstream skills trust this list)
-goal_coverage: {}   # G-n -> covered | non-goal | follow-up | tbd, the final disposition map printed as the narrowing delta per `handshake.md` § Goal coverage (audit trail; downstream skills trust this map)
-entity_referent_bindings: []   # list of binding records {noun, verdict, referent, citation, note} for identity/ownership-role nouns bound to code referents or marked NEW ENTITY — each resolved per `handshake.md` § Entity-referent binding (audit trail; downstream skills trust this list)
+execution_holds: []   # unresolved named holds, written at save and removed when resolved; finalize and `/cook --spec` stay held (spec-hold refusal) while it is non-empty
+agent_introduced_scope: []   # approved terms the user did not type, per `handshake.md` § Scope audit table
+goal_coverage: {}   # G-n -> covered | non-goal | follow-up | tbd, per `handshake.md` § Goal coverage
+entity_referent_bindings: []   # binding records {noun, verdict, referent, citation, note}, per `handshake.md` § Entity-referent binding
 agent_resolution: []   # the shared agent-resolution block per `../../cheese/references/agent-resolution.md`
 landing:
   shape: single | orthogonal_flat | stacked_linear | diamond_stack
@@ -191,122 +191,7 @@ arrows:           <dependency directions added, or none>
 
 `source: mold-handshake` marks the strict full-spec path. `source: mold-curd-mini-spec` marks a strict early curd with a required `## Parent` section.
 
-Specs without this provenance marker are v0.13-era legacy and stay
-**readable forever**: `validate-spec` accepts them, waiving only the part
-the hardened format added after v0.13 — the `Test Contracts` section — and printing a one-line `NOTICE:` rather than an
-error.
-error. Everything a v0.13 spec did carry is still validated. Minting is the
-mirror image: Curdle writes only the template above and gates it with
-`validate-spec --strict`, which enforces the hardened format *and* the
-`source:` marker unconditionally. Legacy is a read-side grace, never a
-write-side option. The policy lives once in
-`src/easy_cheese_schemas/spec_format.py` so every release channel inherits it.
-
-### Current mold-spec schema (generated)
-
-The `mold-spec` document contract enforced by `validate-spec` (`shape-check.md`), refreshed by `scripts/render_generated_regions.py` from the `MoldSpecDocument` model in `src/easy_cheese_schemas/contracts.py`. Do not hand-edit the generated region.
-
-<!-- BEGIN GENERATED: mold-spec-schema -->
-document mold-spec {
-  section "Problem"
-  section "Goals"
-  section "Non-goals"
-  section "Deferred follow-ups"?
-  section "Grounding" {
-    columns: ['Probe', 'Outcome', 'Evidence']
-    per_row: ['Probe and Outcome are drawn from their closed sets', 'Evidence is non-empty, including for unavailable outcomes']
-  }
-  section "Approach"
-  section "Decisions"
-  section "Acceptance"
-  section "Acceptance demonstration"? {
-    columns: ['Field', 'Value']
-    per_row: ['the seven declared Field names each appear exactly once', 'every Value cell is non-empty', "non-behavior work uses one 'n/a: <reason>' line instead"]
-  }
-  section "Test Contracts"? {
-    columns: ['Acceptance ID', 'Interface referent', 'Outermost stable seam', 'Expected failure', 'Mode', 'Interface version', 'Matrix rows']
-    per_row: ['tracer rows leave Interface version and Matrix rows blank', 'contract-matrix rows require both Interface version and Matrix rows']
-  }
-  section "Interface sketches"
-  section "Risks"
-  section "Open questions"
-  section "Quality gates"
-  section "Curds"
-  section "Reproduction"?
-  section "References"?
-}
-
-rule acceptance-demonstration-complete: "Strict validation requires seven non-empty demonstration fields or an n/a line."
-rule ac-coverage-exactly-once: "Every Acceptance ID must appear exactly once in the Test Contracts table."
-rule tracer-row-blank-matrix-cells: "Tracer rows must leave Interface version and Matrix rows blank."
-rule contract-matrix-row-requires-both: "Contract-matrix rows require both Interface version and Matrix rows."
-rule grounding-probe-recorded: "The Grounding table must record the wiki probe exactly once with non-empty evidence."
-rule delegation-digest-recorded: "The Grounding table must record the explorer probe exactly once with non-empty evidence."
-rule landing-closed-class: "landing fields take only their declared values; layers is empty when shape is single."
-
-type AcceptanceDemonstration {
-  fields? Mapping[str, str] = {}
-  na_reason? str = ''
-}
-
-type GroundingRow {
-  probe GroundingProbe
-  outcome GroundingOutcome
-  evidence str
-}
-
-type Landing {
-  shape LandingShape
-  layers? tuple[tuple[str, ...], ...] = ()
-  per_layer_green? PerLayerGreen = required
-  review_fixes? ReviewFixes = fold
-}
-
-type MoldSpecDocument {
-  frontmatter MoldSpecFrontmatter
-  acceptance_ids? tuple[str, ...] = ()
-  test_contract_rows? tuple[TestContractRow, ...] = ()
-  grounding_rows? tuple[GroundingRow, ...] = ()
-  acceptance_demonstration? AcceptanceDemonstration | None = None
-}
-
-type MoldSpecFrontmatter {
-  slug str
-  status str
-  source str
-  created str
-  confidence SpecConfidence
-  gates_overridden? tuple[str, ...] = ()
-  agent_introduced_scope? tuple[str, ...] = ()
-  entity_referent_bindings? tuple[Mapping[str, object], ...] = ()
-  execution_holds? tuple[str, ...] = ()
-  landing? Landing | None = None
-}
-
-type TestContractRow {
-  acceptance_id str
-  interface_referent str
-  outermost_stable_seam str
-  expected_failure str
-  mode TestContractMode
-  interface_version? str = ''
-  matrix_rows? tuple[str, ...] = ()
-}
-
-enum GroundingOutcome = "hit" | "miss" | "unavailable"
-
-enum GroundingProbe = "wiki" | "explorer"
-
-enum LandingShape = "single" | "orthogonal_flat" | "stacked_linear" | "diamond_stack"
-
-enum PerLayerGreen = "required" | "tip-only"
-
-enum ReviewFixes = "fold" | "top-up"
-
-enum SpecConfidence = "low" | "medium" | "high"
-
-enum TestContractMode = "tracer" | "contract-matrix" | "guard"
-<!-- END GENERATED -->
+Curdle writes only the template above and gates it with `validate-spec --strict`, which enforces the hardened format *and* the `source:` marker unconditionally.
 
 ## Issue template
 
@@ -421,7 +306,7 @@ Format:
 Session: <slug>; rejected at: <handshake | scope-audit>
 ```
 
-`/cheese` consults this store before it proposes a direction again. See `skills/cheese/SKILL.md` § Rejected-directions check. Do not write ordinary scope boundaries or accepted follow-ups here. Non-goal-only dispositions create no artifact. Accepted follow-ups use `Deferred follow-ups` and any auxiliary `.cheese/issues/` recovery draft. Write only direction-level rejections. These include approaches, design knobs, and named features that the user explicitly declined. Note: this store uses the dot-prefixed path `.out-of-scope`. Its sibling stores, `glossary/`, `issues/`, and `specs/`, do not use dot prefixes. Each scan must explicitly target the dotted path. A bare `.cheese/*` glob does not match it.
+`/cheese` consults this store before it proposes a direction again. Do not write ordinary scope boundaries or accepted follow-ups here. Non-goal-only dispositions create no artifact. Accepted follow-ups use `Deferred follow-ups` and any auxiliary `.cheese/issues/` recovery draft. Write only direction-level rejections. These include approaches, design knobs, and named features that the user explicitly declined. Note: this store uses the dot-prefixed path `.out-of-scope`. Its sibling stores, `glossary/`, `issues/`, and `specs/`, do not use dot prefixes. Each scan must explicitly target the dotted path. A bare `.cheese/*` glob does not match it.
 
 ## Spec-verify pass (optional)
 
@@ -487,5 +372,4 @@ After writing, first print the choices again, in the order set by [`handoff-menu
 | Artifact | Suggested next step |
 | --- | --- |
 | Spec | `/cook --auto --spec "$SPEC"` (standalone) or the printed `/cook --auto --result <result_path>` (bound) after explicit selection; add `--hard` when the user passed it |
-| Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |
 | Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |

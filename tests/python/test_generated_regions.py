@@ -20,8 +20,8 @@ sys.path.insert(0, str(SCRIPT.parent))
 import render_generated_regions as regen  # noqa: E402
 
 
-def test_curdle_region_matches_fresh_render() -> None:
-    text = regen.CURDLE_PATH.read_text(encoding="utf-8")
+def test_mold_spec_schema_region_matches_fresh_render() -> None:
+    text = regen.MOLD_SPEC_SCHEMA_PATH.read_text(encoding="utf-8")
     expected = regen.replace_region(
         text, regen.MOLD_SPEC_TAG, regen.render_mold_spec_region()
     )
@@ -38,7 +38,11 @@ def test_writer_views_region_matches_fresh_render() -> None:
 
 def test_both_surfaces_carry_a_non_empty_generated_region() -> None:
     for path, tag, render in (
-        (regen.CURDLE_PATH, regen.MOLD_SPEC_TAG, regen.render_mold_spec_region),
+        (
+            regen.MOLD_SPEC_SCHEMA_PATH,
+            regen.MOLD_SPEC_TAG,
+            regen.render_mold_spec_region,
+        ),
         (
             regen.WRITER_VIEWS_PATH,
             regen.WRITER_VIEWS_TAG,
@@ -74,7 +78,7 @@ def _prepared_stale_tree(tmp_path: Path) -> Path:
 
 def test_seeded_stale_region_copy_is_detected_as_drift(tmp_path: Path) -> None:
     tree = _prepared_stale_tree(tmp_path)
-    stale = tree / "skills" / "mold" / "references" / "curdle.md"
+    stale = tree / "skills" / "mold" / "references" / "spec-schema.md"
     text = stale.read_text(encoding="utf-8")
     _ = stale.write_text(
         regen.replace_region(
@@ -94,7 +98,7 @@ def test_seeded_stale_region_copy_is_detected_as_drift(tmp_path: Path) -> None:
     )
     assert result.returncode == 1
     assert "DRIFT:" in result.stderr
-    assert "curdle.md" in result.stderr
+    assert "spec-schema.md" in result.stderr
 
 
 def test_intertwine_generator_runs_twice_byte_identical_and_matches_checked_in() -> (
