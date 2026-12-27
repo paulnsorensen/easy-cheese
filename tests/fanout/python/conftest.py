@@ -10,8 +10,7 @@ from types import ModuleType
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-UC_DIR = REPO_ROOT / "skills" / "ultracook"
-REFERENCES_DIR = UC_DIR / "references"
+REFERENCES_DIR = REPO_ROOT / "skills" / "cook" / "references"
 
 
 @pytest.fixture(scope="session")
@@ -68,11 +67,6 @@ def milknado() -> ModuleType:
 @pytest.fixture(scope="session")
 def phase_decision() -> ModuleType:
     return importlib.import_module("easy_cheese.shared.fanout.phase_decision")
-
-
-@pytest.fixture(scope="session")  # noqa: V103
-def uc_dir() -> Path:
-    return UC_DIR
 
 
 @pytest.fixture(scope="session")  # noqa: V103

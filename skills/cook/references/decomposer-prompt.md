@@ -91,7 +91,7 @@ orchestrator escalates to the user.
 ## Output shape
 
 Produce a manifest scaffold (YAML) at `.cheese/ultracook/{slug}/manifest.yaml`
-matching `skills/ultracook/references/manifest-schema.json`. Use only the
+matching `skills/cook/references/manifest-schema.json`. Use only the
 JSON-compatible subset of YAML: mappings, lists, strings, numbers, booleans, and nulls.
 Do not use anchors, aliases, custom tags, or multi-document streams. Fill in:
 

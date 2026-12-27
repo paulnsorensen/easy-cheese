@@ -2,7 +2,7 @@
 
 The `## Baseline capture` section now lives in `skills/cook/SKILL.md` (ported
 from retired /ultracook's own section) and the `{baseline}` field in
-`skills/ultracook/references/curd-prompt.md` encode a
+`skills/cook/references/curd-prompt.md` encode a
 prose contract with no code path: nothing else fails if the wording rots. If
 the capture-before-any-curd-cooks ordering, the tested-classifier reference,
 or the substitution field silently disappear, a future editor could
@@ -95,7 +95,7 @@ class TestBaselineCaptureSection:
 
 class TestCurdPromptBaselineField:
     def test_substitution_list_carries_baseline_field(self) -> None:
-        body = _read(SKILLS_DIR / "ultracook" / "references" / "curd-prompt.md")
+        body = _read(SKILLS_DIR / "cook" / "references" / "curd-prompt.md")
         # Anchor to the literal substitution-list line rather than a bare
         # `{baseline}` substring match, so the field can't be satisfied by an
         # unrelated mention elsewhere in the template.
@@ -105,14 +105,14 @@ class TestCurdPromptBaselineField:
         )
 
     def test_template_body_substitutes_baseline(self) -> None:
-        body = _read(SKILLS_DIR / "ultracook" / "references" / "curd-prompt.md")
+        body = _read(SKILLS_DIR / "cook" / "references" / "curd-prompt.md")
         assert "Baseline: {baseline}" in body, (
             "curd-prompt.md's template body must substitute {baseline} so each "
             "curd's cook dispatch receives the manifest's baseline block"
         )
 
     def test_baseline_field_states_a_curd_never_captures_its_own(self) -> None:
-        body = _read(SKILLS_DIR / "ultracook" / "references" / "curd-prompt.md")
+        body = _read(SKILLS_DIR / "cook" / "references" / "curd-prompt.md")
         idx = body.find("Baseline: {baseline}")
         assert idx != -1
         line_end = body.find("\n", idx)
@@ -128,7 +128,7 @@ class TestCurdPromptBaselineField:
 
 class TestCurdPromptHandoff:
     def test_metadata_follows_the_canonical_preamble_and_orientation(self) -> None:
-        body = _read(SKILLS_DIR / "ultracook" / "references" / "curd-prompt.md")
+        body = _read(SKILLS_DIR / "cook" / "references" / "curd-prompt.md")
         match = re.search(
             r"Write `\.cheese/ultracook/.*?```(?:text|yaml)\n(.*?)```", body, re.DOTALL
         )

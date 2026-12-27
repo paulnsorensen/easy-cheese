@@ -524,16 +524,20 @@ def test_plate_replay_evals_cover_malformed_writes_and_review_surface() -> None:
 
 
 def test_ultracook_preflights_parallel_publication_before_commits() -> None:
-    # /ultracook retired to a stub; the preflight mechanics it used to
-    # document now live in cook/SKILL.md's `## Fan pathway`, trimmed out to
-    # cook/references/*.md.
+    # The /ultracook skill is removed; the preflight mechanics it used to
+    # document live in cook/SKILL.md's `## Fan pathway`, trimmed out to
+    # cook/references/*.md. The PR planner template shares that directory and
+    # is asserted on its own below, so it stays out of the prose corpus.
     cook_dir = ROOT / "skills" / "cook"
+    planner_path = cook_dir / "references" / "pr-planner-prompt.md"
     skill = read("skills/cook/SKILL.md") + "".join(
-        p.read_text() for p in sorted((cook_dir / "references").glob("*.md"))
+        p.read_text()
+        for p in sorted((cook_dir / "references").glob("*.md"))
+        if p != planner_path
     )
-    schema = read("skills/ultracook/references/manifest-schema.json")
-    plan_schema = read("skills/ultracook/references/pr-plan-schema.json")
-    planner = read("skills/ultracook/references/pr-planner-prompt.md")
+    schema = read("skills/cook/references/manifest-schema.json")
+    plan_schema = read("skills/cook/references/pr-plan-schema.json")
+    planner = read("skills/cook/references/pr-planner-prompt.md")
 
     preflight = skill.index("Publication topology preflight")
     seed = skill.index("**Seed (coder).**")
@@ -616,10 +620,9 @@ def test_plate_is_installed_and_routed() -> None:
         "skills/cook/SKILL.md",
         "skills/mold/SKILL.md",
         "skills/affinage/SKILL.md",
-        "skills/ultracook/SKILL.md",
-        "skills/ultracook/references/curd-prompt.md",
-        "skills/ultracook/references/wiring-prompt.md",
-        "skills/ultracook/references/pr-planner-prompt.md",
+        "skills/cook/references/curd-prompt.md",
+        "skills/cook/references/wiring-prompt.md",
+        "skills/cook/references/pr-planner-prompt.md",
         "skills/cheese/SKILL.md",
         "skills/cheese/references/classification.md",
         "skills/cheese/references/coherence-check.md",
