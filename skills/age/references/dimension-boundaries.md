@@ -1,6 +1,6 @@
 # Dimension boundaries
 
-This table is the single ownership rule for the whole file.
+This table is the single ownership rule for every dimension.
 It decides the primary dimension when dimensions identify the same underlying defect.
 Each per-dimension `Boundaries:` line points here and states no rule of its own.
 The grader reconciles by the underlying defect or design problem, not by location alone.

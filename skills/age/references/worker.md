@@ -73,7 +73,8 @@ Pass every candidate with a nameable failure scenario or concrete design cost th
 Do not spawn reviewers, deduplicate, apply boundary tiebreakers, or reconcile results or severity.
 Do not apply fixes, edit production files, or write the canonical report.
 A rubric's `Boundaries:` line names `dimension-boundaries.md`.
-The coordinator applies that table; a worker does not read it.
+With a router assignment, the coordinator applies that table; do not read it.
+With no coordinator, read it before you choose between two dimensions for one defect.
 
 ## Rules
 
