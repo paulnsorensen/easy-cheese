@@ -11,7 +11,7 @@ Four skills were compared, old text against new text, with two skillz baselines 
 | `/plate` | Branch-only text moved to two new reference files, −873 tokens on the common path | 8 failed trials of 20 in both arms | +11.9 % | Tie; cost claim is static only |
 | `/cheese` | Body trimmed by 695 tokens: input list, `## References` list and `--continue` rules moved or removed | 3 failed of 26 old; 16 failed of 52 new (two replicates) | −0.2 % and −5.3 % | Reverted |
 | `/age` | `dimensions.md` split into a kernel and 17 rubric files | 17 perfect trials of 24 in both arms | +4.3 % | Tie; saving is in the assigned-subject path |
-| `/mold` | Reference trims | Not compared: one arm cost USD 9.62 | Not compared | Open |
+| `/mold` | Repeated text cut from the body and four references, −956 tokens over five files | 1 failed trial of 18 in both arms; mean score 0.833 and 0.834 | −6.6 % | Tie; cost claim is static only. Compared on 9 development cases of a 15-case subset |
 
 ## Why live tokens do not show a small cut
 
@@ -38,5 +38,6 @@ The `/cheese` trim removed text that looked like a duplicate. Failed trials rose
 - skillz has no case selection for a baseline, so a large suite can exceed a budget. `/mold` gives 24 or more development cases at every seed.
 - A finished run keeps no record of the files that a trial read.
 - The call estimate is two to three times the actual calls, and there is no cost figure.
+- An update of the installed skillz runner between two arms changes the review hash, and the second arm stops with `review-changed`. Run both arms on one build. The `/mold` new arm ran on the earlier build, extracted from the skillz `dist` branch; it gave the same `engine_hash` as the old arm.
 
-[^1]: Run records under `/var/tmp/ec-tokencost/run/` on the owner's host, 2026-12-27; pull requests 1023, 1024 and 1026 of `paulnsorensen/easy-cheese`; issues 911 to 921 of `paulnsorensen/skillz-that-grillz`.
+[^1]: Run records under `/var/tmp/ec-tokencost/run/` on the owner's host, 2026-12-27; pull requests 1023, 1024, 1026 and 1032 of `paulnsorensen/easy-cheese`; issues 911 to 921 and 924 of `paulnsorensen/skillz-that-grillz`.
