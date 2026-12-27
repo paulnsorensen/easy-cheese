@@ -28,9 +28,9 @@ The `/cheese` trim removed text that looked like a duplicate. Failed trials rose
 ## How to compare
 
 1. Count the tokens on each path through the skill (bytes / 4), old and new.
-2. Stage proofs for every case: `scripts/stage_journey_proofs.py --all`.
+2. Validate the cases offline with the `validate` command in [journey case authoring](../architecture/journey-case-authoring.md) § 6. The December runs also staged one recorded pass and one recorded fail example per case. Pull request 1027 retired those examples and their stager, so a case now uses declared checks.
 3. Run one reviewed skillz baseline per tree with the same draft, seed, models, effort and harness. State the budget first; run the old arm first to learn the price.
-4. Run `scripts/compare_skill_runs.py OLD/run.json NEW/run.json`. Read failed trials and correct outcomes first.
+4. Run `python3 -I scripts/compare_skill_runs.py OLD/run.json NEW/run.json`. Read failed trials and correct outcomes first.
 5. A tie in quality with a lower static count ships. A drop means one more replicate of the new arm; a drop that repeats is a revert.
 
 ## Limits of the tools

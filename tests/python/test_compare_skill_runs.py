@@ -10,9 +10,8 @@ from typing import cast
 import pytest
 
 from scripts import compare_skill_runs as runs
-from scripts.journey_gate_compiler import DEFAULT_ROOT
 
-SCRIPT = DEFAULT_ROOT / "scripts/compare_skill_runs.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts/compare_skill_runs.py"
 Row = dict[str, object]
 Usage = tuple[int, int, int] | None
 
