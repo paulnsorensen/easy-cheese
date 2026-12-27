@@ -93,17 +93,24 @@ Run `just check` before you open a pull request.
 
 A skill with a journey suite keeps it under `skills/<skill>/evals/`.
 A journey case gives the skill one task and lists the criteria that grade the result.
-A gate checks the tool trace and, for some skills, the output files.
-When the gate fails, the judge model does not grade the journey.
+Skillz runs the declared checks before the judge. A failed check scores zero.
+An unknown result neither fails the case nor goes to the judge.
 
-- To learn what the gates check, read the [journey eval gates page](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/architecture/journey-eval-gates.md).
-- `python3 scripts/journey_gate_compiler.py` writes the gate program into `skills/<skill>/evals/autoimprove.json`, and a test fails when the program differs from its sources.
-  To change a gate, edit `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`, then run the compiler.
+- Put shared journey checks in `autoimprove.json` under `kinds.journey.checks`.
+  For example, `{"name":"no-push","ran":{"never":["git push"]}}` rejects a push attempt.
+- Put shared chain checks in `chain_checks` in `scripts/stage_chain_suite.py`.
+  The stager replaces the shared journey checks with this list.
+- Put a rule for one case in that case's `checks` in `journeys.json` or `chains.json`.
+- Use `expected.criteria` for judgments such as whether a new test detects a bug.
+  Set `must: true` when the rule must hold even if a check cannot decide.
+- Build with `just wedge-build`, then run Skillz `validate` and `plan` on the built target.
+  For a chain, follow the release-tree example in `scripts/stage_chain_suite.py`.
+  The [journey eval gates page](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/architecture/journey-eval-gates.md) describes the evidence and its limits.
 
 Limit offline behavior tests to the code a skill ships in `scripts/`.
 Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
 Do not write fake transcripts.
-The journey tests in `just test` check case format and grader code without calling a model.
+The journey tests in `just test` check case format and staging without calling a model.
 
 ## Submit a pull request
 

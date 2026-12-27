@@ -119,15 +119,16 @@ Chain suites also keep `chains.json` and `chains.md` there.
 Limit offline behavior tests to the code a skill ships in `scripts/`.
 Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
 Never write fake transcripts.
-Offline checks of case format and grader code do not test skill behavior.
+Offline checks of case format and staging do not test skill behavior.
 
-- For what the gates check, read
-  [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).
-- `python3 scripts/journey_gate_compiler.py` writes the gate program into
-  `autoimprove.json` (`kinds.journey.argv`). To change a gate, edit
-  `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`,
-  then run the compiler. A test fails when a contract differs from its sources.
-- The journey tests in `just test` run offline and call no model.
+- Declare checks shared by every case in `autoimprove.json` under
+  `kinds.journey.checks`. Put a case-specific `checks` list on that case.
+  The chain stager substitutes the chain's ownership checks.
+- Use a required criterion for a rule that needs judgment or must hold
+  even when a check cannot decide. Skillz does not show unknown results
+  to the judge. See [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).
+- Build the archives before running Skillz `validate` and `plan` offline.
+  See `scripts/stage_chain_suite.py` for the release-tree procedure.
 
 ## Durable memory
 
