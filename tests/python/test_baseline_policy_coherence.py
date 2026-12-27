@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 COOK_SKILL = REPO_ROOT / "skills" / "cook" / "SKILL.md"
 COOK_ARCHIVE = REPO_ROOT / "skills" / "cook" / "scripts" / "cook.pyz"
 QUALITY_GATES = REPO_ROOT / "skills" / "cook" / "references" / "quality-gates.md"
-MANIFEST_SCHEMA = REPO_ROOT / "skills" / "ultracook" / "references" / "manifest-schema.json"
+MANIFEST_SCHEMA = REPO_ROOT / "skills" / "cook" / "references" / "manifest-schema.json"
 
 
 def read(path: Path) -> str:

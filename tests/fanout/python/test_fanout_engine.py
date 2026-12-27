@@ -1,7 +1,7 @@
 """Structural tests for the fan-out engine's shipped surface (src/fanout/ + refs).
 
-The fan-out engine is owned by /cook; prompt/schema references remain under
-skills/ultracook/references/ and implementation modules under src/easy_cheese/shared/fanout.
+The fan-out engine is owned by /cook; prompt/schema references live under
+skills/cook/references/ and implementation modules under src/easy_cheese/shared/fanout.
 This guards that every promised reference and module is present so drops surface in CI.
 frontmatter and prose are validated by .github/scripts/validate_skills.py and
 tests/python/test_ultracook_skills.py respectively.
@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-REFERENCES_DIR = REPO_ROOT / "skills" / "ultracook" / "references"
+REFERENCES_DIR = REPO_ROOT / "skills" / "cook" / "references"
 SRC_FANOUT = REPO_ROOT / "src" / "easy_cheese" / "shared" / "fanout"
 
 

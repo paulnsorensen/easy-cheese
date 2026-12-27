@@ -63,9 +63,10 @@ class TestCheeseRoutesToUltracook:
 
 
 class TestSkillTableUpdates:
-    def test_readme_lists_ultracook(self, readme_body: str) -> None:
-        assert "skills/ultracook/SKILL.md" in readme_body
-        assert "/ultracook" in readme_body
+    """The skill tables list only skills that exist; the stub is removed."""
 
-    def test_agents_lists_ultracook(self, agents_body: str) -> None:
-        assert "/ultracook" in agents_body
+    def test_readme_does_not_list_ultracook(self, readme_body: str) -> None:
+        assert "| `/ultracook` |" not in readme_body
+
+    def test_agents_does_not_list_ultracook(self, agents_body: str) -> None:
+        assert "| `/ultracook` |" not in agents_body

@@ -221,3 +221,5 @@
 - 2026-12-27 · declared-journey-checks · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md, decisions/live-runs-test-skill-instructions.md, age-selection-recheck.md, gotchas/age-review-lock-invariants.md, chain-suite-run-history.md · Replaced inline graders with Skillz checks and case criteria. Recorded what an unknown result and a staged chain can prove.
 
 - 2026-12-27 · declared-journey-checks · written-with-retrieval-warning · decisions/live-runs-test-skill-instructions.md · The title ranked first. “Why not write fake transcripts?” ranked the decision fourth, after the case authoring, eval gates and verification conditions pages.
+
+- 2026-12-27 · remove-ultracook-stub · curated · architecture/ultracook-runtime-retirement.md · the `skills/ultracook/` stub directory is removed; the seven fan-out references moved to `skills/cook/references/`; `/cheese` owns the `/ultracook` redirect; runtime names and `_RETIRED_REDIRECT_SKILLS` are unchanged.

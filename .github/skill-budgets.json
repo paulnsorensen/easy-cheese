@@ -2,11 +2,13 @@
   "nested_references_allowlist": [],
   "orphaned_references_allowlist": [
     "skills/cheese/references/ask-user-question-sources.md",
-    "skills/ultracook/references/decomposer-prompt.md",
-    "skills/ultracook/references/pr-plan-schema.json",
-    "skills/ultracook/references/pr-planner-prompt.md",
-    "skills/ultracook/references/spawn-primitive-reference.md",
-    "skills/ultracook/references/wiring-prompt.md"
+    "skills/cook/references/curd-prompt.md",
+    "skills/cook/references/decomposer-prompt.md",
+    "skills/cook/references/manifest-schema.json",
+    "skills/cook/references/pr-plan-schema.json",
+    "skills/cook/references/pr-planner-prompt.md",
+    "skills/cook/references/spawn-primitive-reference.md",
+    "skills/cook/references/wiring-prompt.md"
   ],
   "skills": {
     "affinage": 3292,
@@ -25,7 +27,6 @@
     "press": 1935,
     "python-authoring": 1544,
     "skill-authoring": 1596,
-    "ultracook": 410,
     "wheypoint": 2063
   }
 }
