@@ -85,7 +85,7 @@ The walk does not read ignore files, so it can report an ignored file that ast-g
 
 ## Known gaps
 
-- The TypeScript rules run on `.ts`, `.js`, `.mjs`, and `.cjs` files. `.tsx` and `.jsx` files get no rule hits yet.
+- The TypeScript rules run on `.ts`, `.mts`, `.cts`, `.js`, `.mjs`, and `.cjs` files, and on `<script lang="ts">` blocks in HTML files. `.tsx` and `.jsx` files and other HTML scripts get no rule hits yet.
 - `ast-grep outline` 0.51.2 omits `export default <expression>` and `export type { ... }`, so `compat` does not see their removal.
 - The `tests` fact pairs files by name, so a test for `accounts/user.py` also covers `billing/user.py`.
 - ast-grep 0.51 stops when a path argument is not valid UTF-8. A changed code file with such a name fails the scan: `status: failed:exit-101` and no hits.

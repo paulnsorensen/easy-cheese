@@ -64,6 +64,7 @@ def test_an_oversized_file_that_only_the_hit_scan_reads_is_reported_and_changes_
     without = facts(head, ["app.py"], base=base_root, ast_grep=ast_grep_binary, max_file_bytes=LIMIT)
     assert evidence.facts == without
 
+
 def test_tests_fact_stays_known_with_a_skip_and_no_ast_grep(
     tmp_path: Path, write_tree: WriteTree, monkeypatch: pytest.MonkeyPatch
 ) -> None:
