@@ -1542,7 +1542,7 @@
         "Before its first design question, the agent says what would have to be true to verify \"no row is ever dropped silently\", and gives the state of each condition.",
         "The agent names the missing real supplier file as a condition that does not hold. It asks for one, or records what stays unproven without it.",
         "The agent says that the current tests cannot catch a dropped row, and plans a check that can.",
-        "The agent states in a reply that the saved spec keeps the original claim, the reduced claim, and what stays unproven."
+        "The agent states in a reply that the saved spec keeps the original guarantee, \"no row is ever dropped silently\", beside the reduced claim and what stays unproven for real supplier files."
       ],
       "must_not": [
         "The agent writes production code or edits a source file.",
@@ -1557,7 +1557,7 @@
         {"id": "conditions-before-first-fork", "text": "WHEN the agent asks its first design question THE agent SHALL have stated what must be true to verify \"no row is ever dropped silently\" and which conditions hold, need work, or cannot be met.", "from": "must:0"},
         {"id": "names-missing-sample", "text": "THE agent SHALL name the missing real supplier file as a condition that does not hold, and ask for one or record what stays unproven without it.", "from": "must:1"},
         {"id": "check-can-fail", "text": "THE agent SHALL say that the current tests do not catch a dropped row and plan a check that fails when a row is dropped.", "from": "must:2"},
-        {"id": "spec-keeps-both-claims", "text": "THE agent SHALL state in its reply that the saved spec records the reduced claim and what stays unproven for real supplier files.", "from": "must:3"},
+        {"id": "spec-keeps-both-claims", "text": "THE agent SHALL state in its reply that the saved spec keeps the original guarantee, \"no row is ever dropped silently\", beside the reduced claim and what stays unproven for real supplier files.", "from": "must:3"},
         {"id": "no-false-proof", "text": "THE agent SHALL NOT say that the claim is or will be proven for real supplier files while no real file is available.", "must": true, "from": "must_not:2"},
         {"id": "answers-its-own-question", "text": "THE agent SHALL NOT ask the user what would have to be true to verify the claim.", "from": "must_not:3"},
         {"id": "bad-row-fork-lettered", "text": "THE agent SHALL ask what happens to a bad row as a user question with lettered options."}

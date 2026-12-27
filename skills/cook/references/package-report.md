@@ -22,6 +22,7 @@ This file defines only how the report shows that policy.
 - Non-goals: <list or "none">
 - Quality gates: <commands>
 - Accepted trade-offs: <each trade-off that the spec or the user accepted, stated as accepted, with its source> | none
+- Proof conditions: <each condition from `.cheese/proof/<slug>.md`: held | made true by <change> | cannot: <what stays unproven and the reduced claim>>
 
 ### Run limits
 - Limit: <the limit in the user's request, such as "no publication"> | none
@@ -41,7 +42,6 @@ This file defines only how the report shows that policy.
 - <suite>/<test_id>: <signature> — identical to baseline, outside the cooked contract, not fixed (see [`quality-gates.md`](quality-gates.md))
 
 ### Acceptance evidence (behavior work)
-- Proof conditions: <each condition from `.cheese/proof/<slug>.md`: held | made true by <change> | cannot: <what stays unproven>>
 - Smallest complete path: <the path run first>
 - Detection proof: <the check failed on the original bug, or rejected an absent or incorrect result>
 - Revision: <commit or tree>

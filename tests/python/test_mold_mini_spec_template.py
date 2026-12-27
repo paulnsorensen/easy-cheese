@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from easy_cheese.skills.mold.validate_spec import validate
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VALIDATOR = REPO_ROOT / "src" / "easy_cheese" / "skills" / "mold" / "validate_spec.py"
 TEMPLATE = REPO_ROOT / "skills" / "mold" / "references" / "mini-spec-mode.md"
@@ -145,14 +147,8 @@ def _strict_output(tmp_path: Path, text: str) -> str:
     """Return the strict validation errors of a spec, or an empty string when it passes."""
     spec = tmp_path / "spec.md"
     _ = spec.write_text(text, encoding="utf-8")
-    result = subprocess.run(
-        [sys.executable, str(VALIDATOR), "--strict", str(spec)],
-        capture_output=True,
-        text=True,
-    )
-    output = result.stdout + result.stderr
-    assert (result.returncode != 0) == ("ERROR:" in output), output
-    return output if result.returncode else ""
+    errors, _ = validate(spec, strict=True)
+    return "\n".join(errors)
 
 
 def _strict_errors(tmp_path: Path, demonstration: str) -> str:

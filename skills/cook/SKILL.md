@@ -81,7 +81,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    - check: <the command that shows it>
    - holds: <condition> (<evidence>)
    - make true: <condition> (<work to do first>)
-   - cannot: <condition> (<what stays unproven>)
+   - cannot: <condition> (unproven: <gap>; reduced claim: <what holds>)
    ```
 
    Print the shape-check block from `../mold/references/shape-check.md` inside the Contract, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.

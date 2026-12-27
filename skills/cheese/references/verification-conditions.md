@@ -51,7 +51,7 @@ Proof: <the claim, as a person observes it>
 ```
 
 Use one line for each condition, and omit a state that has none.
-When every condition holds, print one line: `Proof: <claim>; check: <command>; every condition holds`.
+When every condition holds, print one line. Repeat `holds: <condition> (<evidence>)` for each checked condition: `Proof: <claim>; check: <command>; holds: <condition> (<evidence>); ...`.
 Most small changes need only that line.
 
 ## Where the block goes

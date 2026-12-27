@@ -8,7 +8,7 @@ Proof: <the symptom is gone, as the user observes it>
 - check: <the loop command>
 - holds: <condition> (<evidence>)
 - make true: <condition> (<work to do first>)
-- cannot: <condition> (<what stays unproven>)
+- cannot: <condition> (unproven: <gap>; reduced claim: <what the check shows>)
 ```
 
 The loop makes the `make true` conditions true. A `cannot` condition limits the confidence of the named cause.
