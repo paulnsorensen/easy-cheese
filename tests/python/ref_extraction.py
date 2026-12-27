@@ -12,7 +12,6 @@ from pathlib import Path
 
 _FENCE_RE = re.compile(r"(?m)^(`{3,})[^\n]*\n.*?^\1[ \t]*$", re.DOTALL)
 _MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-_MD_FILE_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+\.md)\)")
 _BACKTICK_RE = re.compile(r"`([^`]+)`")
 _PROSE_REF_RE = re.compile(r"^(?:\.\./)+[\w./-]+\.md(?:#[\w-]+)?$|^references/[\w./-]+\.md(?:#[\w-]+)?$")
 
@@ -46,19 +45,19 @@ def relative_md_refs(text: str) -> list[str]:
 def expand_links(section: str, root: Path) -> str:
     """Return ``section``, then the text of each file that it links to, directly or not.
 
-    Links resolve from ``root``. Each file appears once, at its first link, behind a
-    `--- resolved reference: <path from root> ---` marker. The first position of a
-    phrase is thus the same as when a file repeats for each path of links to it,
-    but the text does not grow exponentially.
+    Links resolve from ``root``, without their `#fragment`. Each file appears once, in
+    depth-first order of its first link, behind a
+    `--- resolved reference: <path from root> ---` marker. Repeating a file for each
+    path of links to it would make the text grow exponentially.
     """
     top = root.resolve()
     seen: set[Path] = set()
 
     def expand(text: str, base: Path) -> str:
         parts = [text]
-        for match in _MD_FILE_LINK_RE.finditer(text):
-            target = (base / match.group(1)).resolve()
-            if target in seen or not target.exists():
+        for match in _MD_LINK_RE.finditer(text):
+            target = (base / match.group(1).split("#", 1)[0]).resolve()
+            if target.suffix != ".md" or target in seen or not target.exists():
                 continue
             seen.add(target)
             parts.append(f"\n--- resolved reference: {os.path.relpath(target, top)} ---\n")

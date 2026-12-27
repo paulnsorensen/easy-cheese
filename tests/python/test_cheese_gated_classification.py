@@ -77,10 +77,11 @@ def test_cheese_skill_and_transport_reference_exist() -> None:
 
 def test_gated_branch_points_at_transport_reference_not_a_copy() -> None:
     # Rule 1: the gated branch links to the § When to structure chokepoint
-    # rather than restating its definitions inline.
-    section = expand_links(_section(_text(), "--continue"), CHEESE.parent)
-    assert "references/ask-user-question.md" in section
-    assert "When to structure" in section
+    # rather than restating its definitions inline. The check reads only the
+    # bullet, because the linked files hold both phrases too.
+    bullet = _gated_bullet(_text())
+    assert "(ask-user-question.md)" in bullet
+    assert "When to structure" in bullet
 
 
 def test_gated_branch_classifies_before_choosing_a_transport() -> None:
