@@ -209,4 +209,4 @@
 
 - 2026-12-27 · pr-985 · merged · architecture/journey-eval-gates.md · a live Claude trace holds no user turns, a `result` event ends each turn, and a loaded skill body is synthetic user text; the cheese gate size after #985.
 
-- 2026-12-26 · cheese-same-turn-dispatch · curated · architecture/journey-eval-gates.md · the owner ruled that Cheese announces a route and starts it in the same turn; the chain gate checks this with `announced-not-dispatched` and `dispatched-unannounced`. No live run.
+- 2026-12-26 · cheese-same-turn-dispatch · curated · architecture/journey-eval-gates.md, easy-cheese-manifesto.md, age-selection-recheck.md · the owner ruled that Cheese announces a route and starts it in the same turn; the chain gate checks this with `announced-not-dispatched` and `dispatched-unannounced`. No live run.

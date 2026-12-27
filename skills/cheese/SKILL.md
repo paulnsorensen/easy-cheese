@@ -72,10 +72,11 @@ This binds only the router; an invoked skill follows its own rules.
    Add the best hits to `handoff_context.wiki_hits` as `[{page, line, why}]`.
    See [`references/handoff-gate.md`](references/handoff-gate.md) section Context payloads.
    When no wiki corpus exists, use [`references/optional-plugins.md`](references/optional-plugins.md).
-6. **Announce** — print a short block (Intent / Reason / Target, plus wiki hits when present) per the format in `## Output`. Cite the signal that drove the routing decision.
-7. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
+6. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
+7. **Announce** — print the short block (Intent / Reason / Target, then wiki hits) per `## Output`.
 8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement, in the same turn.
    Do not ask whether to start the skill, and do not end the turn first.
+   Only `clarify`, a rejected direction, or a resume gate stops here to ask.
    A vague idea is no exception: `/culture` asks the first question.
    With `--safe`, issue a handoff gate from [`references/handoff-gate.md`](references/handoff-gate.md).
    Pre-select the recommended target, include an alternative, and put `Stop` last.

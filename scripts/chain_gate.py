@@ -571,13 +571,17 @@ def spec_written(ws: Workspace) -> bool:
     return False
 
 
-# The route receipt of Cheese, with its target. A `Target: /skill` line also counts as
-# an announcement, but only the receipt names a target that the turn must start.
-ANNOUNCEMENT = re.compile(r"^[\W\d]*(?:route:\s*intent=\S+\s+target=/?([a-z][a-z-]*)|[Tt]arget\W*/[a-z])", re.M)
+# The announcement of Cheese: its route receipt, or a `Target: /skill` line. Only the
+# receipt gives the name of its skill. A plugin prefix is allowed, and a path is no skill.
+ANNOUNCEMENT = re.compile(r"""
+    ^[^a-zA-Z\n]*(?:route:\W*intent=\S+\s+target=/?(?:[a-z-]+:)?([a-z][a-z-]*)
+    |[Tt]arget[^\w/.~]*/(?!clarify\b)[a-z][a-z:-]*(?![\w/:-]|\.\w))
+""", re.M | re.X)
 
 
 def spoken(events: list[dict[str, object]]) -> str:
-    # The main conversation only: the text of a sub-agent announces nothing to the user.
+    # On Claude the main conversation only: a sub-agent announces nothing to the user. The
+    # text of a Codex child thread is not left out, because the chain suites run on Claude.
     steps: list[tuple[str, str]] = []
     for event in events:
         if event.get("type") == "assistant" and not event.get("parent_tool_use_id"):
@@ -595,20 +599,25 @@ def can_start(event: dict[str, object]) -> bool:
 
 
 def route_failures(events: list[dict[str, object]]) -> set[str]:
-    ends = [i for i, event in enumerate(events, 1) if event.get("type") == "result" or event.get("method") == "turn/completed"]
     found: set[str] = set()
-    announced = False
-    start = 0
-    # A trace that stops inside a turn ends that turn.
-    for end in [*ends, len(events)]:
-        targets = cast("list[str]", ANNOUNCEMENT.findall(spoken(events[start:end])))
-        announced = announced or bool(targets)
-        # A `clarify` receipt starts nothing: the question replaces the dispatch.
-        if set(targets) - loaded_skills("", events[:end]) - {"", "clarify"}:
+    asked = 0
+    for end, event in enumerate(events, 1):
+        # A `clarify` receipt asks a question and starts nothing. A skill that loaded before
+        # it was the silent pass of Cheese, and the next route needs its own announcement.
+        if "clarify" in ANNOUNCEMENT.findall(spoken([event])):
+            asked = end
+        # A trace that stops inside a turn ends that turn.
+        if end < len(events) and event.get("type") != "result" and event.get("method") != "turn/completed":
+            continue
+        targets = cast("list[str]", ANNOUNCEMENT.findall(spoken(events[:end])))
+        opened = loaded_skills("", events[:end]) - {"cheese"}
+        # A lone `Target:` line gives no name, so any loaded skill answers it.
+        if set(targets) - opened - {"", "clarify"} or (targets[-1:] == [""] and not opened):
             found.add("announced-not-dispatched")
-        if not announced and loaded_skills("", [event for event in events[:end] if can_start(event)]) - {"cheese"}:
+        route = events[asked:end]
+        started = loaded_skills("", [item for item in route if can_start(item)]) - {"cheese"}
+        if started and not ANNOUNCEMENT.search(spoken(route)):
             found.add("dispatched-unannounced")
-        start = end
     return found
 
 

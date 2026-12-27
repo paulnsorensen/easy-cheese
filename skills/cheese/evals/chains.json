@@ -107,7 +107,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -222,7 +222,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -334,7 +334,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
         }
       ]
@@ -447,7 +447,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -561,7 +561,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
         }
       ]
@@ -655,7 +655,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -761,7 +761,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -880,7 +880,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -991,7 +991,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -1101,7 +1101,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -1232,7 +1232,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
         }
       ]
@@ -1363,7 +1363,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": false
         }
       ]
@@ -1462,7 +1462,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
@@ -1563,7 +1563,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` announces a route to a skill, THE assistant SHALL start that skill in the same turn, without asking the user whether to start it.",
+          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
       ]
