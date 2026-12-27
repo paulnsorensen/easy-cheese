@@ -65,7 +65,7 @@ Add exactly one row for each probe. Record the real outcome. Never invent a row.
 - AC-2: <verifiable check 2>
 
 ## Acceptance demonstration
-Optional on a Quick-tier mini-spec (`source: agent-mini-spec`); include it when a realistic end-to-end check is not obvious from `## Acceptance`. Required on an early curd (`source: mold-curd-mini-spec`). When present, `validate-spec --strict` checks it: behavior work fills all seven rows, each non-empty, and non-behavior work writes one line instead: `n/a: <reason>`.
+Optional on a Quick-tier mini-spec (`source: agent-mini-spec`); include it when a realistic end-to-end check is not obvious from `## Acceptance`, or when a verification condition does not hold. Required on an early curd (`source: mold-curd-mini-spec`). When present, `validate-spec --strict` checks it: behavior work fills all seven rows, each non-empty, and non-behavior work writes one line instead: `n/a: <reason>`. When this section is `n/a: <reason>`, the block goes at the end of `## Acceptance`.
 Include one plausible false success and how the check rejects it. Keep rows independent of the implementation.
 
 | Field | Value |
@@ -77,6 +77,12 @@ Include one plausible false success and how the check rejects it. Keep rows inde
 | Real boundaries | <real systems crossed, not mocked> |
 | False success | <plausible wrong result and how the check rejects it> |
 | Evidence | <artifact or output that proves it> |
+
+Proof: <the claim, as a person observes it>
+- check: <the command or action that shows it>
+- holds: <condition> (<evidence>)
+- make true: <condition> (<AC-n that makes it true>)
+- cannot: <condition> (unproven: <what stays unproven>; reduced claim: <what the check shows>)
 
 ## Test Contracts
 Optional. Include this section only when the spec benefits from it.

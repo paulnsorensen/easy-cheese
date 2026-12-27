@@ -3,10 +3,11 @@
 A chain case starts in `/culture` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: what Culture hands over, and what the next skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages them with every sibling skill as a read-only companion and with the chain gate.
-The chain gate fails a run in which a spec, a source edit, or a push has no owning skill loaded.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
+Skillz checks for a source owner before edits, Mold or Cook before spec edits, and Plate before publication.
 
-Only Culture behavior is a `must` criterion, and each case holds at most three.
+Only Culture behavior is a `must` criterion.
 A criterion about Mold, Cook, or Briesearch grades only what the current text of that skill requires, and it is never `must`.
 The prototype chains distinguish a direct request (scan) from an accepted offer (gzip). The refusal stays in the single-skill suite.
 
