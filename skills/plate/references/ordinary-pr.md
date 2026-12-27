@@ -3,6 +3,7 @@
 Use this path only after the final writing gate, the green quality gate, named-file
 staging, the commit, and the commit verification.
 It covers the `single` shape and the `orthogonal_flat` shape (independent PRs off the trunk).
+For the `orthogonal_flat` shape, load [`independent-prs.md`](independent-prs.md) before you publish a group.
 
 ## New PR
 
@@ -26,23 +27,6 @@ It covers the `single` shape and the `orthogonal_flat` shape (independent PRs of
 7. Verify with `gh pr view --json number,url,title,baseRefName,headRefName,state`.
 
 Do not use `--fill` when it would omit artifact or verification details.
-
-## Independent PRs
-
-Use this section for the `orthogonal_flat` shape. Base every group on the trunk. A group has no `depends_on`.
-Record the evidence as topology `stacked`, provider `ordinary`, and a `pr_plan` with shape `orthogonal_flat`.
-`validate-publication` accepts provider `ordinary` with topology `stacked` only for that plan shape.
-Emit the carving commands once: `python3 skills/plate/scripts/plate.pyz carve-flat --source-branch <source> --pr-plan <plan-path>`.
-The JSON `groups` list follows plan order. Each entry holds `branch`, `base`, `carve`, and `restore`.
-For each group, in plan order:
-
-1. Run the group's `carve` commands. They create the branch from the trunk and cherry-pick its commits in order.
-   When one commit mixes groups, check out the group's whole files from the source branch and create a new commit instead of the cherry-pick.
-2. Run the quality gate on the group branch. Halt at `quality gate` for that group when it fails.
-3. Publish the group as a `## New PR`. Its body describes only its own group.
-4. Run the group's `restore` command before the next group.
-
-Leave the source branch unchanged. Report every PR URL in plan order.
 
 ## Existing ordinary PR
 
@@ -71,8 +55,7 @@ Publication-relevant GitHub operations remain here:
   commits make existing metadata inaccurate. Run `check-pr-body` on that file first,
   with the same flags as `## New PR` step 4, `--diagram-base origin/<base>` included.
 - Use `gh pr ready <number>` only when asked to publish a draft.
-- Use `gh pr checks` to verify publication context. CI triage, review, comments,
-  and merge stay outside `/plate`. Use the `gh` CLI directly for that work.
+- Use `gh pr checks` to verify publication context.
 
 Query the current head for an existing PR before creation.
 If a PR exists, switch to the existing-PR path. Do not rely on a failed create call.
@@ -82,10 +65,7 @@ If a PR exists, switch to the existing-PR path. Do not rely on a failed create c
 A reviewer reads a short body. Agent-written bodies that claim changes the diff lacks lose reviewer trust.
 When the repository tracks `.github/PULL_REQUEST_TEMPLATE.md`, use its section headings.
 Otherwise use `## Why`, `## What changed`, `## Non-obvious changes`, `## How to verify`, and `## Risk`.
-`check-pr-body` enforces the 40-line cap, the required headings, the `Plated as` line, the filler-word ban,
-the diagram that `--diagram-base` triggers, the ids and link that `--spec` requires, and, for a stack layer, the `Stack: <n> of <total>` line.
-It rejects a mermaid block that names two or more PRs or marks `this PR`, because a chart of PRs shows no code.
-The 20-line cap for a small change, the claims, and the reading order stay a judgment call.
+`check-pr-body` enforces the mechanical rules of this contract, and the other rules stay a judgment call.
 Keep the body file transient unless the repository tracks PR templates or release artifacts.
 Leave a transient body file unstaged after verification.
 
@@ -118,7 +98,7 @@ Claims:
 - A semantics-altering change names the changed behavior or contract and its observable verification.
   A logic change names the test that fails before the change.
 - A `## Non-obvious changes` section names every hunk whose intent is not visible from the diff alone, with one line of reason each.
-  Write `None` when every hunk is self-evident. Author-annotated reviews carry markedly lower defect density (Cisco review data).
+  Write `None` when every hunk is self-evident.
 - List generated files, such as `.pyz` archives and lockfiles, as generated. Tell the reviewer to skip them.
 - Add the topology line `Plated as <shape>: <reason>`. A stack layer adds one line: `Stack: <n> of <total>. Below: #<pr>. Above: #<pr>.`
   That line is the whole stack map. Do not draw the stack order.
@@ -132,7 +112,6 @@ Pick it with the checklist and the smallest-set rules in [`diagrams.md`](../../c
 When several items apply, draw the one that shows the riskiest change.
 
 Add no diagram to a small fix, a docs-only pull request, or an independent PR.
-Never draw the PR stack, such as `main --> #18 --> #19 --> #20`. It repeats the `Stack:` line and shows no code.
 A stack layer gets a diagram only when its own diff calls for one.
 `check-pr-body --diagram-base <base>` applies the three-module flow item to the paths changed since `<base>`.
 It requires a `flowchart` when three or more code modules change and one is added, removed, or renamed.

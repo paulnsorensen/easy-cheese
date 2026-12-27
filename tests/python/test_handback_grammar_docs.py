@@ -21,7 +21,7 @@ EDITED_FILES = (
     SKILLS / "pasteurize" / "SKILL.md",
     SKILLS / "age" / "references" / "report-example.md",
     SKILLS / "wheypoint" / "SKILL.md",
-    SKILLS / "ultracook" / "references" / "wiring-prompt.md",
+    SKILLS / "cook" / "references" / "wiring-prompt.md",
 )
 
 
