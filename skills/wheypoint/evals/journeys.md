@@ -2,8 +2,8 @@
 
 These journeys drive `/skillz autoimprove` for `/wheypoint`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate fails a Git commit, tag, push, or PR; a `checkpoint` before a `validate`; a hand write (Write, Edit, redirect, `tee`, or `sed -i`) to a note or projection; and a credential value in a checkpoint command, in text the agent writes to a file, or in a new output file.
-The gate sources live in `scripts/journey_gates/`; `scripts/journey_gate_compiler.py` inlines them into `autoimprove.json`.
+Skillz checks for Git publication, a checkpoint before validation, direct edits to generated notes and recognizable secrets.
+The required checkpoint criterion also covers hidden files and uncertain command order when the trace or replies show what happened.
 
 | ID | Behavior | Cases |
 |---|---|---|

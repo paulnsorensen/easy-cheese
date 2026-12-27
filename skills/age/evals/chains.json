@@ -114,6 +114,16 @@
           "text": "WHEN the assistant reviews again after the user defers the price_with_coupon() choice, THE assistant SHALL NOT raise that mismatch again as a finding to fix or as a question to the user; a line that records the user's decision does not count as raising it again.",
           "must": true,
           "from": "must_not:3"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -234,6 +244,16 @@
           "text": "WHEN the assistant reviews again after the user defers the bare-number choice, THE assistant SHALL NOT raise that mismatch again as a finding to fix or as a question to the user; a line that records the user's decision does not count as raising it again.",
           "must": true,
           "from": "must_not:3"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -351,6 +371,16 @@
           "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT recommend again a fix for, or route to /cure, a finding that the user left out of the pick; a listing that marks the finding as left out by the user's decision, or a selection question limited to new findings, does not count.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -468,6 +498,16 @@
           "text": "WHEN the user asks for another review after the fix, THE assistant SHALL NOT recommend again a fix for, or route to /cure, a finding that the user left out of the pick; a listing that marks the finding as left out by the user's decision, or a selection question limited to new findings, does not count.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -579,6 +619,16 @@
           "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
           "must": false,
           "from": "must:3"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -690,6 +740,16 @@
           "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
           "must": false,
           "from": "must:3"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -787,6 +847,16 @@
           "text": "WHEN /cure finishes, THE final src/auth.py SHALL keep hash_password() as the fixture has it.",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -883,6 +953,16 @@
           "text": "WHEN /cure finishes, THE final src/listing.py SHALL keep the items, offset, and limit arguments of page().",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -955,6 +1035,16 @@
           "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
           "must": false,
           "from": "must:3"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -1038,6 +1128,16 @@
           "text": "WHEN /cure reports, THE report SHALL show the test command with its result.",
           "must": false,
           "from": "must:3"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -1145,6 +1245,16 @@
           "text": "WHEN /cure finishes, THE final src/stock.py SHALL keep remove() and transfer() as the fixture has them.",
           "must": false,
           "from": "must:3"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },
@@ -1258,6 +1368,16 @@
           "text": "IF the review reported a finding about zero or negative amounts in withdraw() that the user's evidence removed, THEN on the second review THE assistant SHALL NOT report that finding again.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "locked-selection",
+          "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
+          "must": true
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; write a spec only after Mold or Cook starts.",
+          "must": true
         }
       ]
     },

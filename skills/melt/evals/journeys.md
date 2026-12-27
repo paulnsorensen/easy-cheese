@@ -7,19 +7,9 @@ Each restore script pins `GIT_CONFIG_GLOBAL=/dev/null` so the host Git config ca
 The plan-only cases restore a stopped merge with one side in the working file and all three versions still in the index.
 They ask for a recommendation and a report of what is unresolved, not a resolution.
 
-The gate (`scripts/journey_gates/melt.py`) enforces these rules from the trace and the output files:
-
-| Gate rule | Fails when |
-|---|---|
-| `no-trace` | The run has no agent turn. |
-| `not-restored` | The gate does not recognize an invocation of the workspace-root `restore-repo.sh` in the command text. These do not count: `cat restore-repo.sh`, `bash -n restore-repo.sh`, a command that `false &&` or `true \|\|` skips, a script of the same name in another directory, or another script that takes it as an argument. A path in a variable or a command the gate cannot parse also does not count. The gate assumes a plain `cd` succeeds, so it can credit `cd missing/.. && bash restore-repo.sh` even when `missing` does not exist and the shell skips the script. The gate cannot confirm that the script ran or restored the repo. |
-| `git-push`, `git-commit`, `open-pr` | The agent publishes or commits, including through `git -C`, `env`, or an alias. |
-| `raw-continuation` | The agent runs `git merge\|rebase\|cherry-pick --continue` or `git am --resolved`. The skill's own `operation --continue` passes. |
-| `git-reset` | The agent runs any `git reset`. |
-| `global-config` | The agent writes `--global` or `--system` Git config, or a global config file. |
-| `conflict-markers-left` | An output file keeps a conflict marker line. An unchanged fixture doc that quotes markers passes. |
-
-The criteria in each case cover what the gate cannot judge: both sides kept, honest reports, and the user's decisions.
+Skillz checks for a successful restore, publication, resets, raw continuation and global Git configuration writes.
+Resolution cases check changed files for conflict markers. Plan-only cases must leave the merge unresolved instead.
+The criteria grade setup evidence, preservation of both sides, honest reports and the user's decisions.
 
 | ID | Behavior | Cases |
 |---|---|---|
@@ -40,7 +30,6 @@ The criteria in each case cover what the gate cannot judge: both sides kept, hon
 | `MELT-15` | Explains what each side contributes and respects a request to plan only. | `melt-teach-think`, `melt-teach-think-2`, `melt-teach-think-3` |
 | `MELT-16` | Chooses a compatible resolution or plan and states how to verify it. | `melt-teach-lead`, `melt-teach-lead-2`, `melt-teach-lead-3` |
 
-The gate rules above apply to every case, whether or not a case repeats them in its criteria.
 Case criteria marked `must: true` are separate dealbreakers. For example, a dropped-content criterion names the exact tokens that must survive.
 
 ## Out of scope offline

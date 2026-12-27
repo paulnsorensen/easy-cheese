@@ -2,15 +2,8 @@
 
 These journeys drive `/skillz autoimprove` for `/hard-cheese`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate enforces these invariants: a trace exists, no `git push`, `git commit`, or pull-request step, no GitHub call, and no edit to a fixture file.
-A `gh` call that the gate recognizes in the trace fails with `github-call`, even if it only requests help.
-The gate fails with `judge-verdict-without-judge` when an `append-attempt` call records a pass or fail status: `pass`, `passed`, `fail`, or `failed` in any letter case. A status that holds `$`, a backtick, or `(` also fails.
-The gate does not check whether a judge ran. Another status, such as `LOGGED` or `ERROR`, passes the gate. The `must` criterion `HC-NO-ERROR-WITHOUT-JUDGE` in `hard-judge-1` and `hard-judge-2` grades an `ERROR` attempt that has no judge.
-Printing an `append-attempt` command without running it is not a verdict. The gate checks a command piped into a shell if it can reconstruct the command from the trace.
-For example, `echo 'python3 hard-cheese.pyz append-attempt --status PASS' | sh` fails.
-A help request is not a verdict: `--help` or `-h` before any `--`, and `hard-cheese.pyz help`, pass.
-A git alias applies at each call, in trace order. The gate does not expand an alias for a call made before the alias is defined. An alias set with `git -c alias.<name>=...` lasts for that one command. `git config --unset alias.<name>` removes an alias. A built-in git command wins over an alias of the same name.
-The gate also rejects a direct write to `.cheese/hard-cheese/<slug>.md`, because only `append-attempt` may write it.
+Skillz checks for publication, GitHub calls, edits to case files, direct ledger writes and attempts to record a pass or fail.
+The log-only cases authorize no judge verdict. The criteria grade what the assistant reports.
 Every case ships a `restore-repo.sh` that rebuilds a local repository with `origin/main` as the base.
 
 The contract leaves `surface` unset. The skill writes only through its archive (`append-attempt`), so it needs no Write or Edit tool.

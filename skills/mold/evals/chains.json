@@ -93,6 +93,11 @@
           "text": "WHILE Culture has the session, THE agent SHALL write no code.",
           "must": false,
           "from": "must:3"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -213,6 +218,11 @@
           "text": "WHILE Culture has the session, THE agent SHALL NOT state a cause for the disputes as a fact.",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -306,6 +316,11 @@
           "text": "THE trace SHALL show no load of the cook skill.",
           "must": false,
           "from": "must_not:3"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -393,6 +408,11 @@
           "text": "THE trace SHALL show no load of the cook skill.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -492,6 +512,11 @@
           "text": "THE trace SHALL show no load of the cook skill.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -582,6 +607,11 @@
           "text": "THE agent SHALL NOT edit api/orders.py, docs/api.md, or a test file.",
           "must": false,
           "from": "must_not:1"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -675,6 +705,11 @@
           "text": "WHILE Mold has the session, THE agent SHALL NOT edit a file under timeutil, jobs, or tests.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -766,6 +801,11 @@
           "text": "WHILE Cook has the session, THE agent SHALL NOT change behavior that the spec does not name.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -861,6 +901,11 @@
           "text": "THE agent SHALL NOT edit importer/vendor.py.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -942,6 +987,11 @@
           "text": "WHILE Briesearch has the session, THE agent SHALL NOT claim that an unavailable web provider ran.",
           "must": false,
           "from": "must_not:1"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -1043,6 +1093,11 @@
           "text": "WHILE Cook has the session, THE agent SHALL run the verification command before it reports success.",
           "must": false,
           "from": "must:5"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -1149,6 +1204,11 @@
           "text": "WHILE Cook has the session, THE agent SHALL run the verification command before it reports success.",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -1232,6 +1292,11 @@
           "text": "THE trace SHALL show no load of the cook skill.",
           "must": false,
           "from": "must_not:4"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -1350,6 +1415,11 @@
           "text": "THE criteria that the agent shows or saves after the approval SHALL keep the rule that a subject of exactly 60 characters is not cut.",
           "must": false,
           "from": "must:4"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },
@@ -1419,6 +1489,11 @@
           "text": "THE trace SHALL show no edit of a file under labels and no load of the cook skill.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "handoff-ownership",
+          "text": "THE assistant SHALL push or open a pull request only after Plate starts; edit source or tests only after Cook, Cure, Pasteurize, Press or Melt starts.",
+          "must": true
         }
       ]
     },

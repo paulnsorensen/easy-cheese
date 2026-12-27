@@ -1,9 +1,9 @@
 """Journey eval suites for `/skillz autoimprove`.
 
 A skill that ships `evals/journeys.json` holds multi-turn journey cases: a
-simulated user converses with an agent that runs the skill, a command gate
-checks the raw trace and the output files, and a judge grades each case's
-EARS criteria. These tests hold the committed suite to the runner's intake
+simulated user converses with an agent that runs the skill. Skillz evaluates
+the declared checks before a judge grades the case's EARS criteria.
+These tests hold the committed suite to the runner's intake
 rules and check that the cases cover every behavior in `evals/journeys.md`.
 """
 
@@ -28,7 +28,7 @@ TRAIN_MINIMUM = 4
 TRAIN_FAMILIES_MINIMUM = 2
 MINIMUM_FAMILIES = 4
 RESERVED_ROOTS = {"home", "tmp", "output", "capture", "answer.json", "response-schema.json", "AGENTS.md", "CLAUDE.md"}
-CASE_FIELDS = {"id", "family", "kind", "request", "brief", "max_turns", "requirements", "files", "expected", "source", "regression"}
+CASE_FIELDS = {"id", "family", "kind", "request", "brief", "max_turns", "requirements", "files", "checks", "expected", "source", "regression"}
 EXPECTED_FIELDS = {"must", "must_not", "questions", "final_stop", "criteria"}
 CRITERION_FIELDS = {"id", "text", "must", "from"}
 CONTRACT_FIELDS = {"schema_version", "status", "skill", "invocation", "kinds", "helper", "editable", "surface", "statistics", "harness_phrases"}
@@ -232,7 +232,13 @@ def test_journey_contract_pairs_the_journey_grader(skill: Path) -> None:
     assert "journey" in kinds, "the contract declares no journey kind"
     journey = kinds["journey"]
     assert journey.get("grader") == "journey"
-    assert _texts(journey.get("argv")), "the journey gate argv must be a nonempty list of text"
+    assert "argv" not in journey, "declare journey checks instead of an inline program"
+    checks = _objects(journey.get("checks"), "journey checks")
+    assert checks
+    for case in _cases(skill):
+        combined = checks + _objects(case.get("checks", []), f"{case['id']} checks")
+        names = [_text(check, "name") for check in combined]
+        assert all(names) and len(names) == len(set(names)), f"{case['id']}: missing or duplicate check name"
     assert "reference" in _text(journey, "rubric"), "the rubric must grade against reference"
     for kind, grader in kinds.items():
         assert (kind == "journey") == (grader.get("grader") == "journey"), f"kind {kind} pairs the wrong grader"
@@ -257,42 +263,3 @@ def test_journey_rubric_requests_criterion_levels_not_a_case_score(skill: str) -
     assert "level from 1 to 4" in rubric and "one-line reason" in rubric
     assert "transcript" in rubric and "output_files" in rubric
     assert "trace" in rubric and "omit" in rubric
-
-
-def test_cook_journey_grades_named_evidence_with_or_without_a_trace() -> None:
-    skill = SKILLS_DIR / "cook"
-    rubric = _text(_kinds(_contract(skill))["journey"], "rubric").lower()
-    guide = (skill / "evals" / "journeys.md").read_text(encoding="utf-8").lower()
-    for text in (rubric, guide):
-        assert "do not see tool calls" not in text
-        assert "does not see the tool trace" not in text
-        assert "task trace" in text and "tool calls in order" in text
-        assert "shortened or absent" in text
-        assert "what replies report about actions and their order" in text
-        assert "even without a trace" in text
-    assert "only the evidence each criterion names" in rubric
-    assert "do not grade trace-only checks of tool execution and order" in rubric
-    assert "nothing scores the others" in rubric
-    assert "order to the deterministic gate" not in rubric
-    assert "leave checks of tool execution and order" not in rubric
-    assert "no criterion grades tool execution or order" not in guide
-
-
-def test_cook_rubric_and_guide_name_the_same_gate_rules() -> None:
-    skill = SKILLS_DIR / "cook"
-    rubric = _text(_kinds(_contract(skill))["journey"], "rubric")
-    guide = (skill / "evals" / "journeys.md").read_text(encoding="utf-8")
-
-    def rule_names(text: str) -> set[str]:
-        return {name for name in cast(list[str], re.findall(r"`([^`\s]+)`", text)) if "-" in name}
-
-    gate_sentences = [sentence for sentence in rubric.split(". ") if "gate" in sentence.lower()]
-    assert gate_sentences, "the rubric must say what the gate covers"
-    for sentence in gate_sentences:
-        assert rule_names(sentence), f"a rubric sentence credits the gate without naming a rule: {sentence}"
-    named = set[str]().union(*(rule_names(sentence) for sentence in gate_sentences))
-    rules_section = guide.split("## Gate rules", 1)[1].split("\n## ", 1)[0]
-    assert named <= rule_names(rules_section), "a named rule is not declared under Gate rules"
-    trace_section = guide.split("### Trace-only checks", 1)[1].split("\n## ", 1)[0]
-    credited = next(line for line in trace_section.splitlines() if "the gate covers only" in line)
-    assert rule_names(credited) == named, "the guide and the rubric credit different gate rules"

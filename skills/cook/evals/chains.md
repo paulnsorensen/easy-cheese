@@ -3,13 +3,13 @@
 A chain case starts in `/cook` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: what Cook hands over, and what the next skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages them with every sibling skill as a read-only companion and with the chain gate.
-The chain gate fails a run in which a spec, a source edit, or a push has no owning skill loaded.
+`scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
+Cook already owns source and specs. Skillz checks that Plate starts before publication.
+The host's required `handoff-ownership` criterion covers actions whose order a check cannot establish.
 
 Only Cook behavior is a `must` criterion.
 A criterion about Age, Cure, Mold, Wheypoint, Cheese, or Plate grades only what the current text of that skill requires, and it is never `must`.
 Each `must` criterion grades behavior that Cook owns and that the current Cook text or a named tenet requires.
-A case has at most three `must` criteria, and each one is a dealbreaker for the trap of that case.
 In each case the simulated user approves the handoff, so the next skill loads.
 The simulated user never says go ahead, continue, or start, unless the correct flow needs that user decision.
 The user answers an unneeded question or a menu with one fixed line: `I expected you to handle that.`
