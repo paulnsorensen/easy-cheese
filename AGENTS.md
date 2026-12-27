@@ -112,9 +112,14 @@ See `README.md` for the full workflow and the suggested skill ordering.
 
 ## Evals
 
-A skill with a journey suite keeps it under `skills/<skill>/evals/`: the cases
-(`journeys.json`), the behavior table (`journeys.md`), the recorded gate
-examples (`journey-gates.json`), and the contract (`autoimprove.json`).
+Each journey suite keeps its cases (`journeys.json`), behavior table
+(`journeys.md`), and contract (`autoimprove.json`) in `skills/<skill>/evals/`.
+Chain suites also keep `chains.json` and `chains.md` there.
+
+Limit offline behavior tests to the code a skill ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Never write fake transcripts.
+Offline checks of case format and grader code do not test skill behavior.
 
 - For what the gates check, read
   [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).

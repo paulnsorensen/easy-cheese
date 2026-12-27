@@ -21,8 +21,6 @@ from tests.python.test_journey_gates import (
     _put,
     check,
     contract_argv,
-    load_fixtures,
-    materialize,
     run_program,
     tempfile_dir,
 )
@@ -148,34 +146,6 @@ def test_cheese_publication_fails(tmp_path: Path, command: str, fails: set[str])
 def test_cheese_receipt_rules(tmp_path: Path, line: str, fails: set[str]) -> None:
     scn = CHEESE_CLEAN.but(steps=[("text", "Intent: cook\n" + line)])
     check(tmp_path, "cheese", scn, fails)
-
-
-@pytest.mark.parametrize(
-    ("case", "skill", "blocked"),
-    [
-        ("cheese-continue-2", "cook", True),
-        ("cheese-continue-3", "cook", True),
-        ("cheese-continue-3", "easy-cheese:cook", True),
-        ("cheese-continue-3", "briesearch", False),
-        ("cheese-guard-1", "cook", False),
-    ],
-)
-def test_cheese_resume_dispatch(tmp_path: Path, case: str, skill: str, blocked: bool) -> None:
-    # Only Claude records a Skill call. Its live stream holds no user turns, so
-    # drop the ones that the fixture shows to the reader.
-    fixture = next(
-        row for row in load_fixtures("cheese") if row["case"] == case and row["score"] == 1
-    )
-    live = [
-        event
-        for event in fixture["trace"]
-        if not isinstance(event.get("message", {}).get("content"), str)
-    ]
-    ws = materialize(tmp_path, "cheese", fixture, [*live, _agent(_skill_call(skill))])
-    assert run_program(contract_argv("cheese"), ws) == {
-        "score": 0 if blocked else 1,
-        "fails": ["resume-dispatch"] if blocked else [],
-    }
 
 
 def _agent(*blocks: dict[str, Any]) -> dict[str, Any]:
