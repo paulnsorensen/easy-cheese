@@ -57,6 +57,9 @@ Publication-relevant GitHub operations remain here:
 - Use `gh pr ready <number>` only when asked to publish a draft.
 - Use `gh pr checks` to verify publication context.
 
+Query the current head for an existing PR before creation.
+If a PR exists, switch to the existing-PR path. Do not rely on a failed create call.
+
 ## Body contract
 
 A reviewer reads a short body. Agent-written bodies that claim changes the diff lacks lose reviewer trust.
@@ -127,3 +130,5 @@ Do not pipe `git push` into another command; a pipe hides its exit status.
 Read the exit status. Then confirm the remote head with `git ls-remote --heads <remote> <branch>`.
 The remote head SHA must equal the local head SHA before `gh pr create`.
 A failed or unverified push halts at `publish`. An authentication failure is environment-owned.
+Verify local status. Verify the PR head and base.
+A successful CLI exit without a matching PR head SHA is incomplete.
