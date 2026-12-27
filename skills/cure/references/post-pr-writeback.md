@@ -25,6 +25,35 @@ Also include new ADRs and domain model changes.
 Upstream phases record flags only.
 The skill that publishes is the wiki writer.
 
+## Repeated failures and temporary guidance
+
+For a suspected repeat, compare the flag with an earlier incident. Cite both
+failures and the consequence. Verify the same cause and scope, not just the
+same symptom. Two import timeouts from a bad endpoint and a slow disk are
+not a repeat. Leave ordinary facts on the normal writer path.
+
+For a material repeat, check what the implementer actually saw. If the evidence
+cannot distinguish these causes, say so rather than guessing:
+
+- Missed lookup: the applicable rule never reached the decision. Point the caller to its owner.
+- Wrong scope or stale premise: the rule did not fit. Identify the condition that differs.
+- Contradictory example: the worked example led away from the rule. Point out the conflict.
+- Ineffective reminder: the right rule was visible and applicable but did not prevent the failure.
+
+Prefer consolidating conflicting or scattered guidance at its existing owner.
+Next prefer an existing reproducible check that catches the failure. If none
+fits, suggest a narrow standard for the affected path. Keep only the rationale
+those measures cannot express. Recommend changes for review; do not change
+guards, promote advice to policy, or delete guidance. If nothing new would
+help, write nothing for the repeat.
+
+For temporary advice, record why the workaround exists, where it applies,
+and what observable result would retire it. For example, keep the reason
+for a retry shim while the client still calls it, even if the upstream issue
+closed. Recommend retirement when the call is gone and the original timeout
+case passes without the shim. If required tracker evidence is unavailable,
+leave retirement unresolved. Send only new durable facts to the writer.
+
 ## Writer
 
 When Hallouminate is available, dispatch `/wiki-ingest` with the candidate list.
