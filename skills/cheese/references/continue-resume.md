@@ -11,6 +11,7 @@ Also use it when the user manually resumes the pipeline from a cleared context.
    Follow that directive list instead of the handoff protocol when they conflict.
    The handoff file restores state.
    The user's live message overrides it.
+   It never waives `## Boundaries` in [`../SKILL.md`](../SKILL.md).
 1. **Resolve through the runtime, never by hand.** Use `/wheypoint resolve --ref <absolute-path | work-id | slug>`.
    For a hit from another project, add `--project KEY --workspace-root PATH`.
    An alias KEY is accepted only when ambient `EASY_CHEESE_PROJECT` equals KEY and the bound checkout contains the pinned revision commit.
@@ -69,6 +70,7 @@ Also use it when the user manually resumes the pipeline from a cleared context.
    Also use `/cook` for a decomposable specification or one with a large blast radius.
    The `/cook` fan pathway starts automatically when needed.
    Stop after you offer these choices.
+   When the resolver itself is unavailable, `## --continue` in [`../SKILL.md`](../SKILL.md) owns the stop.
 5. For a validated result, read the projection.
    Report its orientation line.
    This line tells the user the current position.
