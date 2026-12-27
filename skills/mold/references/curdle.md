@@ -49,10 +49,10 @@ created: <YYYY-MM-DD>
 confidence: <low | medium | high>
 leverage: []   # fired trigger ids per `../../cheese/references/routing-policy.md` § Leverage triggers; copied from the handoff packet, extended when a later mode fires one
 gates_overridden: []   # list of unchecked handshake items if the user approved saving anyway
-execution_holds: []   # unresolved named holds (scope-audit row, needs-your-verb, ALIAS/NEW ENTITY, coherence) written at save and removed when resolved; finalize and `/cook --spec` stay held (spec-hold refusal) while it is non-empty
-agent_introduced_scope: []   # terms in the spec the user did not type — approved through the scope audit table per `handshake.md` § Scope audit table (audit trail; downstream skills trust this list)
-goal_coverage: {}   # G-n -> covered | non-goal | follow-up | tbd, the final disposition map printed as the narrowing delta per `handshake.md` § Goal coverage (audit trail; downstream skills trust this map)
-entity_referent_bindings: []   # list of binding records {noun, verdict, referent, citation, note} for identity/ownership-role nouns bound to code referents or marked NEW ENTITY — each resolved per `handshake.md` § Entity-referent binding (audit trail; downstream skills trust this list)
+execution_holds: []   # unresolved named holds, written at save and removed when resolved; finalize and `/cook --spec` stay held (spec-hold refusal) while it is non-empty
+agent_introduced_scope: []   # approved terms the user did not type, per `handshake.md` § Scope audit table
+goal_coverage: {}   # G-n -> covered | non-goal | follow-up | tbd, per `handshake.md` § Goal coverage
+entity_referent_bindings: []   # binding records {noun, verdict, referent, citation, note}, per `handshake.md` § Entity-referent binding
 agent_resolution: []   # the shared agent-resolution block per `../../cheese/references/agent-resolution.md`
 landing:
   shape: single | orthogonal_flat | stacked_linear | diamond_stack
@@ -128,6 +128,17 @@ Keep every row independent of the implementation: name what a user or caller obs
 | False success | <plausible wrong result and how the check rejects it> |
 | Evidence | <what artifact or output proves it> |
 
+Under the table, write the `Proof:` block of [`verification-conditions.md`](../../cheese/references/verification-conditions.md).
+It lists each thing that must be true for you to verify the claim and the behavior 100%.
+Each `make true` condition names the AC or the curd that makes it true. Each `cannot` condition also gets a bullet in `## Risks`.
+When this section is `n/a: <reason>`, the block goes at the end of `## Acceptance`, because strict validation allows no second line here.
+
+Proof: <the claim, as a person observes it>
+- check: <the command or action that shows it>
+- holds: <condition> (<evidence>)
+- make true: <condition> (<AC-n or curd that makes it true>)
+- cannot: <condition> (unproven: <what stays unproven>; reduced claim: <what the check shows>)
+
 ## Test Contracts
 
 This section is optional. Include it only when the spec benefits from it.
@@ -180,16 +191,7 @@ arrows:           <dependency directions added, or none>
 
 `source: mold-handshake` marks the strict full-spec path. `source: mold-curd-mini-spec` marks a strict early curd with a required `## Parent` section.
 
-Specs without this provenance marker are v0.13-era legacy and stay
-**readable forever**: `validate-spec` accepts them, waiving only the part
-the hardened format added after v0.13 — the `Test Contracts` section — and printing a one-line `NOTICE:` rather than an
-error.
-error. Everything a v0.13 spec did carry is still validated. Minting is the
-mirror image: Curdle writes only the template above and gates it with
-`validate-spec --strict`, which enforces the hardened format *and* the
-`source:` marker unconditionally. Legacy is a read-side grace, never a
-write-side option. The policy lives once in
-`src/easy_cheese_schemas/spec_format.py` so every release channel inherits it.
+Curdle writes only the template above and gates it with `validate-spec --strict`, which enforces the hardened format *and* the `source:` marker unconditionally.
 
 ### Current mold-spec schema (generated)
 
@@ -410,7 +412,7 @@ Format:
 Session: <slug>; rejected at: <handshake | scope-audit>
 ```
 
-`/cheese` consults this store before it proposes a direction again. See `skills/cheese/SKILL.md` § Rejected-directions check. Do not write ordinary scope boundaries or accepted follow-ups here. Non-goal-only dispositions create no artifact. Accepted follow-ups use `Deferred follow-ups` and any auxiliary `.cheese/issues/` recovery draft. Write only direction-level rejections. These include approaches, design knobs, and named features that the user explicitly declined. Note: this store uses the dot-prefixed path `.out-of-scope`. Its sibling stores, `glossary/`, `issues/`, and `specs/`, do not use dot prefixes. Each scan must explicitly target the dotted path. A bare `.cheese/*` glob does not match it.
+`/cheese` consults this store before it proposes a direction again. Do not write ordinary scope boundaries or accepted follow-ups here. Non-goal-only dispositions create no artifact. Accepted follow-ups use `Deferred follow-ups` and any auxiliary `.cheese/issues/` recovery draft. Write only direction-level rejections. These include approaches, design knobs, and named features that the user explicitly declined. Note: this store uses the dot-prefixed path `.out-of-scope`. Its sibling stores, `glossary/`, `issues/`, and `specs/`, do not use dot prefixes. Each scan must explicitly target the dotted path. A bare `.cheese/*` glob does not match it.
 
 ## Spec-verify pass (optional)
 
@@ -476,5 +478,4 @@ After writing, first print the choices again, in the order set by [`handoff-menu
 | Artifact | Suggested next step |
 | --- | --- |
 | Spec | `/cook --auto --spec "$SPEC"` (standalone) or the printed `/cook --auto --result <result_path>` (bound) after explicit selection; add `--hard` when the user passed it |
-| Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |
 | Issues | Paste each into your tracker, or `gh issue create --body-file <path>` |

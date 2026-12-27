@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from scripts import stage_chain_suite
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts/compare_workflows.py"
@@ -154,6 +155,7 @@ def test_staged_trials_isolate_each_policy(tmp_path: Path) -> None:
         ROOT / "skills/cheese/evals/chains.json"
     ).read_bytes()
     contract = cast(dict[str, Row], json.loads((baseline / "cheese/evals/autoimprove.json").read_text()))
+    assert contract == stage_chain_suite.staged_contract(ROOT, "cheese")
     companions = cast(list[str], contract["surface"]["companions"])
     assert {"../cook", "../mold", "../press", "../age", "../cure", "../plate"} <= set(companions)
     routes = Path("cheese/references/escalation.md")

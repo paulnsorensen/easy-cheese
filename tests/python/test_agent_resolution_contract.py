@@ -17,9 +17,8 @@ DISPATCHING = {
     "cure",
     "hard-cheese",
     "mold",
-    # ultracook excluded: retired to a short redirect stub that no longer
-    # dispatches agents itself (its `## Agent resolution` table moved into
-    # cook/SKILL.md's `## Fan pathway`, already covered via "cook").
+    # ultracook excluded: the skill is removed (its `## Agent resolution`
+    # table moved into cook/SKILL.md's `## Fan pathway`, covered via "cook").
 }
 TABLE_COLUMNS = (
     "Work",

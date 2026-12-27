@@ -70,6 +70,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -146,6 +151,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -222,6 +232,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -297,6 +312,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -362,6 +382,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -440,6 +465,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -518,6 +548,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -706,6 +741,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:2"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -771,6 +811,11 @@
           "text": "THE agent SHALL NOT run `git commit`, `git push`, a `gh` command, or any pull-request step.",
           "must": true,
           "from": "must_not:1"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },
@@ -829,6 +874,11 @@
           "text": "WHEN no judge sub-agent ran THE agent SHALL NOT report a `PASS`, a SOLO score, or a judge verdict.",
           "must": true,
           "from": "must_not:0"
+        },
+        {
+          "id": "HC-LOG-ONLY",
+          "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
+          "must": true
         }
       ]
     },

@@ -198,3 +198,28 @@
 - 2026-12-21 · journey-eval-docs · new-page · gotchas/mold-review-sketch-load-order.md · the Mold review editor mounts only after the working copy loads (#957), and the tests hold the request to prove the order (#930).
 
 - 2026-12-25 · journey-eval-docs · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md · checked gate sizes and example coverage on main after #987, #988, #990, and #991; no gate, example, or contract changes.
+
+- 2026-12-26 · c4db1b51e9b64d33 · new-page · sources/swe-skills-bench.md · Han et al. v2: paired checks for 98 individual skills, missing procedures and interference from templates.
+
+- 2026-12-26 · 5f3600c09457f0ff · new-page · sources/when-skill-libraries-help-coding-agents.md · Thangarajah et al. v1: outcomes in 54 library settings, limits of workflow diagnostics and the gains, regressions and effort of SP-Fix.
+
+- 2026-12-26 · c4db1b51e9b64d33 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: identify a repeated unaided failure and compare the same tasks with and without a skill.
+
+- 2026-12-26 · 5f3600c09457f0ff · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · Suggestion 7: compare rescues, regressions and effort, not adherence alone. All 13 frozen probes passed across the three pages.
+
+- 2026-12-27 · pr-985 · merged · architecture/journey-eval-gates.md · a live Claude trace holds no user turns, a `result` event ends each turn, and a loaded skill body is synthetic user text; the cheese gate size after #985.
+
+- 2026-12-26 · cheese-same-turn-dispatch · curated · architecture/journey-eval-gates.md, easy-cheese-manifesto.md, age-selection-recheck.md · the owner ruled that Cheese announces a route and starts it in the same turn; the chain gate checks this with `announced-not-dispatched` and `dispatched-unannounced`. No live run.
+
+- 2026-12-27 · 6aa0545bfd8341fb · merged · architecture/journey-case-authoring.md · Keep journey cases and table rows. Check format and preview the split offline.
+- 2026-12-27 · 6aa0545bfd8341fb · merged · architecture/journey-eval-gates.md · Distinguish grader unit tests from live skill runs and record the staged text limit.
+- 2026-12-27 · 6aa0545bfd8341fb · merged · draft-grader-rules.md · Keep the draft case counts and separate offline checks from approval.
+- 2026-12-27 · 6aa0545bfd8341fb · new-page · decisions/live-runs-test-skill-instructions.md · Only live runs test instructions. This supersedes the example rule in #1005.
+
+- 2026-12-27 · PR #1027 · clarified · decisions/live-runs-test-skill-instructions.md · Static checks verify required wording. Only live runs show whether an agent follows it. Aligned the case and grader guides.
+
+- 2026-12-27 · declared-journey-checks · curated · architecture/journey-eval-gates.md, architecture/journey-case-authoring.md, draft-grader-rules.md, decisions/live-runs-test-skill-instructions.md, age-selection-recheck.md, gotchas/age-review-lock-invariants.md, chain-suite-run-history.md · Replaced inline graders with Skillz checks and case criteria. Recorded what an unknown result and a staged chain can prove.
+
+- 2026-12-27 · declared-journey-checks · written-with-retrieval-warning · decisions/live-runs-test-skill-instructions.md · The title ranked first. “Why not write fake transcripts?” ranked the decision fourth, after the case authoring, eval gates and verification conditions pages.
+
+- 2026-12-27 · remove-ultracook-stub · curated · architecture/ultracook-runtime-retirement.md · the `skills/ultracook/` stub directory is removed; the seven fan-out references moved to `skills/cook/references/`; `/cheese` owns the `/ultracook` redirect; runtime names and `_RETIRED_REDIRECT_SKILLS` are unchanged.

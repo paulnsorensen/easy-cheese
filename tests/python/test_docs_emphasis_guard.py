@@ -33,7 +33,6 @@ def test_shared_source_routing_contract_is_linked_and_complete():
         "skills/pasteurize/SKILL.md",
         "skills/plate/SKILL.md",
         "skills/press/SKILL.md",
-        "skills/ultracook/SKILL.md",
     )
     for path in routed_docs:
         assert "code-intelligence-routing.md" in (REPO_ROOT / path).read_text(encoding="utf-8"), path
@@ -46,10 +45,9 @@ def test_harness_portability_reference_is_linked_from_workflow_docs():
         REPO_ROOT / "skills/press/SKILL.md",
         REPO_ROOT / "skills/age/SKILL.md",
         REPO_ROOT / "skills/cure/SKILL.md",
-        # skills/ultracook/SKILL.md dropped: retired to a short redirect
-        # stub, no longer a harness-dispatching workflow doc in its own
-        # right (its mechanics — and this portability reference — moved
-        # into skills/cook/SKILL.md, already in this list).
+        # The ultracook skill is removed. Its mechanics, and this
+        # portability reference, moved into skills/cook/SKILL.md, already
+        # in this list.
         REPO_ROOT / "skills/mold/SKILL.md",
         REPO_ROOT / "skills/cheese/SKILL.md",
         REPO_ROOT / "skills/affinage/SKILL.md",
@@ -79,7 +77,7 @@ def test_harness_portability_reference_is_linked_from_workflow_docs():
 
 
     portable_examples = {
-        # /ultracook retired to a stub; portable mode, tracking, and worktree
+        # /ultracook is removed; portable mode, tracking, and worktree
         # commands now live one hop under cook's fan-pathway reference. Legacy
         # phase-state and decomposition commands are intentionally not live.
         REPO_ROOT / "skills/cook/SKILL.md": (
@@ -339,7 +337,7 @@ def test_router_and_wheypoint_do_not_assume_claude_native_tools():
 
 
 def test_ultracook_spawn_reference_requires_fresh_context_or_halts():
-    body = (REPO_ROOT / "skills/ultracook/references/spawn-primitive-reference.md").read_text(
+    body = (REPO_ROOT / "skills/cook/references/spawn-primitive-reference.md").read_text(
         encoding="utf-8"
     )
 

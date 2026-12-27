@@ -15,9 +15,9 @@ python3 scripts/stage_workflow_trial.py "$work/trial"
 ```
 
 Save the printed fingerprints as `workflows` in the private plan. Freeze the trees after staging.
-The stager uses the release builder and the Cheese chain suite, including its ownership gate.
-All arms use the same companions. The pilot assumes preconfigured, conflict-free tasks without `--hard`.
-It excludes setup, merge resolution and the opt-in understanding check from the companion list, not from the release.
+The release builder and the Cheese chain stager supply the same companions and ownership checks for all three arms.
+Skillz evaluates those checks during a public chain run. Staging alone proves no handoff.
+The chain stager omits setup, merge resolution and the opt-in understanding check. Use preconfigured, conflict-free tasks without `--hard`.
 If a case needs one, stop and redesign the trial. Never relax the runner's size limit or a review gate.
 
 | Arm | Eligible private task | Everything else |
@@ -95,8 +95,9 @@ The scorer's retrospective checks cannot enforce these limits in advance.
 Check baseline readiness first. After approval, use the schedule order within each matched block to avoid always running one arm first.
 Start each attempt in a clean session and isolated checkout. Give it only the request, starting tree, permitted tools and that arm's skills.
 Answer only the prescribed questions. Save the diff, actions, gate output, observed role settings, findings and usage under one unique trace ID.
-After disconnecting the agent, run the hidden checks and the staged chain gate on the trace and workspace.
-Have a reviewer blind to the arm adjudicate decisions, false positives and defect identity.
+After disconnecting the agent, run the hidden checks on the output tree.
+Have a reviewer blind to the arm verify skill ownership against the trace and adjudicate decisions, false positives and defect identity.
+For private attempts, `chain` records that review, not a Skillz result. Omit it when the trace cannot prove ownership.
 
 ## Score the evidence
 

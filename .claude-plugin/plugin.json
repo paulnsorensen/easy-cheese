@@ -15,7 +15,6 @@
     "./skills/pasteurize",
     "./skills/plate",
     "./skills/press",
-    "./skills/ultracook",
     "./skills/wheypoint"
   ]
 }

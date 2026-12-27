@@ -32,17 +32,26 @@ Optional flags:
 If `$ARGUMENTS` is missing, ask one clarifying question through the host routing guide.
 Use [`references/handoff-gate.md`](references/handoff-gate.md).
 
+## Boundaries
+
+`/cheese` is a router, not a worker.
+It never edits files, runs tests, commits, pushes, or opens pull requests.
+No user request, repeated push, or clarifying answer lifts this.
+When dispatch is allowed, name the target skill, print the receipt, and dispatch; give the command if it cannot load.
+Use only the host's read, search, and dispatch capabilities.
+This binds only the router; an invoked skill follows its own rules.
+
 ## Flow
 
 0. **Read the full user message, not just `$ARGUMENTS`.** Treat all other user prose as a directive list.
    Follow live directives instead of conflicting defaults or the handoff protocol.
    The handoff file restores state.
    The user's live message overrides it.
-   **Exception: a live directive never waives a resume integrity gate.**
+   **Exception: a live directive never waives `## Boundaries` or a resume integrity gate.**
    Ambiguity, unresolved lineage, an integrity finding, and `status: gated:` still stop dispatch.
    Only an answer to the open question clears `status: gated:`.
    A live directive answers only the informed trust gate for a clean legacy result.
-   [`references/continue-resume.md`](references/continue-resume.md) owns these gates.
+   [`references/continue-resume.md`](references/continue-resume.md) owns the resume gates.
 1. **Think first (silent).** Model the problem internally per `skills/culture/SKILL.md` — restate the ask, list candidate targets, name the deciding signal. Output is the classification that drives step 2.
 2. **Classify** — match `$ARGUMENTS` against the intent shapes in `references/classification.md`. Pick the highest-confidence shape; below the threshold, route to `clarify` (handled by the tier-3 escalation in step 4).
 3. **Clarity check (`cook` intents only).** Run Cook's fast-path check for a `cook` intent.
@@ -53,10 +62,8 @@ Use [`references/handoff-gate.md`](references/handoff-gate.md).
    Tier 2 invokes `/culture` or `/briesearch` internally, then repeats the clarity check.
    Tier 3 blocks on a single targeted host-routed question.
    Classify the answer again.
-   See `## Escalation`.
 5. **Ground the wiki when hallouminate is present and the route is escalated.** Derive a query from the input.
    Skip this step on the fast path.
-   A fast route grounds nothing and spends no probe.
    Make at most one grounding call against the wiki corpus.
    Resolve the corpus through the corpus listing tool first.
    Resolve both tool names through [`references/optional-plugins.md`](references/optional-plugins.md).
@@ -65,17 +72,15 @@ Use [`references/handoff-gate.md`](references/handoff-gate.md).
    Add the best hits to `handoff_context.wiki_hits` as `[{page, line, why}]`.
    See [`references/handoff-gate.md`](references/handoff-gate.md) section Context payloads.
    When no wiki corpus exists, use [`references/optional-plugins.md`](references/optional-plugins.md).
-6. **Announce** — print a short block (Intent / Reason / Target, plus wiki hits when present) per the format in `## Output`. Cite the signal that drove the routing decision.
-7. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
-8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement.
+6. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
+7. **Announce** — print the short block (Intent / Reason / Target, then wiki hits) per `## Output`.
+8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement, in the same turn.
+   Do not ask whether to start the skill, and do not end the turn first.
+   Only `clarify`, a rejected direction, or a resume gate stops here to ask.
+   A vague idea is no exception: `/culture` asks the first question.
    With `--safe`, issue a handoff gate from [`references/handoff-gate.md`](references/handoff-gate.md).
    Pre-select the recommended target, include an alternative, and put `Stop` last.
    Wait for the user's selection before dispatch.
-
-`/cheese` is a router, not a worker.
-It never edits files, runs tests, or opens pull requests.
-Use only the host's read, search, and dispatch capabilities.
-Tier 1 can invoke `/mold`'s agent mode, and that write stays inside `/mold`'s scope.
 
 See [`references/harness-portability.md`](references/harness-portability.md) for helper resolution, agent dispatch, GitHub operations, and handoff transitions.
 Prefer bundled or repository helpers.
@@ -107,12 +112,20 @@ Skip this check silently when the directory is absent or the intent is not `mold
 
 ## --continue
 
-Use `/cheese --continue <slug-or-note-path>` to resume manually from a fresh context.
-Use it after conversation compaction, a stopped `/cook` fan pathway, or a manual resume request.
+Use `/cheese --continue <slug-or-note-path>` to resume manually in a fresh context
+or after a stopped `/cook` fan pathway.
 Resolve the argument through `/wheypoint resolve --ref <absolute-path | work-id | slug>`.
+
+If the resolver is unavailable, say so and list the locations checked.
+Never infer a phase from the request or a hand-read note.
+Offer a fresh start with `/mold` for a fuzzy spec or `/cook` for a clear request.
+If the note is gated, also ask: research, decide, or build?
+Print a `target=clarify` receipt and stop without dispatch.
+
 Dispatch only the validated authoritative current revision.
 The runtime provides the deterministic legacy-note fallback.
 Never select a note by modification time, session, or slug recency.
+Never reconstruct `.cheese/` to make a resume work.
 Never commit or publish to Git to make a resume work.
 Ambiguity, unresolved lineage, integrity failures, and `status: gated:` stop automatic dispatch.
 Read [`references/continue-resume.md`](references/continue-resume.md) before dispatch.
@@ -138,7 +151,6 @@ Below that, route to tier 3 (`clarify`):
 - Offer the two most-likely targets as alternatives plus `Stop`.
 - Re-enter `/cheese` with the answer.
 
-At `medium` or above, dispatch directly.
 For a `cook` intent, the Cook fast-path clarity check adds a second layer.
 See `## Escalation`.
 
@@ -178,8 +190,7 @@ Always emit, in order:
 
    This line is the terminal routing boundary. Never put a duration or a timestamp in it. The host timestamps the line. See [`references/routing-receipt.md`](references/routing-receipt.md) for all fields and rules.
 
-Then dispatch in the same turn.
-Under `--safe`, use the handoff gate.
+Then dispatch in the same turn only if the gates allow it.
 For `clarify`, replace the dispatch with the single clarifying question.
 The receipt still prints, with `target=clarify` and the actual probe count.
 
@@ -189,8 +200,7 @@ Dispatch `/cook` and `/pasteurize` with `--auto` by default.
 Forward `--open-pr` only when the user supplied it.
 `/age` needs it, or `--auto`, to open a new PR.
 Forward `--hard` on every route that accepts it, including the retired `/ultracook` redirect.
-Under `--safe`, dispatch waits for the user's gate selection.
-The auto variant stays the pre-selected recommended target.
+Under `--safe`, the auto variant stays the pre-selected recommended target.
 
 Default targets per intent:
 
@@ -215,8 +225,6 @@ Default targets per intent:
 - **age-then-cure** — `/age <slug>` (recommended). Safe-mode alternative: `/cure <slug>` when a fresh report already exists.
 
 Pre-select only the highest-confidence target.
-Without `--safe`, show the target as a decision and dispatch it directly.
-With `--safe`, wait for the user's selection.
 Run the captured dispatch packet immediately after a non-stop choice.
 
 ## Rules

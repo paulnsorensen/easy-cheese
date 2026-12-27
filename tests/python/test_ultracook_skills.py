@@ -11,7 +11,9 @@ catch silent removal of contract clauses, not to model the full SKILL grammar.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import cast
 
 import re
 import pytest
@@ -47,68 +49,51 @@ HANDOFF_SCHEMA_FIELDS = ("status:", "next:", "artifact:")
 
 
 # ---------------------------------------------------------------------------
-# /ultracook — new orchestrator skill
+# /ultracook — retired name; the stub skill directory is removed
 # ---------------------------------------------------------------------------
 
+COOK_REFERENCES = SKILLS_DIR / "cook" / "references"
 
-class TestUltracookSkillExists:
-    def test_skill_md_present(self) -> None:
-        path = SKILLS_DIR / "ultracook" / "SKILL.md"
-        assert path.is_file(), "skills/ultracook/SKILL.md must exist"
 
-    def test_frontmatter_names_skill(self) -> None:
-        body = _skill("ultracook")
-        assert body.startswith("---\n"), "SKILL.md must lead with YAML frontmatter"
-        assert "\nname: ultracook\n" in body
-        assert "\nlicense: MIT\n" in body
+class TestUltracookStubRemoved:
+    """The redirect stub no longer holds a catalog slot in any harness."""
 
-    def test_description_mentions_orchestrator_and_auto(self) -> None:
-        body = _skill("ultracook")
-        # Description fires the harness's skill picker — these phrases are
-        # what makes /ultracook discoverable for autonomous-pipeline asks.
-        assert "ultracook" in body.lower()
-        assert "/cook --auto" in body or "cook --auto" in body
-        assert "fresh" in body.lower() and "context" in body.lower()
+    def test_skill_directory_is_gone(self) -> None:
+        assert not (SKILLS_DIR / "ultracook").exists(), (
+            "skills/ultracook/ must not exist; /cheese owns the redirect"
+        )
+
+    def test_plugin_manifest_lists_only_existing_skills(self) -> None:
+        manifest = cast(
+            dict[str, list[str]],
+            json.loads(_read(REPO_ROOT / ".claude-plugin" / "plugin.json")),
+        )
+        assert "./skills/ultracook" not in manifest["skills"]
+        for entry in manifest["skills"]:
+            assert (REPO_ROOT / entry / "SKILL.md").is_file(), entry
+
+    def test_size_budget_does_not_record_the_stub(self) -> None:
+        budgets = _read(REPO_ROOT / ".github" / "skill-budgets.json")
+        assert "ultracook" not in budgets
 
 
 class TestUltracookResolvesToCook:
     """PR1 acceptance criterion (subagent-routing-overhaul.md): '/ultracook
-    invocation resolves to /cook'. Locks the literal redirect claim in both
-    the retirement stub and /cheese's routing table — a future edit could
-    silently drop either half without any other test noticing."""
-
-    def test_frontmatter_description_states_the_redirect(self) -> None:
-        body = _skill("ultracook")
-        assert "Any /ultracook invocation resolves to /cook" in body
-
-    def test_redirect_section_documents_flag_passthrough(self) -> None:
-        body = _skill("ultracook")
-        redirect_idx = body.find("## Redirect")
-        assert redirect_idx != -1, "ultracook must document a `## Redirect` section"
-        redirect_section = body[redirect_idx:]
-        assert (
-            "Any `/ultracook <spec> [flags]` invocation resolves to `/cook <spec> [flags]`"
-            in redirect_section
-        )
-        for flag in ("--open-pr", "--resume <slug>", "--auto"):
-            assert flag in redirect_section, (
-                f"redirect section missing `{flag}` passthrough"
-            )
+    invocation resolves to /cook'. The stub skill is removed, so /cheese's
+    routing table is the one place that states the redirect."""
 
     def test_cheese_routing_table_mirrors_the_redirect(self) -> None:
         body = _skill("cheese")
         assert "`/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`" in body
 
     def test_retained_legacy_manifest_template_belongs_to_cook_internals(self) -> None:
-        stub = _skill("ultracook")
-        prompt = _read(SKILLS_DIR / "ultracook" / "references" / "decomposer-prompt.md")
+        prompt = _read(COOK_REFERENCES / "decomposer-prompt.md")
 
-        assert "remains as compatibility material" in stub
-        assert "remain in place, untouched" not in stub
         assert "retained legacy-manifest template" in prompt
         assert "consumed by `/cook`'s fan-path internals" in prompt
         assert "Loaded by `/ultracook` at Phase 0" not in prompt
         assert "decomposer sub-agent for /ultracook" not in prompt
+        assert "skills/ultracook/" not in prompt
 
 
 class TestUltracookPhaseChain:
@@ -579,18 +564,17 @@ class TestWheypointJoinSplitVerbs:
 # ---------------------------------------------------------------------------
 
 
-class TestReadmeMentionsUltracook:
-    def test_skill_table_lists_ultracook(self) -> None:
+class TestReadmeDropsTheUltracookSkill:
+    def test_readme_names_no_ultracook_skill_path(self) -> None:
         readme = _read(REPO_ROOT / "README.md")
-        assert "skills/ultracook/SKILL.md" in readme
-        assert "/ultracook" in readme
+        assert "skills/ultracook" not in readme
+        assert "`/ultracook` is only a compatibility redirect" not in readme
 
     def test_public_docs_name_cook_as_the_orchestrator(self) -> None:
         readme = _read(REPO_ROOT / "README.md")
         agents = _read(REPO_ROOT / "AGENTS.md")
 
         assert "`/cook` is the single implementation orchestrator" in readme
-        assert "Compatibility redirect to `/cook`" in readme
         assert (
             "milknado (MCP) | Mikado task-graph backend for `/cook`'s fan-path"
             in readme
@@ -1450,7 +1434,7 @@ class TestCookResume:
     """--resume reloads typed planner evidence rather than legacy phase state."""
 
     def test_inputs_list_resume_flag(self) -> None:
-        body = _skill("ultracook")
+        body = _skill("cook")
         assert "`--resume <slug>`" in body, (
             "Inputs must advertise the --resume <slug> flag"
         )

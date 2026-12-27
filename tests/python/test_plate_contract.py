@@ -82,8 +82,10 @@ def test_plate_keeps_routine_layout_narration_out_of_chat() -> None:
 
 
 def test_plate_repair_topology_requires_run_branch_and_one_overlap_rule() -> None:
-    topology = read("skills/plate/references/topology.md")
-    repair = topology.split("## Repair-worktree topology", maxsplit=1)[1]
+    # The repair section is its own reference; `topology.md` names the branch trigger.
+    assert "[`repair-topology.md`](repair-topology.md)" in read("skills/plate/references/topology.md")
+    repair_reference = read("skills/plate/references/repair-topology.md")
+    repair = repair_reference.split("# Repair-worktree topology", maxsplit=1)[1]
     flat = " ".join(repair.split())
     assert "The repair handoff must carry `run_branch`" in flat
     assert "Halt at `topology` when `run_branch` is absent" in flat
@@ -100,6 +102,18 @@ def test_plate_repair_topology_requires_run_branch_and_one_overlap_rule() -> Non
     assert "scripts/cook" not in repair
     # Never the non-existent `worktree_harvest` function.
     assert "worktree_harvest" not in repair
+
+
+def test_plate_allows_the_independent_pr_reference_on_each_route_that_names_it() -> None:
+    # `topology.md` sends two routes to `independent-prs.md`: the `orthogonal_flat` shape,
+    # and the independent parts beside a `stacked_linear` chain.
+    topology = " ".join(read("skills/plate/references/topology.md").split())
+    assert "Publish each independent part through `independent-prs.md`" in topology
+    rule = next(line for line in read("skills/plate/SKILL.md").splitlines() if "independent-prs.md" in line)
+    assert "`orthogonal_flat`" in rule
+    assert "excludes from a stack" in rule
+    scope = " ".join(read("skills/plate/references/independent-prs.md").split())
+    assert "the independent parts that `topology.md` excludes from a stack" in scope
 
 
 def test_plate_final_writing_gate_precedes_publication() -> None:
@@ -510,16 +524,20 @@ def test_plate_replay_evals_cover_malformed_writes_and_review_surface() -> None:
 
 
 def test_ultracook_preflights_parallel_publication_before_commits() -> None:
-    # /ultracook retired to a stub; the preflight mechanics it used to
-    # document now live in cook/SKILL.md's `## Fan pathway`, trimmed out to
-    # cook/references/*.md.
+    # The /ultracook skill is removed; the preflight mechanics it used to
+    # document live in cook/SKILL.md's `## Fan pathway`, trimmed out to
+    # cook/references/*.md. The PR planner template shares that directory and
+    # is asserted on its own below, so it stays out of the prose corpus.
     cook_dir = ROOT / "skills" / "cook"
+    planner_path = cook_dir / "references" / "pr-planner-prompt.md"
     skill = read("skills/cook/SKILL.md") + "".join(
-        p.read_text() for p in sorted((cook_dir / "references").glob("*.md"))
+        p.read_text()
+        for p in sorted((cook_dir / "references").glob("*.md"))
+        if p != planner_path
     )
-    schema = read("skills/ultracook/references/manifest-schema.json")
-    plan_schema = read("skills/ultracook/references/pr-plan-schema.json")
-    planner = read("skills/ultracook/references/pr-planner-prompt.md")
+    schema = read("skills/cook/references/manifest-schema.json")
+    plan_schema = read("skills/cook/references/pr-plan-schema.json")
+    planner = read("skills/cook/references/pr-planner-prompt.md")
 
     preflight = skill.index("Publication topology preflight")
     seed = skill.index("**Seed (coder).**")
@@ -602,10 +620,9 @@ def test_plate_is_installed_and_routed() -> None:
         "skills/cook/SKILL.md",
         "skills/mold/SKILL.md",
         "skills/affinage/SKILL.md",
-        "skills/ultracook/SKILL.md",
-        "skills/ultracook/references/curd-prompt.md",
-        "skills/ultracook/references/wiring-prompt.md",
-        "skills/ultracook/references/pr-planner-prompt.md",
+        "skills/cook/references/curd-prompt.md",
+        "skills/cook/references/wiring-prompt.md",
+        "skills/cook/references/pr-planner-prompt.md",
         "skills/cheese/SKILL.md",
         "skills/cheese/references/classification.md",
         "skills/cheese/references/coherence-check.md",

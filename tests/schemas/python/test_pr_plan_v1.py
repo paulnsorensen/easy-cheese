@@ -87,7 +87,7 @@ def test_pr_plan_refuses_a_document_from_an_unsupported_minor() -> None:
 @pytest.fixture
 def pr_plan_reference() -> Iterator[Path]:
     """Yield the generated reference JSON, restoring its bytes afterwards."""
-    ref = ROOT / "skills" / "ultracook" / "references" / "pr-plan-schema.json"
+    ref = ROOT / "skills" / "cook" / "references" / "pr-plan-schema.json"
     original = ref.read_bytes()
     try:
         yield ref

@@ -23,7 +23,7 @@ import fromargs
 
 from easy_cheese.shared import git_utils
 
-# Source of truth: skills/ultracook/references/manifest-schema.json.
+# Source of truth: skills/cook/references/manifest-schema.json.
 # Kebab-case, no leading/trailing hyphen, no double hyphens, 1-64 chars.
 # If manifest-schema.json changes (e.g., adding allowed characters), this regex
 # must be updated in lockstep — keep in sync via manual review.
