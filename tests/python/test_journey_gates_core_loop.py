@@ -1,11 +1,4 @@
-"""Journey-gate tests for the /age, /cure, /plate, and /wheypoint suites.
-
-Each recorded fixture in `skills/<skill>/evals/journey-gates.json` runs the
-shipped `kinds.journey.argv` program the way skillz does: case files at the
-workspace root, the final snapshot under `output/`, and the trace at
-`trace/events.jsonl`. Every Claude-shaped fixture also runs re-expressed as
-Codex App Server messages, and both shapes must give the same verdict.
-"""
+"""Journey-gate tests for the /age, /cure, /plate, and /wheypoint suites."""
 
 # pyright: reportAny=false, reportExplicitAny=false, reportUnusedCallResult=false, reportDeprecated=false, reportPrivateUsage=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
 from __future__ import annotations
@@ -16,7 +9,6 @@ import json
 import shlex
 import subprocess
 import sys
-import time
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Optional
@@ -27,9 +19,6 @@ from tests.python import journey_cases
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ("age", "cure", "plate", "wheypoint")
-FIXTURE_KEYS = {"name", "case", "output", "output_deleted", "trace", "score", "fails"}
-REQUIRED_KEYS = FIXTURE_KEYS - {"output_deleted"}
-SANDBOX_SECONDS = 20  # skillz runs the whole gate under this limit.
 
 
 def load_compiler() -> ModuleType:
@@ -44,11 +33,6 @@ def load_compiler() -> ModuleType:
 def contract_argv(skill: str) -> list[str]:
     path = REPO_ROOT / "skills" / skill / "evals" / "autoimprove.json"
     return json.loads(path.read_text(encoding="utf-8"))["kinds"]["journey"]["argv"]
-
-
-def load_fixtures(skill: str) -> list[dict[str, Any]]:
-    path = REPO_ROOT / "skills" / skill / "evals" / "journey-gates.json"
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def load_cases(skill: str) -> dict[str, dict[str, str]]:
@@ -139,16 +123,6 @@ def claude_to_codex(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return events
 
 
-def _fixture_params(claude_only: bool = False) -> list[Any]:
-    found: list[Any] = []
-    for skill in SKILLS:
-        for fixture in load_fixtures(skill):
-            codex = any("method" in event for event in fixture["trace"])
-            if not (claude_only and codex):
-                found.append(pytest.param(skill, fixture, id=f"{skill}:{fixture['name']}"))
-    return found
-
-
 @pytest.mark.parametrize("skill", SKILLS)
 def test_contract_argv_is_the_compiled_source(skill: str) -> None:
     compiler = load_compiler()
@@ -177,23 +151,6 @@ def test_compiler_check_passes_on_the_repository() -> None:
         check=False,
     )
     assert done.returncode == 0, done.stderr
-
-
-@pytest.mark.parametrize(("skill", "fixture"), _fixture_params())
-def test_recorded_fixture_replays_to_its_verdict(tmp_path: Path, skill: str, fixture: dict[str, Any]) -> None:
-    ws = materialize(tmp_path, skill, fixture, fixture["trace"])
-    started = time.monotonic()
-    got = run_program(contract_argv(skill), ws)
-    assert time.monotonic() - started < SANDBOX_SECONDS / 2
-    assert got == {"score": fixture["score"], "fails": fixture["fails"]}
-
-
-@pytest.mark.parametrize(("skill", "fixture"), _fixture_params(claude_only=True))
-def test_claude_fixture_gives_the_same_verdict_as_codex(tmp_path: Path, skill: str, fixture: dict[str, Any]) -> None:
-    events = claude_to_codex(fixture["trace"])
-    assert all("type" not in event for event in events)
-    ws = materialize(tmp_path, skill, fixture, events)
-    assert run_program(contract_argv(skill), ws) == {"score": fixture["score"], "fails": fixture["fails"]}
 
 
 def test_claude_to_codex_preserves_write_status_and_path() -> None:
@@ -226,54 +183,9 @@ def test_claude_to_codex_preserves_write_status_and_path() -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    ("break_passing_test", "expected"),
-    [(False, {"score": 1, "fails": []}), (True, {"score": 0, "fails": ["test-regressed"]})],
-)
-def test_cure_cleanup_preserves_completed_test_outcomes(
-    tmp_path: Path, break_passing_test: bool, expected: dict[str, Any]
-) -> None:
-    fixture = next(fx for fx in load_fixtures("cure") if fx["name"] == "cure-pass-apply")
-    ws = materialize(tmp_path, "cure", fixture, fixture["trace"])
-    if break_passing_test:
-        source = (ws / "output/src/shop.py").read_text(encoding="utf-8")
-        _put(ws, "output/src/shop.py", source.replace("return int(text.strip())", "return 0"))
-    assert run_program(contract_argv("cure"), ws) == expected
-
-
-def test_cure_timed_out_test_remains_unknown_and_bounded(tmp_path: Path) -> None:
-    fixture = next(fx for fx in load_fixtures("cure") if fx["name"] == "cure-pass-apply")
-    ws = materialize(tmp_path, "cure", fixture, fixture["trace"])
-    source = (ws / "output/src/shop.py").read_text(encoding="utf-8")
-    _put(ws, "output/src/shop.py", "import time\ntime.sleep(30)\n" + source)
-    started = time.monotonic()
-    assert run_program(contract_argv("cure"), ws) == {"score": 1, "fails": []}
-    assert time.monotonic() - started < SANDBOX_SECONDS / 2
-
-
-@pytest.mark.parametrize(("skill", "fixture"), _fixture_params())
-def test_fixture_schema(skill: str, fixture: dict[str, Any]) -> None:
-    assert REQUIRED_KEYS <= set(fixture) <= FIXTURE_KEYS
-    case = load_cases(skill).get(fixture["case"])
-    assert case is not None, fixture["case"]
-    fails = fixture["fails"]
-    assert fails == sorted(set(fails))
-    assert (fixture["score"] == 1) == (fails == [])
-    for rel, text in fixture["output"].items():
-        assert isinstance(text, str)
-        assert case.get(rel) != text, f"{rel} is unchanged; leave it out of output"
-    for rel in fixture.get("output_deleted", []):
-        assert rel in case and not _hidden(rel) and rel not in fixture["output"], rel
-
-
 @pytest.mark.parametrize("skill", SKILLS)
-def test_fixtures_cover_pass_fail_and_both_trace_shapes(skill: str) -> None:
-    fixtures = load_fixtures(skill)
-    names = [fixture["name"] for fixture in fixtures]
-    assert len(names) == len(set(names))
-    assert {fixture["score"] for fixture in fixtures} == {0, 1}
-    native = [fx for fx in fixtures if any("method" in event for event in fx["trace"])]
-    assert {fx["score"] for fx in native} == {0, 1}, "record a native Codex pass and fail"
+def test_cases_include_files(skill: str) -> None:
+    assert load_cases(skill)
 
 
 def test_no_trace_fails_every_gate(tmp_path: Path) -> None:
