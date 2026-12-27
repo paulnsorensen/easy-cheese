@@ -1,6 +1,6 @@
 # encapsulation
 
-Look for cross-module access to internals, public APIs that leak implementation types, and parameters that carry excess context. Look for new exports without a use case. Check import direction and crust integrity against [`../../cheese/references/sliced-bread.md`](../../cheese/references/sliced-bread.md), and flag a crust delta the spec's Placement block did not name. Also look for a domain invariant lifted from its producer and enforced above it by every caller. Check whether the producer could absorb error, default, or configuration decisions instead of exporting them.
+Look for cross-module access to internals, public APIs that leak implementation types, and parameters that carry excess context. Look for new exports without a use case. Check import direction and the public surface of each module (its index, `__init__`, or exported names, also called its crust). Flag a new export that the change does not explain. Also look for a domain invariant lifted from its producer and enforced above it by every caller. Check whether the producer could absorb error, default, or configuration decisions instead of exporting them.
 
 | Base | Trigger |
 | --- | --- |
@@ -18,7 +18,7 @@ Look for a guard inside a slice that only external entry points call. Look for N
 Look for N callers that wrap the same call in the same `try`/`except`. Look for the same literal at the same parameter at every call site. Look for callers that re-derive the same default. Test whether the producer has the information to decide. Treat a parameter as valid when callers legitimately differ. Treat a configuration parameter as a finding when no caller can set it correctly.
 The module should compute that value itself. Do not flag a knob that expresses genuine caller-specific policy.
 
-Use deslop for duplication caused by a misplaced invariant. Use complexity for a boundary-leaking parameter. Read the full rules in `dimension-boundaries.md`.
+Use encapsulation for duplication caused by a misplaced invariant and for a boundary-leaking parameter. Read the full rules in `dimension-boundaries.md`.
 
 Here, the base tier is also the location tier. The contract bump can raise an already-blocker finding, but the cap stops it.
 

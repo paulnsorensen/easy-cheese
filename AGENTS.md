@@ -53,6 +53,14 @@ them while enforcement is implemented separately.
   severity rubric, the ast-grep rule pack as package data, and the review
   facts. It may import only `easy_cheese_schemas`. The `/age` archive includes
   it through `skills/age/wedge.toml`.
+- `easy-cheese-review` also ships the review rules that `/age` shares with
+  other reviewers: `grading.md`, `dimension-*.md`, and `deslop-*.md` in
+  `skills/age/references/`. That directory holds the only copy; the package
+  build reads it through `force-include`. Keep `/age` commands, tools, and
+  output forms out of those files. A change to a shared rule or to the package
+  source needs a new version in `packages/easy-cheese-review/pyproject.toml`,
+  unless the current version is not on PyPI yet. Then run
+  `python3 scripts/review_package_content.py`. A test fails until you do.
 - `cli/` holds command surfaces only; it may import `shared/` and schemas.
   `shared/` code must not import `cli/`.
 - Archives may contain Python modules, bytecode, and immutable package

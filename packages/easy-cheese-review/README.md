@@ -1,12 +1,12 @@
 # easy-cheese-review
 
-Review evidence for [easy-cheese](https://github.com/paulnsorensen/easy-cheese) reviewers (`/age`) and for affineur.
-The package holds three parts:
+Review evidence and review rules for [easy-cheese](https://github.com/paulnsorensen/easy-cheese) reviewers (`/age`) and for affineur.
+The package holds four parts:
 
-- `easy_cheese_review.severity`: the `/age` severity rubric (base severity, contract and structural bumps, fix-cost-now buckets).
+- `easy_cheese_review.rubric_files`: the review rules as Markdown text, for the model that reviews.
+- `easy_cheese_review.severity`: the `/age` severity rubric as code (base severity, contract and structural bumps, fix-cost-now buckets).
 - `easy_cheese_review.rules`: an ast-grep rule pack for Python and TypeScript/JavaScript. Every rule carries `metadata: {dimension, base}`.
 - `easy_cheese_review.scan` and `easy_cheese_review.facts`: a scan of changed files and four deterministic facts (`compat`, `dependencies`, `tests`, `scope`).
-
 Install it from PyPI:
 
 ```sh
@@ -45,6 +45,35 @@ A changed path with no `hunks` entry counts as changed in full, so `scan` keeps 
 `hunks_from_diff` maps a deletion-only hunk to the lines on each side of the cut.
 It ends a diff line only at a line feed.
 Read the diff as bytes, as the example does: text mode turns a lone carriage return into a line break.
+
+## Review rules
+
+`rubric_files()` returns each rule file as name to text:
+
+| File | Content |
+| --- | --- |
+| `grading.md` | Severity tiers and formula, location tiers, both fix costs, use of static evidence, review procedures |
+| `dimension-<name>.md` | One rubric for each of the seventeen dimensions |
+| `dimension-boundaries.md` | Which dimension owns a defect that fits two |
+| `deslop-<language>.md` | One pattern catalog each for Go, Python, Rust, shell, and TypeScript |
+
+```python
+from pathlib import Path
+
+from easy_cheese_review import rubric_files
+
+references = Path("my-reviewer/references")
+references.mkdir(parents=True, exist_ok=True)
+for name, text in rubric_files().items():
+    _ = (references / name).write_text(text, encoding="utf-8")
+```
+
+The files name each other by bare file name, so keep them in one directory.
+They name no command, tool, or output format. The reviewer that installs them adds its own.
+
+The source of these files is `skills/age/references/` in the easy-cheese repository, where `/age` reads them.
+The sdist carries a copy, and a wheel built from the sdist carries it too.
+A wheel built straight from a checkout has no rule files, and `rubric_files()` raises `FileNotFoundError`.
 
 ## Result
 

@@ -207,13 +207,13 @@ class TestComputeSeverity:
             )
 
 
-DIMENSIONS_PROSE = Path(__file__).resolve().parents[3] / "skills/age/references/dimensions.md"
+GRADING_PROSE = Path(__file__).resolve().parents[3] / "skills/age/references/grading.md"
 _TABLE_ROW = re.compile(r"^\|\s*(?P<dimension>[a-z]+)\s*\|\s*(?P<bump>yes|no)\s*\|", re.MULTILINE)
 
 
 def _prose_location_sensitivity() -> dict[str, bool]:
-    """Parse the "Location sensitivity" table of dimensions.md into dimension -> bump?."""
-    text = DIMENSIONS_PROSE.read_text(encoding="utf-8")
+    """Parse the "Location sensitivity" table of grading.md into dimension -> bump?."""
+    text = GRADING_PROSE.read_text(encoding="utf-8")
     section = text.split("## Location sensitivity", 1)[1].split("\n## ", 1)[0]
     return {m["dimension"]: m["bump"] == "yes" for m in _TABLE_ROW.finditer(section)}
 

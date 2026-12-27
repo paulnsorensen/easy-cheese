@@ -38,8 +38,15 @@ Wedge copies selected local runtime packages directly; this build does not creat
 ```text
 packages/easy-cheese-review/
 ├── pyproject.toml          # its own wheel; depends on easy-cheese-schemas>=4.0.1,<5
+├── content.json            # digest of the shipped files for the declared version
 └── src/easy_cheese_review/ # rubric, ast-grep rule pack (package data), facts
 ```
+
+The package also ships the review rules that `/age` shares with other reviewers.
+`skills/age/references/` holds the only copy, because an installed skill must work without the Python package.
+The sdist build takes the files from there through `force-include`, and the wheel build starts from the sdist.
+Two other designs fail: Wedge refuses a source tree with a symbolic link, and a committed second copy can drift.
+`content.json` ties the shipped files to the version, so a rule edit without a release fails a test instead of staying unpublished without notice.
 
 A separate project directory lets the package build its own wheel and sdist without a second `pyproject.toml` at the repository root.
 The package may import only `easy_cheese_schemas`, never `easy_cheese`.

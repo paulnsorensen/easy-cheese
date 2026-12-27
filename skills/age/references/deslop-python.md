@@ -1,6 +1,6 @@
 # Python De-slop Catalog
 
-This section provides Python evidence for the `age` `deslop` dimension.
+This section provides Python evidence for the `deslop` dimension.
 Each pattern identifies a Python-specific AI tell for review.
 Most patterns map to a Ruff rule code.
 The rule code gives reviewers a citable name for a finding.
