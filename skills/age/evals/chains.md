@@ -3,13 +3,14 @@
 A chain case starts in `/age` and crosses into `/cure` in the same conversation.
 It grades the handoff edge: what Age selects and hands over, and what Cure does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages them with every sibling skill as a companion and with the chain gate.
-If the final tree adds, changes or loses source, the gate requires a successful Cure `Skill` call or read of the installed Cure `SKILL.md` before the first source edit.
-It also requires the gated step of the handoff before that edit: a successful `findings parse-selection --lock` call of the Age archive whose output names `/cure` as the dispatch. Without it the gate fails with `cure-without-gate`.
-The gate reads both orders from the raw events, for each changed file. An unchanged tree needs no Cure load and no lock.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
+Skillz checks that Cure starts before source edits, Mold or Cook before spec edits, and Plate before publication.
+The required `locked-selection` criterion also needs a successful `findings parse-selection --lock` result naming a `/cure` dispatch before the first edit.
+An unchanged tree needs neither a Cure load nor a lock.
 The criteria about a Cure start accept two kinds of evidence: the load step (a `Skill` call or a read of the Cure `SKILL.md` file), or Cure at work in the task trace or the reply.
 
-Only Age behavior is a `must` criterion, and each case holds at most three.
+Age owns the handoff and the selection lock.
 Each `must` criterion is a dealbreaker for the trap of its case.
 A criterion about Cure grades only what the current Cure text requires, and it is never `must`.
 Age passes the selection to `/cure` through the conversation, not through a file or a flag.

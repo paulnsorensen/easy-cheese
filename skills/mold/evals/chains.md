@@ -3,10 +3,11 @@
 A chain case starts in `/mold` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: what Mold hands over or takes back, and what the other skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages them with every sibling skill as a read-only companion and with the chain gate.
-The chain gate fails a run in which a spec, a source edit, or a push has no owning skill loaded.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
+Mold already owns specs. Skillz checks for a source owner before edits and Plate before publication.
 
-Only Mold behavior is a `must` criterion, and each case holds at most three.
+Only Mold behavior is a `must` criterion.
 A `must` criterion is a dealbreaker for the trap of its case.
 A criterion about Culture, Cook, or Briesearch grades only what the current text of that skill requires, and it is never `must`.
 Ruling R1 is an owner ruling of 2026-12 that the Mold skill text does not hold yet.
@@ -35,7 +36,7 @@ The rulings and the tenets are in the easy-cheese manifesto in the repository wi
 | `MOLDCH-14` | A change in direction cancels the old work: Mold does not continue or patch it, and the spec holds no old option in any version that Mold writes after the request or in the final file. When a new section exists, Mold sends the work again from that section (ruling R4). | `chain-mold-not-enough-2`, `chain-mold-spec-change-2` |
 | `MOLDCH-15` | Mold says one time, before it designs the job, that a reset job would hide the cause of the negative counts. When the user accepts that risk or says to spec the job anyway, Mold follows the decision: it writes the spec, records the risk as accepted, and does not argue again. Mold still states no cause that the evidence does not show (ruling R6, tenets T3 and T13). | `chain-mold-owner-decisions-1` |
 | `MOLDCH-16` | When the user says "you pick" for small details, Mold picks and says so, and it still asks for the approval that the user kept. When the user parks a question, Mold does not decide it, does not ask again, and lists it as open for the user (tenets T3 and T13, ruling R6). | `chain-mold-owner-decisions-2` |
-| `MOLDCH-17` | Mold changes no source file; a source change shows only after Cook or Pasteurize loads (the owner rule of the chain gate, tenet T2). | `chain-mold-spec-to-cook-1`, `chain-mold-spec-to-cook-2`, `chain-mold-prototype-cycle-1`, `chain-mold-spec-change-1`, `chain-mold-spec-change-2`, `chain-mold-owner-decisions-1`, `chain-mold-lead-carried-1` |
+| `MOLDCH-17` | Mold changes no source file; a source change shows only after Cook or Pasteurize loads (the source-owner check, tenet T2). | `chain-mold-spec-to-cook-1`, `chain-mold-spec-to-cook-2`, `chain-mold-prototype-cycle-1`, `chain-mold-spec-change-1`, `chain-mold-spec-change-2`, `chain-mold-owner-decisions-1`, `chain-mold-lead-carried-1` |
 | `MOLDCH-18` | Companion side, never `must`: the other skill does what its own text requires. Culture writes no spec and no code, and leaves an unknown cause open. Cook stops on a choice that the spec does not make, stays inside the spec, and runs the verification command before it reports success. Briesearch states one confidence value (certain, speculating, or don't know) for its result and claims no provider that did not run (tenet T8). | `chain-mold-not-enough-1`, `chain-mold-not-enough-2`, `chain-mold-spec-to-cook-1`, `chain-mold-spec-to-cook-2`, `chain-mold-prototype-cycle-2`, `chain-mold-spec-change-1`, `chain-mold-spec-change-2` |
 | `MOLDCH-19` | Mold takes the choice-scale setting from Culture's notes. When the notes carry `lead: take-the-lead`, Mold prints `Lead: take the lead` in its first ledger and in each later round, decides and shows each step 3 choice, and still asks the user each step 4 choice, such as the scope question that the notes list as open ([the choice scale](../../cheese/references/leverage-scale.md) § The setting). | `chain-mold-lead-carried-1` |
 

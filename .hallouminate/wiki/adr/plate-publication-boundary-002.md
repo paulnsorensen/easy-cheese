@@ -32,7 +32,7 @@
 Related: [[plate-publication-boundary-001]], [[workflow-invariants]], [[plate-runtime-contract]].
 
 [^1]: skills/plate/references/topology.md § Decide the shape
-[^2]: skills/plate/references/ordinary-pr.md § Independent PRs
+[^2]: skills/plate/references/independent-prs.md
 [^3]: skills/cook/references/fan-pathway.md; skills/ultracook/references/pr-planner-prompt.md
 [^4]: src/easy_cheese/skills/plate/publication.py
 [^5]: skills/plate/SKILL.md § Completion; skills/plate/references/topology.md § Decide the shape
