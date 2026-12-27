@@ -116,8 +116,9 @@ Each journey suite keeps its cases (`journeys.json`), behavior table
 (`journeys.md`), and contract (`autoimprove.json`) in `skills/<skill>/evals/`.
 Chain suites also keep `chains.json` and `chains.md` there.
 
-Offline tests of a skill cover only the executable code it ships in `scripts/`.
-Only a live run tests the skill's instructions. Never write fake transcripts.
+Limit offline behavior tests to the code a skill ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Never write fake transcripts.
 Offline checks of case format and grader code do not test skill behavior.
 
 - For what the gates check, read

@@ -30,7 +30,7 @@ Two habits are conventions only. Case ids look like `<skill>-<family>-<number>`,
 
 ## 3. Leave the outcome to the live run
 
-Do not write fake transcripts. Offline tests of a skill cover only the executable code it ships in `scripts/`. A grader unit test checks the grader, not the instructions. See [Live runs test skill instructions](../decisions/live-runs-test-skill-instructions.md).
+Do not write fake transcripts. Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions. A grader unit test checks the grader, not the instructions. See [Live runs test skill instructions](../decisions/live-runs-test-skill-instructions.md).
 
 ## 4. Change a gate rule
 

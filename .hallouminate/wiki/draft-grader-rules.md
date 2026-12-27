@@ -88,7 +88,7 @@ The compiler shortens indentation for all three gates.[^35] Pull request #991 ad
 
 At `1987dfb5`, Affinage had 22 cases, Hard-cheese had 21, and Melt had 22. Checking case format or running a grader unit test does not approve a draft contract or establish a baseline.
 
-Offline tests of a skill cover only the executable code it ships in `scripts/`. Only a live run tests its instructions. Do not write fake transcripts. See [Live runs test skill instructions](./decisions/live-runs-test-skill-instructions.md).
+Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions. Do not write fake transcripts. See [Live runs test skill instructions](./decisions/live-runs-test-skill-instructions.md).
 
 ## Not recorded
 
