@@ -11,7 +11,7 @@ separate tree you pass to `--tree`:
 - `evals/chains.json` becomes `evals/journeys.json`.
 - `evals/chains.md` becomes `evals/journeys.md`.
 - `evals/autoimprove.json` gains every sibling skill as a companion and the
-  `Write` and `Edit` tools. The chain gate and rubric replace the single-skill ones.
+  `Write` and `Edit` tools. Chain checks and a shared rubric replace the single-skill ones.
 
 Usage: stage_chain_suite.py --skill NAME --tree TREE [--root PATH] [--omit-family FAMILY]...
 
@@ -50,15 +50,12 @@ The staged evals directory must lie outside the source repository.
 from __future__ import annotations
 
 import argparse
-import ast
-import importlib.util
 import json
 import re
 import stat
 import sys
-import tokenize
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from itertools import combinations
 from pathlib import Path
 from typing import Protocol, cast
@@ -85,42 +82,29 @@ class StageError(Exception):
     """A chain suite that this program cannot stage."""
 
 
-class _Compiler(Protocol):
-    SourceError: type[Exception]
-    stripped: Callable[[Path], str]
-
-
-def _compiler() -> _Compiler:
-    path = Path(__file__).resolve().with_name("journey_gate_compiler.py")
-    spec = importlib.util.spec_from_file_location("journey_gate_compiler", path)
-    if spec is None or spec.loader is None:
-        raise StageError(f"cannot load {path.name}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return cast(_Compiler, cast(object, module))
-
-
-def gate_source(root: Path) -> str:
-    """The chain gate program: the shared gate library, then `scripts/chain_gate.py`.
-
-    The gate stays out of `scripts/journey_gates/`, where every file is the gate of one skill.
-    """
-    compiler = _compiler()
-    try:
-        # The runner allows 64 KiB for one argv entry. Keep the workspace helpers
-        # through ast_key and the publication rule, not the test-analysis rules.
-        common = compiler.stripped(root / "scripts" / "journey_gates" / "common.py")
-        functions = {node.name: node for node in ast.parse(common).body if isinstance(node, ast.FunctionDef)}
-        lines = common.splitlines(keepends=True)
-        helpers = "".join(lines[: functions["ast_key"].end_lineno])
-        publish = functions["rule_publication"]
-        publication = "".join(lines[publish.lineno - 1 : publish.end_lineno])
-        chain = compiler.stripped(root / "scripts" / "chain_gate.py")
-        source = "\n\n".join(part.strip("\n") for part in (helpers, publication, chain)) + "\n"
-        _ = compile(source, "chain_gate.py", "exec", dont_inherit=True)
-    except (compiler.SourceError, KeyError, OSError, SyntaxError, tokenize.TokenError, ValueError) as error:
-        raise StageError(f"cannot compile the chain gate: {error}") from error
-    return source
+def chain_checks(skill: str) -> list[dict[str, object]]:
+    """The host is already loaded. Require other owners before their first action."""
+    checks: list[dict[str, object]] = [{
+        "name": "plate-owns-publishing",
+        "before": {"first": ["skill:plate"], "then": ["ran:git push", "ran:gh pr create", "ran:gh pr merge"]},
+    }]
+    source_owners = ("cook", "cure", "pasteurize", "press", "melt")
+    if skill not in source_owners:
+        owners = ("cure",) if skill == "age" else source_owners
+        extensions = "py js jsx ts tsx go rs java rb c h cpp sh kt swift php".split()
+        checks.append({
+            "name": "source-owner",
+            "before": {"first": [f"skill:{owner}" for owner in owners], "then": [f"edit:*.{ext}" for ext in extensions]},
+        })
+    if skill not in ("mold", "cook"):
+        checks.append({
+            "name": "spec-owner",
+            "before": {
+                "first": ["skill:mold", "skill:cook"],
+                "then": ["edit:specs/*.md", "edit:*/specs/*.md", "edit:.cheese/specs/*.md"],
+            },
+        })
+    return checks
 
 
 def evals_dir(root: Path, skill: str) -> Path:
@@ -148,7 +132,7 @@ def _object(value: object, field: str) -> dict[str, object]:
 
 
 def staged_contract(root: Path, skill: str) -> dict[str, object]:
-    """The single-skill contract with the chain surface, gate, and rubric."""
+    """The single-skill contract with the chain surface, checks, and rubric."""
     path = evals_dir(root, skill) / "autoimprove.json"
     try:
         contract = _object(cast(object, json.loads(path.read_text(encoding="utf-8"))), "contract")
@@ -166,7 +150,7 @@ def staged_contract(root: Path, skill: str) -> dict[str, object]:
     journey = _object(kinds.get("journey"), "kinds.journey")
     if not isinstance(journey.get("rubric"), str):
         raise StageError("autoimprove.json: journey.rubric must be text")
-    journey["argv"] = ["python3", "-I", "-c", gate_source(root), skill]
+    journey["checks"] = chain_checks(skill)
     journey["rubric"] = CHAIN_RUBRIC
     return contract
 

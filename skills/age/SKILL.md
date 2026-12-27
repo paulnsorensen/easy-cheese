@@ -15,6 +15,9 @@ metadata: {dispatches-agents: true}
 
 Review a diff or scoped path before merging or after `/press`. Use this skill whenever the user wants evidence-backed observations rather than an approval verdict.
 
+When a dispatch gives you an assignment or a review brief and does not ask for `/age`, skip this flow.
+Read `references/worker.md` and return finding rows instead.
+
 ## Phase entry
 
 Run `python3 skills/age/scripts/age.pyz wheypoint-resolve --ref <slug>`.
@@ -75,9 +78,10 @@ Use `--overall` for full subject fan-out across the review target.
 
 ## Review dimensions
 
-Review correctness, security, encapsulation, spec, complexity, deslop, assertions, NIH, efficiency, telemetry, conventions, altitude, reframe, tests, compat, scope, and dependencies.
-Assign one `blocker`, `high`, `medium`, or `low` severity to each finding.
-Use `references/dimensions.md` for severity rules and recommendation shapes.
+Review seventeen dimensions. Read a dimension's rubric file before grading it:
+`references/dimension-correctness.md`, `references/dimension-security.md`, `references/dimension-encapsulation.md`, `references/dimension-spec.md`, `references/dimension-complexity.md`, `references/dimension-deslop.md`, `references/dimension-assertions.md`, `references/dimension-nih.md`, `references/dimension-efficiency.md`, `references/dimension-telemetry.md`, `references/dimension-conventions.md`, `references/dimension-altitude.md`, `references/dimension-reframe.md`, `references/dimension-tests.md`, `references/dimension-compat.md`, `references/dimension-scope.md`, `references/dimension-dependencies.md`.
+Read `references/dimensions.md` before grading a finding; it holds severity rules and the finding form.
+Read `references/dimension-boundaries.md` before reconciling overlapping dimensions.
 This workflow omits the git-history/precedent dimension.
 
 ## Flow
@@ -111,7 +115,7 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
    Check decision records. Cite a still-applicable accepted trade-off as context, not a finding. Do not reopen it.
    Do not raise a finding for a gate failure that matches the recorded `baseline:` block; report only new or changed failures.
    See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md).
-4. Compute severity per finding (base + location bump + compounding bump, capped at `blocker`).
+4. Compute severity per finding.
    Group findings by severity (`## Blocker → ## High → ## Medium → ## Low`).
    Order findings by file within each severity group.
    Follow `references/fan-out.md` for verification and the deep-only gap sweep before writing.
@@ -132,7 +136,7 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
 ## Sub-agent fan-out
 
 `/age` plans independent review subjects with the contextual age router (`src/easy_cheese/shared/fanout/age_route.py`).
-See `references/fan-out.md`, `references/packet.md`, and `references/sub-agent-gate.md` for mechanics.
+Workers read `references/worker.md`, not this body.
 
 Call each source-code backend through the shared [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md) contract.
 
@@ -142,15 +146,9 @@ Use [`../cheese/references/formatting.md`](../cheese/references/formatting.md) f
 
 The gated writer writes `.cheese/age/<slug>.md` with the minimum handoff slug at the top:
 `status`, `next`, `artifact`, `durable_flags`, `baseline`, and one-line orientation, each from the step 5 command.
-Write the body into `.cheese/age/<slug>-body.md`, with no preamble.
-Read `references/report-example.md` § Body order first; it defines the section order, the exact finding format, and the full skeleton.
+Read `references/report-example.md` § Body order first; it defines the section order and the full skeleton.
 
-Use the voice-kernel scale for per-finding `confidence:` (`references/voice.md` § Reasoning posture).
-Use `certain` for direct evidence from a diff/code read or command output.
-Use `speculating` for an inference from an indirect signal.
-Do not ship a `don't know` grading as a finding row.
-Gather the missing evidence or drop the claim.
-Reserve `don't know` for the report-level `## Confidence` line.
+Grade per-finding `confidence:` per `references/dimensions.md` § Per-finding fields.
 `--full` does not change cure selection.
 
 Set `status: ok` when the review completes.
@@ -159,9 +157,7 @@ Follow the [handback contract](../cheese/references/handback-contract.md).
 Keep every row. Set `next:` before filtering.
 Set `durable_flags:` to `none` by default, as in cook's gate.
 When the plan or host restricts coverage, record the actual restriction in `durable_flags` and `## Confidence`, not a size-only warning.
-Record the resolved worker types under `## Agent resolution` in the body.
-Record dispatch metadata for every topology. Use the fields in [report-example.md](references/report-example.md).
-Check supplied dispatch observations with `scripts/age.pyz review-plan-check` before writing; absent observations remain explicitly unobserved.
+Record dispatch metadata and run `scripts/age.pyz review-plan-check` before writing, per `references/fan-out.md`.
 
 Print `Age report: .cheese/age/<slug>.md`.
 When `press: skipped` is set, print the following warning:
@@ -198,12 +194,11 @@ The review lock and the handoff gate enforce this rule.
 Do not invent evidence. Cite files, diffs, commands, or unavailable-source notes.
 Agree when the diff is fine. An empty dimension is a valid outcome, not a gap to fill.
 Keep confidence qualitative (`certain | speculating | don't know`); never use a numeric score.
-Give each finding a location, a `recommendation:`, and optional `invariants:` per `references/report-example.md`.
 Do not add JSON sidecars or tag-anchored fix payloads, because `/cure` reads the markdown directly.
 
 ## References
 
-- Read `references/dimensions.md` before grading a finding.
+- Read `references/worker.md` before reviewing a subject yourself.
 - Read `references/packet.md` before assembling a fan-out context packet, and its § Evidence tools and fallbacks before gathering evidence.
 - Read `references/sub-agent-gate.md` before a sub-agent dispatch.
 - Read `references/handoff-detail.md` before the selection gate or a `/cure` dispatch.
@@ -219,7 +214,6 @@ Resolve every subject worker and fresh-context review through [`../cheese/refere
 | --- | --- | --- | --- | --- | --- |
 | Review a diff or assigned subjects | reviewer | read-only, fresh-context | powerful | high | compatible reviewer, then general |
 
-The router sets each assignment's `effort` to `low`, `medium`, or `high`.
-Pass that assignment value to its worker, not the plan's `quick`, `normal`, or `deep` review mode.
+Pass each assignment's `effort` (`low`, `medium`, or `high`) to its worker, not the plan's `quick`, `normal`, or `deep` review mode.
 
 The report body carries the shared `agent_resolution` block under `## Agent resolution`.

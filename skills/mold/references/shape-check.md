@@ -9,8 +9,6 @@ Run this before drafting in Sketch mode. Also run it whenever discussion in any 
 - **Callees** (downstream): what does the touched symbol call into? Surfaced by the same symbol query — `kind: "symbol"` returns a `── calls ──` footer with one-hop callees. No extra call.
 - **Imports / blast radius**: which files import this module? Which does this module import?
 
-These four answers describe the change's shape and bound its blast radius. Upstream identifies who breaks if you change it. Downstream identifies what you could pull into the change. InlineCoder-style bidirectional inlining gives the downstream half empirical value for repo-level edits. Ignoring it leaves a known gap.
-
 ## Procedure
 
 Run all three queries. Each query is cheap when the answers are small. A skipped query causes silent misrouting later.
@@ -65,9 +63,3 @@ If both tilth and LSP are unavailable, say so once and proceed with `[?]`. Do no
 - The user explicitly said `skip the shape check`.
 
 A skipped check prints one line in place of the block, `shape check skipped: <reason>`, and that line satisfies the "no block, no code" precondition in cook's Contract and mold's Sketch. Closed non-behavior work (docs-only, appearance-only) always takes this path.
-
-## Why
-
-Trade-offs and seams discussed without a shape check rely on the agent's guess at impact. The check converts that guess into numbers — caller count, callee count, importer count — the user can argue with.
-
-Direction matters. Upstream callers identify who breaks if the seam changes. Downstream callees identify what the change can pull in. Bidirectional structural context measurably improves accuracy on repo-level edits. The existing symbol query provides the downstream half at no additional cost.

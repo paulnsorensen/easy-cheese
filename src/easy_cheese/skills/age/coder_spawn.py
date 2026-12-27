@@ -22,8 +22,7 @@ in a user message. A read is a `Read` call, a `tilth_read` path, or a shell
 command whose program is a reader (`cat`, `head`, `sed`, and similar). A tool
 input that only names the file, such as `git diff -- skills/age/SKILL.md`, is
 no load. A failed load still counts: this check refuses a write, so it reads
-doubt in the caller's favor. The chain gate (`scripts/chain_gate.py`) is the
-strict reader.
+doubt in the caller's favor.
 
 Only the Claude host exposes its transcript: `CLAUDE_CODE_SESSION_ID` names
 `<config>/projects/<directory>/<id>.jsonl`. On another host the check is

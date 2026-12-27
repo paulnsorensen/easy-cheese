@@ -10,7 +10,7 @@ This reference owns the shape of each ledger line.
 | Line | Shape |
 | --- | --- |
 | `Goal:` | The pinned goal sentence, verbatim from the bounds pass. |
-| `G-n` | One outcome clause of the goal, in the user's words (`handshake.md` § Goal coverage). |
+| `G-n` | One of 2–6 outcome clauses of the goal, in the user's words. Each clause names one observable outcome. |
 | `Lead:` | The setting in force, printed every round right after `Goal:` and its `G-n` clauses: `Lead: ask`, or `Lead: take the lead ("<the user's words>")`. |
 | `Proof:` | The block of [`verification-conditions.md`](../../cheese/references/verification-conditions.md), printed in the first round and again when a condition changes state. |
 | `Evidence:` | `ev-n (<confidence>, <source>): <finding>`, or the grounding record `hallouminate: absent`. |
