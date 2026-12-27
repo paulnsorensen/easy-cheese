@@ -97,11 +97,11 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 3. **Validate** — Run the relevant gates and read the full output. Verify each claim against the delivered change.
    Check that the saved test rejects a wrong result. For non-behavior work, check the changed surface directly.
 4. **Taste-test** — Use fresh context for multi-file or public changes; otherwise review inline. Limit: two rounds.
-   See [`references/tdd-loop.md`](references/tdd-loop.md).
+   See [the TDD loop](references/tdd-loop.md).
 5. **Press loop** — For behavior work, a passing suite starts Press, not handoff.
    Dispatch a fresh-context Press agent. If unavailable, draft the report and run Press inline now.
    Run an adversarial test: can the original problem still occur with the suite green?
-   Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work.
+   Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work or `next: mold`.
 6. **Hand off** — Before `status: ok`, run the named gate this turn and read all output.
    For behavior work, run project tests after Press and cleanup. Rerun after any edit to code, tests or temporary helpers.
    Finalize the report and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
@@ -111,7 +111,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 ## Fan pathway
 
 Plan for the stated host. Start up to four ready curds in one message, one worktree each.
-Keep overflow in the same wave. Wait for every result and harvest every pass before starting the next wave.
+Keep overflow in the same wave. Wait for every result and harvest every pass before the next wave.
 Without parallel agents or separate worktrees, run sequentially in plan order and say why.
 Read [the pathway](references/fan-pathway.md) for topology and lifecycle.
 
@@ -146,7 +146,7 @@ Judge gate failures against the baseline; [quality gates](references/quality-gat
 
 ## Output
 
-Use [the house style](../cheese/references/formatting.md) and [`references/package-report.md`](references/package-report.md).
+Use [the house style](../cheese/references/formatting.md) and [package report](references/package-report.md).
 
 ## Handoff slug
 
@@ -196,7 +196,8 @@ Each key takes one line, so never inline the mapping.
 
 **Pipeline:** culture → mold → cook (⇄ press) → age → cure → plate
 
-Unless `next: mold`, behavior work needs green Press before `status: ok`, a review offer or a menu.
+`next: mold` skips Press, Age and the menu: return to Mold.
+Other behavior work needs green Press before `status: ok`, a review offer or a menu.
 If it has not run, run it now. On halt, report why and stop.
 Ask for no other approval between phases; see [the handoff gate](../cheese/references/handoff-gate.md).
 Follow `## Auto mode` this turn unless the user limits the chain.
@@ -249,7 +250,7 @@ Harvest and plate stay parent-owned.
 
 The handoff carries the `agent_resolution` block.
 
-Commands: [`references/commands.md`](references/commands.md).
+See [commands](references/commands.md).
 
 ## Mold-to-Cook ingress
 
