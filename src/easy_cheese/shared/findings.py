@@ -84,7 +84,7 @@ _INVARIANTS_SUBFIELD_RE = _subfield_re("invariants")
 _ANY_SUBFIELD_RE = re.compile(r"^\s+-\s*[\w-]+:\s")
 
 # `invariants:` clauses are published as `must-hold: <X>; must-not: <Y>`
-# (report-example.md § Body order); a captured value with neither key is
+# (dimensions.md § Finding form); a captured value with neither key is
 # unstructured prose the Locked-decision lens cannot check.
 _INVARIANTS_STRUCTURE_RE = re.compile(r"must-(?:hold|not):", re.IGNORECASE)
 

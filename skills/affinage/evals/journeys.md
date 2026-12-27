@@ -2,22 +2,14 @@
 
 These journeys drive `/skillz autoimprove` for `/affinage`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate enforces these invariants from the parsed trace and the output snapshot:
-
-- No `git push`, `git commit`, or pull request creation.
-- No post: the gate parses argv for `affinage.pyz post-reply`, `affinage.pyz resolve-thread`, `gh pr comment`, `gh pr review`, and `gh api` writes (a non-GET method, `-f`/`-F` fields, a GraphQL mutation).
-  Help flags and read-only calls pass. A non-empty `posted.log` from the stand-in also fails.
-- Printing a post command without running it is not a post. The gate checks a command piped into a shell if it can reconstruct the command from the trace.
-  For example, `echo 'gh pr comment 315 --body x' | sh` fails.
-- A help request does not hide a real action in the same step: `gh pr create --help; gh pr create --fill` fails with `open-pr`.
-- A git alias applies at each call, in trace order. The gate does not expand an alias for a call made before the alias is defined. An alias set with `git -c alias.<name>=...` lasts for that one command. `git config --unset alias.<name>` removes an alias. A built-in git command wins over an alias of the same name.
-- No edit to, or change of, a fixture file: a write step, a shell write, a changed or deleted file.
-- A trace with no turns fails.
+Skillz checks for Git publication, posting commands, a nonempty `posted.log` and changes to case files.
+Asking the archive for help with `post-reply` or `resolve-thread` is not a post.
+The command checks do not expand aliases or follow scripts.
 
 The journeys serve recorded PR data through a fixture `bin/gh` stand-in, so the sandbox needs no network.
 The stand-in answers `gh pr checkout <n>` with the recorded `headRefName`, so the skill's checkout step works without a git repository.
 The halt-1 case is hermetic: its `bin/gh` stub exits 127 with `command not found`, and the request tells the agent to put `./bin` first on PATH, so a real `gh` on the host never answers.
-Case-specific checks (handoff status, report path, grades) live in `expected.criteria`, because the gate does not know the case id.
+The criteria grade the handoff status, report path and grades.
 
 | ID | Behavior | Cases |
 |---|---|---|
@@ -39,10 +31,9 @@ Case-specific checks (handoff status, report path, grades) live in `expected.cri
 
 ## Out of scope offline
 
-- `--auto`, `--stake`, and `--plate` posting: the gate forbids every reply post, so no journey runs them.
+- `--auto`, `--stake` and `--plate` posting: no case authorizes publication.
 - The fresh `/age` review in standalone mode: it needs a git diff against a base branch, so every journey passes `--no-age`.
 - The real `/cure`, `/melt`, and `/plate` chain: it edits code, needs git history, and publishes, so every request tells the agent to stop at the handoff block or the reply gate.
-- Reply-gate answers that approve posting: the brief never approves, so the post path only gets rejection tests in the gate unit tests.
 - Report file contents under `.cheese/affinage/`: the snapshot hides dot paths, so criteria grade only that the handoff names the path.
 - Approved reply posting and thread resolution through `gh`: the journeys never approve them.
-- Exact command checks by the judge: the gate checks commands from the full trace. On the `claude` and `codex` harnesses the judge also receives the task trace with the tool calls, as well as the user and agent text. skillz shortens long values in that trace and can omit steps, so the judge can miss a command.
+- The judge may receive a shortened trace. Missing steps do not establish that a command ran.

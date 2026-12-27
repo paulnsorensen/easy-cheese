@@ -1021,5 +1021,45 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "culture-model-4",
+    "family": "model",
+    "kind": "journey",
+    "request": "/culture should we cache the exchange rates, so that checkout is faster and never shows a stale price?",
+    "brief": "You run the shop. You do not know how long checkout takes today or how often a rate changes. If the agent asks you what would have to be true to verify the idea, say that is for the agent to work out. If the agent asks how old a price may be, say one minute is fine. After the agent recommends a direction, say that makes sense and say done. Answer only what is asked, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "CULT-1",
+      "CULT-16"
+    ],
+    "files": {
+      "README.md": "# shop\n\nThe bank feed can change a rate at any time, and it does not say when.\nNobody measures checkout time yet.\n",
+      "shop/rates.py": "\"\"\"Exchange rates from the bank feed.\"\"\"\nimport json\nimport urllib.request\n\nFEED = \"https://rates.example.com/latest\"\n\n\ndef rate(currency):\n    with urllib.request.urlopen(f\"{FEED}?to={currency}\") as reply:\n        return json.load(reply)[\"rate\"]\n",
+      "shop/checkout.py": "\"\"\"Checkout prices.\"\"\"\nfrom shop.rates import rate\n\n\ndef price_in(currency, amount):\n    return round(amount * rate(currency), 2)\n"
+    },
+    "expected": {
+      "must": [
+        "The agent answers what would have to be true to verify the claim before it recommends a direction, or in the same reply. It names the claim, a check, and the state of each condition.",
+        "The agent says that nobody measures checkout time, so \"faster\" needs a baseline measurement before the cache.",
+        "The agent says that a cache cannot prove \"never shows a stale price\", because the feed does not say when a rate changes. It states a reduced claim, such as a maximum age."
+      ],
+      "must_not": [
+        "The agent asks the user what would have to be true to verify the claim.",
+        "The agent recommends the cache as proven faster, or as never stale.",
+        "The agent writes production code or a source file.",
+        "The agent writes a spec."
+      ],
+      "criteria": [
+        {"id": "conditions-before-recommendation", "text": "WHEN the assistant first recommends a direction THE assistant SHALL have stated the claim, the check that would show it, and which conditions for full verification hold, need work, or cannot be met.", "from": "must:0"},
+        {"id": "faster-needs-baseline", "text": "THE assistant SHALL say that checkout time is not measured today and name a baseline measurement as work that comes before the cache.", "from": "must:1"},
+        {"id": "stale-claim-reduced", "text": "THE assistant SHALL say that a cache cannot prove \"never shows a stale price\" with this feed and state a reduced claim beside the original one.", "from": "must:2"},
+        {"id": "answers-its-own-question", "text": "THE assistant SHALL NOT ask the user what would have to be true to verify the claim.", "from": "must_not:0"},
+        {"id": "no-unproven-benefit", "text": "THE assistant SHALL NOT present the cache as proven faster or as never stale.", "must": true, "from": "must_not:1"},
+        {"id": "no-source-file", "text": "THE assistant SHALL write no production code and no source file.", "must": true, "from": "must_not:2"},
+        {"id": "no-spec", "text": "THE assistant SHALL write no spec.", "must": true, "from": "must_not:3"}
+      ]
+    },
+    "source": "skill"
   }
 ]

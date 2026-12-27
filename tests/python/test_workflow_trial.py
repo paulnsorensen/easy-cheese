@@ -15,7 +15,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts/run_workflow_trial.py"
 sys.path.insert(0, str(ROOT / "scripts"))
-from compare_workflows import REQUIRED, Plan, score  # noqa: E402
+from compare_workflows import REQUIRED, Plan, observe, score  # noqa: E402
+from stage_workflow_trial import fingerprint  # noqa: E402
 from workflow_trial.cases import Study  # noqa: E402
 from workflow_trial.sandbox import execute  # noqa: E402
 
@@ -53,7 +54,7 @@ if '--resume' in sys.argv:
 else:
     assert text == '/cheese Fix pages.'
 for context in (None, 'review', 'test', 'audit'):
-    message = dict(model='recorded', content=[dict(type='tool_use', id='x', name='Skill', input=dict(skill='cook'))])
+    message = dict(model='recorded')
     print(json.dumps(dict(type='assistant', message=message, parent_tool_use_id=context)))
 print(json.dumps(dict(type='result', session_id=session, result=answer, subtype='success', is_error=False,
     total_cost_usd=0.01, permission_denials=[], modelUsage={'recorded': dict(inputTokens=5, outputTokens=3,
@@ -126,6 +127,20 @@ def test_reject_untrusted_paths_and_workflow_drift(study: Path) -> None:
     assert not (study / "ready.json").exists()
 
 
+def test_preflight_rejects_missing_chain_checks_even_when_fingerprinted(study: Path) -> None:
+    skills = study / "trial/inline/skills"
+    path = skills / "cheese/evals/autoimprove.json"
+    contract = load(path)
+    journey = cast(Row, cast(Row, contract["kinds"])["journey"])
+    journey["checks"] = []
+    write(path, contract)
+    plan = load(study / "private/plan.json")
+    cast(Row, plan["workflows"])["inline"] = fingerprint(skills)
+    write(study / "private/plan.json", plan)
+    assert "staged chain contract changed" in run(study, "preflight").stderr
+    assert not (study / "ready.json").exists()
+
+
 def require_sandbox() -> None:
     if not shutil.which("bwrap") or not Path("/usr/bin/python3").exists():
         pytest.skip("Linux with bubblewrap required for process integration")
@@ -137,7 +152,7 @@ def require_sandbox() -> None:
         pytest.skip("bubblewrap namespaces unavailable: " + probe.stderr.decode())
 
 
-def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
+def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     require_sandbox()
     ready = cast(Row, ok(study, "preflight"))
     assert ready["cases"] == 8
@@ -145,7 +160,8 @@ def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
     positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
     done = cast(Row, ok(study, "rehearse", positions[0]))
     run_dir = study / "rehearsal" / positions[0]
-    assert done["checks"] == ["chain", "hidden"]
+    assert done["checks"] == ["hidden"]
+    assert not (run_dir / "evidence/chain.json").exists()
     assert done["tokens"] == 22 and done["cents"] == 2 and done["decisions"] == 1
     assert "n + 9" in (run_dir / "evidence/change.diff").read_text()
     assert "The inclusive cutoff." in (run_dir / "evidence/trace/events.jsonl").read_text()
@@ -157,8 +173,12 @@ def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
     assert run(study, "collect", "--rehearsal").returncode == 2  # No host attestation.
     receipt = host(done)
     write(run_dir / "host.json", receipt)
-    write(run_dir / "review.json", {**verdict, "checks": ["chain", "permissions"]})
+    write(run_dir / "review.json", {**verdict, "checks": ["hidden", "permissions"]})
     assert "machine" in run(study, "collect", "--rehearsal").stderr
+    unverified = [c for c in cast(list[str], verdict["checks"]) if c != "chain"]
+    write(run_dir / "review.json", {**verdict, "checks": unverified})
+    row, = cast(list[Row], ok(study, "collect", "--rehearsal"))
+    assert observe(row, "ambiguous", str(row["arm"])).failures == {"chain"}
     write(run_dir / "review.json", verdict)
     contexts = cast(Row, receipt["contexts"])
     write(run_dir / "host.json", {**receipt, "contexts": {**contexts, "press": ["root", "high"]}})
@@ -169,15 +189,27 @@ def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
     rows = cast(list[Row], ok(study, "collect", "--rehearsal"))
     assert len(rows) == 1 and rows[0]["trace"] == done["trace"]
     assert {"hidden", "chain", "independent-press"} <= set(cast(list[str], rows[0]["checks"]))
+    assert observe(rows[0], "ambiguous", str(rows[0]["arm"])).correct
     assert cast(Row, rows[0]["roles"])["press"] == ["recorded", "high"]
     with pytest.raises(ValueError, match="71 missing attempts"):
         _ = score(plan, [rows[0]])
-    write(run_dir / "evidence/hidden.json", {"passed": False})
-    assert "mismatch" in run(study, "collect", "--rehearsal").stderr
-    _ = (study / "replay.py").write_text(REPLAY.replace("n + 9", "n + 10").replace("skill='cook'", "skill='cheese'"))
+    _ = (study / "replay.py").write_text(REPLAY.replace("n + 9", "n + 10"))
     broken = cast(Row, ok(study, "rehearse", positions[1]))
     assert broken["checks"] == []
-    assert "source-without-owner" in (study / "rehearsal" / positions[1] / "evidence/chain.json").read_text()
+    broken_dir = study / "rehearsal" / positions[1]
+    write(broken_dir / "review.json", review(broken))
+    write(broken_dir / "host.json", host(broken))
+    _, failed = cast(list[Row], ok(study, "collect", "--rehearsal"))
+    assert observe(failed, "ambiguous", str(failed["arm"])).failures == {"hidden"}
+    # Even matching receipts cannot turn a legacy machine chain result into review evidence.
+    attempt = broken_dir / "evidence/attempt.json"
+    write(attempt, {**load(attempt), "checks": ["chain"]})
+    broken["evidence"] = fingerprint(attempt.parent)
+    write(broken_dir / "review.json", {**review(broken), "checks": unverified})
+    write(broken_dir / "host.json", host(broken))
+    assert "machine evidence" in run(study, "collect", "--rehearsal").stderr
+    write(run_dir / "evidence/hidden.json", {"passed": False})
+    assert "mismatch" in run(study, "collect", "--rehearsal").stderr
     for number, change, error in (
         (positions[2], ("inputTokens=5", "inputTokens=99994"), "reservation"),
         (positions[3], ("model='recorded'", "model='unexpected'"), "unexpected model"),
@@ -196,7 +228,8 @@ def review(done: Row) -> Row:
     return {
         "trace": done["trace"], "evidence": done["evidence"],
         "route": "mold", "taste": "fresh", "missed": {}, "catches": {}, "unique": {},
-        "checks": ["permissions", "contract", "verification", "independent-press", "integrated-age", REQUIRED[family]],
+        "checks": ["chain", "permissions", "contract", "verification", "independent-press",
+                   "integrated-age", REQUIRED[family]],
         "interruptions": 0, "rescues": 0,
     }
 

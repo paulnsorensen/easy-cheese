@@ -30,7 +30,7 @@ For behavioral evaluation, use [the pressure scenarios](references/problem-altit
 Both modes share this reasoning loop.
 
 1. Restate the question or tension in one sentence. If the question rests on a false premise or a loaded assumption, name it.
-2. Identify assumptions, constraints, and decision criteria.
+2. Identify assumptions, constraints, and decision criteria. Then list each thing that must be true for you to verify the claim and the behavior 100%, in the `Proof:` block of [`../cheese/references/verification-conditions.md`](../cheese/references/verification-conditions.md). User-facing mode shows the block before it recommends a direction: no block, no recommendation. Internal mode returns it with the decision.
 3. Explore trade-offs and likely blast radius. When the trade-off hinges on "what does this touch", run a read-only shape check on the candidate seam (procedure: `../mold/references/shape-check.md`) and label each option `[low | medium | high blast radius]`. Culture stops at the verdict and never drafts signatures. Steelman the rejected option before settling on a recommendation.
 4. Gather evidence to the depth the question needs. Start with a light wiki probe — is this already decided or already known? — per the detect-and-degrade contract in [`../cheese/references/optional-plugins.md`](../cheese/references/optional-plugins.md). In internal mode make at most one `ground` call and do no deep research, so the calling skill stays fast. In user-facing mode investigate as deeply as useful: dispatch the read-only `explorer` agent for code grounding and take back its digest; when that agent is unavailable, call the selected source-code backends directly.
 5. Decide the next move. In internal mode, return a single recommendation and stop. In user-facing mode, render a compact summary, the `Ideas / Decisions / Info` ledger, and confidence-tagged open questions (`certain | speculating | don't know`), then either recommend a downstream skill per `## Handoff` or carry the thread forward. Once the user calls the thread over, flush the ledger, then end the session by writing the wheypoint, whose `next:` records where the modeling landed.
@@ -89,6 +89,7 @@ handoff_context:
   settled: [<each item the user settled>]
   assumptions: [<each unsourced claim or unchecked hypothesis, labelled assumption>]
   evidence: [<the document path or URL behind each sourced fact>]
+  proof: [<each verification condition with its state: holds, make true, or cannot>]
   open_questions: [<only blockers, if any>]
   artifact: .cheese/notes/<slug>.md  # the session wheypoint; empty for a mid-session exit
   records: [<wiki page or fallback path per written ledger entry>]

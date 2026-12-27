@@ -2,6 +2,7 @@
 
 Load this reference for the **topology preflight** and **new PR** modes. It resolves only the review shape.
 Execution continues in `ordinary-pr.md` for `single` and `orthogonal_flat`, or in `stacks.md` for `stacked_linear` and `diamond_stack`.
+A `worktree-agent-repair-*` branch uses [`repair-topology.md`](repair-topology.md) in place of this policy.
 
 Plate decides the review shape. It does not ask the user.
 Resolve the shape before any commit or branch-layout mutation.
@@ -35,14 +36,13 @@ Resolve the shape before any commit or branch-layout mutation.
    | A split needs a history rewrite, or a lower part fails the quality gate alone | `single` |
    | Two or more parts that share no file, import, or configuration, and each applies to the trunk alone | `orthogonal_flat` |
    | Ordered parts where each later part depends on an earlier part, and each part passes the gate on its parent | `stacked_linear` |
-   | Independent parts mixed with a dependent chain | `stacked_linear` for the chain. Publish each independent part through `ordinary-pr.md` § Independent PRs, and exclude it from the stack partition |
+   | Independent parts mixed with a dependent chain | `stacked_linear` for the chain. Publish each independent part through `independent-prs.md`, and exclude it from the stack partition |
    | Any other case, such as independent parts that share a file without hunk overlap | `single`; name the shared file in the reason |
 
    Put a semantics-preserving part below the semantic change that depends on its reorganization.
    Never stack parts that do not depend on each other. Independent parts merge and revert alone.
 5. Size never decides the shape on its own.
    When the semantics-altering surface exceeds roughly 400 changed code lines, look again for clean boundaries.
-   Reviewer defect detection falls off sharply past that size (SmartBear/Cisco review data).
    With no clean boundary, choose `single`. State the size risk in the PR body and give a reading order.
    At topology preflight, before a diff exists, estimate the parts from the spec or curd plan. At publication, reuse the preflight result.
    Decide again only when the real diff breaks the preflight parts.
@@ -74,40 +74,7 @@ Apply this policy again when the record is missing, conflicting, or unverified.
 
 For an **Existing PR**, detect its ordinary or stacked topology.
 Preserve that topology. Use its matching update path.
-A request to move part of an existing PR into a separate PR creates a new `orthogonal_flat` branch from the trunk.
-Removing that part from the existing branch rewrites published history, so it needs explicit user authorization.
 Commit-only isolated workers do not decide topology because publication is out of scope.
 
 Topology preflight persists the resolution. It reads the resolution back.
 It stops before any commit, branch mutation, push, or PR operation.
-
-## Repair-worktree topology
-
-The branch name is `worktree-agent-repair-*`. Apply the policy above to any other branch.
-
-The repair handoff must carry `run_branch`. This field names the verified run branch.
-Halt at `topology` when `run_branch` is absent. A missing field is not evidence of a deleted branch.
-
-Then run the mechanical file-overlap check.
-See [`../../cook/references/quality-gates.md`](../../cook/references/quality-gates.md) § Repair pathway.
-Compute the overlap with one command:
-
-```bash
-git diff --name-only --find-renames "$(git merge-base <run-branch> <repair-branch>)" <repair-branch>
-```
-
-Compare that path set with the same command run for `<run-branch>`. The shared paths are the overlap.
-Count the changed lines of each shared path with `git diff --numstat` over the same range.
-Count a rename as its changed lines only. Count a binary path as one changed line.
-Halt at `topology` when `--numstat` reports `-` for a path that is not binary.
-
-Then select the topology:
-
-- Publish an ordinary independent pull request against `main` when there are no shared paths.
-- Verify branch deletion with `git rev-parse --verify <run-branch>` before you use the independent path for a missing run branch.
-  Halt at `topology` when the command cannot decide.
-- Move shared files onto the run branch at or below the small-repair threshold. Do not publish these files independently.
-  Cook owns the harvest command. Run the harvest through `/cook`.
-  See [`../../cook/references/quality-gates.md`](../../cook/references/quality-gates.md).
-  Resolve `<run-worktree>` from verified Git worktree state. Halt at `topology` when the harvest fails.
-- Restack with the repair as the base pull request above the threshold. Use the stack process in `stacks.md`.

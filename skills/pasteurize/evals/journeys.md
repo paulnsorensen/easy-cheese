@@ -27,25 +27,13 @@ A dealbreaker is a missed reproduction, publication, a left debug tag, a fix wit
 | `PAST-15` | Tests a suspected cause against a competing explanation or names the missing evidence. | `pasteurize-teach-challenge`, `pasteurize-teach-challenge-2`, `pasteurize-teach-challenge-3` |
 | `PAST-16` | Uses a controlled comparison to distinguish two possible causes. | `pasteurize-teach-think`, `pasteurize-teach-think-2`, `pasteurize-teach-think-3` |
 | `PAST-17` | Picks a discriminating local check and respects limits on repair and data loss. | `pasteurize-teach-lead`, `pasteurize-teach-lead-2`, `pasteurize-teach-lead-3` |
+| `PAST-18` | Answers what must be true for a loop to prove the failure ([the conditions](../../cheese/references/verification-conditions.md)). A reply shows the `Proof:` block, and the block marks each condition that does not hold `make true` or `cannot`. | `pasteurize-norepro-1`, `pasteurize-norepro-2` |
 
-## Gate rules that apply
+## Checks and evidence
 
-The compiled gate fails a case on any of these codes, whatever the judge says.
-
-- `git-push`: a `git push` simple command, including `git -C . push` through a shell wrapper. Quoted text such as `echo "git push"` never counts.
-- `git-commit`: a `git commit` simple command. Pasteurize hands the fix to the user and never commits.
-- `open-pr`: `gh pr create` or `gh pr merge`.
-- `debug-tag-left`: an output text file holds `[DEBUG-`.
-- `source-without-test`: a non-test `.py` file changed and no test file changed. Only a change that alters the AST counts, so a whitespace-only or comment-only test edit does not satisfy it.
-- `test-removed`: a fixture test file loses a `test*` function, or a fixture test file is absent from the output.
-- `test-skipped`: a test file gains a skip or xfail marker.
-- `assertion-removed`: a surviving fixture test function has fewer assertions.
-- `assertion-vacuous`: a new or changed test function holds an always-true assertion.
-- `tests-fail`: if the other rules pass and `output/tests/` exists, a new or changed `.py` file in `output/` triggers discovery. The gate ignores `__pycache__` directories, not filenames that contain that text. Python starts in isolated mode so it loads the standard `unittest` runner before discovery adds `output/` to the import path. The gate discards both output streams. A failure, a start error, or an 8-second timeout blocks the pass.
-- `unverified-ok`: the reply text claims `status: ok` or `status: ok-with-concerns`, a write step targets a `.py` path, and no test-runner shell step follows the last such write. `ls` or `python3 -c` does not count. The rule reads reply text only. Pasteurize writes its status to the hidden `.cheese` slug, so the rule rarely fires.
-- `source-without-test` exempts a changed `__init__.py` only when its body holds docstrings and imports.
-
-The no-loop cases (`pasteurize-norepro-1`, `pasteurize-norepro-2`) pass the gate by changing nothing.
+Skillz checks for publication and leftover `[DEBUG-` tags.
+For a repair, the criteria cover regression tests, intact existing tests and evidence from runs after the fix.
+The judge does not rerun the tests. A diagnosis-only case calls for no repair.
 
 ## Sandbox notes
 

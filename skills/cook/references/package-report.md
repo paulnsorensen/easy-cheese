@@ -22,6 +22,7 @@ This file defines only how the report shows that policy.
 - Non-goals: <list or "none">
 - Quality gates: <commands>
 - Accepted trade-offs: <each trade-off that the spec or the user accepted, stated as accepted, with its source> | none
+- Proof conditions: <each condition from `.cheese/proof/<slug>.md`: held | made true by <change> | cannot: <what stays unproven and the reduced claim>>
 
 ### Run limits
 - Limit: <the limit in the user's request, such as "no publication"> | none
@@ -69,6 +70,7 @@ This file defines only how the report shows that policy.
 ## Honesty rules
 
 - **Never claim green on partial work.** If you skip a test, list the command and the reason.
+- **Before you claim that the work is done, check each proof condition again.** Look for evidence against it, and report each condition that does not hold.
 - **Show each check as its exact command and its result** in the reply, not only in the report file.
 - **Call an accepted trade-off accepted.** Describing the behavior alone is not enough; the reviewer and the user must see that it was a decision.
 - **Never hide a failed gate.**

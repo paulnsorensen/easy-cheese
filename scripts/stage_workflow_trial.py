@@ -35,17 +35,7 @@ def stage(out: Path) -> dict[str, str]:
     # stage_release replaces its destination. Only pass a fresh private child.
     out.mkdir(mode=0o700, exist_ok=False)
     baseline = stage_release.stage(out / "baseline")
-    target = stage_chain_suite.stage(source, "cheese", baseline)
-    # Preconfigured, conflict-free replays without the optional --hard mode.
-    # Keep the normal chain gate, rubric and every workflow used by the pilot.
-    contract = target / "evals/autoimprove.json"
-    config = cast(dict[str, object], json.loads(contract.read_text(encoding="utf-8")))
-    surface = cast(dict[str, object], config["surface"])
-    excluded = {"../easy-cheese-setup", "../melt", "../hard-cheese"}
-    surface["companions"] = [
-        name for name in stage_chain_suite.companions(source, "cheese") if name not in excluded
-    ]
-    _ = contract.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    _ = stage_chain_suite.stage(source, "cheese", baseline)
     direct = shutil.copytree(baseline, out / "direct")
     inline = shutil.copytree(baseline, out / "inline")
     replace_once(

@@ -21,6 +21,7 @@ HANDSHAKE = SKILLS / "mold" / "references" / "handshake.md"
 SLICED_BREAD = SKILLS / "cheese" / "references" / "sliced-bread.md"
 COOK = SKILLS / "cook" / "SKILL.md"
 DIMENSIONS = SKILLS / "age" / "references" / "dimensions.md"
+ENCAPSULATION = SKILLS / "age" / "references" / "dimension-encapsulation.md"
 
 PLACEMENT_FIELDS = ("slice:", "spine step:", "public interface:", "private:", "crust delta:", "arrows:")
 
@@ -40,7 +41,7 @@ def _section(body: str, heading: str) -> str:
 class TestSketchIsPlacement:
     def test_section_helper_stops_at_the_next_sibling_heading(self) -> None:
         assert "### Grill" not in _section(_text(MODES), "### Sketch")
-        assert "### spec" not in _section(_text(DIMENSIONS), "### encapsulation")
+        assert "## Location sensitivity" not in _section(_text(DIMENSIONS), "## Location classification")
 
     def test_shape_check_derives_slice_from_the_symbol_path(self) -> None:
         body = _text(SHAPE_CHECK)
@@ -104,6 +105,6 @@ class TestSlicedBreadIsSharedVocabulary:
         assert "../../cheese/references/sliced-bread.md" in _text(MODES)
         assert "../../cheese/references/sliced-bread.md" in _text(SHAPE_CHECK)
         assert "../cheese/references/sliced-bread.md" in _text(COOK)
-        encapsulation = _section(_text(DIMENSIONS), "### encapsulation")
+        encapsulation = _text(ENCAPSULATION)
         assert "../../cheese/references/sliced-bread.md" in encapsulation
         assert "crust delta the spec's Placement block did not name" in encapsulation

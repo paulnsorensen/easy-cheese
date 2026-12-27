@@ -13,8 +13,6 @@ license: MIT
 
 # /pasteurize
 
-Use this process for hard bugs.
-
 ## Discipline
 
 **Rule:** Build a reliable feedback loop before you form one hypothesis.
@@ -77,10 +75,10 @@ Return `reproduced`, `not-reproduced`, or `inconclusive` to the source skill.
 
 ## Phase 1: Build the feedback loop
 
-Build a fast and reliable pass-or-fail feedback loop before you diagnose the bug. Every later phase depends on it.
+Build a fast and reliable pass-or-fail loop before you diagnose the bug.
 
-Read [`references/feedback-loops.md`](references/feedback-loops.md) for the ordered loop options.
-Select the first option that reaches the failed seam.
+Before you build the loop, create `.cheese/proof/<slug>.md` with the block in [`references/feedback-loops.md`](references/feedback-loops.md). List each thing that must be true for you to verify the symptom, its cause, and its fix 100%.
+Then select the first loop option there that reaches the failed seam.
 
 Improve the loop before you continue.
 
@@ -99,7 +97,6 @@ List each method that you tried.
 Request access to the reproduction environment.
 Alternatively, request a captured artifact or permission for temporary production instrumentation.
 Write a `status: needs-context: <the access you need>` handoff slug.
-The orchestrator retries this run after it supplies the access.
 Do not form hypotheses without a loop.
 
 Confirm these conditions before Phase 2:

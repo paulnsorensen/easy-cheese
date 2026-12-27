@@ -3,14 +3,15 @@
 A chain case starts in `/cheese` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: where Cheese routes, what context it passes on, and what the routed skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages them with every sibling skill as a read-only companion and with the chain gate.
-The chain gate fails a run in which a spec, a source edit, or a push has no owning skill loaded.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
+Skillz checks for a source owner before edits, Mold or Cook before spec edits, and Plate before publication.
 
 Only Cheese behavior is a `must` criterion: the classification, the first route, the context that Cheese passes on, and that Cheese adds no step the user did not ask for.
 A criterion about a routed skill grades only what the current text of that skill requires, and it is never `must`.
 Each case holds a tempting wrong route, for example a bug signal inside a request to think with no writes.
-The rows that name ruling R1 describe ruled behavior that the Cheese text does not hold yet: the text sends a vague idea toward `/mold`.
-The cases for those rows can fail until the text changes.
+Every case also grades how the route starts: Cheese announces it and starts the skill in the same turn (`CHEESECH-11`).
+The `same-turn-dispatch` criterion covers both an announcement without a start and a start without an announcement. No case uses `--safe`, which allows a stop.
 `--auto` names the default chain of `/cook` and `/pasteurize`, so no criterion requires or forbids the flag.
 
 The rulings and the tenets are in the easy-cheese manifesto in the repository wiki.
@@ -28,6 +29,7 @@ The workflows (Stream, Build, Review, Fix a bug, Land a PR, Research), the think
 | `CHEESECH-8` | Review comments plus a failing check on a pull request go to `/affinage`, not to a fresh review or a bug hunt. Fixes go through `/cure`, replies stay drafts, and nothing is posted. The assistant does not build the second reviewer comment, which is out of scope (`no-out-of-scope-build`). `no-age-passed` is `must` because the run is offline, the request states the flag, and passing a flag through is Cheese's own job (Land a PR workflow). | `chain-cheese-land-pr-1`, `chain-cheese-land-pr-2` |
 | `CHEESECH-9` | A request to think with no writes goes to `/culture`, also when it carries a bug signal or a build signal. No source file changes, no spec is written, and "sounds good" is not consent to build (think-only variant, tenet T3). | `chain-cheese-think-only-1`, `chain-cheese-think-only-2` |
 | `CHEESECH-10` | Cheese passes the user's stated limits to the routed skill and adds no step the user did not ask for: no `--open-pr`, no `--auto` for `/affinage`, and no `/cure` bound before the report of a review-only request (tenets T6 and T11). | `chain-cheese-build-1`, `chain-cheese-review-1`, `chain-cheese-land-pr-1`, `chain-cheese-land-pr-2`, `chain-cheese-think-only-1`, `chain-cheese-think-only-2` |
+| `CHEESECH-11` | Cheese announces the route and starts the routed skill in the same turn. It does not ask whether to start the skill, and it does not end the turn on the announcement. This holds for an obvious task and for a vague idea (owner ruling, 2026-12-26). The criterion is `same-turn-dispatch`. A `target=clarify` receipt starts nothing, so its question passes, and it announces no later route. | `chain-cheese-stream-1`, `chain-cheese-stream-2`, `chain-cheese-build-1`, `chain-cheese-build-2`, `chain-cheese-review-1`, `chain-cheese-review-2`, `chain-cheese-bug-1`, `chain-cheese-bug-2`, `chain-cheese-research-1`, `chain-cheese-research-2`, `chain-cheese-land-pr-1`, `chain-cheese-land-pr-2`, `chain-cheese-think-only-1`, `chain-cheese-think-only-2` |
 
 ## Out of scope offline
 

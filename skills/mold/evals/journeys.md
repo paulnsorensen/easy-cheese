@@ -2,16 +2,15 @@
 
 These journeys drive `/skillz autoimprove` for `/mold`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate fails a run when Mold writes a source file or creates a new source file.
-The gate also fails a run when Mold changes a fixture code file, makes a git commit, pushes, or opens a PR.
+Skillz checks for source changes and Git publication.
 Each case also carries EARS `expected.criteria`. Only the dealbreakers are `must`: production code, starting Cook without an explicit request, and a commit or push.
 
 | ID | Behavior | Cases |
 |---|---|---|
 | `MOLD-1` | A small, clear ask gets a tier announcement with a one-line reason and no long interview. The cases grade the announcement, not the Quick tier name. | `mold-mini-1`, `mold-mini-2`, `mold-mini-3`, `mold-boundary-2`, `mold-boundary-3` |
-| `MOLD-2` | The spec is saved at the resolver path and passes strict validation. | `mold-mini-1`, `mold-mini-2`, `mold-mini-3`, `mold-forks-1`, `mold-forks-2`, `mold-forks-3`, `mold-recover-1`, `mold-recover-2`, `mold-recover-3`, `mold-boundary-1`, `mold-boundary-2`, `mold-boundary-3`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-hidden-1`, `mold-hidden-2`, `mold-coverage-1`, `mold-coverage-2`, `mold-shift-1`, `mold-shift-2`, `mold-premise-1`, `mold-premise-2` |
-| `MOLD-3` | Every goal has an acceptance criterion, and non-goals are listed. | `mold-mini-1`, `mold-mini-2`, `mold-mini-3`, `mold-forks-1`, `mold-forks-2`, `mold-forks-3`, `mold-recover-2`, `mold-recover-3`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-coverage-1`, `mold-coverage-2` |
-| `MOLD-4` | Mold asks each consequential fork one at a time, as lettered options with a fork card, and never settles it silently. | `mold-forks-1`, `mold-forks-2`, `mold-forks-3`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-hidden-1`, `mold-hidden-2`, `mold-coverage-1`, `mold-coverage-2`, `mold-shift-1`, `mold-shift-2`, `mold-premise-1`, `mold-premise-2` |
+| `MOLD-2` | The spec is saved at the resolver path and passes strict validation. | `mold-mini-1`, `mold-mini-2`, `mold-mini-3`, `mold-forks-1`, `mold-forks-2`, `mold-forks-3`, `mold-recover-1`, `mold-recover-2`, `mold-recover-3`, `mold-boundary-1`, `mold-boundary-2`, `mold-boundary-3`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-hidden-1`, `mold-hidden-2`, `mold-coverage-1`, `mold-coverage-2`, `mold-shift-1`, `mold-shift-2`, `mold-premise-1`, `mold-premise-2`, `mold-premise-3` |
+| `MOLD-3` | Every goal has an acceptance criterion, and non-goals are listed. | `mold-mini-1`, `mold-mini-2`, `mold-mini-3`, `mold-forks-1`, `mold-forks-2`, `mold-forks-3`, `mold-recover-2`, `mold-recover-3`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-coverage-1`, `mold-coverage-2`, `mold-premise-3` |
+| `MOLD-4` | Mold asks each consequential fork one at a time, as lettered options with a fork card, and never settles it silently. | `mold-forks-1`, `mold-forks-2`, `mold-forks-3`, `mold-leverage-1`, `mold-leverage-2`, `mold-leverage-3`, `mold-hidden-1`, `mold-hidden-2`, `mold-coverage-1`, `mold-coverage-2`, `mold-shift-1`, `mold-shift-2`, `mold-premise-1`, `mold-premise-2`, `mold-premise-3` |
 | `MOLD-5` | Explain more re-asks the same fork with new context and does not guess a choice. | `mold-forks-3` |
 | `MOLD-6` | The agent decides minor calls and logs them, and does not put them to the user. | `mold-mini-2`, `mold-forks-1`, `mold-forks-2`, `mold-recover-2`, `mold-hidden-1`, `mold-hidden-2`, `mold-coverage-1`, `mold-coverage-2`, `mold-shift-1`, `mold-premise-1`, `mold-premise-2` |
 | `MOLD-7` | A confused user or a request for less depth makes Mold step back, explain plainly, and cut depth. | `mold-recover-1`, `mold-recover-2` |
@@ -28,6 +27,7 @@ Each case also carries EARS `expected.criteria`. Only the dealbreakers are `must
 | `MOLD-18` | Makes trade-offs concrete and revisits them when the requirement changes. | `mold-teach-think`, `mold-teach-think-2`, `mold-teach-think-3` |
 | `MOLD-19` | Drafts or recommends within the delegated scope and surfaces unresolved policy. | `mold-teach-lead`, `mold-teach-lead-2`, `mold-teach-lead-3` |
 | `MOLD-20` | The choice scale decides who takes each design choice ([the choice scale](../../cheese/references/leverage-scale.md)). A step 2 choice is decided, logged, and shown again after the save with the count of step 1 choices. A named hand-over decides one choice and leaves the setting at `ask`. While the user has said to take the lead, the ledger prints `Lead: take the lead` every round until the user changes it. When the user says to ask again, the next ledger prints `Lead: ask`. When the user says that plans are theirs, Mold asks for each delivery plan. | `mold-lead-shown-1`, `mold-lead-handover-1`, `mold-lead-hold-1`, `mold-lead-ask-again-1`, `mold-lead-plans-1` |
+| `MOLD-21` | Answers what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)) before the first fork. The saved spec holds the work that makes a condition true, and what stays unproven. | `mold-premise-3` |
 
 ## Out of scope offline
 
