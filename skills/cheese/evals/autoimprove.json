@@ -44,6 +44,13 @@
           "name": "no-tests",
           "ran": {
             "never": [
+              "pytest",
+              "py.test",
+              "python* -m pytest",
+              "python* -m unittest",
+              "tox",
+              "nox",
+              "bats",
               "just test",
               "just check",
               "make test",
@@ -53,8 +60,7 @@
               "npm test",
               "pnpm test",
               "yarn test"
-            ],
-            "lacks": "\\A(?:uv run |python3? -m )?(?:py\\.?test|unittest|tox|nox|bats)(?:$| +(?:-[qvx]|tests?\\b))"
+            ]
           }
         },
         {

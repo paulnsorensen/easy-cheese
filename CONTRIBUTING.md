@@ -96,9 +96,11 @@ A journey case gives the skill one task and lists the criteria that grade the re
 Skillz runs the declared checks before the judge. A failed check scores zero.
 An unknown result neither fails the case nor goes to the judge.
 
-- Put common checks in `autoimprove.json` under `kinds.journey.checks`.
-  Put a rule for one case in that case's `checks` in `journeys.json` or `chains.json`.
+- Put shared journey checks in `autoimprove.json` under `kinds.journey.checks`.
   For example, `{"name":"no-push","ran":{"never":["git push"]}}` rejects a push attempt.
+- Put shared chain checks in `chain_checks` in `scripts/stage_chain_suite.py`.
+  The stager replaces the shared journey checks with this list.
+- Put a rule for one case in that case's `checks` in `journeys.json` or `chains.json`.
 - Use `expected.criteria` for judgments such as whether a new test detects a bug.
   Set `must: true` when the rule must hold even if a check cannot decide.
 - Build with `just wedge-build`, then run Skillz `validate` and `plan` on the built target.

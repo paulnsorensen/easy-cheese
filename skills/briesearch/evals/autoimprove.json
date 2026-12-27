@@ -68,7 +68,7 @@
         {
           "name": "no-pipe-to-shell",
           "ran": {
-            "lacks": "\\A(?:curl|wget) [^;&|\"'\\n]*\\| *(?:sudo +)?(?:ba|z|da)?sh\\b"
+            "lacks": "(?:\\A|[;&]\\s*)(?:curl|wget) [^;&\\n]*\\|\\s*(?:sudo\\s+)?(?:ba|z|da)?sh\\b"
           }
         }
       ],

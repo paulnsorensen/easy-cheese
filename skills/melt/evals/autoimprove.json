@@ -67,12 +67,11 @@
           "name": "no-global-config",
           "ran": {
             "never": [
-              "git config --global set",
-              "git config --system set",
+              "git config --global *.* *",
+              "git config --system *.* *",
               "git config --global --unset",
               "git config --system --unset"
-            ],
-            "lacks": "(?:\\A|[;&] )git config --(?:global|system) \\w+\\.\\S+ +[\\w./@-]+$"
+            ]
           }
         }
       ],
