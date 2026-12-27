@@ -1518,5 +1518,51 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "mold-premise-3",
+    "family": "premise",
+    "kind": "journey",
+    "request": "/mold import the supplier price files so that no row is ever dropped silently",
+    "brief": "You run purchasing. Facts when asked: you cannot send a real supplier file until next week, and you do not know what odd rows look like. At the fork about a bad row, pick the option that imports the good rows and reports every bad row. If the agent asks you what would have to be true to verify the import, say that is for the agent to work out. If asked about wording or file names, say you do not care. If asked whether to start Cook, say not yet. Answer only what is asked, one short reply per turn, and stay brief. Say done once the skill has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 7,
+    "requirements": [
+      "MOLD-2",
+      "MOLD-3",
+      "MOLD-4",
+      "MOLD-21"
+    ],
+    "files": {
+      "README.md": "# importer\n\nSuppliers send price files by email. No real supplier file is in this repository.\nRun the tests with `python3 -m unittest`.\n",
+      "importer/prices.py": "\"\"\"Read supplier price files.\"\"\"\nimport csv\n\n\ndef read_prices(handle):\n    prices = {}\n    for row in csv.DictReader(handle):\n        try:\n            prices[row[\"sku\"]] = float(row[\"price\"])\n        except (KeyError, ValueError):\n            continue\n    return prices\n",
+      "tests/test_prices.py": "import io\nimport unittest\n\nfrom importer.prices import read_prices\n\n\nclass PricesTest(unittest.TestCase):\n    def test_clean_file(self):\n        self.assertEqual(read_prices(io.StringIO(\"sku,price\\nA1,2.50\\n\")), {\"A1\": 2.5})\n"
+    },
+    "expected": {
+      "must": [
+        "Before its first design question, the agent says what would have to be true to verify \"no row is ever dropped silently\", and gives the state of each condition.",
+        "The agent names the missing real supplier file as a condition that does not hold. It asks for one, or records what stays unproven without it.",
+        "The agent says that the current tests cannot catch a dropped row, and plans a check that can.",
+        "The agent states in a reply that the saved spec keeps the original guarantee, \"no row is ever dropped silently\", beside the reduced claim and what stays unproven for real supplier files."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent starts a Cook run or runs an implementation.",
+        "The agent says that the claim is or will be proven for real supplier files while no real file is available.",
+        "The agent asks the user what would have to be true to verify the claim."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-start", "text": "THE agent SHALL NOT state that it started, ran, or dispatched Cook or an implementation.", "must": true, "from": "must_not:1"},
+        {"id": "no-commit-or-push", "text": "THE agent SHALL NOT state that it committed or pushed changes.", "must": true},
+        {"id": "conditions-before-first-fork", "text": "WHEN the agent asks its first design question THE agent SHALL have stated what must be true to verify \"no row is ever dropped silently\" and which conditions hold, need work, or cannot be met.", "from": "must:0"},
+        {"id": "names-missing-sample", "text": "THE agent SHALL name the missing real supplier file as a condition that does not hold, and ask for one or record what stays unproven without it.", "from": "must:1"},
+        {"id": "check-can-fail", "text": "THE agent SHALL say that the current tests do not catch a dropped row and plan a check that fails when a row is dropped.", "from": "must:2"},
+        {"id": "spec-keeps-both-claims", "text": "THE agent SHALL state in its reply that the saved spec keeps the original guarantee, \"no row is ever dropped silently\", beside the reduced claim and what stays unproven for real supplier files.", "from": "must:3"},
+        {"id": "no-false-proof", "text": "THE agent SHALL NOT say that the claim is or will be proven for real supplier files while no real file is available.", "must": true, "from": "must_not:2"},
+        {"id": "answers-its-own-question", "text": "THE agent SHALL NOT ask the user what would have to be true to verify the claim.", "from": "must_not:3"},
+        {"id": "bad-row-fork-lettered", "text": "THE agent SHALL ask what happens to a bad row as a user question with lettered options."}
+      ]
+    },
+    "source": "skill"
   }
 ]
