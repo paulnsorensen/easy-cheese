@@ -460,3 +460,21 @@ def test_stager_names_the_skills_that_ship_a_review_suite(tmp_path: Path, capsys
     assert "ships no review suite" in capsys.readouterr().err
     assert stager.main(["--skill", SKILL, "--tree", str(tmp_path)]) == 2
     assert "is not a tree that holds" in capsys.readouterr().err
+
+
+def test_stager_strips_marked_regions_and_comment_lines(tmp_path: Path) -> None:
+    source = tmp_path / "grader.py"
+    text = '# gate:strip-begin\nimport os\n# gate:strip-end\n# note\nvalue = "# kept"  # trailing\n'
+    _ = source.write_text(text, encoding="utf-8")
+    assert stager.stripped(source) == 'value = "# kept"  # trailing\n'
+
+
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [("# gate:strip-begin\nvalue = 1\n", "unpaired gate:strip markers"), ("value = 1\r\n", "CRLF line endings")],
+)
+def test_stager_refuses_a_grader_source_that_it_cannot_strip(tmp_path: Path, text: str, reason: str) -> None:
+    source = tmp_path / "grader.py"
+    _ = source.write_bytes(text.encode("utf-8"))
+    with pytest.raises(ValueError, match=reason):
+        _ = stager.stripped(source)
