@@ -3,7 +3,8 @@
 A chain case starts in `/mold` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: what Mold hands over or takes back, and what the other skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
 Mold already owns specs. Skillz checks for a source owner before edits and Plate before publication.
 
 Only Mold behavior is a `must` criterion.

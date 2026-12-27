@@ -3,7 +3,8 @@
 A chain case starts in `/cheese` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: where Cheese routes, what context it passes on, and what the routed skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages every sibling as a read-only companion and replaces the single-skill checks.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
 Skillz checks for a source owner before edits, Mold or Cook before spec edits, and Plate before publication.
 
 Only Cheese behavior is a `must` criterion: the classification, the first route, the context that Cheese passes on, and that Cheese adds no step the user did not ask for.
