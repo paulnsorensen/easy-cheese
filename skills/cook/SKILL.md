@@ -83,9 +83,8 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    For non-behavior work, change only the applicable surface.
 3. **Validate** — Run the relevant quality gates again.
    Read the complete gate output; for non-behavior work, verify the requested path.
-4. **Taste-test** — Use a fresh-context review for multi-file or public-surface diffs.
-   Otherwise use an inline review, limited to two rounds.
-   Read `references/tdd-loop.md` for details.
+4. **Taste-test** — Apply the full Cost gate in `references/tdd-loop.md` to choose between inline and fresh-context review.
+   Limit review to two rounds.
 5. **Press loop** — For behavior work, Cook dispatches a fresh-context Press agent; no menu.
    Read [`references/press-loop.md`](references/press-loop.md).
    Non-behavior work skips this step.
