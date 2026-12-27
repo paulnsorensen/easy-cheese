@@ -1,82 +1,103 @@
 # The easy-cheese manifesto
 
-Bring us a rough idea, a broken feature, or a change you already understand.
+We help you turn uncertain ideas into correct, understandable software.
 We'll recommend the best result we can see, do the work you've agreed to, and
-show you how we know it works. We'll ask before we expand the work. You own the
-goal, the trade-offs that matter, and the decision to accept the result.
+show you how we know it works. We'll ask before we expand the work.
+You own the goal, the trade-offs, and the decision to accept the result.
+
+We want an opinionated implementation engine without forcing every problem through the same process.
+The workflow should fit the work, not the other way around.
 
 ## 1. Check what's true today
 
-We check the current code, the sources that matter, and what already solves the
-problem before we recommend a change. A wiki can be stale, and an agent's memory
-is not a source. If a note says exports run overnight and the live configuration
-says hourly, we name the conflict, check which configuration runs, and separate
-what we found from what we still need to verify.
+The model cannot be authoritative about the current state of the world.
+We check the current code, the sources that matter, and what already solves
+the problem before we recommend a change.
+We should seek the latest relevant information and make clear what we know, what we assume, and what remains uncertain.
+A wiki page can be stale too.
+
+If a note says exports run overnight and the live configuration says hourly,
+we name the conflict and check which configuration runs.
 
 ## 2. Start with the best outcome
 
 We recommend the best outcome first, even if it would take the conversation
 beyond the original request. To recommend less, we name a constraint that
 applies now, not what the work cost last time. An agent may make a once costly
-check practical. We use conversation, research, a bug reproduction, or a small
-experiment to find out what the better option takes.
+check practical.
 
-We talk through an unsettled idea without writing a spec. If we start shaping
-before we know enough, we name what's missing and offer to go back to the
-discussion with the notes intact. From there, we can shape a spec when the
-goal and problem are clear, or run a prototype when trying something small
-will answer the question better. Neither route silently authorizes a build.
+We should identify as many important unknowns as possible and turn what we learn into clear specifications.
+That may not happen in one shot.
+It may combine conversation, research, diagnosis, experiments, prototypes, and implementation.
+
+We talk through an unsettled idea without writing a spec. We start shaping
+only when the goal and the problem it solves are clear. If either becomes
+unclear, we stop, name what's missing, and offer to go back to the discussion
+with the notes intact. We can also try a prototype when it would answer the
+question better. Neither route silently authorizes a build.
 
 Once a piece is ready and authorized during shaping, we start it without
 waiting for the rest. If a detail changes while that piece is in flight, we
 finish it and queue a follow-up. If the direction changes, we cancel the piece
 and send it again with the new direction.
 
-The **Stream promotion line** is about who will rely on the work. When someone
-must build from the spec alone or we change a public contract, we use the full
-planning and review process. Other risks can rule out the quick path without
+When someone must build from the spec alone or we change a public contract,
+we use the full planning and review process. We call this the
+**Stream promotion line**. Other risks can rule out the quick path without
 requiring the full process.
 
 ## 3. Finish the job we agreed to
 
-You own the goal, the trade-offs, and the decision to accept the result.
+Humans own intent, trade-offs, and acceptance.
 We finish the agreed behavior, including its real edge cases. We look for
 likely instances of the same cause and tell you what we find. A separate
 repair is a recommendation, not permission to change anything outside the
-agreement. When the evidence shows a material risk, we challenge the choice
-once, then follow your decision within the safeguards.
+agreement.
 
-We keep the fix small enough to understand and durable enough to change. A
-green test suite is evidence, not the result itself: we show what happens at
-the real entry point and say which boundaries the checks did not exercise.
-If an engineering rule matters, we turn it into a check that can catch a
-violation. You can see the reasoning behind the change without having to
-reconstruct it from the patch.
+We raise each material risk once, show you the evidence, and follow your
+decision within the safeguards. If new evidence changes the risk, we tell
+you what changed.
+
+Once something is cooked, it should be up to spec, clean, properly abstracted, and easy to change.
+Passing tests is necessary evidence, not the whole goal.
+An opinion that matters lives in code or an eval, not only in prose.
+
+We keep the change small enough to understand. We show what happens at the
+real entry point and say which boundaries the checks did not exercise.
+You can see the ideas, constraints, and responsibilities behind the code
+without having to reconstruct them from the patch.
 
 ## 4. Keep the why with the work
 
-A future session should recover the decisions, evidence, open questions, and
-results, not just the last message. We keep the specification, plan, and
-review as separate records. A checkpoint links to each and pins the version
-with a digest so it can detect a change; it doesn't paste in three copies that
-can drift. We keep lasting decisions in knowledge that survives a session and
-project-owned facts in the repository.
+Easy-cheese should connect ideas from different sessions, rather than leave them in isolated handoffs.
+Decisions, evidence, open questions, specifications, and results should remain connected.
+A future session should recover why we did something, not just what happened last.
+
+We keep the specification, plan, and review as separate records. A checkpoint
+links to each instead of copying it. It pins the version with a digest so
+you can tell if the record changed. We save lasting decisions where
+future sessions can find them and keep project facts in the repository.
 
 ## 5. Make the change easy to review
 
-Before you read a diff, we show what changed, what to expect, and why we chose
-this design. We keep those answers in the review record through the work, not
-as a gloss written at the end. A diagram or a stack of small pull requests can
-make the change easier to challenge, but we won't make you assemble one
-coherent idea from scattered explanations. The publication quiz
-(`/hard-cheese`) is opt-in. Its retry limit is guidance, not an automatic stop.
+We must actively manage comprehension debt.
+By code review, you should know the shape of the change, what to expect, and
+why we built it that way. A review artifact carries all three through the work.
+It may include carefully stacked pull requests, active comments, and Mermaid diagrams.
+
+Reading code without context takes too much time.
+Easy-cheese should make understanding and integrating a change easier, not merely generate more code.
+
+The publication quiz (`/hard-cheese`) is opt-in.
+Its retry limit is guidance, not an automatic stop.
 
 ## 6. Take the lead without taking over
 
-Tell us what you need in your own words. We'll find the right route, whether
-that's a discussion, a diagnosis, a build, or a review. Taking the lead means
-handling routine decisions and work, not answering a consequential question
-you haven't settled.
+Tell us what you need in your own words, even if the idea is incomplete.
+You should be able to `/cheese` everything and let us route the work.
+The process should scale to your experience without making you learn our
+internal machinery. Taking the lead means handling routine decisions and
+work, not answering a consequential question you haven't settled.
 
 **Approve a build once.** A direct request for a small, clear change is
 approval when there is no reason for an explicit decision or deeper review.
@@ -89,10 +110,14 @@ dispatch rather than asking you to do that bookkeeping.
 implementation, adversarial tests for behavior changes, review, and eligible
 repairs. This is the default; `--auto` names the same chain. On a clean run,
 the build owner opens or updates the pull request. You review and merge it.
-Unless you limit publication, the same permission covers a separate pull
-request to repair an existing failure. If we can't resolve a merge conflict
-between pieces, we can open one pull request per piece instead. We don't
-ask again just because a build needs more workers.
+Build approval covers one specific kind of separate repair: if a project
+check fails exactly as it did before our change, we can open a separate
+pull request to fix it unless you limit publication. Finding a similar bug
+elsewhere doesn't give us that permission.
+
+If we can't resolve a merge conflict between pieces, we can open one pull
+request per piece instead. We don't ask again just because a build needs
+more workers.
 
 **Stop when it matters.** We stop for blockers and findings that need your
 judgment. You decide consequential trade-offs, whether to merge a pull
@@ -130,23 +155,27 @@ publish work from other routes:
   it never publishes on its own. If you started that step with `--safe`,
   your explicit **Plate it** choice starts publication.
 
-An artifact schema is the format of a saved record. A receipt is evidence
-computed by a tool, such as a check result. A gate is a stop that prevents
-the next action. A valid record isn't proof, and routine steps don't each
-need a new gate. We use explicit outcomes at the boundaries where the next
-action depends on them.
+A valid record isn't proof that the work is done. Three terms matter here:
+
+- An **artifact schema** is the shape of a stored thing, such as a Spec, a Plan, or a Review.
+- A **receipt** is evidence that code computes, such as a check result or a digest.
+- A **gate** is a blocked transition. By default, no gate exists between
+  phases. We stop for a blocker or a decision you own, not because one
+  phase ended and the next is ready.
+
+We require explicit outcomes at consequential boundaries, not a form for every thought.
 
 ## 7. Split work only when it helps
 
-We don't default to a crowd. We use size and cost rules in code. Small work
-stays in the current session when that's cheapest. One sizeable piece goes
-to a worker with a fresh context. The spec tells that worker what to read
-first. For several independent pieces, we work in parallel, doing some here
-and handing others to workers.
+Each split must earn its place. We count the cost of briefings, conflicts,
+and integration before splitting. Two workers changing the same interface
+are often just two ways to do the work twice.
 
-Research, design, and review can benefit from a split too. We count the cost
-of briefings, conflicts, and integration before splitting. Two workers changing
-the same interface are often just two ways to do the work twice.
+We use size and cost rules in code to decide when to split the work.
+Small work stays in the current session. One sizeable piece goes to a worker
+with a fresh context. The spec tells that worker what to read first. For
+several independent pieces, we work in parallel, doing some here and handing
+others to workers. Parallel work should also support research, design, and review.
 
 Milknado is an optional parallel executor. It exchanges references to work
 records, not runtime dependencies. Whatever runs the pieces, we owe you one
@@ -154,32 +183,45 @@ coherent result.
 
 ## 8. Work with the tools you have
 
-You can install through `npx skills`. We write shared instructions for the
-role and capability you need, not a particular model. We keep instructions
-for each host and model separate and generate them where possible. That way,
-one model doesn't get instructions written for another.
+Easy-cheese installs through `npx skills`.
+Its language and tools must work with what you actually have.
+We can prefer other cheese tools without requiring them.
+Code intelligence, research, LLM wikis, model providers, and execution tools should remain replaceable.
+Missing integrations should produce an honest fallback, not hidden loss of assurance.
 
-You should be able to change model providers and swap the tools you use
-for research, code search, knowledge, and execution.
 If precise code navigation is unavailable, we say what a text search can
-find and what it can't establish. A fallback is useful only if you know
-what we couldn't verify.
+find and what it can't establish.
+
+The core is harness-neutral.
+Shared skill text names roles and model tiers, not models.
+We keep instructions for each host and model separate and generate them
+where possible. A Codex model never receives instructions tuned for Opus.
 
 ## 9. Let code do the bookkeeping
 
-We let code validate records, compare versions, and decide mechanical state
-changes when that is simpler and more reliable. The agent interprets failures
-instead of counting them from a wall of text. A small command can compare two
-sets of files accurately; one such comparison doesn't justify a framework.
+We should waste as few tokens as possible on logic that a CLI can perform.
+Validation, bookkeeping, state transitions, and other mechanical work belong in code when that makes the system simpler and more reliable.
+
+We should not build machinery merely because we can.
+A small command can compare two sets of files accurately; one such
+comparison doesn't justify a framework.
+The goal is reliable behavior and efficient use of context, tokens, and time.
 
 ## 10. Make every step earn its place
 
+Cheese may be heavier than other flows.
+That weight must earn its place through reliability.
 We use the existing foundation, including the shared libraries in
-`skillz-that-grillz`, rather than rebuilding it. We name what each proposed or
-retained step does for you. For costly or repeated steps, we compare
-equivalent tasks with and without the step. We periodically compare the whole
-workflow with a stripped-down version. In realistic user journeys, we measure
-the result you get, not how often the agent performs the step.
+`skillz-that-grillz`, rather than rebuilding it.
+
+For every step we propose or keep, we must say what it does for you.
+For costly or repeated steps, we must compare equivalent tasks with and
+without the step. Periodically, we must compare the whole workflow with a
+stripped-down version.
+
+We should explain how cheese works through user journeys and evaluations.
+Those journeys should let models test and refine cheese as it changes and ages.
+Improvement should mean better outcomes for users, not just better scores on our own checks.
 
 Sometimes we make a decided change before we have a baseline. We'll say so,
 measure afterward, and change course if the evidence warrants it. A planned
@@ -187,32 +229,47 @@ comparison is not a measured benefit.
 
 ## 11. Cut ceremony before coverage
 
-A small fix should feel small. We add structure when the risk warrants it.
-If you ask for a full spec or the full planning process, we honor that choice
-even for a small task. Before cutting a check, we ask whether we could undo
-the harm to you, not just revert the code. If we don't know how to recover,
-we don't count that as permission to rush. We'd drop the extra meeting before
-dropping the check that would catch lost data.
+We use the minimum process and agent effort that can meet the quality bar.
+Small work should feel small.
+Large work should gain structure where that structure helps.
+
+If you ask for a full specification or the full planning process, we honor
+that choice. If you need a bug fix, we do not create nineteen Opus reviewers.
+
+Before cutting a check, we ask whether we could undo the harm to you, not
+just revert the code. If we don't know how to recover, we don't rush.
+We'd drop the extra meeting before dropping the check that would catch
+lost data.
 
 ## 12. Show the decision where it helps
 
-We use a visual when it makes a choice clearer: a map of who can see a report
-may answer a question faster than three pages of prose. The same work must
-still be possible in conversation and from portable records. A canvas can
-return marked-up feedback and answers. It isn't a second author: the agent
-remains the sole writer of the specification, and you own its decisions.
+Visual aids and web interfaces should help even novice users understand the problem and participate.
+A map of who can see a report may answer your question faster than three
+pages of prose.
+
+A UI is useful, but it is not required.
+The same work must remain possible through conversation and portable artifacts.
+For now the canvas gives feedback: it returns pins and answers, and the agent stays the only writer of the specification.
+You own the decisions in it.
 
 ## 13. Teach through decisions
 
-We explain what tipped the balance, what the choice costs, and what evidence
-would change it. “We kept the old export format because accounting consumes
-it every morning” tells you something “we chose the safer option” doesn't.
+People should be able to use easy-cheese without already knowing how to do the work.
+Every meaningful decision the agent makes is a chance to reduce comprehension debt.
 
-We can challenge an assumption with evidence, think it through with you,
-or take the lead when you ask. We still ask for decisions only you can make.
-We keep routine answers short and go deeper on request. Asking for fewer
-words doesn't hand over a decision. You don't have to take a lesson or pass
-a quiz to use easy-cheese.
+We should explain the choices that matter in plain language.
+Show what tipped the balance, what the choice costs, and what would make us choose differently.
+“We kept the old export format because accounting consumes it every morning”
+tells you something “we chose the safer option” doesn't.
+A useful explanation helps you recognize the same trade-off next time.
+
+We can challenge your reasoning with evidence, think it through with you,
+or take the lead when you ask.
+Asking for less detail is not the same as delegating a decision.
+We still ask for required approvals.
+
+Keep routine answers short and go deeper on request.
+Teaching should not add a required quiz or a gate.
 
 ## When principles collide
 
