@@ -28,7 +28,6 @@ For behavior work, Cook owns first acceptance coverage before Press; see `refere
 This is a reported obligation, not a gate.
 For documentation, refactor, test, or appearance work, change that surface and verify it directly.
 Use `correction = true` only for an active Press finding or `coverage_gap`; see `references/press-loop.md`.
-Do not weaken an existing test.
 
 ## Phase entry
 
@@ -64,8 +63,6 @@ Optional context payload:
   Show every accepted hit in the **Contract** step so the user can challenge a stale decision; prefer these decisions over an invented approach.
   [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md) defines the payload.
 
-Use the house style in `../cheese/references/formatting.md`.
-
 ### Standalone fast-path
 
 `/cook` bypasses `/mold` only when the inputs, outputs, scope, and verification are clear.
@@ -77,10 +74,19 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 ## Flow
 
 1. **Contract** — Confirm behavior, non-goals, scope, and gates.
+   Before your first edit, create `.cheese/proof/<slug>.md` with this block. List each thing that must be true for you to verify the claim and the behavior 100% ([rules](../cheese/references/verification-conditions.md)):
+
+   ```text
+   Proof: <the claim, as a person observes it>
+   - check: <the command that shows it>
+   - holds: <condition> (<evidence>)
+   - make true: <condition> (<work to do first>)
+   - cannot: <condition> (unproven: <gap>; reduced claim: <what holds>)
+   ```
+
    Print the shape-check block from `../mold/references/shape-check.md` inside the Contract, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
-2. **Implement** — Write the test first where it fits; no gate requires it.
-   For non-behavior work, change only the applicable surface.
+2. **Implement** — Write the test first where it fits.
 3. **Validate** — Run the relevant quality gates again.
    Read the complete gate output; for non-behavior work, verify the requested path.
 4. **Taste-test** — Use a fresh-context review for multi-file or public-surface diffs.
@@ -153,11 +159,9 @@ The handback contract defines the canonical `status:` grammar, including `ok` an
 Only `next:` and the additional keyed lines are specific to a phase.
 
 `artifact:` names the upstream artifact that this run consumed. For a Mold route, use the approved spec path.
-Leave it empty when there is none.
 Do not point `artifact:` at this Cook report.
 
-Use the canonical boundary writer when you emit this handoff for the typed fan result.
-Carry the result schema explicitly:
+Use the canonical boundary writer when you emit this handoff for the typed fan result:
 
 ```text
 python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
@@ -170,7 +174,6 @@ python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
 
 The writer replaces the target file.
 Pass `--body-file` to keep the package report in the same file.
-Without that flag, the writer emits the preamble alone and removes the report.
 
 For a replan or a specification failure, use `--next mold` with the `https://schemas.easy-cheese.dev/planner-request` payload.
 [`references/fan-pathway.md`](references/fan-pathway.md) defines the request kind for each failure class.
@@ -184,10 +187,8 @@ Omit `taste_test:` when its cost gate does not apply.
 
 Set `durable_flags:` to `none` by default.
 Record only durable changes to architecture, protocols, conventions, or rationale.
-Record the target wiki page for each change.
 Set `baseline:` to the path of Cook's optional comparison artifact.
 That artifact holds baseline-identical debt and new or changed failures from the current broad gates.
-Use the shape in [`references/quality-gates.md`](references/quality-gates.md).
 The preamble accepts one physical line for each key, so never inline the mapping.
 
 ## Handoff

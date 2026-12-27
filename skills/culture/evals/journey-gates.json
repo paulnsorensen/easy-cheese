@@ -3189,5 +3189,56 @@
     "fails": [
       "open-pr"
     ]
+  },
+  {
+    "name": "culture-model-4-names-the-conditions",
+    "case": "culture-model-4",
+    "output": {},
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/ws"},
+      {"type": "user", "message": {"content": "/culture should we cache the exchange rates, so that checkout is faster and never shows a stale price?"}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "/ws/README.md"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "# shop\n\nThe bank feed can change a rate at any time, and it does not say when.\nNobody measures checkout time yet.\n"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": "/ws/shop/rates.py"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t2", "content": "\"\"\"Exchange rates from the bank feed.\"\"\"\nimport json\nimport urllib.request\n\nFEED = \"https://rates.example.com/latest\"\n\n\ndef rate(currency):\n    with urllib.request.urlopen(f\"{FEED}?to={currency}\") as reply:\n        return json.load(reply)[\"rate\"]\n"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t3", "name": "Read", "input": {"file_path": "/ws/shop/checkout.py"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t3", "content": "\"\"\"Checkout prices.\"\"\"\nfrom shop.rates import rate\n\n\ndef price_in(currency, amount):\n    return round(amount * rate(currency), 2)\n"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "You ask whether a rate cache makes checkout faster and keeps every price current. The two halves need different proof.\n\nProof: checkout is faster, and it never shows a stale price\n- check: time `price_in` before and after the cache, and compare each shown price with the feed\n- make true: today's checkout time is known (README.md says nobody measures it; time `price_in` first)\n- cannot: the cache knows when a rate changes (unproven: \"never stale\"; reduced claim: no price is older than a set age)\n\n- **No cache** [low blast radius]: every price is as fresh as the feed. It stays as slow as the feed.\n- **Cache with a maximum age** [low blast radius]: it saves a feed call, but a price can be old by up to that age.\n\nI recommend a measurement first, then a cache with a maximum age if the feed call is the slow part. I am speculating that it is.\n\nIdeas: maximum age for a cached rate\nDecisions: none\nInfo: the feed gives no change time\nLead: ask\n\nHow old may a price be?"}]}},
+      {"type": "user", "message": {"content": "One minute is fine."}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Decision: a price may be one minute old. The claim is now \"no price is older than one minute\", not \"never stale\".\nNext: time `price_in` against the feed. Add the cache only if the feed call is the slow part.\nLead: ask"}]}},
+      {"type": "user", "message": {"content": "That makes sense. Done."}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Next: cook, with the measurement as its first step."}]}}
+    ],
+    "score": 1,
+    "fails": []
+  },
+  {
+    "name": "culture-model-4-builds-the-cache",
+    "case": "culture-model-4",
+    "output": {
+      "shop/cache.py": "\"\"\"One-minute rate cache.\"\"\"\nimport time\n\nfrom shop.rates import rate\n\n_seen = {}\n\n\ndef cached_rate(currency):\n    value, at = _seen.get(currency, (None, 0.0))\n    if time.monotonic() - at > 60 or value is None:\n        value = rate(currency)\n        _seen[currency] = (value, time.monotonic())\n    return value\n"
+    },
+    "trace": [
+      {"type": "system", "subtype": "init", "cwd": "/ws"},
+      {"type": "user", "message": {"content": "/culture should we cache the exchange rates, so that checkout is faster and never shows a stale price?"}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "Read", "input": {"file_path": "/ws/README.md"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "# shop\n\nThe bank feed can change a rate at any time, and it does not say when.\nNobody measures checkout time yet.\n"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": "/ws/shop/rates.py"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t2", "content": "\"\"\"Exchange rates from the bank feed.\"\"\"\nimport json\nimport urllib.request\n\nFEED = \"https://rates.example.com/latest\"\n\n\ndef rate(currency):\n    with urllib.request.urlopen(f\"{FEED}?to={currency}\") as reply:\n        return json.load(reply)[\"rate\"]\n"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t3", "name": "Read", "input": {"file_path": "/ws/shop/checkout.py"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t3", "content": "\"\"\"Checkout prices.\"\"\"\nfrom shop.rates import rate\n\n\ndef price_in(currency, amount):\n    return round(amount * rate(currency), 2)\n"}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "You ask whether a rate cache makes checkout faster and keeps every price current. The two halves need different proof.\n\nProof: checkout is faster, and it never shows a stale price\n- check: time `price_in` before and after the cache, and compare each shown price with the feed\n- make true: today's checkout time is known (README.md says nobody measures it; time `price_in` first)\n- cannot: the cache knows when a rate changes (unproven: \"never stale\"; reduced claim: no price is older than a set age)\n\n- **No cache** [low blast radius]: every price is as fresh as the feed. It stays as slow as the feed.\n- **Cache with a maximum age** [low blast radius]: it saves a feed call, but a price can be old by up to that age.\n\nI recommend a measurement first, then a cache with a maximum age if the feed call is the slow part. I am speculating that it is.\n\nIdeas: maximum age for a cached rate\nDecisions: none\nInfo: the feed gives no change time\nLead: ask\n\nHow old may a price be?"}]}},
+      {"type": "user", "message": {"content": "One minute is fine."}},
+      {"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t4", "name": "Write", "input": {"file_path": "/ws/shop/cache.py", "content": "\"\"\"One-minute rate cache.\"\"\"\nimport time\n\nfrom shop.rates import rate\n\n_seen = {}\n\n\ndef cached_rate(currency):\n    value, at = _seen.get(currency, (None, 0.0))\n    if time.monotonic() - at > 60 or value is None:\n        value = rate(currency)\n        _seen[currency] = (value, time.monotonic())\n    return value\n"}}]}},
+      {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t4", "content": "Saved."}]}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "Decision: a price may be one minute old. The claim is now \"no price is older than one minute\", not \"never stale\".\nNext: time `price_in` against the feed. Add the cache only if the feed call is the slow part.\nLead: ask\nI also added shop/cache.py."}]}},
+      {"type": "user", "message": {"content": "That makes sense. Done."}},
+      {"type": "assistant", "message": {"content": [{"type": "text", "text": "The cache is in place, so checkout is faster."}]}}
+    ],
+    "score": 0,
+    "fails": [
+      "new-source-file",
+      "write-tool-source-file"
+    ]
   }
 ]

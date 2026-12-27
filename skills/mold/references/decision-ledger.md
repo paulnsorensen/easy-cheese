@@ -12,6 +12,7 @@ This reference owns the shape of each ledger line.
 | `Goal:` | The pinned goal sentence, verbatim from the bounds pass. |
 | `G-n` | One outcome clause of the goal, in the user's words (`handshake.md` § Goal coverage). |
 | `Lead:` | The setting in force, printed every round right after `Goal:` and its `G-n` clauses: `Lead: ask`, or `Lead: take the lead ("<the user's words>")`. |
+| `Proof:` | The block of [`verification-conditions.md`](../../cheese/references/verification-conditions.md), printed in the first round and again when a condition changes state. |
 | `Evidence:` | `ev-n (<confidence>, <source>): <finding>`, or the grounding record `hallouminate: absent`. |
 | `Decided:` | `F-n: <EARS requirement> (<basis ids>)` for each fork that the user settled. |
 | `Asking:` | `F-n [step n]: <question> Basis: <ids>. Moves: <target>.` for each open consequential fork. |
@@ -74,12 +75,12 @@ Write each requirement to these rules:
 
 The Acceptance lines that cover a clause are EARS.
 
-Six lines stay out of EARS:
+Seven lines stay out of EARS:
 
 - The `Goal:` line and the `G-n` clauses stay in the user's words, because `goal-drift` and goal coverage compare text.
 - A non-goal names an exclusion, not a behavior, and feeds the non-goals audit (`handshake.md` § Non-goals audit).
 - The Bounds-pass mapping line follows the `[prose-fallback]` rule above.
-- The `Evidence:` and `Asking:` lines record evidence and open forks, not outcomes.
+- The `Proof:`, `Evidence:`, and `Asking:` lines record conditions, evidence, and open forks, not outcomes.
 
 At curdle, each `Decided` entry seeds the Acceptance line that carries its fork id.
 Each `[AGENT-DECIDED]` entry becomes one row of the choices table in `## Decisions` (`curdle.md` § Spec template), with its step and its veto alternative.
@@ -90,6 +91,10 @@ Example:
 Goal: Give the agent CLI a file-only database: no server, one directory, safe under concurrent agent writes.
   G-1 no server process · G-2 one directory under the repo · G-3 concurrent writes never corrupt
 Lead: ask
+Proof: concurrent agent writes never corrupt the store
+  - check: run 8 writer processes against one store, then `PRAGMA integrity_check`
+  - make true: the check fails without the lock (run it once with the lock removed)
+  - cannot: a network file system locks like the local disk (unproven: NFS; reduced claim: safe on a local disk)
 Evidence:
   ev-1 (certain, explorer digest): each CLI command runs in its own process; no daemon exists.
   ev-2 (certain, sqlite3 docs): WAL mode lets readers run while one writer commits.

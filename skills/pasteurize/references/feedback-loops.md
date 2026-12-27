@@ -1,5 +1,19 @@
 # Feedback loop options
 
+Before you build the loop, create `.cheese/proof/<slug>.md` with this block. No block, no loop.
+List each thing that must be true for you to verify the symptom, its cause, and its fix 100% ([rules](../../cheese/references/verification-conditions.md)):
+
+```text
+Proof: <the symptom is gone, as the user observes it>
+- check: <the loop command>
+- holds: <condition> (<evidence>)
+- make true: <condition> (<work to do first>)
+- cannot: <condition> (unproven: <gap>; reduced claim: <what the check shows>)
+```
+
+The loop makes the `make true` conditions true. A `cannot` condition limits the confidence of the named cause.
+Show the block in the report, also when you stop without a loop.
+
 Try these options in order.
 Select the first option that reaches the failed seam.
 
