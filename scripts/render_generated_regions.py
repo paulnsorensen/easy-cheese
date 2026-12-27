@@ -62,7 +62,7 @@ INTERTWINE_PATH = (
     REPO_ROOT / "skills" / "cheese" / "references" / "schema-intertwine.md"
 )
 PR_PLAN_SCHEMA_PATH = (
-    REPO_ROOT / "skills" / "ultracook" / "references" / "pr-plan-schema.json"
+    REPO_ROOT / "skills" / "cook" / "references" / "pr-plan-schema.json"
 )
 
 # Keep the command inventory aligned with the bundle builder instead of maintaining a second discovery rule here.
