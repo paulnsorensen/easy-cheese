@@ -61,12 +61,12 @@ Render the reused hits in `## Wiki context`.
 `--hard` reaches `/plate`, which gives `/hard-cheese` the final verified artifact state before publication.
 Age never fires the gate.
 
-`--html` emits a static, offline HTML copy alongside `.cheese/age/<slug>.md`.
+`--html` emits a static, offline HTML copy in the OS temporary directory.
 Write the markdown first.
 Then run `python3 skills/age/scripts/age.pyz html-report --report .cheese/age/<slug>.md --slug <slug>`.
 
 `--post-report` and `--post-inline` are mutually exclusive.
-Both post the step 5 report to an open PR; read `references/publication.md` before step 1.
+For either flag, read `references/publication.md` before step 1 and run `publication-preflight` with the resolved slug and any `--html` flag.
 
 Read [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for helper resolution, sub-agent dispatch, GitHub operations, and handoff transitions.
 Slash commands are host renderings, not the control model.

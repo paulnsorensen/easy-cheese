@@ -43,6 +43,10 @@ def test_publication_needs_a_clean_checkout_of_the_pull_request_head() -> None:
     assert "Stop unless local `HEAD` equals the PR head" in publication
     assert "the index and working tree are clean" in publication
     assert "stop if its base or head changed" in publication
+    assert "publication-preflight <reviewed-json> <current-json> --slug <slug> [--html]" in publication
+    assert "Git ignores" in publication
+    assert "before step 1" in publication
+    assert "publication-preflight" in AGE
 
 
 def test_publication_posts_every_row_of_the_report() -> None:
@@ -77,6 +81,25 @@ def test_inline_mode_is_lossless_and_idempotent() -> None:
     assert "so a rerun appends nothing" in publication
     assert "while preserving its marker" in publication
     assert "resolve the thread" in publication
+
+
+def test_range_recovery_reconciles_partial_writes_before_retrying() -> None:
+    publication = _publication()
+    assert "only when the provider explicitly identifies" in publication
+    assert "move those findings to the unanchorable set" in publication
+    assert "rerun `publication-threads`" in publication
+    assert "repeat the executable preflight" in publication
+    assert "only the remaining unsent comments" in publication
+    assert "at most one accepted `COMMENT` review" in publication
+    assert "strictly shrink" in publication
+    assert "ambiguous outcome" in publication
+
+
+def test_retirement_retries_resolution_without_repeating_the_notice() -> None:
+    publication = _publication()
+    assert "only if that exact notice is missing" in publication
+    assert "resolve the thread only if it is still open" in publication
+    assert "retry only resolution" in publication
 
 
 def test_publication_never_changes_review_state_or_propagates() -> None:

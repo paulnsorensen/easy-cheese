@@ -17,10 +17,12 @@ before `## Handoff`. Publication reads the report and changes no file, so the
 step 1 review lock stays valid.
 
 On success, print the PR URL and the counts of created and updated comments,
-then continue to `## Handoff`. On failure, leave the local report intact, report
-the partial counts, and stop before `/cure`. Lock no selection and dispatch
-nothing. Say that the handoff did not run and that the report still names its
-`next`.
+then continue to `## Handoff`. Apply the bounded inline range recovery below
+before treating a submission as failed. On failure, leave the local report
+intact, report confirmed partial counts (including resolutions) and any
+uncertain operations separately, and stop before `/cure`. Lock no selection and
+dispatch nothing. Say that the handoff did not run and that the report still
+names its `next`.
 
 ## Shared contract
 
@@ -66,11 +68,24 @@ From the review checkout, pass the snapshots as separate JSON arguments
 (no shell interpolation of data):
 
 ```text
-python3 skills/age/scripts/age.pyz publication-preflight <reviewed-json> <current-json>
+python3 skills/age/scripts/age.pyz publication-preflight <reviewed-json> <current-json> --slug <slug> [--html]
 ```
 
-Before step 1, pass the same snapshot twice; retain the successful JSON
-output as the reviewed snapshot and use its range for the report.
+Before step 1, pass the same snapshot twice. Use the resolved review slug
+and pass `--html` only when requested. Keep both choices for every recheck.
+Retain the successful JSON output as the reviewed snapshot and use its range
+for the report.
+
+Preflight checks that Git ignores each exact path Age will write. Under
+`.cheese/age/`, save the contextual request as `<slug>-request.json`, the plan
+as `<slug>-plan.json` and the packet as `<slug>-packet.md` before the lock.
+They remain review evidence. The other files are `<slug>.review-lock.json`,
+`<slug>-body.md` and `<slug>.md`. With `--html`, check `age-<slug>.html` only
+if the OS temporary directory is inside the checkout. Keep other scratch
+outside the checkout. If a path is tracked or not ignored, stop before
+review and relay the remedy. Never edit Git settings or exclude files from
+the clean-tree check.
+
 Prepare all comment operations without writing. Immediately before the first
 write, pass the retained snapshot and a fresh PR read for the same target.
 Do not recreate the reviewed snapshot from the fresh read. Stop on any
@@ -184,17 +199,50 @@ Group all new inline comments into one PR review with the `COMMENT` event.
 Updates to existing threads may happen individually before that review is
 submitted.
 
-After matching the anchorable findings, retire every same-slug Age thread,
-current or outdated, whose marker is unmatched or whose finding is now
-unanchorable: append `Resolved by the Age review of <head-sha>.` while
-preserving its marker, then resolve the thread. Never delete the historical
-comment. Skip a thread that is already resolved and already carries a
-retirement notice, so a rerun appends nothing. Include an
-unanchorable finding only in the top-level summary, not in a still-current
-inline thread. If the provider cannot resolve or unresolve a marked thread,
-report partial counts and treat publication as failed rather than leaving the
-summary in conflict with open Age threads. Do not touch unmarked threads or
-markers for another slug.
+### Rejected inline ranges
+
+Recover only when the provider explicitly identifies rejected ranges in the
+submitted batch. Map them to distinct finding IDs and move those findings to
+the unanchorable set for the summary. Never change their anchors or drop them
+from the report. Do not infer success or rejection from a generic error.
+
+1. Re-read the pinned PR, review outcome, conversation comments and all threads.
+   Verify the publishing account, comment and root authors, markers and slug
+   again. Rebuild the summary and rerun `publication-threads` over all remaining
+   anchorable findings. Reconcile the plan with confirmed writes, including any
+   partial success. Count each write once; never resend a created comment.
+2. Allow at most one accepted `COMMENT` review. Stop on an ambiguous outcome or
+   match, an unrelated failure, a repeated rejection, or unsent comments after
+   an accepted review. Report the failure as above without a success summary.
+3. Before any further write, repeat the executable preflight with the original
+   snapshot and a fresh PR read. Apply only outstanding verified operations.
+   If no new comments remain, proceed to retirement and the summary. Otherwise,
+   submit only the remaining unsent comments at valid anchors in one `COMMENT`
+   batch. Each retry must strictly shrink the pending batch by removing newly
+   rejected findings.
+
+For example, if the provider rejects B from A, B and C, summarize B. If
+nothing was created, retry A and C. If A exists but no review was accepted,
+retry only C. If the review was accepted with A and C, submit no further review.
+
+### Retirement
+
+After matching the anchorable findings, retire every verified same-slug Age
+thread, current or outdated, whose marker is unmatched or whose finding is now
+unanchorable. Include the unanchorable finding only in the top-level summary.
+Never delete the historical comment. Skip a resolved thread that already
+carries a retirement notice, so a rerun appends nothing.
+
+1. Append `Resolved by the Age review of <head-sha>.` above the final marker
+   only if that exact notice is missing, while preserving its marker.
+2. Independently, resolve the thread only if it is still open, even when the
+   notice was already present. If the notice succeeded but resolution failed,
+   stop and report partial counts. On a same-head rerun, verify the root and
+   retry only resolution if it remains unmatched and open.
+
+If the provider cannot resolve or unresolve a marked thread, treat publication
+as failed rather than leaving the summary in conflict with open Age threads.
+Do not touch unmarked threads or markers for another slug.
 
 ### Anchoring
 
