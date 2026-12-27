@@ -79,14 +79,14 @@ def test_timeout_bounds_a_run_whose_stream_stays_open(
     monkeypatch.setattr(_ast_grep, "_TIMEOUT_SECONDS", 0.5)
     started = time.monotonic()
     with pytest.raises(AstGrepError, match="^timeout$"):
-        _ = _ast_grep.scan(binary, CONFIG, tmp_path, ["a.py"])
+        _ = list(_ast_grep.scan(binary, CONFIG, tmp_path, ["a.py"]))
     assert time.monotonic() - started < 10
 
 
 def test_a_non_zero_exit_wins_over_bad_json(tmp_path: Path, write_tree: WriteTree) -> None:
     binary = _binary(tmp_path, write_tree, "#!/bin/sh\necho 'not json'\nexit 4\n")
     with pytest.raises(AstGrepError, match="^exit-4$"):
-        _ = _ast_grep.scan(binary, CONFIG, tmp_path, ["a.py"])
+        _ = list(_ast_grep.scan(binary, CONFIG, tmp_path, ["a.py"]))
 
 
 def test_bad_json_in_the_middle_of_the_stream_still_raises(
@@ -95,16 +95,16 @@ def test_bad_json_in_the_middle_of_the_stream_still_raises(
     script = "#!/bin/sh\necho '{\"ruleId\": \"r\"}'\necho 'oops'\necho '{\"ruleId\": \"r\"}'\n"
     binary = _binary(tmp_path, write_tree, script)
     with pytest.raises(AstGrepError, match="^bad-json$"):
-        _ = _ast_grep.scan(binary, CONFIG, tmp_path, ["a.py"])
+        _ = list(_ast_grep.scan(binary, CONFIG, tmp_path, ["a.py"]))
 
 
 def test_a_missing_binary_is_an_exec_error(tmp_path: Path) -> None:
     with pytest.raises(AstGrepError, match="^exec-error$"):
-        _ = _ast_grep.scan(str(tmp_path / "nope"), CONFIG, tmp_path, ["a.py"])
+        _ = list(_ast_grep.scan(str(tmp_path / "nope"), CONFIG, tmp_path, ["a.py"]))
 
 
 def _scan(binary: str, paths: list[str], cwd: Path) -> object:
-    return _ast_grep.scan(binary, CONFIG, cwd, paths)
+    return list(_ast_grep.scan(binary, CONFIG, cwd, paths))
 
 
 def _imports(binary: str, paths: list[str], cwd: Path) -> object:
