@@ -78,7 +78,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    With it, print an input block, or `input block skipped: no new parameter`. No block, no code.
    Give each new parameter separate `negative`, `too large` and `empty` lines, if its type allows them, plus any other kind that no criterion names.
    Never merge kinds, such as `any number`:
-   `<parameter> <kind>: <result>, from "<quote>"`. Quote the spec, the user or code that names the value or its range, such as "at most".
+   `<parameter> <kind>: <result>, from "<quote>"`. Quote the spec, the user or code that decides that result, such as "at most" for a range.
    A formula or missing validation names no value. Values passed to existing code keep its behavior.
    A missing maximum alone is no question: if a rule still gives a sensible `too large` result, quote it.
    If a line has no quote, ask and end the turn without editing, even mid-build. Otherwise, do not ask.
