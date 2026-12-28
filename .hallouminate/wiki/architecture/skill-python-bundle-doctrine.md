@@ -14,7 +14,7 @@ Runtime source stays under `src/` and `packages/easy-cheese-review/src/`; skill 
 - Build configuration lives in each skill's `wedge.toml`, over shared `skills/wedge.toml`.
 - Installed skill trees need the archive, not the build configuration.
 - Markdown, templates, and other non-executable skill resources remain ordinary files.
-- Wedge and Shiv are build dependencies only. Archive startup needs Python, not pip, uv, or network access.[^2]
+- Wedge is a build dependency only. Archive startup needs Python, not pip, uv, or network access.[^2]
 
 ## Source and package layout
 
@@ -97,8 +97,10 @@ The following remain prohibited:
 - runtime package installation or archive downloads;
 - caller-managed extraction before execution.
 
-Shiv may extract its bundled environment into its transparent cache.
-This local extraction does not download code or require caller-managed setup.[^2]
+An archive runs from the ZIP. It extracts nothing and writes no runtime cache, so it also runs in a read-only sandbox.[^2]
+Read package data through `importlib.resources`. A path built from `__file__` points inside the ZIP, where file-system calls find nothing.
+`resources.as_file` copies a directory only from Python 3.12, so `/age` copies its ast-grep rules to a temporary directory itself.
+The `archive_python` fixture in `tests/conftest.py` runs an archive on Python 3.11 and 3.15; use it for a command that reads package data.
 
 ## Build enforcement
 
@@ -174,4 +176,4 @@ The [Pyz bundling pipeline](./pyz-bundling-pipeline.md) records the current buil
 [^10]: https://github.com/paulnsorensen/easy-cheese/pull/807; .github/workflows/publish-dist.yml; scripts/publish_dist.py; .github/workflows/retarget-dist-prs.yml
 [^11]: packages/easy-cheese-review/pyproject.toml; skills/age/wedge.toml; src/easy_cheese/skills/age/commands.py
 
-_Source: user-approved A correction to PR #729 and the dist move in PR #807 · Updated: 2026-11-21 · Supersedes: launcher-and-lock deployment, whole-runtime vendoring, and temporary test archives; the custom builder remains retired._
+_Source: user-approved A correction to PR #729, the dist move in PR #807, and the Wedge ZIP runtime · Updated: 2026-12-28 · Supersedes: launcher-and-lock deployment, whole-runtime vendoring, temporary test archives, and Shiv cache extraction; the custom builder remains retired._

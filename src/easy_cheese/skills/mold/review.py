@@ -13,7 +13,9 @@ import threading
 import time
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+from importlib import resources
+from importlib.resources.abc import Traversable
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Union, cast
 
 import fromargs
@@ -31,7 +33,8 @@ JSONValue: TypeAlias = Union[
 JSONObject = dict[str, JSONValue]
 
 MAX_BODY = 1_048_576
-ASSET_ROOT = Path(__file__).with_name("assets")
+# A directory in a source checkout, and a ZIP member in the skill archive.
+ASSET_ROOT = resources.files("easy_cheese.skills.mold") / "assets"
 ASSET_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css",
@@ -41,6 +44,21 @@ ASSET_TYPES = {
 }
 TAILNET_HOST_PATTERN = re.compile(r"(?:[a-z0-9-]+\.)+ts\.net")
 PORT_PATTERN = re.compile(r"[0-9]{1,5}")
+
+
+def _find_asset(relative: PurePosixPath) -> Traversable | None:
+    """Return a bundled file, or None when it is missing or outside ASSET_ROOT."""
+    if relative.is_absolute() or ".." in relative.parts:
+        return None
+    asset = ASSET_ROOT.joinpath(*relative.parts)
+    # A source checkout can hold a symbolic link that leaves the directory.
+    if (
+        isinstance(ASSET_ROOT, Path)
+        and isinstance(asset, Path)
+        and not asset.resolve().is_relative_to(ASSET_ROOT.resolve())
+    ):
+        return None
+    return asset if asset.is_file() else None
 
 
 @contextmanager
@@ -331,12 +349,12 @@ class _Handler(BaseHTTPRequestHandler):
         )
 
     def _serve_asset(self, path: str) -> None:
-        relative = path.removeprefix("/assets/")
-        asset = (ASSET_ROOT / relative).resolve()
-        if not asset.is_relative_to(ASSET_ROOT.resolve()) or not asset.is_file():
+        relative = PurePosixPath(path.removeprefix("/assets/"))
+        asset = _find_asset(relative)
+        if asset is None:
             self._send(404, {"error": "asset not found"})
             return
-        content_type = ASSET_TYPES.get(asset.suffix)
+        content_type = ASSET_TYPES.get(relative.suffix)
         if content_type is None:
             self._send(415, {"error": "asset type not allowed"})
             return

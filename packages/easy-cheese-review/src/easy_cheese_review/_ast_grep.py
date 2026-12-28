@@ -16,7 +16,9 @@ import threading
 from collections.abc import Generator, Iterator, Sequence
 from contextlib import contextmanager, suppress
 from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import IO, cast
 
 JsonObject = dict[str, object]
@@ -36,11 +38,30 @@ def find_binary(name: str | None) -> str | None:
     return shutil.which(name or "ast-grep")
 
 
+def _copy_tree(source: Traversable, target: Path) -> None:
+    target.mkdir()
+    for entry in source.iterdir():
+        if entry.is_dir():
+            _copy_tree(entry, target / entry.name)
+        else:
+            _ = (target / entry.name).write_bytes(entry.read_bytes())
+
+
 @contextmanager
 def packaged_config() -> Generator[Path, None, None]:
-    """Yield a file-system path to the packaged `rules/sgconfig.yml`."""
-    with resources.as_file(resources.files(__package__) / "rules") as rules:
+    """Yield a file-system path to the packaged `rules/sgconfig.yml`.
+
+    ast-grep reads files, so rules inside a ZIP go to a temporary directory.
+    `resources.as_file` copies a directory only from Python 3.12.
+    """
+    rules = resources.files(__package__) / "rules"
+    if isinstance(rules, Path):
         yield rules / "sgconfig.yml"
+        return
+    with TemporaryDirectory() as scratch:
+        copy = Path(scratch) / "rules"
+        _copy_tree(rules, copy)
+        yield copy / "sgconfig.yml"
 
 
 def _kill(proc: subprocess.Popen[str]) -> None:

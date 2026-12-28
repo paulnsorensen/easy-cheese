@@ -16,7 +16,7 @@ import runtime_gates  # noqa: E402
 
 _REQUIREMENT_PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)", re.MULTILINE)
 _WEDGE_SOURCE = re.compile(
-    r"https://github\.com/paulnsorensen/skillz-that-grillz\?subdirectory=lib&rev=([0-9a-f]{40})#\1"
+    r"https://github\.com/paulnsorensen/skillz-that-grillz\?subdirectory=packages%2Fwedge&rev=([0-9a-f]{40})#\1"
 )
 # Marker-only dependency for Python < 3.11; the archives target 3.11 and up.
 _TEST_ENV_ONLY = {"exceptiongroup"}
@@ -67,7 +67,8 @@ _EXTRA_INCLUDES = {"age": ["../../packages/easy-cheese-review/src/easy_cheese_re
 def test_every_python_skill_has_a_consistent_wedge_config() -> None:
     shared = tomllib.loads((REPO_ROOT / "skills" / "wedge.toml").read_text(encoding="utf-8"))
     assert shared["groups"] == ["runtime"]
-    assert shared["repo"] == "paulnsorensen/easy-cheese"
+    # Without this key Wedge bundles five Python versions, six times the size.
+    assert shared["bytecode"] == ["3.15"]
     assert shared["source"] == "../../src/easy_cheese"
     configured = {path.parent.name for path in (REPO_ROOT / "skills").glob("*/wedge.toml")}
     assert configured == set(runtime_gates.SKILLS)
