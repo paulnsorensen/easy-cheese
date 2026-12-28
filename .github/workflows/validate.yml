@@ -90,11 +90,11 @@ jobs:
           pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/ast-grep.txt
           pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/build.txt
 
-      # Several suites skip their ripgrep cases when `rg` is missing.
-      - name: Install bats and ripgrep
+      # Without `rg` or `dot`, the suites skip their ripgrep and Graphviz cases.
+      - name: Install bats, ripgrep, and Graphviz
         run: |
           sudo apt-get update
-          sudo apt-get install -y bats ripgrep
+          sudo apt-get install -y bats ripgrep graphviz
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
