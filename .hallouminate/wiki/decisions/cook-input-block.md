@@ -25,7 +25,7 @@ The last wording in the table also had 3 of 8 `cook-handoff-1` trials where Sol 
 - The table is Sol at `high` effort with 8 trials for each case. Small samples show direction, not a rate.
 - The text with the gate rule ran once on all 28 Cook cases, 2 trials each. Sol at `high` effort averaged 0.844, and Sonnet 5.6 at default effort averaged 0.934. No full Sol run at `high` effort exists for the old text, so a regression cannot be ruled out.
 - After those runs, review changed one sentence. A quote must now decide the result, not only name the value or its range. No live run covers that sentence.
-- Skillz can mark a test run and a later edit as overlapping. The judge then cannot prove the order, and the trial scores zero on `verified-result`. Read the reason before you blame the skill text. See [journey eval gates](../architecture/journey-eval-gates.md).
+- Skillz can mark a test run and a later edit as overlapping, so the judge cannot prove the order. In these runs, that alone scored a trial zero on `verified-result`. The criterion now fails only on missing test output or a proven wrong order, so later scores do not compare exactly with these. See [journey eval gates](../architecture/journey-eval-gates.md).
 - Sol starts sub-agents on its own. Before skillz-that-grillz PR #935, that crashed most `cook-handoff-1` trials.
 
 The [proof block](./verification-conditions-before-work.md) is a file because agents did not print it. The input block stays in the reply, because the user must see the question.
