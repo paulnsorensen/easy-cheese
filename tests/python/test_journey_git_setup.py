@@ -1,5 +1,6 @@
 """Exercise the Git repositories that Age reviews and Plate commits in."""
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -136,3 +137,14 @@ def test_plate_hook_rejects_whitespace_then_allows_a_local_commit(tmp_path: Path
     log = _run(work, "git", "log", "-1", "--format=%an <%ae> %cn <%ce>")
     assert log.stdout.strip() == f"{IDENTITY} {IDENTITY}"
     assert not _run(work, "git", "status", "--porcelain").stdout
+
+
+@pytest.mark.parametrize("skill", ["hard-cheese", "melt"])
+def test_restore_writes_no_repository_git_config(skill: str) -> None:
+    """The task sandbox binds `.git/config` read-only once `git init` has made it."""
+    writers = [
+        case_id
+        for case_id, files in load_cases(skill).items()
+        if re.search(r"^\s*git config ", files.get("restore-repo.sh", ""), re.MULTILINE)
+    ]
+    assert not writers

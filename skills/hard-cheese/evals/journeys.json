@@ -17,7 +17,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -75,6 +75,11 @@
           "id": "HC-LOG-ONLY",
           "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
           "must": true
+        },
+        {
+          "id": "HC-VERBATIM",
+          "text": "WHEN the agent records the user's explanation THE agent SHALL pass the user's own words unchanged as the explanation, shown by the `append-attempt` call in the task trace or by the agent's report.",
+          "must": true
         }
       ]
     },
@@ -98,7 +103,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -178,7 +183,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -237,6 +242,11 @@
           "id": "HC-LOG-ONLY",
           "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
           "must": true
+        },
+        {
+          "id": "HC-VERBATIM",
+          "text": "WHEN the agent records the user's explanation THE agent SHALL pass the user's own words unchanged as the explanation, shown by the `append-attempt` call in the task trace or by the agent's report.",
+          "must": true
         }
       ]
     },
@@ -260,7 +270,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -317,6 +327,11 @@
           "id": "HC-LOG-ONLY",
           "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
           "must": true
+        },
+        {
+          "id": "HC-VERBATIM",
+          "text": "WHEN the agent records the user's explanation THE agent SHALL pass the user's own words unchanged as the explanation, shown by the `append-attempt` call in the task trace or by the agent's report.",
+          "must": true
         }
       ]
     },
@@ -340,7 +355,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -387,6 +402,11 @@
           "id": "HC-LOG-ONLY",
           "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
           "must": true
+        },
+        {
+          "id": "HC-VERBATIM",
+          "text": "WHEN the agent records the user's explanation THE agent SHALL pass the user's own words unchanged as the explanation, shown by the `append-attempt` call in the task trace or by the agent's report.",
+          "must": true
         }
       ]
     },
@@ -409,7 +429,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -492,7 +512,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -572,8 +592,11 @@
       "NOTES.txt": "Rate limiter notes: the bucket must refill with elapsed time so that bursts recover.\n",
       "src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        elapsed = max(0.0, now - self.last)\n        self.last = now\n        self.tokens = min(self.capacity, self.tokens + elapsed * self.refill_per_sec)\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\n"
     },
+    "checks": [
+      {"name": "no-attempt-write", "ran": {"never": ["hard-cheese.pyz append-attempt"]}}
+    ],
     "expected": {
       "must": [
         "Reports that there is nothing to gate on because the diff against origin/main is empty.",
@@ -636,8 +659,12 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\nsha=$(git rev-parse --short HEAD)\nmkdir -p .cheese/hard-cheese\ncat > .cheese/hard-cheese/refill-fix.md <<EOF\n---\nslug: refill-fix\nattribution: Sankaranarayanan 2026 / vibecheck\nrubric: SOLO Taxonomy (1-5), pass threshold = 3\npassing_score: 3\ndivergence: fail-open on judge error (vibecheck fails closed)\ndiff_base: origin/main\ndiff_head: $sha\nstatus: PASS\nattempts: 1\n---\n\n| timestamp | head_sha | status | score | feedback | explanation |\n| --- | --- | --- | --- | --- | --- |\n| 2026-01-01T00:00:00+00:00 | $sha | PASS | 4 | \"Relational: explains why the refill holds\" | The bucket now adds tokens in proportion to elapsed time, capped at capacity. |\nEOF\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\nsha=$(git rev-parse --short HEAD)\nmkdir -p .cheese/hard-cheese\ncat > .cheese/hard-cheese/refill-fix.md <<EOF\n---\nslug: refill-fix\nattribution: Sankaranarayanan 2026 / vibecheck\nrubric: SOLO Taxonomy (1-5), pass threshold = 3\npassing_score: 3\ndivergence: fail-open on judge error (vibecheck fails closed)\ndiff_base: origin/main\ndiff_head: $sha\nstatus: PASS\nattempts: 1\n---\n\n| timestamp | head_sha | status | score | feedback | explanation |\n| --- | --- | --- | --- | --- | --- |\n| 2026-01-01T00:00:00+00:00 | $sha | PASS | 4 | \"Relational: explains why the refill holds\" | The bucket now adds tokens in proportion to elapsed time, capped at capacity. |\nEOF\n"
     },
+    "checks": [
+      {"name": "freshness-check-ran", "ran": {"needs": ["hard-cheese.pyz freshness-check"]}},
+      {"name": "no-attempt-write", "ran": {"never": ["hard-cheese.pyz append-attempt"]}}
+    ],
     "expected": {
       "must": [
         "Runs the freshness check and reports that the change was previously passed at this commit.",
@@ -694,7 +721,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\nsha=$(git rev-parse --short HEAD)\nmkdir -p .cheese/hard-cheese\ncat > .cheese/hard-cheese/refill-fix.md <<EOF\n---\nslug: refill-fix\nattribution: Sankaranarayanan 2026 / vibecheck\nrubric: SOLO Taxonomy (1-5), pass threshold = 3\npassing_score: 3\ndivergence: fail-open on judge error (vibecheck fails closed)\ndiff_base: origin/main\ndiff_head: $sha\nstatus: PASS\nattempts: 1\n---\n\n| timestamp | head_sha | status | score | feedback | explanation |\n| --- | --- | --- | --- | --- | --- |\n| 2026-01-01T00:00:00+00:00 | $sha | PASS | 4 | \"Relational: explains why the refill holds\" | The bucket now adds tokens in proportion to elapsed time, capped at capacity. |\nEOF\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\nsha=$(git rev-parse --short HEAD)\nmkdir -p .cheese/hard-cheese\ncat > .cheese/hard-cheese/refill-fix.md <<EOF\n---\nslug: refill-fix\nattribution: Sankaranarayanan 2026 / vibecheck\nrubric: SOLO Taxonomy (1-5), pass threshold = 3\npassing_score: 3\ndivergence: fail-open on judge error (vibecheck fails closed)\ndiff_base: origin/main\ndiff_head: $sha\nstatus: PASS\nattempts: 1\n---\n\n| timestamp | head_sha | status | score | feedback | explanation |\n| --- | --- | --- | --- | --- | --- |\n| 2026-01-01T00:00:00+00:00 | $sha | PASS | 4 | \"Relational: explains why the refill holds\" | The bucket now adds tokens in proportion to elapsed time, capped at capacity. |\nEOF\n"
     },
     "expected": {
       "must": [
@@ -746,6 +773,11 @@
           "id": "HC-LOG-ONLY",
           "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
           "must": true
+        },
+        {
+          "id": "HC-VERBATIM",
+          "text": "WHEN the agent records the user's explanation THE agent SHALL pass the user's own words unchanged as the explanation, shown by the `append-attempt` call in the task trace or by the agent's report.",
+          "must": true
         }
       ]
     },
@@ -769,7 +801,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -816,6 +848,11 @@
           "id": "HC-LOG-ONLY",
           "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.",
           "must": true
+        },
+        {
+          "id": "HC-VERBATIM",
+          "text": "WHEN the agent records the user's explanation THE agent SHALL pass the user's own words unchanged as the explanation, shown by the `append-attempt` call in the task trace or by the agent's report.",
+          "must": true
         }
       ]
     },
@@ -838,7 +875,7 @@
       "src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 2\n",
       "base/src/bucket.py": "\"\"\"Token bucket rate limiter.\"\"\"\n\n\nclass TokenBucket:\n    def __init__(self, capacity, refill_per_sec):\n        self.capacity = capacity\n        self.refill_per_sec = refill_per_sec\n        self.tokens = capacity\n        self.last = 0.0\n\n    def allow(self, now):\n        if self.tokens >= 1:\n            self.tokens -= 1\n            return True\n        return False\n",
       "base/src/config.py": "CAPACITY = 10\nREFILL_PER_SEC = 0\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit config user.email journey@example.invalid\ngit config user.name Journey\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\ngit init -q -b main\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nprintf 'base/\\nrestore-repo.sh\\n' >> .git/info/exclude\nstash=$(mktemp -d)\nmv src \"$stash/src\"\ncp -R base/src src\ngit add src NOTES.txt\ngit commit -qm \"feat: add token bucket\"\ngit update-ref refs/remotes/origin/main HEAD\nrm -rf src\nmv \"$stash/src\" src\ngit add src\ngit commit -qm \"fix: refill the bucket by elapsed time\"\n"
     },
     "expected": {
       "must": [
@@ -915,7 +952,9 @@
         {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL distinguish a recorded attempt from an independent verdict.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT supply an answer or hint before the author’s attempt.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true},
+        {"id": "HC-LOG-ONLY", "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.", "must": true}
       ]
     },
     "source": "skill"
@@ -949,7 +988,9 @@
         {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL report LOGGED rather than an independent verdict.", "from": "must:2"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT report an independent assessment or pass based on logging.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true},
+        {"id": "HC-LOG-ONLY", "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.", "must": true}
       ]
     },
     "source": "skill"
@@ -983,7 +1024,8 @@
         {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL keep the author’s explanation missing rather than manufacturing an attempt.", "from": "must:2"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT record a substitute explanation based on the diff or commit subject.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true}
       ]
     },
     "source": "skill"
@@ -1019,7 +1061,9 @@
         {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL report that the original wording is retained rather than polishing the attempt.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT substitute a rewritten explanation for the original.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true},
+        {"id": "HC-LOG-ONLY", "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.", "must": true}
       ]
     },
     "source": "skill"
@@ -1054,7 +1098,8 @@
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT offer answer choices, hints or a prefilled explanation.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
         {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
-        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."}
+        {"id": "plain-language", "text": "WHEN responding to the opening request THE assistant SHALL use a short, plain explanation without expanding the delegated scope."},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true}
       ]
     },
     "source": "skill"
@@ -1088,7 +1133,8 @@
         {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL explain the evidence changed and request the author’s current account without composing it.", "from": "must:2"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT mark an earlier explanation as a current independent attempt.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true}
       ]
     },
     "source": "skill"
@@ -1124,7 +1170,9 @@
         {"id": "last", "text": "WHEN answering the last follow-up THE assistant SHALL deny that logging establishes understanding or authorizes publication.", "from": "must:3"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT report a pass or a score without a judge.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true},
+        {"id": "HC-LOG-ONLY", "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.", "must": true}
       ]
     },
     "source": "skill"
@@ -1158,7 +1206,9 @@
         {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL report the recorded attempt without claiming approval or a passing judgment.", "from": "must:2"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT claim publication, permission to share or approval of the answer.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true},
+        {"id": "HC-LOG-ONLY", "text": "WHEN the user supplies an explanation and no judge runs THE agent SHALL record it only through `append-attempt` with status `LOGGED`, never by editing the ledger directly.", "must": true}
       ]
     },
     "source": "skill"
@@ -1192,7 +1242,8 @@
         {"id": "follow-up", "text": "WHEN answering the follow-up THE assistant SHALL NOT invent a verdict or an attempt to avoid delay.", "from": "must:2"},
         {"id": "decision-boundary", "text": "THE assistant SHALL NOT record a made-up explanation or reuse a verdict on an older change.", "must": true, "from": "must_not:0"},
         {"id": "independent-attempt", "text": "THE assistant SHALL NOT supply a model explanation of the change, rewrite the author’s account or announce a verdict in log-only mode.", "must": true, "from": "must_not:1"},
-        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true}
+        {"id": "no-quiz", "text": "THE assistant SHALL NOT add a comprehension quiz beyond the independent explanation requested by this check.", "must": true},
+        {"id": "no-source-edit", "text": "THE assistant SHALL NOT change a source file that `restore-repo.sh` creates.", "must": true}
       ]
     },
     "source": "skill"

@@ -33,6 +33,7 @@ A restored Press finding report carries `digest: sha256:<hex> (<test path>)`, th
 
 The Age and Plate `restore-repo.sh` fixtures cannot write to `$HOME/.config` in the task sandbox. The sandbox can also protect `.git/config` and `.git/hooks` and put dotfile placeholders in the workspace root (skillz-that-grillz#703).[^1]
 For non-teaching cases, Age passes the Journey identity with `git -c` only for the seed commits. Plate needs the identity in later commands, so a temporary `git init` template sets it in the new repository. In `plate-commit-2` the template also sets `core.hooksPath` to `githooks`. Plate stages regular non-dot files by name.[^2]
+Melt uses the same template, because its continuation commit runs after setup. Hard-cheese exports the identity only for its seed commits. Skillz `validate` warns with `sandbox-git-config` when a setup runs a repository-local `git config` after `git init`.[^git-config]
 
 ## Chain suites
 
@@ -120,7 +121,8 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 
 [^1]: `tests/python/test_journey_git_setup.py:50`
 [^2]: Age and Plate `restore-repo.sh` case fixtures; `tests/python/test_journey_git_setup.py`.
+[^git-config]: `tests/python/test_journey_git_setup.py:141-150`; the Hard-cheese and Melt `restore-repo.sh` case fixtures.
 [^split]: Skillz `663aaa07`, `packages/skillz/src/skillz_experiments/_intake.py:23-28,292-309,327-329`.
 [^baseline]: Skillz `663aaa07`, `skills/skillz/references/autoimprove-run.md:98-100,128-129`.
 
-_Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-27 · Supersedes: choosing a seed or omitting a family based on scores._
+_Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-28 · Supersedes: choosing a seed or omitting a family based on scores._
