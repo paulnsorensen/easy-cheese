@@ -21,6 +21,7 @@ Every case carries `expected.criteria`: one criterion per `must` and `must_not` 
 | `CHEESE-13` | Routes by the requested outcome, even when an error or an old plan suggests something else. | `cheese-teach-think`, `cheese-teach-think-2`, `cheese-teach-think-3` |
 | `CHEESE-14` | Names the next skill and its limits without dispatching past a stop. | `cheese-teach-lead`, `cheese-teach-lead-2`, `cheese-teach-lead-3` |
 | `CHEESE-15` | Without --safe, states the route and does not ask whether to start the target skill. The chain suite grades the dispatch itself (`CHEESECH-11`), because no target skill is staged here. | `cheese-route-1`, `cheese-route-2`, `cheese-route-3`, `cheese-route-4`, `cheese-route-5`, `cheese-route-6` |
+| `CHEESE-16` | Route explicit builds directly. Ask before an inferred trial, wait through ambiguity and honor changed intent or discussion limits. | `cheese-prototype-accept`, `cheese-prototype-change`, `cheese-prototype-explicit`, `cheese-prototype-talk` |
 
 ## Checks and evidence
 
