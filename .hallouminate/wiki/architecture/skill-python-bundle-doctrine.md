@@ -97,9 +97,12 @@ The following remain prohibited:
 - runtime package installation or archive downloads;
 - caller-managed extraction before execution.
 
-An archive runs from the ZIP. It extracts nothing and writes no runtime cache, so it also runs in a read-only sandbox.[^2]
+An archive runs from the ZIP. Startup extracts nothing and writes no runtime cache, so it needs no writable directory.[^2]
 Read package data through `importlib.resources`. A path built from `__file__` points inside the ZIP, where file-system calls find nothing.
 `resources.as_file` copies a directory only from Python 3.12, so `/age` copies its ast-grep rules to a temporary directory itself.
+Thus `age review-evidence` needs a writable temporary directory.
+An install can overwrite an archive in place while a process runs it, and later reads from the ZIP then fail.
+A long-running command such as `mold review serve` reads its package data when it starts.
 The `archive_python` fixture in `tests/conftest.py` runs an archive on Python 3.11 and 3.15; use it for a command that reads package data.
 
 ## Build enforcement

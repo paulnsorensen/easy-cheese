@@ -14,7 +14,6 @@ import time
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
-from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Union, cast
 
@@ -33,8 +32,6 @@ JSONValue: TypeAlias = Union[
 JSONObject = dict[str, JSONValue]
 
 MAX_BODY = 1_048_576
-# A directory in a source checkout, and a ZIP member in the skill archive.
-ASSET_ROOT = resources.files("easy_cheese.skills.mold") / "assets"
 ASSET_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css",
@@ -46,19 +43,13 @@ TAILNET_HOST_PATTERN = re.compile(r"(?:[a-z0-9-]+\.)+ts\.net")
 PORT_PATTERN = re.compile(r"[0-9]{1,5}")
 
 
-def _find_asset(relative: PurePosixPath) -> Traversable | None:
-    """Return a bundled file, or None when it is missing or outside ASSET_ROOT."""
-    if relative.is_absolute() or ".." in relative.parts:
-        return None
-    asset = ASSET_ROOT.joinpath(*relative.parts)
-    # A source checkout can hold a symbolic link that leaves the directory.
-    if (
-        isinstance(ASSET_ROOT, Path)
-        and isinstance(asset, Path)
-        and not asset.resolve().is_relative_to(ASSET_ROOT.resolve())
-    ):
-        return None
-    return asset if asset.is_file() else None
+def _load_assets() -> dict[str, bytes]:
+    """Read every bundled asset, keyed by file name.
+
+    An install can overwrite the archive while the server runs, so no request may read it again.
+    """
+    root = resources.files("easy_cheese.skills.mold") / "assets"
+    return {asset.name: asset.read_bytes() for asset in root.iterdir() if asset.is_file()}
 
 
 @contextmanager
@@ -205,6 +196,7 @@ class _ReviewServer(ThreadingHTTPServer):
     def __init__(self, address: tuple[str, int], handler: type[BaseHTTPRequestHandler]) -> None:
         super().__init__(address, handler)
         self.state_lock: threading.RLock = threading.RLock()
+        self.assets: dict[str, bytes] = _load_assets()
 
 class _Handler(BaseHTTPRequestHandler):
     @override
@@ -320,17 +312,17 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
 
     def _serve_index(self) -> None:
-        index = ASSET_ROOT / "index.html"
-        if not index.is_file():
+        server = cast(_ReviewServer, self.server)
+        index = server.assets.get("index.html")
+        if index is None:
             self._send(404, {"error": "review asset missing"})
             return
-        token = cast(_ReviewServer, self.server).token
         secure = "; Secure" if (self._expected_origin() or "").startswith("https://") else ""
         self._send(
             200,
-            index.read_bytes(),
+            index,
             "text/html; charset=utf-8",
-            f"mold_token={token}; Path=/; HttpOnly; SameSite=Strict{secure}",
+            f"mold_token={server.token}; Path=/; HttpOnly; SameSite=Strict{secure}",
         )
 
     def _serve_review(self) -> None:
@@ -349,16 +341,16 @@ class _Handler(BaseHTTPRequestHandler):
         )
 
     def _serve_asset(self, path: str) -> None:
-        relative = PurePosixPath(path.removeprefix("/assets/"))
-        asset = _find_asset(relative)
+        name = path.removeprefix("/assets/")
+        asset = cast(_ReviewServer, self.server).assets.get(name)
         if asset is None:
             self._send(404, {"error": "asset not found"})
             return
-        content_type = ASSET_TYPES.get(relative.suffix)
+        content_type = ASSET_TYPES.get(PurePosixPath(name).suffix)
         if content_type is None:
             self._send(415, {"error": "asset type not allowed"})
             return
-        self._send(200, asset.read_bytes(), content_type)
+        self._send(200, asset, content_type)
 
     def _read_payload(self) -> JSONObject | None:
         raw_length = self.headers.get("Content-Length")

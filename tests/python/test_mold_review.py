@@ -7,6 +7,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, redirect_stdout
 from io import StringIO
+import shutil
 import subprocess
 from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
@@ -357,6 +358,21 @@ def test_archive_serves_the_page_and_every_asset(
         for path in outside:
             assert get(f"/assets/{path}")[0] == 404, path
         connection.close()
+
+
+def test_server_survives_an_archive_overwritten_in_place(
+    tmp_path: Path, skill_archive: Callable[[str], Path], archive_python: str
+) -> None:
+    """`cp` over an installed archive keeps the inode that a running server holds open."""
+    archive = tmp_path / "mold.pyz"
+    shutil.copyfile(skill_archive("mold"), archive)
+    with _running_server(archive, tmp_path / "state", python=archive_python) as (launch, port):
+        shutil.copyfile(skill_archive("cure"), archive)
+        headers: dict[str, str | None] = {"X-Mold-Token": launch["token"]}
+        for path, expected in (("/", 200), ("/assets/index.html", 200), ("/assets/NOTICE", 415)):
+            assert _request(port, "GET", path, headers)[0] == expected, path
+        headers |= {"Origin": f"http://127.0.0.1:{port}", "Content-Type": "application/json"}
+        assert _request(port, "POST", "/api/close", headers, {})[0] == 200
 
 
 @pytest.mark.parametrize("value", ["example.com", "node.ts.net.evil.com", "ts.net", "node.tailnet.ts.net:443", "Node..ts.net", "NODE.tailnet.ts.net"])

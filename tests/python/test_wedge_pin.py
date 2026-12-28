@@ -67,7 +67,7 @@ _EXTRA_INCLUDES = {"age": ["../../packages/easy-cheese-review/src/easy_cheese_re
 def test_every_python_skill_has_a_consistent_wedge_config() -> None:
     shared = tomllib.loads((REPO_ROOT / "skills" / "wedge.toml").read_text(encoding="utf-8"))
     assert shared["groups"] == ["runtime"]
-    # Without this key Wedge bundles five Python versions, six times the size.
+    # Without this key Wedge bundles five Python versions, three times the size.
     assert shared["bytecode"] == ["3.15"]
     assert shared["source"] == "../../src/easy_cheese"
     configured = {path.parent.name for path in (REPO_ROOT / "skills").glob("*/wedge.toml")}
