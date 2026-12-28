@@ -72,7 +72,7 @@ Culture-relevant `next:` values: `culture` or `hold` to resume the modeling in a
 
 **Pipeline:** **[culture]** → mold → cook (⇄ press) → age → cure → plate
 
-Three exits can happen mid-session (manifesto: a piece that is ready during shaping starts at once; Culture routes to Mold for a spec or to Cook's prototype mode for a prototype):
+Three exits can happen mid-session (manifesto: a piece that is ready and authorized during shaping starts at once; Culture routes to Mold for a spec or to Cook's prototype mode for a prototype):
 
 - **A settled part.** When the user calls one part settled, offer `/cook` for that part in your next reply, while the other questions stay open. Do not make it wait for the rest or for the session end. On yes, load `/cook` with a packet for that part only, its check, and the questions that stay open. The session continues after Cook.
 - **Try it.** A request to build and iterate or “try it and see” goes straight to `/cook --prototype` without asking again. A request for a spec about a prototype goes to Mold.

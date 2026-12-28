@@ -5,18 +5,19 @@ This document is for LLMs, agents, and automation tools working in this reposito
 ## Tenets
 
 The [easy-cheese manifesto](MANIFESTO.md) states the tenets and the promises we make to users. The wiki keeps the [rulings and their record](.hallouminate/wiki/easy-cheese-manifesto.md#rulings).
-Read it before you change a workflow, the role of a skill, or a contract between skills.
+Read both before you change a workflow, the role of a skill, or a contract between skills.
 
-## Local checks and CI
+## Single Quality Gate: `just check`
 
-Use these local checks instead of `just check`, including when running `/plate`:
+**Always run `just check` before declaring work done — before any commit, push, PR open, or hand-off.** Treat green from `just check` as the only signal that a change is shippable.
 
-- **Prose only:** Review the diff. Do not run local tests or builds.
-- **Code or mixed changes:** Run only the tests that cover the code you changed.
-  If no relevant test exists, say so. Do not run unrelated tests.
+`just check` autofixes lint (markdown, yaml, python via `ruff`) and runs the full local build: skill frontmatter validation (`validate_skills.py`), the Wedge archive build, python + bash test suites, and `mkdocs build --strict`. CI runs `just ci` (same checks, no autofixes).
 
-Leave the full suite and remaining checks to CI. If a check fails, investigate
-that failure and rerun only the affected check locally.
+```bash
+just check
+```
+
+Do NOT commit or push when `just check` fails. If CI fails, pull the branch locally, run `just check`, commit the autofixes, and push.
 
 ### Prerequisites
 

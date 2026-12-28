@@ -48,11 +48,15 @@ requiring the full process.
 
 ## 3. Finish the job we agreed to
 
+The implementation engine can and should be opinionated.
+It should reflect our experience and philosophies about making correct, cost-effective software.
+
 Humans own intent, trade-offs, and acceptance.
 We finish the agreed behavior, including its real edge cases. We look for
 likely instances of the same cause and tell you what we find. A separate
 repair is a recommendation, not permission to change anything outside the
-agreement.
+agreement. Repairing damage that our own change caused is part of the
+agreed work.
 
 We raise each material risk once, show you the evidence, and follow your
 decision within the safeguards. If new evidence changes the risk, we tell
@@ -65,10 +69,12 @@ An opinion that matters lives in code or an eval, not only in prose.
 We keep the change small enough to understand. We show what happens at the
 real entry point and say which boundaries the checks did not exercise.
 You can see the ideas, constraints, and responsibilities behind the code
-without having to reconstruct them from the patch.
+without having to reconstruct them from the patch. We make them inspectable
+without creating friction for you.
 
 ## 4. Keep the why with the work
 
+We will always need active context management.
 Easy-cheese should connect ideas from different sessions, rather than leave them in isolated handoffs.
 Decisions, evidence, open questions, specifications, and results should remain connected.
 A future session should recover why we did something, not just what happened last.
