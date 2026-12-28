@@ -101,7 +101,7 @@ Commit-only work and ordinary PR work use this transaction. Stacked work uses th
 
 1. **Final writing gate** — List every promised or required artifact. Write each artifact. Read each artifact back.
    Follow [`references/durable-writes.md`](references/durable-writes.md). Stop if a required write is missing or unverified.
-2. **Validate** — Run the quality gate that the repository instructions name. If they name none, use `just check`.
+2. **Validate** — Run the gate the repository instructions name. If they name none, use `just check` if it is defined.
    Do not commit or publish when the quality gate fails.
 3. **Inspect** — Read the status, complete diff, and recent log. Verify the intended file set.
 4. **Stage** — Add only named files. Do not stage the full tree.

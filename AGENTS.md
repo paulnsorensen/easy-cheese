@@ -15,12 +15,12 @@ Run only the local check that matches the change:
 
 - **Prose only:** Review the diff and run `git diff --check`. Do not run tests or builds.
 - **Code or mixed changes:** Run only the tests that cover the code you changed. If no relevant test exists, say so. Do not run unrelated tests.
-- **Configuration** (workflows, `justfile`, lint and tool settings, lockfiles, `wedge.toml`): Run the one recipe that the setting controls, such as `just wedge-build` or `just lint-yaml`. A workflow change has no local check. Its own CI run is the check.
+- **Configuration** (workflows, `justfile`, lint and tool settings, lockfiles, `wedge.toml`): Run the one recipe that the setting controls, such as `just wedge-build` or `just lint-yaml`. For a workflow change, run `just lint-yaml` and `tests/python/test_justfile_ci_contract.py`. Its own CI run is the full check.
 - **Failed CI:** Read the log of the failed job. Run that one check locally, even for a prose-only change. Fix the cause and push. Do not run the rest of the gate.
 
 For `/plate`, the quality gate is the local check above. Record its command and its result. A red local check blocks the commit. Green CI on the pull request is the only signal that a change can merge.
 
-`just check` is `just ci` with lint autofixes. It stays available to a person who wants the full gate on their own machine.
+`just check` runs the same gate and adds lint autofixes for Markdown, YAML, and Python. It stays available to a person who wants the full gate on their own machine.
 
 ### Prerequisites
 

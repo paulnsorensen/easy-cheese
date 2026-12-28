@@ -90,10 +90,11 @@ jobs:
           pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/ast-grep.txt
           pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/build.txt
 
-      - name: Install bats
+      # Several suites skip their ripgrep cases when `rg` is missing.
+      - name: Install bats and ripgrep
         run: |
           sudo apt-get update
-          sudo apt-get install -y bats
+          sudo apt-get install -y bats ripgrep
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -158,9 +159,16 @@ jobs:
 
       # `just ci` is the full gate: lint, dead code, types, every test suite,
       # and the docs build. Run it whole, so a suite added to the `test`
-      # recipe runs here with no workflow edit.
+      # recipe runs here with no workflow edit. `-rs` prints the reason for
+      # each skipped test, so a missing tool shows in the log.
       - name: Run the full gate
+        env:
+          PYTEST_ADDOPTS: -rs
         run: just ci
+
+      # The `test` recipe ignores this file; it provisions its own browser.
+      - name: Run the browser workflow test
+        run: just test-workflow-browser
 
   mold-review:
     name: test mold-review playwright

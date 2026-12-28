@@ -100,7 +100,7 @@ A valid case and a plan do not show that the skill works. Only a live run can sh
 [^chain]: `tests/python/test_chain_journeys.py:69-86,98-108`
 [^chain-shall]: `tests/python/test_chain_journeys.py:111-116`
 [^chain-table]: `scripts/stage_chain_suite.py:168-183`
-[^just]: `justfile:49-53,73,197`; `AGENTS.md`, "Local checks and CI"
+[^just]: `justfile:49-53,73,200`; `AGENTS.md`, "Local checks and CI"
 [^draft]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`
 
 _Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-28 · Supersedes: treating the capacity estimate as the runner's split._

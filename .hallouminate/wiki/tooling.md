@@ -121,7 +121,7 @@ Under `.github/workflows/`:
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, archive build before pytest, publish checks (stage, `gh skill publish --dry-run`, archive `--help`), fan-out bats on macOS, lint |
+| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, archive build, publish checks (stage, `gh skill publish --dry-run`, archive `--help`), the full gate (`just ci`) and the opt-in browser workflow test in the `test` job, fan-out bats, lint |
 | `publish-dist.yml` | push main, hourly schedule, dispatch | build archives from the `main` tip, append one full-tree commit to `dist` |
 | `retarget-dist-prs.yml` | PRs opened against `dist` | move the PR base to `main` |
 | `release.yml` | tag `v[0-9]*` | build archives, stage slim tree, force-push `release` branch, GitHub release |
@@ -136,6 +136,6 @@ Under `.github/workflows/`:
 
 `just`, `uv` (for `uvx ruff`), plus `yamllint`, `yamlfmt`,
 `markdownlint-cli2`, and `bats` — see `README.md` for
-install hints (`AGENTS.md:18-21`).
+install hints (`AGENTS.md`, "Prerequisites").
 
 _Source: [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729), approved A correction; `scripts/install.sh` removal (npx-only install) · Updated: 2026-10-18 · Supersedes: runtime loaders, release-only archive assets, temporary test archives, and the separate archive workflow._
