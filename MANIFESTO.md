@@ -136,10 +136,10 @@ win. `--safe` restores step-by-step choices. When a handoff is waiting on a
 question, "just continue" doesn't answer it. Once you choose an action, we
 start it right away.
 
-**Publish through one owner.** Build approval isn't blanket permission to
-publish work from other routes. The
+**Publish through one owner.** The
 [one-approval decision](.hallouminate/wiki/decisions/one-gate-before-build.md)
-holds the record:
+holds the record of these rules. Build approval isn't blanket permission to
+publish work from other routes:
 
 - **Standalone review:** With an applied fix and a clean re-review, we can
   update an open pull request. A plain review that fixes nothing leaves local

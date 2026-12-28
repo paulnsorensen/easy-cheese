@@ -74,7 +74,7 @@ The [chain guides](../../skills/cook/evals/chains.md) use tenet numbers as refer
 
 ## 6. Predictable behavior
 
-[Take the lead without taking over](../../MANIFESTO.md#6-take-the-lead-without-taking-over). The old shorthand about an uninterrupted run described routine transitions. The [one-approval decision](./decisions/one-gate-before-build.md) also names stops, publication limits and separate rules for standalone reviews.
+[Take the lead without taking over](../../MANIFESTO.md#6-take-the-lead-without-taking-over). The old shorthand about an uninterrupted run described routine transitions. The [one-approval decision](./decisions/one-gate-before-build.md) also names stops, publication limits, and separate rules for standalone reviews.
 
 ## 7. Useful parallelism
 
