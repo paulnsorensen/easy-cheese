@@ -1,6 +1,7 @@
 """Exercise bounded transport, retained files and real Linux supervisor cleanup."""
 
 import builtins
+import ctypes
 import errno
 import io
 import os
@@ -25,6 +26,7 @@ def speaker(source: str) -> list[str]:
     return [sys.executable, "-c", source]
 
 
+@pytest.mark.skipif(not Path("/proc/self/cgroup").is_file(), reason="needs Linux cgroup procfs")
 def test_missing_host_refuses_admission() -> None:
     if limits.in_job():
         pytest.fail("test expects an unbounded controller")
@@ -32,9 +34,8 @@ def test_missing_host_refuses_admission() -> None:
         limits.verify_host()
 
 
-@pytest.mark.parametrize("filename", ["memory.events", "cgroup.procs", "cgroup.events"])
-@pytest.mark.parametrize("retires", [False, True])
-def test_cgroup_read_enodev(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, filename: str, retires: bool) -> None:
+@pytest.fixture
+def cgroup_files(tmp_path: Path) -> Path:
     root = tmp_path / "job.service"
     root.mkdir()
     for name, contents in {
@@ -45,13 +46,34 @@ def test_cgroup_read_enodev(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fil
         "cgroup.events": "populated 1\n",
     }.items():
         _ = (root / name).write_text(contents)
+    return root
+
+
+@pytest.mark.parametrize(("filename", "counter", "reason"), [
+    ("memory.events", "max", "memory limit reached"),
+    ("memory.events", "oom", "memory limit reached"),
+    ("memory.events", "oom_kill", "memory limit reached"),
+    ("cpu.stat", "nr_throttled", "CPU quota reached"),
+])
+def test_nonzero_cgroup_limit_counter(cgroup_files: Path, filename: str, counter: str, reason: str) -> None:
+    inspect = limits._job_limit  # pyright: ignore[reportPrivateUsage]
+    assert inspect(cgroup_files) is None
+    events = cgroup_files / filename
+    _ = events.write_text(events.read_text().replace(f"{counter} 0\n", f"{counter} 1\n"))
+    assert inspect(cgroup_files) == reason
+
+
+@pytest.mark.parametrize("filename", ["memory.events", "cgroup.procs", "cgroup.events"])
+@pytest.mark.parametrize("retires", [False, True])
+def test_cgroup_read_enodev(cgroup_files: Path, monkeypatch: pytest.MonkeyPatch, filename: str, retires: bool) -> None:
+    root = cgroup_files
 
     read_text = Path.read_text
 
     def read(path: Path) -> str:
         if path == root / filename:
             if retires:
-                _ = root.rename(tmp_path / "retired")
+                _ = root.rename(root.with_name("retired"))
             raise OSError(errno.ENODEV, "No such device", path)
         return read_text(path)
 
@@ -275,21 +297,26 @@ except BlockingIOError:
     assert "process count limit reached" in record.read_text()
 
 
+@pytest.mark.skipif(
+    sys.platform != "linux" or not hasattr(ctypes.CDLL(None), "renameat2"),
+    reason="needs Linux renameat2",
+)
 def test_closure_is_readable_at_publication(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     closures = tmp_path / "closures"
     unit = f"workflow-trial-{uuid.uuid4().hex}.service"
     receipt = closures / f"{unit}.json"
     publish = limits._closure  # pyright: ignore[reportPrivateUsage]
-    link = os.link
+    rename = limits.rename_noreplace
+    observed: list[bytes] = []
 
-    def read_after_link(source: str, destination: Path) -> None:
-        link(source, destination)
-        # Run the real reader before the publisher can remove the temporary link.
-        assert b"controller exited" in limits.bounded_read(destination, 1024)
+    def read_after_rename(source: str, destination: Path) -> None:
+        rename(source, destination)
+        observed.append(limits.bounded_read(destination, 1024))
 
-    monkeypatch.setattr(os, "link", read_after_link)
+    monkeypatch.setattr(limits, "rename_noreplace", read_after_rename)
     publish(closures, unit, "controller exited")
     original = limits.bounded_read(receipt, 1024)
+    assert observed == [original]
     assert b"controller exited" in original
     assert receipt.stat().st_mode & 0o777 == 0o600
     assert closures.stat().st_mode & 0o777 == 0o700

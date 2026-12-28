@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import stat
 from pathlib import Path
@@ -23,7 +24,7 @@ def replace_once(path: Path, anchor: str, replacement: str) -> None:
 def fingerprint(tree: Path) -> str:
     digest = hashlib.sha256()
     for path in sorted(tree.rglob("*")):
-        digest.update(path.relative_to(tree).as_posix().encode() + b"\0")
+        digest.update(os.fsencode(path.relative_to(tree).as_posix()) + b"\0")
         mode = path.lstat().st_mode
         digest.update((stat.S_IFMT(mode) | (mode & 0o111)).to_bytes(2))
         if stat.S_ISREG(mode):

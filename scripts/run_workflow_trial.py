@@ -14,8 +14,9 @@ from compare_workflows import Row, count, label
 from workflow_trial import settlement
 from workflow_trial.cases import MAX_SECONDS, Study, save
 from workflow_trial.evidence import adjudicate, evidence_seal, grade, machine_attempt, record
+from workflow_trial.grading import hidden
 from workflow_trial.limits import LimitError, check_job_limits, in_job, supervise, supervised, verify_host
-from workflow_trial.sandbox import execute, hidden
+from workflow_trial.sandbox import execute
 from workflow_trial.trace import measurements
 
 
@@ -68,15 +69,21 @@ def _attempt(study: Study, number: int, scheduled: Row, approval: str | None) ->
         if directory.exists() or directory.is_symlink() or claim.exists() or claim.is_symlink():
             raise ValueError("live position already claimed; do not replay it")
         lease = settlement.lease(study, number, approval, scheduled, session)
-    request = {"study": study.digest, "trace": session, "scheduled": scheduled, "mode": mode}
+    request: Row = {"study": study.digest, "trace": session, "scheduled": scheduled, "mode": mode}
+    run = directory / "evidence"
+    owns_directory = False
+
+    def dispatch() -> Path:
+        nonlocal owns_directory
+        directory.parent.mkdir(mode=0o700, exist_ok=True)
+        directory.mkdir(mode=0o700)
+        owns_directory = True
+        run.mkdir(mode=0o700)
+        save(run / "dispatch.json", request)
+        return run
+
     try:
-        with lease as gateway:
-            directory.parent.mkdir(mode=0o700, exist_ok=True)
-            directory.mkdir(mode=0o700)
-            run = directory / "evidence"
-            run.mkdir(mode=0o700)
-            save(run / "dispatch.json", request)
-            outcome = execute(study, case, arm, session, run, gateway)
+        outcome = execute(study, case, arm, session, lease, dispatch)
         save(run / "outcome.json", outcome)
         usage = measurements(run / "trace", session, study.plan, label(outcome["status"]))
         if count(outcome, "seconds") > MAX_SECONDS:
@@ -86,7 +93,7 @@ def _attempt(study: Study, number: int, scheduled: Row, approval: str | None) ->
         save(run / "attempt.json", facts)
         return {**facts, "evidence": label(evidence_seal(run))}
     except LimitError as error:
-        if directory.is_dir() and not directory.is_symlink():
+        if owns_directory and directory.is_dir() and not directory.is_symlink():
             save(directory / "stop.json", {"limit": str(error)[:128]})
         raise
 

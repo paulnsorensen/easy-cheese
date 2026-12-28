@@ -1,36 +1,43 @@
 """Machine evidence and the narrow, separate blind-review input to the scorer."""
 
 import difflib
-import json
 import os
 import stat
 from collections.abc import Iterable
+from io import BytesIO
 from itertools import chain
 from pathlib import Path
-from typing import cast
 
 from compare_workflows import COMMON, REQUIRED, Plan, Row, array, count, label, mapping, observe
 from stage_workflow_trial import fingerprint
-from workflow_trial.cases import MAX_CENTS, MAX_TOKENS, Case, plain, save
+from workflow_trial.cases import MAX_CENTS, MAX_TOKENS, Case, save
+from workflow_trial.cases import record as record
+from workflow_trial.grading import hidden
 from workflow_trial.limits import (
     CHUNK, MAX_DIFF_BYTES, MAX_FILE_BYTES, MAX_RECORD_BYTES, MAX_SECONDS, MAX_STREAM_BYTES, MAX_TREE_BYTES, LimitError,
     bounded_read, bounded_tree,
 )
-from workflow_trial.sandbox import hidden
-from workflow_trial.trace import measurements
+from workflow_trial.trace import measurements, usage_floor
 
 MAX_DIFF_SCAN_BYTES = 2 * MAX_TREE_BYTES
 MAX_DIFF_WORK = 8 * 1024**2
 
 
-def record(path: Path) -> Row:
-    return mapping(cast(object, json.loads(bounded_read(path, MAX_RECORD_BYTES))))
+def _diff_path(prefix: bytes, name: Path) -> bytes:
+    path = prefix + os.fsencode(name.as_posix())
+    if all(33 <= byte < 127 and byte not in b'"\\' for byte in path):
+        return path
+    quoted = b"".join(
+        bytes([byte]) if 32 <= byte < 127 and byte not in b'"\\' else f"\\{byte:03o}".encode()
+        for byte in path
+    )
+    return b'"' + quoted + b'"'
 
 
-def _mode_diff(name: Path, old: int | None, new: int | None) -> Iterable[bytes]:
+def _mode_diff(left: bytes, right: bytes, old: int | None, new: int | None) -> Iterable[bytes]:
     if old == new:
         return
-    yield f"diff --git a/{name} b/{name}\n".encode()
+    yield b"diff --git " + left + b" " + right + b"\n"
     if old is not None:
         kind = "deleted file" if new is None else "old"
         yield f"{kind} mode {old:o}\n".encode()
@@ -54,7 +61,7 @@ def _same_content(old: Path, new: Path, size: int) -> bool:
 
 def _diff(before: Path, after: Path, destination: Path) -> None:
     for tree in (before, after):
-        plain(tree)
+        bounded_tree(tree)
     files = {p.relative_to(d) for d in (before, after) for p in d.rglob("*") if p.is_file()}
     scanned = read = written = work = 0
     with destination.open("xb") as diff:
@@ -62,7 +69,6 @@ def _diff(before: Path, after: Path, destination: Path) -> None:
             old, new = before / name, after / name
             old_info = old.stat() if old.is_file() else None
             new_info = new.stat() if new.is_file() else None
-            changes = _mode_diff(name, old_info.st_mode if old_info else None, new_info.st_mode if new_info else None)
             size = sum(info.st_size for info in (old_info, new_info) if info is not None)
             same = False
             if old_info is not None and new_info is not None and old_info.st_size == new_info.st_size:
@@ -70,6 +76,12 @@ def _diff(before: Path, after: Path, destination: Path) -> None:
                 if scanned > MAX_DIFF_SCAN_BYTES:
                     raise LimitError("diff scan byte limit exceeded")
                 same = _same_content(old, new, old_info.st_size)
+            old_mode = old_info.st_mode if old_info else None
+            new_mode = new_info.st_mode if new_info else None
+            if same and old_mode == new_mode:
+                continue
+            left, right = _diff_path(b"a/", name), _diff_path(b"b/", name)
+            changes = _mode_diff(left, right, old_mode, new_mode)
             if not same:
                 read += size
                 if read > MAX_DIFF_BYTES:
@@ -81,10 +93,12 @@ def _diff(before: Path, after: Path, destination: Path) -> None:
                 if work > MAX_DIFF_WORK:
                     raise LimitError("diff comparison work limit exceeded")
                 hunks = difflib.diff_bytes(
-                    difflib.unified_diff, a.splitlines(True), b.splitlines(True), f"a/{name}".encode(), f"b/{name}".encode(),
+                    difflib.unified_diff, BytesIO(a).readlines(), BytesIO(b).readlines(), left, right,
                 )
                 changes = chain(changes, hunks)
             for line in changes:
+                if not line.endswith(b"\n"):
+                    line += b"\n\\ No newline at end of file\n"
                 written += len(line)
                 if written > MAX_DIFF_BYTES:
                     raise LimitError("diff output byte limit exceeded")
@@ -145,7 +159,7 @@ def evidence_seal(evidence: Path, *, allow_damaged_attempt: bool = False) -> str
         bounded_tree(evidence)
     output, trace = evidence / "output", evidence / "trace"
     if output.exists() or output.is_symlink():
-        plain(output)
+        bounded_tree(output)
     if trace.exists() or trace.is_symlink():
         _envelope(trace, {"events.jsonl": MAX_STREAM_BYTES, "stderr": MAX_STREAM_BYTES, "truncated": MAX_RECORD_BYTES})
         if sum(p.stat().st_size for p in trace.iterdir()) > MAX_STREAM_BYTES:
@@ -157,7 +171,7 @@ def observed_usage(plan: Plan, evidence: Path, request: Row) -> Row | None:
     try:
         if record(evidence / "dispatch.json") != request:
             return None
-        return measurements(evidence / "trace", label(request["trace"]), plan, "incomplete", enforce_reservation=False)
+        return usage_floor(evidence / "trace", label(request["trace"]), plan)
     except (FileNotFoundError, ValueError, RecursionError):
         return None
 
@@ -189,7 +203,7 @@ def machine_attempt(plan: Plan, scheduled: Row, run: Path, digest: str, mode: st
         raise ValueError("invalid live outcome")
     _ = count(outcome, "decisions")
     usage = measurements(evidence / "trace", trace, plan, status)
-    plain(evidence / "output")
+    bounded_tree(evidence / "output")
     _ = (evidence / "change.diff").stat()
     if facts != {**request, **outcome, **usage, "checks": machine}:
         raise ValueError("attempt disagrees with observed execution")

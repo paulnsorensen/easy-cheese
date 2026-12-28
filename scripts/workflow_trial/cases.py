@@ -11,7 +11,8 @@ from typing import cast
 import stage_chain_suite
 from compare_workflows import Plan, Row, array, count, label, mapping
 from stage_workflow_trial import fingerprint
-from workflow_trial.limits import MAX_RECORD_BYTES, MAX_SECONDS as MAX_SECONDS, bounded_read, bounded_tree, profile
+from workflow_trial.limits import MAX_RECORD_BYTES, LimitError, bounded_read, bounded_tree, profile
+from workflow_trial.limits import MAX_SECONDS as MAX_SECONDS
 
 SOURCE = Path(__file__).resolve().parents[2]
 MAX_TOKENS = 100_000
@@ -19,13 +20,8 @@ MAX_CENTS = 10_000 // 72
 PROTOCOL = 1
 
 
-def _record(path: Path) -> Row:
-    return mapping(cast(object, json.loads(bounded_read(path, MAX_RECORD_BYTES))))
-
-
-def plain(tree: Path) -> None:
-    bounded_tree(tree)
-
+def record(path: Path, *, limit: int = MAX_RECORD_BYTES) -> Row:
+    return mapping(cast(object, json.loads(bounded_read(path, limit))))
 
 def _command(value: object) -> tuple[str, ...]:
     if not isinstance(value, list) or not value:
@@ -42,9 +38,11 @@ def _command(value: object) -> tuple[str, ...]:
 
 
 def save(path: Path, value: object) -> None:
-    with path.open("x", encoding="utf-8") as handle:
-        json.dump(value, handle, indent=2)
-        _ = handle.write("\n")
+    data = (json.dumps(value, indent=2) + "\n").encode()
+    if len(data) > MAX_RECORD_BYTES:
+        raise LimitError("record byte limit exceeded")
+    with path.open("xb") as handle:
+        _ = handle.write(data)
 
 
 @dataclass(frozen=True)
@@ -59,7 +57,7 @@ class Case:
         if not re.fullmatch("[a-zA-Z0-9_-]+", key):
             raise ValueError("expected opaque case identifier")
         path = private / "cases" / key
-        task = _record(path / "task.json")
+        task = record(path / "task.json")
         version = task.get("protocol")
         if type(version) is not int or version != PROTOCOL:
             raise ValueError("unsupported grading protocol; supply a new case and preflight")
@@ -96,12 +94,12 @@ class Study:
             raise ValueError("use an owner-only study directory outside the repository")
         private = root / "private"
         bounded_tree(private, trusted_executable="claude")
-        plan = Plan.read(_record(private / "plan.json"))
-        _ = _record(private / "agents.json")
+        plan = Plan.read(record(private / "plan.json"))
+        _ = record(private / "agents.json")
         cases = {k: Case.read(private, k, f) for k, f in plan.cases.items()}
         if len({fingerprint(c.path / "start") for c in cases.values()}) != len(cases):
             raise ValueError("duplicate starter snapshot")
-        plain(root / "trial")
+        bounded_tree(root / "trial")
         for arm, expected in plan.workflows.items():
             if fingerprint(root / "trial" / arm / "skills") != expected:
                 raise ValueError(f"workflow changed: {arm}")
@@ -115,7 +113,7 @@ class Study:
 
     def surface(self, arm: str) -> list[Path]:
         skills = self.root / "trial" / arm / "skills"
-        contract = _record(skills / "cheese/evals/autoimprove.json")
+        contract = record(skills / "cheese/evals/autoimprove.json")
         if contract != stage_chain_suite.staged_contract(SOURCE, "cheese"):
             raise ValueError("staged chain contract changed")
         names = [label(c) for c in array(mapping(contract["surface"])["companions"])]
@@ -123,21 +121,21 @@ class Study:
             raise ValueError("unsafe companion path")
         return [skills / "cheese", *(skills / n[3:] for n in names)]
 
-    def reserve(self, number: int, approval: str) -> Path:
-        """Require the host's pre-funded, per-attempt gateway. Never use ambient auth."""
+    def reserve(self, number: int, approval: str) -> tuple[Path, str, str]:
+        """Return the socket, billing reference and reservation ID from one validation."""
         if approval != self.digest:
             raise ValueError("explicit approval must match the frozen study")
         binary = self.root / "private/claude"
         if not binary.is_file() or not os.access(binary, os.X_OK):
             raise ValueError("missing pinned Claude executable")
         directory = self.root / "reservations"
-        record = _record(directory / f"{number}.json")
-        _ = label(record.get("billing"))
-        if (record.get("study") != self.digest or count(record, "attempt") != number
-                or record.get("enforced") is not True or count(record, "tokens") != MAX_TOKENS
-                or count(record, "seconds") != MAX_SECONDS or count(record, "cents") != MAX_CENTS):
+        reservation = record(directory / f"{number}.json")
+        billing = label(reservation.get("billing"))
+        if (reservation.get("study") != self.digest or count(reservation, "attempt") != number
+                or reservation.get("enforced") is not True or count(reservation, "tokens") != MAX_TOKENS
+                or count(reservation, "seconds") != MAX_SECONDS or count(reservation, "cents") != MAX_CENTS):
             raise ValueError("unconfirmed host reservation or wrong limits")
         socket = directory / f"{number}.sock"
         if not socket.is_socket() or socket.is_symlink():
             raise ValueError("missing dedicated metered socket")
-        return socket
+        return socket, billing, label(reservation.get("reservation"))

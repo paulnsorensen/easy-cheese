@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from compare_workflows import REQUIRED, Plan, observe, score  # noqa: E402
 from stage_workflow_trial import fingerprint  # noqa: E402
 from workflow_trial.cases import Study  # noqa: E402
+from workflow_trial.trace import usage_floor  # noqa: E402
 
 Row = dict[str, object]
 CASES = {f"c{i}{n}": f for i, f in enumerate(("private", "retry", "ambiguous", "integration")) for n in (1, 2)}
@@ -206,23 +207,19 @@ def ambiguous(plan: Plan) -> list[tuple[str, Row]]:
     return [(str(i), row) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
 
 
-def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
-    require_sandbox()
-    plan = Plan.read(load(study / "private/plan.json"))
-    positions = [number for number, _ in ambiguous(plan)]
-    ready = cast(Row, ok(study, "preflight"))
-    assert ready["cases"] == 8
-    rejected = run(study, "live", "1", "--approve-live", "not-approved")
-    assert rejected.returncode == 2 and not rejected.stdout and "explicit approval" in rejected.stderr
-    assert not (study / "live").exists()
-    done = cast(Row, ok(study, "rehearse", positions[0]))
-    run_dir = study / "rehearsal" / positions[0]
+def rehearse_and_check(study: Path, position: str) -> Row:
+    done = cast(Row, ok(study, "rehearse", position))
+    run_dir = study / "rehearsal" / position
     assert done["checks"] == ["hidden"]
     assert not (run_dir / "evidence/chain.json").exists()
     assert done["tokens"] == 22 and done["cents"] == 2 and done["decisions"] == 1
     assert "n + 9" in (run_dir / "evidence/change.diff").read_text()
     assert "The inclusive cutoff." in (run_dir / "evidence/trace/events.jsonl").read_text()
-    assert run(study, "rehearse", positions[0]).returncode == 2
+    assert run(study, "rehearse", position).returncode == 2
+    return done
+
+
+def check_rehearsal_review(study: Path, run_dir: Path, done: Row, plan: Plan) -> list[str]:
     assert run(study, "collect").returncode == 2
     assert run(study, "collect", "--rehearsal").returncode == 2
     verdict = review(done)
@@ -253,10 +250,14 @@ def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     standalone = {k: v for k, v in rows[0].items() if k not in ("mode", "study")}
     with pytest.raises(ValueError, match="71 missing attempts"):
         _ = score(plan, [standalone])
+    return unverified
+
+
+def check_broken_rehearsal(study: Path, position: str, unverified: list[str]) -> None:
     _ = (study / "replay.py").write_text(REPLAY.replace("n + 9", "n + 10"))
-    broken = cast(Row, ok(study, "rehearse", positions[1]))
+    broken = cast(Row, ok(study, "rehearse", position))
     assert broken["checks"] == []
-    broken_dir = study / "rehearsal" / positions[1]
+    broken_dir = study / "rehearsal" / position
     write(broken_dir / "review.json", review(broken))
     write(broken_dir / "host.json", host(broken))
     _, failed = cast(list[Row], ok(study, "collect", "--rehearsal"))
@@ -273,6 +274,21 @@ def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     write(broken_dir / "review.json", review(broken))
     write(broken_dir / "host.json", host(broken))
     assert "hidden verdict" in run(study, "collect", "--rehearsal").stderr
+
+
+def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
+    require_sandbox()
+    plan = Plan.read(load(study / "private/plan.json"))
+    positions = [number for number, _ in ambiguous(plan)]
+    ready = cast(Row, ok(study, "preflight"))
+    assert ready["cases"] == 8
+    rejected = run(study, "live", "1", "--approve-live", "not-approved")
+    assert rejected.returncode == 2 and not rejected.stdout and "explicit approval" in rejected.stderr
+    assert not (study / "live").exists()
+    done = rehearse_and_check(study, positions[0])
+    run_dir = study / "rehearsal" / positions[0]
+    unverified = check_rehearsal_review(study, run_dir, done, plan)
+    check_broken_rehearsal(study, positions[1], unverified)
     write(run_dir / "evidence/hidden.json", {"passed": False})
     assert "mismatch" in run(study, "collect", "--rehearsal").stderr
 
@@ -301,6 +317,89 @@ def test_stopped_attempt_preserves_output(study: Path) -> None:
     assert unsafe.returncode == 2 and "permission" in unsafe.stderr and "plain" in unsafe.stderr
     assert not (study / f"rehearsal/{positions[5]}/evidence/output").exists()
     assert not (study / "live").exists()
+
+
+def run_supervised(
+    study: Path, *args: str, setup: str = "", invoke: str = "run_cli()",
+) -> subprocess.CompletedProcess[str]:
+    launcher = study / "supervised-launcher.py"
+    _ = launcher.write_text(f"""import runpy, sys
+from pathlib import Path
+sys.path.insert(0, {str(CLI.parent)!r})
+from workflow_trial import limits
+if not limits.in_job():
+    receipt = Path(sys.argv[1]) / 'closures' if sys.argv[2] == 'live' else None
+    sys.exit(limits.supervise(sys.argv, receipt=receipt))
+
+def run_cli():
+    runpy.run_path({str(CLI)!r}, run_name='__main__')
+
+{setup}
+{invoke}
+""")
+    return subprocess.run([sys.executable, str(launcher), str(study), *args],
+                          capture_output=True, text=True, check=False, timeout=30)
+
+
+def test_expired_repeat_does_not_write_into_previous_rehearsal(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    number, _ = ambiguous(Plan.read(load(study / "private/plan.json")))[0]
+    _ = ok(study, "rehearse", number)
+    position = study / "rehearsal" / number
+    previous = (position / "evidence/attempt.json").read_bytes()
+    refused = run_supervised(study, "rehearse", number, setup="""from workflow_trial import sandbox
+sandbox._dialogue_deadline = lambda: 0
+""")
+    assert refused.returncode == 2 and "no job time left" in refused.stderr, refused.stderr
+    assert (position / "evidence/attempt.json").read_bytes() == previous
+    assert not (position / "stop.json").exists()
+
+
+def test_output_retention_ignores_an_ambient_exception(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    number, _ = ambiguous(Plan.read(load(study / "private/plan.json")))[0]
+    _ = (study / "replay.py").write_text(REPLAY + "\nPath('link').symlink_to('pages.py')\n")
+    refused = run_supervised(study, "rehearse", number, invoke="""try:
+    raise ValueError('ambient exception')
+except ValueError:
+    run_cli()
+""")
+    assert refused.returncode == 2 and "plain" in refused.stderr, refused.stderr
+    assert "ambient exception" not in refused.stderr
+    evidence = study / f"rehearsal/{number}/evidence"
+    assert (evidence / "trace/events.jsonl").is_file()
+    assert not (evidence / "attempt.json").exists()
+
+
+@pytest.mark.parametrize("invalid_resume", [False, True])
+def test_child_cannot_use_router_context(study: Path, invalid_resume: bool) -> None:
+    require_sandbox()
+    plan = load(study / "private/plan.json")
+    cast(Row, plan["roles"])["press"] = ["worker", "high"]
+    write(study / "private/plan.json", plan)
+    _ = ok(study, "preflight")
+    number, _ = ambiguous(Plan.read(plan))[0]
+    replay = REPLAY.replace(
+        "for context in (None, 'review', 'test', 'audit'):",
+        f"spoof = ('--resume' in sys.argv) is {invalid_resume}\n"
+        + "for context in ('root' if spoof else None, 'review', 'test', 'audit'):",
+    ).replace("model='recorded'", "model='worker' if context == 'root' else 'recorded'").replace(
+        "cacheCreationInputTokens=1)}", "cacheCreationInputTokens=1), **({'worker': dict(inputTokens=2,"
+        + " outputTokens=1, cacheReadInputTokens=0, cacheCreationInputTokens=0)} if spoof else {})}",
+    )
+    _ = (study / "replay.py").write_text(replay)
+    refused = run(study, "rehearse", number)
+    evidence = study / f"rehearsal/{number}/evidence"
+    trace = evidence / "trace"
+    assert ("The inclusive cutoff." in (trace / "events.jsonl").read_text()) is invalid_resume
+    assert refused.returncode == 2 and "reserved router context" in refused.stderr, refused.stderr
+    assert not (evidence / "hidden.json").exists() and not (evidence / "attempt.json").exists()
+    request = load(evidence / "dispatch.json")
+    assert usage_floor(trace, str(request["trace"]), Plan.read(plan)) == {
+        "tokens": 11 if invalid_resume else 0, "cents": int(invalid_resume),
+    }
 
 
 def test_resume_requires_usage_for_this_turn(study: Path) -> None:
@@ -447,9 +546,7 @@ def test_live_requires_previous_attempt_before_dispatch(study: Path, monkeypatch
     assert not (study / "live/2").exists()
 
 
-def test_transport_with_local_stand_in_only(study: Path) -> None:
-    require_sandbox()
-    assert Path("/usr/bin/socat").exists(), "need system socat"
+def transport_controller(study: Path) -> Path:
     # Never invoke the live subcommand or any agent. Test the actual namespace and relay.
     fake = study / "private/claude"
     _ = fake.write_text("""#!/usr/bin/python3 -I
@@ -471,6 +568,7 @@ else:
     fake.chmod(0o700)
     controller = study / "transport.py"
     _ = controller.write_text(f"""import json, sys
+from contextlib import nullcontext
 from pathlib import Path
 sys.path.insert(0, {str(ROOT / "scripts")!r})
 from workflow_trial.cases import Study
@@ -480,8 +578,16 @@ if not in_job():
     sys.exit(supervise(sys.argv))
 root = Path(__file__).parent
 config = Study.read(root)
-print(json.dumps(execute(config, config.cases["c01"], "baseline", "fixture", root, Path(sys.argv[1]))))
+print(json.dumps(execute(config, config.cases["c01"], "baseline", "fixture",
+                         nullcontext(Path(sys.argv[1])), lambda: root)))
 """)
+    return controller
+
+
+def test_transport_with_local_stand_in_only(study: Path) -> None:
+    require_sandbox()
+    assert Path("/usr/bin/socat").exists(), "need system socat"
+    controller = transport_controller(study)
 
     def reply(listener: socket.socket) -> bytes:
         with listener.accept()[0] as conn:

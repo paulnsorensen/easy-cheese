@@ -1,6 +1,9 @@
 """Exercise the real grading, snapshot and bounded-resume boundaries."""
 
+import os
+import subprocess
 from pathlib import Path
+from unittest.mock import call, patch
 
 import pytest
 
@@ -8,9 +11,10 @@ from test_workflow_trial import (  # pyright: ignore[reportImplicitRelativeImpor
     REPLAY, ambiguous, load, ok, require_sandbox, run, study as study, write,
 )
 from workflow_trial.cases import Study
+from workflow_trial.evidence import _diff, _diff_path, evidence_seal  # pyright: ignore[reportPrivateUsage]
 from workflow_trial.grading import hidden
 from workflow_trial.limits import (
-    MAX_FILE_BYTES, MAX_RECORD_BYTES, MAX_STREAM_BYTES, MAX_TRUSTED_EXECUTABLE_BYTES, LimitError,
+    MAX_DIFF_BYTES, MAX_FILE_BYTES, MAX_RECORD_BYTES, MAX_STREAM_BYTES, MAX_TRUSTED_EXECUTABLE_BYTES, LimitError,
 )
 
 
@@ -53,6 +57,10 @@ def test_private_checker_has_no_candidate_mount(study: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.skipif(
+    not Path("/proc/self/cgroup").is_file() or not Path("/sys/fs/cgroup/cgroup.controllers").is_file(),
+    reason="needs Linux cgroup v2",
+)
 def test_unsupervised_grading_is_refused(study: Path) -> None:
     case = Study.read(study).cases["c01"]
     with pytest.raises(LimitError, match="verified user systemd job"):
@@ -182,3 +190,81 @@ def test_candidate_command_like_stdout_is_only_data(study: Path) -> None:
     _ = ok(study, "rehearse", number)
     verdict = load(study / "rehearsal" / number / "evidence/hidden.json")
     assert verdict == {"passed": False}
+
+
+@pytest.mark.parametrize("filename", [b"plain", b'raw\xff\n"\\name'])
+def test_reviewer_diff_applies_to_unterminated_lines(tmp_path: Path, filename: bytes) -> None:
+    starter, evidence = tmp_path / "start", tmp_path / "evidence"
+    output = evidence / "output"
+    starter.mkdir()
+    output.mkdir(parents=True)
+    name = os.fsdecode(filename)
+    _ = (starter / name).write_bytes(b"old text")
+    _ = (output / name).write_bytes(b"new text")
+    (starter / name).chmod(0o644)
+    (output / name).chmod(0o755)
+    diff = evidence / "change.diff"
+    _diff(starter, output, diff)
+    assert b"-old text\n\\ No newline at end of file\n+new text\n\\ No newline at end of file\n" in diff.read_bytes()
+    seal = evidence_seal(evidence)
+    assert seal is not None
+    env = {
+        "PATH": os.environ.get("PATH", os.defpath),
+        "GIT_CEILING_DIRECTORIES": str(tmp_path),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+    }
+    applied = subprocess.run(["git", "apply", str(diff)], cwd=starter, env=env, capture_output=True, check=False)
+    assert applied.returncode == 0, applied.stderr
+    assert (starter / name).read_bytes() == b"new text"
+    assert (starter / name).stat().st_mode & 0o111 == 0o111
+
+
+def test_diff_formats_paths_only_for_changes(tmp_path: Path) -> None:
+    before, after = tmp_path / "before", tmp_path / "after"
+    unchanged = os.fsdecode(b'raw\xff\n"\\name')
+    for tree in (before, after):
+        tree.mkdir()
+        _ = (tree / unchanged).write_bytes(b"unchanged")
+        _ = (tree / "mode").write_bytes(b"unchanged")
+    (before / "mode").chmod(0o644)
+    (after / "mode").chmod(0o755)
+    destination = tmp_path / "change.diff"
+    with patch("workflow_trial.evidence._diff_path", wraps=_diff_path) as diff_path:
+        _diff(before, after, destination)
+    assert diff_path.call_args_list == [call(b"a/", Path("mode")), call(b"b/", Path("mode"))]
+    assert destination.read_bytes() == b"diff --git a/mode b/mode\nold mode 100644\nnew mode 100755\n"
+
+
+def test_missing_newline_markers_count_toward_diff_cap(tmp_path: Path) -> None:
+    starter, output = tmp_path / "start", tmp_path / "output"
+    starter.mkdir()
+    output.mkdir()
+    _ = (starter / "x").write_bytes(b"a" * (MAX_DIFF_BYTES // 2))
+    _ = (output / "x").write_bytes(b"b" * (MAX_DIFF_BYTES // 2 - 60))
+    diff = tmp_path / "change.diff"
+    with pytest.raises(LimitError, match="diff output byte limit"):
+        _diff(starter, output, diff)
+    assert diff.stat().st_size <= MAX_DIFF_BYTES
+
+
+def test_attempt_record_overflow_preserves_rehearsal_evidence(study: Path) -> None:
+    require_sandbox()
+    expanded = REPLAY.replace(
+        "for context in (None, 'review', 'test', 'audit'):",
+        """contexts = [None, 'review', 'test', 'audit']
+if '--resume' in sys.argv:
+    contexts.extend('x' * 400 + str(i) for i in range(2700))
+for context in contexts:""",
+    )
+    _ = (study / "replay.py").write_text(expanded)
+    _ = ok(study, "preflight")
+    number, _ = ambiguous(Study.read(study).plan)[0]
+    result = run(study, "rehearse", number)
+    assert result.returncode == 2 and "record byte limit" in result.stderr and not result.stdout
+    position = study / "rehearsal" / number
+    evidence = position / "evidence"
+    assert load(position / "stop.json") == {"limit": "record byte limit exceeded"}
+    assert not (evidence / "attempt.json").exists()
+    assert load(evidence / "hidden.json")["passed"] is True
+    assert evidence_seal(evidence) is not None

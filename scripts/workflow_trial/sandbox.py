@@ -4,16 +4,16 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
-from contextlib import ExitStack
+from collections.abc import Callable
+from contextlib import AbstractContextManager, ExitStack
 from pathlib import Path
 from typing import cast
 
 from compare_workflows import Plan, Row, mapping
 from workflow_trial.cases import MAX_CENTS, Case, Study
-from workflow_trial.grading import BOX, ENV, hidden as hidden
+from workflow_trial.grading import BOX, ENV
 from workflow_trial.limits import (
     GRADING_SECONDS, MANAGER_ENV, MAX_RECORD_BYTES, MAX_SECONDS, LimitError, StreamBudget, bounded_tree,
     check_job_limits, job_id, run_bounded, scratch_dir, verify_host,
@@ -143,11 +143,36 @@ def _dialogue_deadline() -> float:
     return start + MAX_SECONDS - 3 * GRADING_SECONDS
 
 
-def execute(study: Study, case: Case, arm: str, session: str, run: Path, gateway: Path | None) -> Row:
+def _require_time(deadline: float) -> float:
+    now = time.monotonic()
+    if now >= deadline:
+        raise LimitError("no job time left for agent execution")
+    return now
+
+
+def _retain_output(work: Path, output: Path, stopped: BaseException | None) -> None:
+    # The PID namespace has exited. Never run Git in the modified checkout.
+    check_job_limits()
+
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        return {".git", ".claude", "__pycache__"}.intersection(names) if Path(directory) == work else set()
+
+    try:
+        bounded_tree(work)
+        _ = shutil.copytree(work, output, ignore=ignore)
+    except (ValueError, OSError) as error:
+        if stopped is None:
+            raise
+        failure = LimitError if isinstance(stopped, LimitError) or isinstance(error, LimitError) else ValueError
+        raise failure(f"{stopped}; could not preserve output: {error}") from error
+
+
+def execute(
+    study: Study, case: Case, arm: str, session: str,
+    lease: AbstractContextManager[Path | None], prepare: Callable[[], Path],
+) -> Row:
     verify_host()
     deadline = _dialogue_deadline()
-    trace = run / "trace"
-    trace.mkdir()
     with ExitStack() as cleanup:
         scratch = Path(cleanup.enter_context(tempfile.TemporaryDirectory(dir=scratch_dir())))
         _ = cleanup.callback(check_job_limits)
@@ -155,27 +180,18 @@ def execute(study: Study, case: Case, arm: str, session: str, run: Path, gateway
         (scratch / "home").mkdir()
         work = scratch / "work"
         checkout(case.path / "start", work)
-        cmd = command(study, arm, scratch, gateway)
-        start = time.monotonic()
-        if start >= deadline:
-            raise LimitError("no job time left for agent execution")
-        try:
+        _ = _require_time(deadline)
+        with lease as gateway:
+            run = prepare()
+            trace = run / "trace"
+            trace.mkdir()
+            cmd = command(study, arm, scratch, gateway)
+            start = _require_time(deadline)
+
+            def retain_output(_type: object, error: BaseException | None, _traceback: object) -> None:
+                _retain_output(work, run / "output", error)
+
+            _ = cleanup.push(retain_output)
             status, decisions = dialogue(cmd, case, session, trace, study.plan, deadline)
             elapsed = time.monotonic() - start
-        finally:
-            # The PID namespace has exited. Never run Git in the modified checkout.
-            stopped = sys.exception()
-            check_job_limits()
-
-            def ignore(directory: str, names: list[str]) -> set[str]:
-                return {".git", ".claude", "__pycache__"}.intersection(names) if Path(directory) == work else set()
-
-            try:
-                bounded_tree(work)
-                _ = shutil.copytree(work, run / "output", ignore=ignore)
-            except (ValueError, OSError) as error:
-                if stopped is None:
-                    raise
-                failure = LimitError if isinstance(stopped, LimitError) or isinstance(error, LimitError) else ValueError
-                raise failure(f"{stopped}; could not preserve output: {error}") from error
     return {"status": status, "decisions": decisions, "seconds": int(elapsed) + 1}

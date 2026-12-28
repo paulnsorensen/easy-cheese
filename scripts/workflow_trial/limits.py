@@ -17,7 +17,7 @@ import tempfile
 import time
 import uuid
 from collections.abc import Callable, Generator, Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, cast
@@ -215,10 +215,8 @@ def run_bounded(
                 _pump(proc, deadline, input, budget or StreamBudget(), records, buffers)
                 status = proc.wait(timeout=max(0, deadline - time.monotonic()))
             except BaseException:
-                try:
+                with suppress(ProcessLookupError):
                     os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
                 raise
             finally:
                 if in_job():
@@ -415,20 +413,25 @@ def rename_noreplace(source: str, destination: Path) -> None:
         raise OSError(error, os.strerror(error), destination)
 
 
+def publish_bytes(path: Path, data: bytes) -> None:
+    """Sync and publish bytes without replacing an existing file."""
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+        try:
+            _ = handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+            rename_noreplace(handle.name, path)
+        finally:
+            Path(handle.name).unlink(missing_ok=True)
+    _sync_directory(path.parent)
+    _sync_directory(path.parent.parent)
+
+
 def _closure(path: Path, unit: str, reason: str | None) -> None:
     _private_directory(path.parent)
     path.mkdir(mode=0o700, exist_ok=True)
     _private_directory(path)
-    with tempfile.NamedTemporaryFile(mode="w", dir=path, encoding="utf-8", delete=False) as handle:
-        try:
-            json.dump({"unit": unit, "closed": True, "reason": reason}, handle)
-            handle.flush()
-            os.fsync(handle.fileno())
-            rename_noreplace(handle.name, path / f"{unit}.json")
-        finally:
-            Path(handle.name).unlink(missing_ok=True)
-    _sync_directory(path)
-    _sync_directory(path.parent)
+    publish_bytes(path / f"{unit}.json", json.dumps({"unit": unit, "closed": True, "reason": reason}).encode())
 
 
 def _verify_empty(unit: str, root: Path) -> None:

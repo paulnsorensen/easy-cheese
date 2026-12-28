@@ -7,16 +7,19 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from pathlib import Path
+from types import SimpleNamespace
 from typing import cast, final
 
 import pytest
 
 from test_workflow_trial import (  # pyright: ignore[reportImplicitRelativeImport]
-    CLI, Row, host, load, ok, require_sandbox, review, run, study as study, write,
+    CLI, Row, host, load, ok, require_sandbox, review, run, run_supervised, study as study, write,
 )
+from workflow_trial import settlement
 
 FAKE = """#!/usr/bin/python3 -I
 import json, socket, sys, time
@@ -82,6 +85,9 @@ class Gateway:
         self.closed: set[int] = set()
         self.release_response = True
         self.retain = True
+        self.drip_ledger = False
+        self.lease_delay = 0.0
+        self.mismatch_revocation = False
 
     def listen(self, name: str) -> socket.socket:
         listener = socket.socket(socket.AF_UNIX)
@@ -101,6 +107,8 @@ class Gateway:
         assert claim == load(self.root / f"claims/{number}.json")
         if self.retain:
             durable(self.authority / f"claim-{number}.json", claim)
+        if self.lease_delay:
+            time.sleep(self.lease_delay)
         send(conn, {"op": "leased", "claim": claim, "durable": self.retain})
         readable, _, _ = select.select([conn, listener], [], [], 15)
         if listener in readable:
@@ -117,7 +125,25 @@ class Gateway:
         self.closed.add(number)
         if close:
             assert close == {"op": "close"}
-            send(conn, {"op": "revoked", "claim": claim})
+            revoked = {**claim, "reservation": "wrong"} if self.mismatch_revocation else claim
+            send(conn, {"op": "revoked", "claim": revoked})
+
+    def ledger(self, conn: socket.socket, claim: Row) -> None:
+        number = cast(int, claim["attempt"])
+        charge = self.authority / f"charge-{number}.json"
+        if not charge.exists():
+            return
+        actual = load(self.authority / f"claim-{number}.json")
+        reply = {"op": "ledger", "claim": actual, "closed": number in self.closed, **load(charge)}
+        data = json.dumps(reply, ensure_ascii=False).encode() + b"\n"
+        if not self.drip_ledger:
+            conn.sendall(data)
+            return
+        with suppress(BrokenPipeError):
+            for byte in data[:3]:
+                conn.sendall(bytes((byte,)))
+                time.sleep(2)
+            conn.sendall(data[3:])
 
     def serve(self, stop: socket.socket) -> None:
         while self.control in select.select([self.control, stop], [], [])[0]:
@@ -130,15 +156,12 @@ class Gateway:
                     self.lease(conn, cast(Row, request["claim"]))
                 else:
                     assert request["op"] == "ledger"
-                    number = cast(int, cast(Row, request["claim"])["attempt"])
-                    charge = self.authority / f"charge-{number}.json"
-                    if charge.exists():
-                        actual = load(self.authority / f"claim-{number}.json")
-                        send(conn, {"op": "ledger", "claim": actual, "closed": number in self.closed, **load(charge)})
+                    self.ledger(conn, cast(Row, request["claim"]))
 
 
 @pytest.fixture
 def gateway(study: Path) -> Iterator[Gateway]:
+    require_sandbox()
     service = Gateway(study)
     stop, peer = socket.socketpair()
     with service.control, service.sockets[1], service.sockets[2], stop, peer, ThreadPoolExecutor(max_workers=1) as pool:
@@ -151,15 +174,15 @@ def gateway(study: Path) -> Iterator[Gateway]:
 
 
 def prepare(root: Path, body: str, *, uid: int | None = None) -> str:
-    require_sandbox()
     assert Path("/usr/bin/socat").is_file()
     binary = root / "private/claude"
     _ = binary.write_text(FAKE.replace("MODE", body))
     binary.chmod(0o700)
     digest = str(cast(Row, ok(root, "preflight"))["study"])
     write(root / "reservations/gateway.json", {"protocol": 1, "uid": os.getuid() if uid is None else uid})
-    write(root / "reservations/1.json", {"study": digest, "attempt": 1, "billing": "offline",
-          "reservation": "reservation-1", "enforced": True, "tokens": 100000, "cents": 138, "seconds": 1200})
+    for number in (1, 2):
+        write(root / f"reservations/{number}.json", {"study": digest, "attempt": number, "billing": "offline",
+              "reservation": f"reservation-{number}", "enforced": True, "tokens": 100000, "cents": 138, "seconds": 1200})
     return digest
 
 
@@ -242,8 +265,7 @@ def test_reconciles_closed_charge_with_out_of_range_trace_cost(study: Path, gate
     assert len(list((study / "settlements").glob("*.json"))) == 1
     assert trace.read_bytes() == damaged
     assert run(study, "collect").returncode != 0
-    assert run(study, "live", "2", "--approve-live", approval).returncode != 0
-    assert not (study / "live/2").exists()
+    assert_accounting_stops_dispatch(study, gateway, approval)
 
 
 def test_reconciles_once_after_controller_death_with_active_inference(study: Path, gateway: Gateway) -> None:
@@ -269,9 +291,19 @@ def test_reconciles_once_after_controller_death_with_active_inference(study: Pat
     settled, = (study / "settlements").glob("*.json")
     assert load(settled)["kind"] == "accounting-only"
     assert run(study, "collect").returncode != 0
-    for position in ("1", "2"):
-        assert run(study, "live", position, "--approve-live", approval).returncode != 0
+    replay = run(study, "live", "1", "--approve-live", approval)
+    assert replay.returncode == 2 and "already claimed" in replay.stderr
+    assert_accounting_stops_dispatch(study, gateway, approval)
+
+
+def assert_accounting_stops_dispatch(study: Path, gateway: Gateway, approval: str) -> None:
+    refused = run(study, "live", "2", "--approve-live", approval)
+    assert refused.returncode == 2 and "unscoreable attempt" in refused.stderr
     assert not (study / "live/2").exists()
+    assert not (study / "claims/2.json").exists()
+    assert not (gateway.authority / "claim-2.json").exists()
+    assert not (gateway.authority / "charge-2.json").exists()
+    assert 2 not in gateway.closed
 
 
 def test_post_run_limit_revokes_and_leaves_only_accounting(study: Path, gateway: Gateway) -> None:
@@ -316,6 +348,23 @@ def test_no_charge_without_authenticated_durable_admission(study: Path, gateway:
     assert not (gateway.authority / "charge-1.json").exists()
 
 
+def test_wrong_revocation_stops_before_grading(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "Path('pages.py').write_text('partial edit')")
+    gateway.mismatch_revocation = True
+    refused = run(study, "live", "1", "--approve-live", approval)
+    assert refused.returncode == 2, refused.stderr
+    assert "gateway did not confirm inference revocation: unexpected gateway reply" in refused.stderr
+    assert 1 in gateway.closed
+    assert (gateway.authority / "charge-1.json").is_file()
+    folder = study / "live/1"
+    assert "gateway did not confirm inference revocation" in str(load(folder / "stop.json")["limit"])
+    evidence = folder / "evidence"
+    assert (evidence / "output/pages.py").read_text() == "partial edit"
+    assert b"Fixed." in (evidence / "trace/events.jsonl").read_bytes()
+    for name in ("outcome.json", "hidden.json", "attempt.json"):
+        assert not (evidence / name).exists()
+
+
 def test_valid_attempt_waits_for_review_and_normal_collection_wins(study: Path, gateway: Gateway) -> None:
     approval = prepare(study, "")
     done = cast(Row, ok(study, "live", "1", "--approve-live", approval))
@@ -344,38 +393,186 @@ def test_valid_attempt_waits_for_review_and_normal_collection_wins(study: Path, 
     assert ok(study, "collect") == collection
 
 
-def test_closed_charge_cannot_be_reused_across_positions(study: Path, gateway: Gateway) -> None:
+@pytest.mark.parametrize("collect_together", [False, True])
+def test_closed_charge_cannot_be_reused_across_positions(study: Path, gateway: Gateway, collect_together: bool) -> None:
     approval = prepare(study, "")
-    reservation = load(study / "reservations/1.json")
-    write(study / "reservations/2.json", {**reservation, "attempt": 2, "reservation": "reservation-2"})
     for number in ("1", "2"):
         done = cast(Row, ok(study, "live", number, "--approve-live", approval))
         folder = study / "live" / number
         write(folder / "review.json", {**review(done), "taste": "not-run", "checks": ["permissions"]})
         write(folder / "host.json", {**host(done), "reservation": f"reservation-{number}", "charge": "charge-1",
               "contexts": {role: ["root", "high"] for role in ("cheese", "mold", "cook", "press", "age")}})
-        if number == "1":
-            _ = ok(study, "collect")
-    refused = run(study, "reconcile", "2")
+    if collect_together:
+        _ = (study / "settlements/1.json").rename(gateway.authority / "first-settlement.json")
+        refused = run(study, "collect")
+        assert (study / "settlements/1.json").exists()
+    else:
+        refused = run(study, "reconcile", "2")
     assert refused.returncode != 0 and "reused charge" in refused.stderr
     assert 2 in gateway.closed and not (study / "settlements/2.json").exists()
 
 
+@pytest.mark.parametrize("letter", ["C", "🧀", "\x7f"], ids=["ascii", "unicode", "del"])
+def test_near_limit_ledger_remains_readable(study: Path, gateway: Gateway, letter: str) -> None:
+    approval = prepare(study, "")
+    _ = ok(study, "live", "1", "--approve-live", approval)
+    _ = (study / "live/1/evidence/attempt.json").write_bytes(b"{")
+    path = gateway.authority / "charge-1.json"
+    charge = load(path)
+    claim = load(gateway.authority / "claim-1.json")
+    empty = {"op": "ledger", "claim": claim, "closed": True, **charge, "charge": ""}
+    room = 1024**2 - len(json.dumps(empty, ensure_ascii=False).encode()) - 1
+    count, padding = divmod(room, len(letter.encode()))
+    identifier = letter * count + "C" * padding
+    write(path, {**charge, "charge": identifier})
+    report = cast(Row, ok(study, "reconcile", "1"))
+    receipt = cast(Row, report["settlement"])
+    assert receipt["charge"] == identifier
+    stored, = (study / "settlements").glob("*.json")
+    assert stored.stat().st_size > 1024**2
+    assert load(stored) == receipt
+    assert report["totals"] == {"attempts": 1, "cents": 7, "tokens": 24}
+    assert ok(study, "reconcile", "1") == report
+
+
+def test_oversized_claim_is_not_published(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "")
+    path = gateway.directory / "1.json"
+    reservation = {**load(path), "billing": ""}
+    write(path, {**reservation, "billing": "B" * (1024**2 - len(json.dumps(reservation).encode()) - 1)})
+    assert path.stat().st_size <= 1024**2
+    refused = run(study, "live", "1", "--approve-live", approval)
+    assert refused.returncode != 0 and "oversized gateway request" in refused.stderr
+    assert not (study / "claims/1.json").exists()
+    assert not (gateway.authority / "claim-1.json").exists()
+
+
+def test_dripped_ledger_exceeds_exchange_deadline(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "")
+    _ = ok(study, "live", "1", "--approve-live", approval)
+    _ = (study / "live/1/evidence/attempt.json").write_bytes(b"{")
+    gateway.drip_ledger = True
+    result = subprocess.run([sys.executable, str(CLI), str(study), "reconcile", "1"],
+                            timeout=12, capture_output=True, text=True, check=False)
+    assert result.returncode != 0 and "gateway exchange timed out" in result.stderr
+    assert not (study / "settlements/1.json").exists()
+
+
+def test_ledger_reply_accepts_first_record() -> None:
+    client, gateway = socket.socketpair()
+    with client, gateway:
+        gateway.sendall(b'{"op":"ledger"}\n{"op":"unexpected"}\n')
+        reply = settlement._exchange(client, b'{"op":"ledger"}\n', time.monotonic() + 5)  # pyright: ignore[reportPrivateUsage]
+        assert reply == {"op": "ledger"}
+
+
+def test_ledger_reply_must_decode_before_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 0.0
+
+    def decode(data: bytearray, *, object_pairs_hook: Callable[[list[tuple[str, object]]], Row]) -> object:
+        nonlocal now
+        result = cast(object, json.loads(data, object_pairs_hook=object_pairs_hook))
+        now = 5.0
+        return result
+
+    monkeypatch.setattr(settlement, "time", SimpleNamespace(monotonic=lambda: now))
+    monkeypatch.setattr(settlement, "json", SimpleNamespace(loads=decode))
+    client, gateway = socket.socketpair()
+    with client, gateway:
+        gateway.sendall(b'{"op":"ledger"}\n')
+        with pytest.raises(TimeoutError, match="gateway exchange timed out"):
+            _ = settlement._exchange(client, b'{"op":"ledger"}\n', 5.0)  # pyright: ignore[reportPrivateUsage]
+
+
+def launch_live(study: Path, approval: str, setup: str) -> subprocess.CompletedProcess[str]:
+    return run_supervised(study, "live", "1", "--approve-live", approval, setup=setup)
+
+
+def test_live_claim_uses_validated_reservation_once(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "")
+    result = launch_live(study, approval, """import json
+from workflow_trial.cases import Study
+reserve = Study.reserve
+def swap_after_validation(self, number, approval):
+    validated = reserve(self, number, approval)
+    path = self.root / 'reservations' / f'{number}.json'
+    row = json.loads(path.read_text())
+    path.write_text(json.dumps(dict(row, billing='replaced-billing', reservation='replaced-reservation')))
+    return validated
+Study.reserve = swap_after_validation
+""")
+    assert result.returncode == 0, result.stderr
+    replacement = load(gateway.directory / "1.json")
+    assert (replacement["billing"], replacement["reservation"]) == ("replaced-billing", "replaced-reservation")
+    claim = load(study / "claims/1.json")
+    assert (claim["billing"], claim["reservation"]) == ("offline", "reservation-1")
+    assert load(gateway.authority / "claim-1.json") == claim
+    assert 1 in gateway.closed
+
+
+def with_deadline(study: Path, approval: str, seconds: int) -> subprocess.CompletedProcess[str]:
+    return launch_live(study, approval, f"""import os, shutil, socket, time
+from workflow_trial import sandbox
+sandbox._dialogue_deadline = lambda: time.monotonic() + {seconds}
+copytree = shutil.copytree
+def copy_after_revocation(src, dst, *args, **kwargs):
+    if dst == Path(sys.argv[1]) / 'live/1/evidence/output':
+        fd = os.open(Path(sys.argv[1]) / 'reservations', os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            with socket.socket(socket.AF_UNIX) as probe:
+                try:
+                    probe.connect(f'/proc/self/fd/{{fd}}/1.sock')
+                except ConnectionRefusedError:
+                    pass
+                else:
+                    raise AssertionError('output retention started before gateway revocation')
+        finally:
+            os.close(fd)
+    return copytree(src, dst, *args, **kwargs)
+shutil.copytree = copy_after_revocation
+""")
+
+
+def test_expired_deadline_refuses_before_claim(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "")
+    refused = with_deadline(study, approval, -1)
+    assert refused.returncode == 2 and "no job time left" in refused.stderr
+    assert not (study / "live").exists()
+    assert not (study / "claims/1.json").exists()
+    assert not (gateway.authority / "claim-1.json").exists()
+    assert not (gateway.authority / "charge-1.json").exists()
+    assert 1 not in gateway.closed
+
+
+def test_deadline_expires_during_gateway_admission(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "")
+    gateway.lease_delay = 3.25
+    refused = with_deadline(study, approval, 3)
+    assert refused.returncode == 2 and "no job time left" in refused.stderr, refused.stderr
+    assert load(gateway.authority / "claim-1.json") == load(study / "claims/1.json")
+    assert 1 in gateway.closed
+    assert not (gateway.authority / "charge-1.json").exists()
+    folder = study / "live/1"
+    assert "no job time left" in str(load(folder / "stop.json")["limit"])
+    evidence = folder / "evidence"
+    assert not (evidence / "trace/events.jsonl").exists()
+    assert not (evidence / "outcome.json").exists()
+    assert not (evidence / "attempt.json").exists()
+
+
+def test_stream_stop_revokes_before_preserving_partial_edit(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "Path('pages.py').write_text('partial edit'); print('x' * (1024**2 + 1), flush=True)")
+    refused = with_deadline(study, approval, 30)
+    assert refused.returncode == 2 and "record byte limit" in refused.stderr, refused.stderr
+    assert 1 in gateway.closed
+    evidence = study / "live/1/evidence"
+    assert (evidence / "output/pages.py").read_text() == "partial edit"
+    assert not (evidence / "attempt.json").exists()
+
+
 def test_offline_short_deadline_timeout_is_a_normal_failed_attempt(study: Path, gateway: Gateway) -> None:
     approval = prepare(study, "if resume: time.sleep(30)")
-    launcher = study / "short-deadline.py"
-    # Only the dialogue allowance is compressed. Linux jobs, namespaces, sockets and closure remain real.
-    _ = launcher.write_text(f"""import runpy, sys, time
-from pathlib import Path
-sys.path.insert(0, {str(CLI.parent)!r})
-from workflow_trial import limits, sandbox
-if not limits.in_job():
-    sys.exit(limits.supervise(sys.argv, receipt=Path(sys.argv[1]) / 'closures'))
-sandbox._dialogue_deadline = lambda: time.monotonic() + 3
-runpy.run_path({str(CLI)!r}, run_name='__main__')
-""")
-    result = subprocess.run([sys.executable, str(launcher), str(study), "live", "1", "--approve-live", approval],
-                            capture_output=True, text=True, check=False, timeout=30)
+    result = with_deadline(study, approval, 3)
     assert result.returncode == 0, result.stderr
     done = cast(Row, json.loads(result.stdout))
     assert done["status"] == "timeout" and done["cents"] == 4 and 1 in gateway.closed
@@ -389,3 +586,29 @@ runpy.run_path({str(CLI)!r}, run_name='__main__')
     report = cast(Row, ok(study, "reconcile", "1"))
     assert cast(Row, report["settlement"])["kind"] == "normal"
     assert report["totals"] == {"attempts": 1, "cents": 7, "tokens": 24}
+
+
+@pytest.mark.parametrize(("tokens", "cents"), [(11, 7), (24, 3)])
+def test_damaged_resume_does_not_erase_usage_floor(study: Path, gateway: Gateway, tokens: int, cents: int) -> None:
+    approval = prepare(study, "if resume: print('{damaged JSON}', flush=True)")
+    attempt = run(study, "live", "1", "--approve-live", approval)
+    assert attempt.returncode == 2 and "Expecting property name" in attempt.stderr and 1 in gateway.closed
+    evidence = study / "live/1/evidence"
+    trace = (evidence / "trace/events.jsonl").read_bytes()
+    assert trace.index(b"Which cutoff?") < trace.index(b"{damaged JSON}") < trace.index(b"Fixed.")
+    assert not (evidence / "attempt.json").exists()
+
+    charge = gateway.authority / "charge-1.json"
+    correct = load(charge)
+    write(charge, {**correct, "tokens": tokens, "cents": cents})
+    refused = run(study, "reconcile", "1")
+    assert refused.returncode == 2 and "ledger usage below observed execution" in refused.stderr
+    assert not list(study.glob("settlements/*.json"))
+
+    write(charge, correct)
+    report = cast(Row, ok(study, "reconcile", "1"))
+    assert report["totals"] == {"attempts": 1, "cents": 7, "tokens": 24}
+    assert cast(Row, report["settlement"])["kind"] == "accounting-only"
+    assert report["scoreable"] == 0 and report["inconclusive"] is True
+    assert ok(study, "reconcile", "1") == report
+    assert len(list(study.glob("settlements/*.json"))) == 1

@@ -9,6 +9,7 @@ import socket
 import subprocess
 import tempfile
 import time
+from contextlib import suppress
 from pathlib import Path
 from typing import cast
 
@@ -141,10 +142,8 @@ def hidden(case: Case, tree: Path) -> Row:
                 if proc.wait(timeout=_remaining(deadline)):
                     raise ValueError("isolated checker failed")
             except BaseException as error:
-                try:
+                with suppress(ProcessLookupError):
                     os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
                 if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
                     raise LimitError("grading deadline exceeded") from error
                 raise

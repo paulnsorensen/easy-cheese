@@ -177,6 +177,14 @@ The service uses these version-1 JSON-line control messages:
 3. Revoke new and active inference on control disconnect, including process death. On `{"op":"close"}`, revoke inference before replying `{"op":"revoked","claim":{...}}`. The runner requires this reply before it grades. Billing can remain unsettled until final costs are known.
 4. On a fresh authenticated connection, answer `{"op":"ledger","claim":{...}}` with `{"op":"ledger","claim":{...},"closed":true,"charge":"unique-charge-id","tokens":24000,"cents":75}` only after final billing and inference have stopped. Keep exact, final totals, including overages. Keep the authoritative closed ledger retrievable for review and repeat verification.
 
+Each control exchange has one five-second deadline for connection (when needed), request, and reply.
+Each JSON line, including its trailing newline, must fit in 1 MiB.
+The runner checks that the claim fits the protocol before it publishes the claim.
+A timed-out ledger does not create a settlement.
+The private settlement reader and writer share a separate cap of 6 MiB plus 4 KiB.
+ASCII JSON can expand a raw DEL byte into six bytes; the receipt also adds local metadata.
+The cap for gateway lines and evidence records remains 1 MiB.
+
 Run `python3 scripts/run_workflow_trial.py "$work" live 1 --approve-live "$approved_digest"` only for that approved study and position.
 Review and settle it before starting the next position.
 Never retry in place. On missing metadata, unexpected permissions, grading infrastructure failure or a breached limit, retain the evidence and stop for review.
