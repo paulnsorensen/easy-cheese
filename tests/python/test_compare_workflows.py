@@ -165,6 +165,12 @@ def test_staged_trials_isolate_each_policy(tmp_path: Path) -> None:
     assert contract == stage_chain_suite.staged_contract(ROOT, "cheese")
     companions = cast(list[str], contract["surface"]["companions"])
     assert {"../cook", "../mold", "../press", "../age", "../cure", "../plate"} <= set(companions)
+    assert {p.name for p in baseline.iterdir()} == {"cheese", *(Path(c).name for c in companions)}
+    for companion in companions:
+        skill = baseline / Path(companion).name
+        assert not (skill / "evals").exists()
+        for archive in (ROOT / "skills" / skill.name / "scripts").glob("*.pyz"):
+            assert (skill / "scripts" / archive.name).read_bytes() == archive.read_bytes()
     routes = Path("cheese/references/escalation.md")
     loop = Path("cook/references/tdd-loop.md")
     for arm, changed in [

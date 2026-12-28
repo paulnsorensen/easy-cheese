@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import stat
+import tempfile
 from pathlib import Path
 from typing import cast
 
@@ -37,9 +38,16 @@ def stage(out: Path) -> dict[str, str]:
     source = stage_release.REPO_ROOT
     if out.resolve().is_relative_to(source):
         raise ValueError("choose a new directory outside the source repository")
-    # stage_release replaces its destination. Only pass a fresh private child.
     out.mkdir(mode=0o700, exist_ok=False)
-    baseline = stage_release.stage(out / "baseline")
+    baseline = out / "baseline"
+    # Verify the full release, but keep only the chain surface and Cheese's own suite.
+    with tempfile.TemporaryDirectory(dir=out) as scratch:
+        skills = stage_release.stage(Path(scratch) / "release") / "skills"
+        target = baseline / "skills"
+        _ = shutil.copytree(skills / "cheese", target / "cheese")
+        for companion in stage_chain_suite.companions(source, "cheese"):
+            name = Path(companion).name
+            _ = shutil.copytree(skills / name, target / name, ignore=shutil.ignore_patterns("evals"))
     _ = stage_chain_suite.stage(source, "cheese", baseline)
     direct = shutil.copytree(baseline, out / "direct")
     inline = shutil.copytree(baseline, out / "inline")
