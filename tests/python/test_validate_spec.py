@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -347,6 +348,33 @@ assert notice is None
         env=env,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_archive_validator_falls_back_when_cattrs_is_missing(
+    tmp_path: Path, archive_python: str
+) -> None:
+    """Without cattrs, `easy_cheese_schemas` fails to import and both fallbacks run."""
+    broken = tmp_path / "mold.pyz"
+    with zipfile.ZipFile(MOLD_ARCHIVE) as source, zipfile.ZipFile(broken, "w") as target:
+        for member in source.infolist():
+            if "/cattrs/" not in member.filename:
+                target.writestr(member, source.read(member))
+
+    def run(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([archive_python, str(broken), *args], capture_output=True, text=True)
+
+    spec_path = _write(tmp_path, "spec.md", BASE_SPEC)
+    accepted = run("validate-spec", "--strict", str(spec_path))
+    assert accepted.returncode == 0, accepted.stderr
+    assert not _error_lines(accepted)
+
+    spec_path = _write(tmp_path, "bad.md", BASE_SPEC.replace("## Problem", "## Other", 1))
+    rejected = run("validate-spec", "--strict", str(spec_path))
+    assert rejected.returncode == 2, rejected.stderr
+    assert any("Problem" in line for line in _error_lines(rejected))
+
+    # The control: a command without a fallback cannot start.
+    assert "No module named 'cattrs'" in run("curd-count", str(spec_path)).stderr
 
 
 def test_valid_spec_fixture_is_accepted(tmp_path: Path, _run: _RunFn) -> None:

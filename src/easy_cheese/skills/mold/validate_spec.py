@@ -34,6 +34,7 @@ import sys
 
 import fromargs
 from collections.abc import Callable, Mapping
+from importlib.machinery import PathFinder
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Protocol, TypedDict, cast, get_args
@@ -100,17 +101,16 @@ is_hardened_provenance: Callable[[Mapping[str, object]], bool]
 spec_format_policy: _SpecFormatPolicyFactory
 
 
-def _load_local_module(
-    module_name: str, module_path: Path, import_error: ImportError
-) -> ModuleType:
-    """Load a source-local module after an installed package import fails."""
-    if not module_path.is_file():
-        raise import_error
-    module_spec = importlib.util.spec_from_file_location(module_name, module_path)
+def _load_local_module(name: str, import_error: ImportError) -> ModuleType:
+    """Load one schema module beside this package after the package import fails.
+
+    `importlib.resources` would import the failing package again. `PathFinder`
+    needs no import, and it reads a source checkout and the skill archive.
+    """
+    schemas = Path(__file__).parents[3] / "easy_cheese_schemas"
+    module_spec = PathFinder.find_spec(f"_mold_schemas.{name}", [str(schemas)])
     if module_spec is None or module_spec.loader is None:
-        raise RuntimeError(
-            f"cannot load local module from {module_path}"
-        ) from import_error
+        raise import_error
     module = importlib.util.module_from_spec(module_spec)
     sys.modules[module_spec.name] = module
     module_spec.loader.exec_module(module)
@@ -129,11 +129,7 @@ except ImportError as error:
         _SpecFormatModule,
         cast(
             object,
-            _load_local_module(
-                "_mold_spec_format",
-                Path(__file__).parents[3] / "easy_cheese_schemas" / "spec_format.py",
-                error,
-            ),
+            _load_local_module("spec_format", error),
         ),
     )
     _is_hardened_provenance = spec_format.is_hardened_provenance
@@ -470,11 +466,7 @@ def _schema_module() -> _SchemaModule:
     try:
         module = importlib.import_module("easy_cheese_schemas.contracts")
     except ImportError as error:
-        module = _load_local_module(
-            "_mold_contracts",
-            Path(__file__).parents[3] / "easy_cheese_schemas" / "contracts.py",
-            error,
-        )
+        module = _load_local_module("contracts", error)
     return cast(_SchemaModule, cast(object, module))
 
 

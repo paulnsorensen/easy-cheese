@@ -75,8 +75,8 @@ them while enforcement is implemented separately.
   package when its `wedge.toml` includes it, and the pure-Python
   dependency closure pinned by `uv.lock`. It dispatches only its own skill's
   `COMMANDS`. Runtime use performs no archive download, loader lookup, or
-  sidecar-lock verification. Shiv's transparent cache extraction remains
-  part of the archive runtime; caller-managed extraction is prohibited.
+  sidecar-lock verification. An archive runs from the ZIP and extracts
+  nothing; caller-managed extraction is prohibited.
 - Wedge is a build-time dependency only. `main` tracks no archive:
   `just wedge-build` writes them as ignored build output, and `just test`
   builds them before any suite executes one. Hand-written Python never lives

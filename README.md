@@ -158,7 +158,7 @@ The default branch, `dist`, holds the published tree. On every merge to `main`, 
 just wedge-build
 ```
 
-`just wedge-build` runs [wedge](https://github.com/paulnsorensen/skillz-that-grillz/tree/main/lib) at build time. It vendors `src/`, builds one reproducible archive per skill, and keeps archive metadata in `wedge.toml`. Each application's `commands.py` declares its public subcommands as an immutable tuple of `Command(name, "module:callable")` values. The archive resolves a selected target lazily and calls it with only that command's arguments.
+`just wedge-build` runs [wedge](https://github.com/paulnsorensen/skillz-that-grillz/tree/main/packages/wedge) at build time. It vendors `src/`, builds one reproducible archive per skill, and keeps archive metadata in `wedge.toml`. Each application's `commands.py` declares its public subcommands as an immutable tuple of `Command(name, "module:callable")` values. The archive resolves a selected target lazily and calls it with only that command's arguments.
 
 `just check` and `just ci` build the archives before any test executes one. For implementation details, see the [contributor workflow](./CONTRIBUTING.md).
 

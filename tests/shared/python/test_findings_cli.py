@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -137,7 +136,6 @@ def _bundled(report: Path, action: str, *args: str, error: str | None = None) ->
     result = subprocess.run(
         [sys.executable, "-IB", str(archive), "findings", action, "--report", str(report), *args, "--json"],
         cwd=report.parent,
-        env={**os.environ, "SHIV_ROOT": str(report.parent / "shiv")},
         capture_output=True,
         text=True,
         timeout=25,

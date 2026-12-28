@@ -7,6 +7,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, redirect_stdout
 from io import StringIO
+import shutil
 import subprocess
 from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
@@ -175,11 +176,11 @@ def test_serve_persists_initial_review_and_returns_tokenized_url(
 
 @contextmanager
 def _running_server(
-    archive: Path, state_dir: Path, *flags: str
+    archive: Path, state_dir: Path, *flags: str, python: str = "python3"
 ) -> Generator[tuple[dict[str, str], int], None, None]:
     """Run ``review serve`` until the block exits, then close and reap it."""
     process = subprocess.Popen(
-        ["python3", str(archive), "review", "serve", "--state-dir", str(state_dir), "--port", "0", *flags],
+        [python, str(archive), "review", "serve", "--state-dir", str(state_dir), "--port", "0", *flags],
         stdout=subprocess.PIPE,
         text=True,
     )
@@ -318,6 +319,60 @@ def test_loopback_rejects_tailnet_host_without_flag(
         assert "Secure" not in cookie
         status, _, _ = _request(port, "GET", "/assets/index.html", loopback | {"Sec-Fetch-Site": "same-origin"})
         assert status == 200
+
+
+def test_archive_serves_the_page_and_every_asset(
+    tmp_path: Path, skill_archive: Callable[[str], Path], archive_python: str
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "src" / "easy_cheese" / "skills" / "mold" / "assets"
+    types = {
+        ".html": "text/html; charset=utf-8",
+        ".css": "text/css",
+        ".js": "text/javascript",
+        ".woff2": "font/woff2",
+    }
+    assets = sorted(source.iterdir())
+    assert {asset.suffix for asset in assets} == {*types, ""}
+    with _running_server(skill_archive("mold"), tmp_path, python=archive_python) as (launch, port):
+        headers = {"X-Mold-Token": launch["token"]}
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+
+        def get(path: str) -> tuple[int, str | None, bytes]:
+            connection.request("GET", path, headers=headers)
+            response = connection.getresponse()
+            return response.status, response.getheader("Content-Type"), response.read()
+
+        page = (source / "index.html").read_bytes()
+        assert get("/") == (200, types[".html"], page)
+        for asset in assets:
+            status, content_type, body = get(f"/assets/{asset.name}")
+            if asset.suffix in types:
+                assert (status, content_type) == (200, types[asset.suffix]), asset.name
+                assert body == asset.read_bytes(), asset.name
+            else:
+                assert status == 415, asset.name
+        outside = (
+            "../review.py", "../assets/index.html", "x/../../review.py", "..", "", ".", "missing.js",
+            "/etc/passwd", str(source / "index.html"), "%2e%2e/review.py", "..\\review.py",
+        )
+        for path in outside:
+            assert get(f"/assets/{path}")[0] == 404, path
+        connection.close()
+
+
+def test_server_survives_an_archive_overwritten_in_place(
+    tmp_path: Path, skill_archive: Callable[[str], Path], archive_python: str
+) -> None:
+    """`cp` over an installed archive keeps the inode that a running server holds open."""
+    archive = tmp_path / "mold.pyz"
+    shutil.copyfile(skill_archive("mold"), archive)
+    with _running_server(archive, tmp_path / "state", python=archive_python) as (launch, port):
+        shutil.copyfile(skill_archive("cure"), archive)
+        headers: dict[str, str | None] = {"X-Mold-Token": launch["token"]}
+        for path, expected in (("/", 200), ("/assets/index.html", 200), ("/assets/NOTICE", 415)):
+            assert _request(port, "GET", path, headers)[0] == expected, path
+        headers |= {"Origin": f"http://127.0.0.1:{port}", "Content-Type": "application/json"}
+        assert _request(port, "POST", "/api/close", headers, {})[0] == 200
 
 
 @pytest.mark.parametrize("value", ["example.com", "node.ts.net.evil.com", "ts.net", "node.tailnet.ts.net:443", "Node..ts.net", "NODE.tailnet.ts.net"])

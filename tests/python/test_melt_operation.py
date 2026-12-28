@@ -462,7 +462,6 @@ def test_archive_operation_failure_has_nonzero_exit_and_json(repo: Path) -> None
     result = subprocess.run(
         [sys.executable, str(archive), "operation", "--continue"],
         cwd=repo, capture_output=True, text=True,
-        env={**os.environ, "SHIV_ROOT": str(repo.parent / f"{repo.name}-shiv")},
     )
 
     assert result.returncode != 0
