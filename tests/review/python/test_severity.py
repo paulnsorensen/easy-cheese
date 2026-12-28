@@ -78,7 +78,7 @@ class TestBump:
 
 class TestComputeSeverity:
     def test_no_bumps(self, severity: _SeverityModule) -> None:
-        # Class-private encapsulation leak example from dimensions.md.
+        # Class-private encapsulation leak example from grading.md.
         assert (
             severity.compute_severity(
                 dimension="encapsulation",
@@ -147,7 +147,7 @@ class TestComputeSeverity:
         )
 
     def test_both_bumps_canonical_example(self, severity: _SeverityModule) -> None:
-        # The dimensions.md "mental shortcut": encapsulation leak at slice index.
+        # The grading.md § Severity computation example: encapsulation leak at slice index.
         # base high → contract bump (high→blocker) → structural bump (capped) = blocker.
         assert (
             severity.compute_severity(
@@ -207,13 +207,13 @@ class TestComputeSeverity:
             )
 
 
-DIMENSIONS_PROSE = Path(__file__).resolve().parents[3] / "skills/age/references/dimensions.md"
+GRADING_PROSE = Path(__file__).resolve().parents[3] / "skills/age/references/grading.md"
 _TABLE_ROW = re.compile(r"^\|\s*(?P<dimension>[a-z]+)\s*\|\s*(?P<bump>yes|no)\s*\|", re.MULTILINE)
 
 
 def _prose_location_sensitivity() -> dict[str, bool]:
-    """Parse the "Location sensitivity" table of dimensions.md into dimension -> bump?."""
-    text = DIMENSIONS_PROSE.read_text(encoding="utf-8")
+    """Parse the "Location sensitivity" table of grading.md into dimension -> bump?."""
+    text = GRADING_PROSE.read_text(encoding="utf-8")
     section = text.split("## Location sensitivity", 1)[1].split("\n## ", 1)[0]
     return {m["dimension"]: m["bump"] == "yes" for m in _TABLE_ROW.finditer(section)}
 

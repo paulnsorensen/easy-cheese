@@ -18,7 +18,7 @@ The diff can extend an inherited god function or parameter sprawl by a few lines
 
 Route boundary-leaking parameters to encapsulation. Route exported-decision parameters to encapsulation. Route pass-through and same-abstraction layers to complexity. Route fake-modularity file sprawl to deslop. Route cache decisions to complexity. Route runtime cost to efficiency. Read the full rules in `dimension-boundaries.md`.
 
-Complexity has no default `blocker` row. A base `high` finding with `fix-cost-later: structural` still reaches `blocker` after the `+1` compounding bump. The phrase "No blocker row" means no base blocker. It does not mean complexity caps at high. When criticality returns, its floor may raise complexity findings on high-criticality paths.
+Complexity has no default `blocker` row. A base `high` finding with `fix-cost-later: structural` still reaches `blocker` after the `+1` compounding bump. The phrase "No blocker row" means no base blocker. It does not mean complexity caps at high.
 
 **The budget is a smell trigger, not a target.** Do not split a coherent function into shallow pieces just to stay under 40 lines. That split creates a `complexity` finding. Grade the resulting call depth and interface cost, not only the line count. When a function exceeds the budget but has no clean decomposition, grade it clean and record why. Fire budget rows only when an available decomposition leaves each piece independently understandable.
 

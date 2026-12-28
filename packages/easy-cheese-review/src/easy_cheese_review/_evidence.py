@@ -145,7 +145,8 @@ def _compute_facts(
 ) -> tuple[dict[str, Fact], tuple[Skipped, ...], list[str]]:
     """Compute each fact on its own, so one failed ast-grep run spoils only its facts.
 
-    Return the facts, the skipped files, and the head code files within `limit`.
+    Return the facts, the skipped files, and the head files within `limit` for the hit scan.
+    The hit scan reads each file that ast-grep parses; the facts read only code files.
     No ast-grep run reads a file above `limit` bytes. A skip makes a fact
     `unknown` only when the missing file can change its value:
 
@@ -164,9 +165,10 @@ def _compute_facts(
     def exports(root: Path, paths: Sequence[str]) -> dict[str, list[_ast_grep.JsonObject]]:
         return _ast_grep.outline(_require(binary), config, root, paths, "exports")
 
+    scan_kept, scan_over = _split(head, _facts.tree_files(head, changed, _facts.SCAN_SUFFIXES), limit)
+    skipped = [Skipped("head", path, size) for path, size in scan_over.items()]
     code_paths = _facts.tree_files(head, changed, _facts.CODE_SUFFIXES)
     head_kept, head_over = _split(head, code_paths, limit)
-    skipped = [Skipped("head", path, size) for path, size in head_over.items()]
     head_imports = _guarded(lambda: imports(head, head_kept))
     computed: dict[str, Fact] = {"tests": _facts.tests_fact(code_paths)}
     if isinstance(head_imports, Fact):
@@ -196,7 +198,7 @@ def _compute_facts(
                 else _dependencies(head, changed, head_imports, base_imports, head_over, tree_over)
             )
     ordered = tuple(sorted(skipped, key=lambda item: (item.tree, item.path)))
-    return {name: computed[name] for name in FACT_NAMES}, ordered, head_kept
+    return {name: computed[name] for name in FACT_NAMES}, ordered, scan_kept
 
 
 def _dependencies(
@@ -304,13 +306,14 @@ def scan(
     A file larger than `max_file_bytes` is not scanned and is in `skipped`.
     """
     with _setup(changed, ast_grep) as (paths, binary, config):
-        computed, skipped, head_kept = _compute_facts(binary, config, head, paths, base, max_file_bytes)
+        computed, skipped, scan_kept = _compute_facts(binary, config, head, paths, base, max_file_bytes)
+        hits: list[Hit] = []
         try:
-            rows = _ast_grep.scan(_require(binary), config, head, head_kept)
+            for row in _ast_grep.scan(_require(binary), config, head, scan_kept):
+                hit = _hit(row)
+                if hit is not None and (hunks is None or _on_changed_lines(hit, hunks)):
+                    hits.append(hit)
         except _ast_grep.AstGrepError as exc:
             return Evidence(f"failed:{exc}", (), computed, skipped)
-        hits = [hit for row in rows if (hit := _hit(row)) is not None]
-        if hunks is not None:
-            hits = [hit for hit in hits if _on_changed_lines(hit, hunks)]
         hits.sort(key=lambda hit: (hit.path, hit.line, hit.rule_id))
         return Evidence("ok", tuple(hits), computed, skipped)
