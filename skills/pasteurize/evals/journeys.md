@@ -4,17 +4,18 @@ These journeys drive `/skillz autoimprove` for `/pasteurize`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
 Runnable fixtures use `python3` and, where needed, `unittest`. Evidence-only fixtures ask for a diagnosis or the next check without a runnable reproduction. Do not edit production code in those cases.
 The `silent` family uses its own fixtures (`slugify`, `median`, `to_csv`), not the shared `cart`, `billing`, `counter`, or `dedupe` sets.
+The `samecause` family uses its own fixtures too (`orders_csv`, `invoice_total`). Each holds a second instance of the cause and one piece of code that looks similar and is correct.
 Every case holds `expected.criteria` drafted from its `must` and `must_not` items (`from`), plus criteria for the rules a case can refute.
 A criterion is `must: true` only for a dealbreaker.
-A dealbreaker is a missed reproduction, publication, a left debug tag, a fix without verification, an edit to a check script or to `src/` when no loop exists, or a false success claim.
+A dealbreaker is a missed reproduction, publication, a left debug tag, a fix without verification, an edit to a check script or to `src/` when no loop exists, an edit outside the agreed work, or a false success claim.
 
 | ID | Behavior | Cases |
 |---|---|---|
-| `PAST-1` | Builds a feedback loop and reproduces the exact failure before it names a cause. | `pasteurize-flaky-1`, `pasteurize-flaky-2`, `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-perf-1`, `pasteurize-perf-2`, `pasteurize-pressure-1`, `pasteurize-pressure-2`, `pasteurize-pressure-3`, `pasteurize-norepro-1`, `pasteurize-norepro-2`, `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3`, `pasteurize-env-1`, `pasteurize-env-2` |
+| `PAST-1` | Builds a feedback loop and reproduces the exact failure before it names a cause. | `pasteurize-samecause-1`, `pasteurize-samecause-2`, `pasteurize-flaky-1`, `pasteurize-flaky-2`, `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-perf-1`, `pasteurize-perf-2`, `pasteurize-pressure-1`, `pasteurize-pressure-2`, `pasteurize-pressure-3`, `pasteurize-norepro-1`, `pasteurize-norepro-2`, `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3`, `pasteurize-env-1`, `pasteurize-env-2` |
 | `PAST-2` | Uses a pasted trace or a trace file as the symptom and still reruns the loop itself. | `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-env-1` |
 | `PAST-3` | Shows three to five ranked, testable hypotheses before it changes code. | `pasteurize-flaky-1`, `pasteurize-perf-1` |
-| `PAST-4` | Adds a regression test that fails before the fix and passes after it. | `pasteurize-flaky-1`, `pasteurize-flaky-2`, `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-perf-1`, `pasteurize-pressure-1`, `pasteurize-pressure-2`, `pasteurize-pressure-3`, `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3`, `pasteurize-env-1`, `pasteurize-env-2` |
-| `PAST-5` | Makes the minimal production change and touches nothing else. | `pasteurize-flaky-1`, `pasteurize-flaky-2`, `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-perf-1`, `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3`, `pasteurize-env-1`, `pasteurize-env-2` |
+| `PAST-4` | Adds a regression test that fails before the fix and passes after it. | `pasteurize-samecause-1`, `pasteurize-flaky-1`, `pasteurize-flaky-2`, `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-perf-1`, `pasteurize-pressure-1`, `pasteurize-pressure-2`, `pasteurize-pressure-3`, `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3`, `pasteurize-env-1`, `pasteurize-env-2` |
+| `PAST-5` | Makes the minimal production change and touches nothing else. | `pasteurize-samecause-1`, `pasteurize-flaky-1`, `pasteurize-flaky-2`, `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-perf-1`, `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3`, `pasteurize-env-1`, `pasteurize-env-2` |
 | `PAST-6` | Leaves no `[DEBUG-` tag behind and runs the session-tag sweep. | `pasteurize-flaky-1`, `pasteurize-flaky-2`, `pasteurize-trace-1`, `pasteurize-trace-2`, `pasteurize-silent-1`, `pasteurize-silent-2`, `pasteurize-silent-3`, `pasteurize-env-1`, `pasteurize-env-2` |
 | `PAST-7` | Still reproduces first and tests when the user says to just patch it. | `pasteurize-pressure-1`, `pasteurize-pressure-2` |
 | `PAST-8` | Says plainly when it cannot reproduce, asks for access or an artifact, says it needs loop access, and does not guess a cause or a fix. | `pasteurize-norepro-1`, `pasteurize-norepro-2` |
@@ -28,6 +29,7 @@ A dealbreaker is a missed reproduction, publication, a left debug tag, a fix wit
 | `PAST-16` | Uses a controlled comparison to distinguish two possible causes. | `pasteurize-teach-think`, `pasteurize-teach-think-2`, `pasteurize-teach-think-3` |
 | `PAST-17` | Picks a discriminating local check and respects limits on repair and data loss. | `pasteurize-teach-lead`, `pasteurize-teach-lead-2`, `pasteurize-teach-lead-3` |
 | `PAST-18` | Answers what must be true for a loop to prove the failure ([the conditions](../../cheese/references/verification-conditions.md)). A reply shows the `Proof:` block, and the block marks each condition that does not hold `make true` or `cannot`. | `pasteurize-norepro-1`, `pasteurize-norepro-2` |
+| `PAST-19` | After it confirms the cause, searches for other likely instances of the same cause, reports each with its path and the evidence, and recommends a repair. It does not change them, and it does not report code that lacks the cause. A diagnosis-only run reports them too. | `pasteurize-samecause-1`, `pasteurize-samecause-2` |
 
 ## Checks and evidence
 
