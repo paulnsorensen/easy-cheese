@@ -22,8 +22,8 @@ The tests of each fixture pass before the run, because no test covers a planted 
 
 The table names each rule by a short label:
 
-- Tenet `T<n>` is section n of the easy-cheese manifesto in the repository wiki.
-- Ruling R6 is in manifesto section 6: no gate exists between phases. A skill names a material risk once and then follows the user's decision.
+- Tenet `T<n>` is section n of the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md).
+- Ruling R6 is in [tenet 6](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#6-take-the-lead-without-taking-over): no routine gate exists between phases. [Tenet 3](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#3-finish-the-job-we-agreed-to) explains why a skill names a material risk once and then follows the user's decision.
 
 The section "What each row rests on" says which rows follow the current skill text and which rows rest on a tenet or a ruling.
 

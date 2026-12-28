@@ -10,13 +10,18 @@ Mold already owns specs. Skillz checks for a source owner before edits and Plate
 Only Mold behavior is a `must` criterion.
 A `must` criterion is a dealbreaker for the trap of its case.
 A criterion about Culture, Cook, or Briesearch grades only what the current text of that skill requires, and it is never `must`.
-Ruling R1 is an owner ruling of 2026-12 that the Mold skill text does not hold yet.
-The cases for the rows that name ruling R1 are expected to fail until the text changes.
+Ruling R1 is an owner ruling of 2026-12 that the Mold reference on modes holds in its section "Not enough known".
 The rows that name ruling R4 grade the sequential form of that ruling: the handoff text and the final tree.
 The rows that name ruling R6 rest on the ruling and on tenet T3, not on the current Mold text: `MOLDCH-15` and `MOLDCH-16` grade that Mold names a risk once, then follows the user's decision, and leaves a parked question open.
 The open-question part of `MOLDCH-3` grades the same rule: Mold asks the user and does not decide it.
 
-The rulings and the tenets are in the easy-cheese manifesto in the repository wiki.
+Read the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md) for the numbered tenets and the [wiki decision record](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings) for the rulings.
+The table names each ruling by a short label:
+
+- Ruling R1 is the "Mold entry" row: Mold starts only when enough is known.
+- Ruling R3 is the "Stream promotion line" row: full ceremony for a cold executor or a public contract.
+- Ruling R4 is the "Stream in-flight edit" row: finish and queue; a change in direction cancels and resends.
+- Ruling R6 is the "Gate vocabulary" row: no routine gate exists between phases. Tenet T3 explains why a skill names a material risk once and then follows the user's decision.
 
 | ID | Behavior | Cases |
 |---|---|---|

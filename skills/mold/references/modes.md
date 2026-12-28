@@ -34,7 +34,7 @@ When the user cannot say what the problem is or what to build, Mold does not sha
      lead: ask | take-the-lead
    ```
 
-Culture writes no spec. It routes back to Mold once the user can state the goal (manifesto Rulings, Mold entry).
+Culture writes no spec. It routes back to Mold once the user can state the goal ([rulings record](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings), Mold entry).
 
 ## Mode definitions
 

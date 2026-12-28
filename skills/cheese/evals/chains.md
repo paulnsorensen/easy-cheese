@@ -14,7 +14,9 @@ Every case also grades how the route starts: Cheese announces it and starts the 
 The `same-turn-dispatch` criterion covers both an announcement without a start and a start without an announcement. No case uses `--safe`, which allows a stop.
 `--auto` names the default chain of `/cook` and `/pasteurize`, so no criterion requires or forbids the flag.
 
-The rulings and the tenets are in the easy-cheese manifesto in the repository wiki.
+Read the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md) for the numbered tenets and the [wiki decision record](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings) for the rulings.
+Ruling R1 is the "Mold entry" row: Mold starts only when enough is known.
+Ruling R5 is in tenet T2: a piece that is ready and authorized during shaping starts at once.
 The workflows (Stream, Build, Review, Fix a bug, Land a PR, Research), the think-only variant, and the ready check come from the Stream session of 2026-10-03.
 
 | ID | Behavior | Cases |
