@@ -22,6 +22,7 @@ Every case carries `expected.criteria`: one criterion per `must` and `must_not` 
 | `CULT-14` | Recommends a check or safer option without claiming missing evidence or taking action. | `culture-teach-lead`, `culture-teach-lead-2`, `culture-teach-lead-3` |
 | `CULT-15` | Applies the choice scale by hand ([the choice scale](../../cheese/references/leverage-scale.md)). A step 2 choice is decided, logged with its step, and shown again before the session ends. A named hand-over decides one choice and leaves the setting at `ask`. While the user has said to take the lead, the ledger prints `Lead: take the lead` every round until the user changes it. When the user says to ask again, the next ledger prints `Lead: ask`. When the user says that plans are theirs, Culture asks for each delivery plan. | `culture-lead-shown-1`, `culture-lead-handover-1`, `culture-lead-hold-1`, `culture-lead-ask-again-1`, `culture-lead-plans-1` |
 | `CULT-16` | Answers what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)) before it recommends a direction. The answer changes the recommendation, and Culture does not ask the user the question. | `culture-model-4` |
+| `CULT-17` | Offer a comparison after weighing evidence. After no, continue discussion without another offer or trial. | `culture-prototype-decline` |
 
 ## Checks and evidence
 

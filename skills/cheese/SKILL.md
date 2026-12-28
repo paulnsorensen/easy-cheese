@@ -74,9 +74,9 @@ This binds only the router; an invoked skill follows its own rules.
    When no wiki corpus exists, use [`references/optional-plugins.md`](references/optional-plugins.md).
 6. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
 7. **Announce** — print the short block (Intent / Reason / Target, then wiki hits) per `## Output`.
-8. **Dispatch.** Without `--safe`, run the chosen skill and its context packet after the announcement, in the same turn.
-   Do not ask whether to start the skill, and do not end the turn first.
-   Only `clarify`, a rejected direction, or a resume gate stops here to ask.
+8. **Dispatch.** Without `--safe`, announce then dispatch the skill with its packet in the same turn.
+   Do not ask whether to start.
+   Stop to ask only for `clarify`, an inferred prototype offer, a rejected direction, or a resume gate.
    A vague idea is no exception: `/culture` asks the first question.
    With `--safe`, issue a handoff gate from [`references/handoff-gate.md`](references/handoff-gate.md).
    Pre-select the recommended target, include an alternative, and put `Stop` last.
@@ -162,7 +162,8 @@ When the input is a path or a slug, call the selected source-code backend direct
 | Need | Prefer | Fallback |
 | --- | --- | --- |
 | PR / issue context | `gh` | the URL or numbers the user provided |
-| Confirming the routing target with the user, under `--safe` or `clarify` only | a host-routed structured question per [`references/handoff-gate.md`](references/handoff-gate.md) | a numbered list with explicit dispatch commands |
+| Confirm target (`--safe` or `clarify` only) | host-routed structured question per [`references/handoff-gate.md`](references/handoff-gate.md) | numbered list with explicit dispatch commands |
+| Inferred prototype offer | Ask conversationally | Same |
 
 One evidence probe is one file read, one search call, one `gh` call, or the wiki-grounding probe in `## Flow`.
 The router spends at most three probes.
