@@ -232,3 +232,5 @@
 - 2026-12-27 · c45b79bca5fe703d · merged · architecture/journey-case-authoring.md · Distinguish holdout capacity from the planned split. Document the chain ID prefix and behavior rows.
 - 2026-12-27 · c45b79bca5fe703d · skipped-near-duplicate · architecture/journey-eval-gates.md · The checks and criteria sections already explain what offline checks cannot prove.
 - 2026-12-28 · pr-1035-review · corrected · architecture/journey-case-authoring.md · A chain criterion can contain `SHALL` only once, even inside backticks. Each chain case ID in the `Cases` column needs backticks.
+- 2026-12-28 · draft-suite-case-defects · merged · draft-grader-rules.md · `append-attempt` writes the Hard-cheese frontmatter. New case checks and required criteria close four Hard-cheese grading gaps. Melt setups set the identity through a `git init` template.
+- 2026-12-28 · draft-suite-case-defects · merged · architecture/journey-eval-gates.md · Melt and Hard-cheese setups no longer run a repository-local `git config`. Skillz warns with `sandbox-git-config`.

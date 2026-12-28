@@ -86,7 +86,7 @@ Slash commands are host renderings, not the control model.
 
    See `references/judge-prompt.md` for the full system prompt and output shape.
 
-   Skip this step when the user sets `--no-judge`. Mark the attempt `status: LOGGED`, write the artifact, and return `0`.
+   Skip this step when the user sets `--no-judge`. Record the explanation with `append-attempt --status LOGGED --score - --feedback ""`, and return `0`.
 
 6. **Process the judge result.**
    - Mark the attempt PASS when `score >= <passing-score>`.
@@ -97,17 +97,17 @@ Slash commands are host renderings, not the control model.
 
    ```
    python3 skills/hard-cheese/scripts/hard-cheese.pyz append-attempt \
-     --slug <slug> --status <PASS|FAIL|ERROR> --score <n> \
+     --slug <slug> --status <PASS|FAIL|ERROR> --score <n> --passing-score <n> \
      --feedback "<judge feedback>" --explanation "<user explanation>"
    ```
 
-7. **Process an exhausted limit.** Set the artifact `status: FAILED`. Print the artifact path and return a non-zero status. Stop downstream chains.
+7. **Process an exhausted limit.** Record the last failed attempt with `--status FAILED` in place of `FAIL`. Print the artifact path and return a non-zero status. Stop downstream chains.
 
 ## Artifact
 
 `.cheese/hard-cheese/<slug>.md` contains the audit trail. The `.gitignore` file excludes `.cheese/`, so the audit trail remains local.
 
-Each file starts with this YAML frontmatter block:
+`append-attempt` writes this file. Do not write or edit it by hand. Each file starts with this YAML frontmatter block:
 
 ```yaml
 ---

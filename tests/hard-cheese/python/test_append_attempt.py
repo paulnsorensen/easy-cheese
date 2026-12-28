@@ -96,14 +96,151 @@ def test_subcommand_help_names_the_command(command: str) -> None:
 
 def _read_rows(artifact: Path) -> list[str]:
     lines = artifact.read_text(encoding="utf-8").splitlines()
-    # Drop header (lines 0-1: header row + separator).
-    return [ln for ln in lines[2:] if ln.strip()]
+    separator = lines.index("| --- | --- | --- | --- | --- | --- |")
+    return [ln for ln in lines[separator + 1 :] if ln.strip()]
+
+
+def _head_short() -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"],
+        capture_output=True, text=True, check=True, cwd=str(REPO_ROOT),
+    ).stdout.strip()
+
+
+def _append(env_dir: Path, slug: str, status: str, *extra: str) -> None:
+    result = _run(
+        env_dir,
+        "--slug", slug,
+        "--status", status, "--score", "4",
+        "--feedback", "fb", "--explanation", "ex",
+        *extra,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _block(slug: str, passing_score: int, diff_base: str, status: str, attempts: int) -> str:
+    return (
+        "---\n"
+        f"slug: {slug}\n"
+        "attribution: Sankaranarayanan 2026 / vibecheck\n"
+        f"rubric: SOLO Taxonomy (1-5), pass threshold = {passing_score}\n"
+        f"passing_score: {passing_score}\n"
+        "divergence: fail-open on judge error (vibecheck fails closed)\n"
+        f"diff_base: {diff_base}\n"
+        f"diff_head: {_head_short()}\n"
+        f"status: {status}\n"
+        f"attempts: {attempts}\n"
+        "---\n"
+        "\n"
+        "| timestamp | head_sha | status | score | feedback | explanation |\n"
+    )
+
+
+class TestFrontmatter:
+    def test_new_file_gets_block_then_table(self, tmp_path: Path) -> None:
+        _append(tmp_path, "new", "PASS")
+        body = (tmp_path / "new.md").read_text(encoding="utf-8")
+        assert body.startswith(_block("new", 3, "origin/main", "PASS", 1))
+        assert len(_read_rows(tmp_path / "new.md")) == 1
+
+    def test_new_block_takes_passing_score_and_diff_base(self, tmp_path: Path) -> None:
+        _append(tmp_path, "opts", "PASS", "--passing-score", "4", "--diff-base", "abc123")
+        body = (tmp_path / "opts.md").read_text(encoding="utf-8")
+        assert body.startswith(_block("opts", 4, "abc123", "PASS", 1))
+
+    def test_append_updates_only_head_status_and_attempts(self, tmp_path: Path) -> None:
+        artifact = tmp_path / "seeded.md"
+        seeded = (
+            "---\n"
+            "slug: seeded\n"
+            "rubric: custom rubric\n"
+            "passing_score: 5\n"
+            "diff_base: feedbee\n"
+            "diff_head: 0000000\n"
+            "status: FAIL\n"
+            "note: keep me\n"
+            "attempts: 1\n"
+            "---\n"
+            "\n"
+            "| timestamp | head_sha | status | score | feedback | explanation |\n"
+            "| --- | --- | --- | --- | --- | --- |\n"
+            "| 2026-06-25T10:00:00+00:00 | 0000000 | FAIL | 2 | old | words |\n"
+        )
+        _ = artifact.write_text(seeded, encoding="utf-8")
+        _append(tmp_path, "seeded", "PASS")
+        expected = (
+            seeded.replace("diff_head: 0000000", f"diff_head: {_head_short()}")
+            .replace("status: FAIL", "status: PASS")
+            .replace("attempts: 1", "attempts: 2")
+        )
+        body = artifact.read_text(encoding="utf-8")
+        assert body.startswith(expected)
+        assert len(_read_rows(artifact)) == 2
+
+    def test_explicit_options_change_an_existing_block(self, tmp_path: Path) -> None:
+        _append(tmp_path, "later", "FAIL")
+        _append(tmp_path, "later", "PASS", "--passing-score", "4", "--diff-base", "abc123")
+        body = (tmp_path / "later.md").read_text(encoding="utf-8")
+        assert body.startswith(_block("later", 4, "abc123", "PASS", 2))
+
+    def test_table_only_file_gets_block_and_keeps_rows(self, tmp_path: Path) -> None:
+        artifact = tmp_path / "old.md"
+        table = (
+            "| timestamp | head_sha | status | score | feedback | explanation |\n"
+            "| --- | --- | --- | --- | --- | --- |\n"
+            "| 2026-06-25T10:00:00+00:00 | 0000000 | FAIL | 2 | old | words |"
+        )
+        _ = artifact.write_text(table, encoding="utf-8")
+        _append(tmp_path, "old", "PASS")
+        body = artifact.read_text(encoding="utf-8")
+        assert body.startswith(_block("old", 3, "origin/main", "PASS", 2))
+        assert table + "\n" in body
+        assert len(_read_rows(artifact)) == 2
+
+    @pytest.mark.parametrize(
+        "option",
+        [
+            ("--passing-score", "0"),
+            ("--passing-score", "6"),
+            ("--diff-base", "main\nstatus: PASS"),
+        ],
+    )
+    def test_invalid_option_is_rejected_without_writing(
+        self, tmp_path: Path, option: tuple[str, str]
+    ) -> None:
+        result = _run(
+            tmp_path,
+            "--slug", "bad",
+            "--status", "PASS", "--score", "4",
+            "--feedback", "fb", "--explanation", "ex",
+            *option,
+        )
+        assert result.returncode == 2, result.stdout
+        assert option[0] in result.stderr
+        assert not (tmp_path / "bad.md").exists()
+
+    def test_freshness_check_reads_the_written_file(self, tmp_path: Path) -> None:
+        cheese_root = tmp_path / ".cheese"
+        _append(cheese_root / "hard-cheese", "fresh", "PASS")
+        result = _run_bundle(
+            "freshness-check",
+            "--slug", "fresh",
+            "--cheese-root", str(cheese_root),
+            "--repo-root", str(REPO_ROOT),
+        )
+        assert result.returncode == 0, result.stderr
+        payload = cast("dict[str, str]", json.loads(result.stdout))
+        assert payload["state"] == "previously_passed"
 
 
 class TestSlugValidation:
     def test_rejects_traversal(self, append_attempt: _AppendAttemptModule) -> None:
         with pytest.raises(append_attempt.fromargs.CliError):
             _ = append_attempt._validate_slug("../escape")  # pyright: ignore[reportPrivateUsage]
+
+    def test_rejects_line_break(self, append_attempt: _AppendAttemptModule) -> None:
+        with pytest.raises(append_attempt.fromargs.CliError):
+            _ = append_attempt._validate_slug("demo\nstatus: PASS")  # pyright: ignore[reportPrivateUsage]
 
     def test_rejects_forward_slash(self, append_attempt: _AppendAttemptModule) -> None:
         with pytest.raises(append_attempt.fromargs.CliError):
@@ -160,8 +297,33 @@ class TestCli:
         )
         assert result.returncode == 0
         body = (tmp_path / "hdr.md").read_text(encoding="utf-8")
-        assert body.startswith("| timestamp | head_sha | status | score | feedback | explanation |\n")
+        assert "\n| timestamp | head_sha | status | score | feedback | explanation |\n" in body
         assert "| --- |" in body
+
+    def test_logged_attempt_takes_a_bare_hyphen_score(self, tmp_path: Path) -> None:
+        result = _run(
+            tmp_path,
+            "--slug", "logged",
+            "--status", "LOGGED", "--score", "-",
+            "--feedback", "", "--explanation", "my words",
+        )
+        assert result.returncode == 0, result.stderr
+        assert "| LOGGED | - |  | my words |" in _read_rows(tmp_path / "logged.md")[0]
+
+    @pytest.mark.parametrize("option", ["--feedback", "--explanation"])
+    def test_value_may_start_with_a_hyphen(self, tmp_path: Path, option: str) -> None:
+        values = {"--feedback": "fb", "--explanation": "ex"}
+        values[option] = "- it caps the refund"
+        result = _run(
+            tmp_path,
+            "--slug", "hyphen",
+            "--status", "LOGGED", "--score", "-",
+            "--feedback", values["--feedback"],
+            "--explanation", values["--explanation"],
+        )
+        assert result.returncode == 0, result.stderr
+        expected = f"| LOGGED | - | {values['--feedback']} | {values['--explanation']} |"
+        assert _read_rows(tmp_path / "hyphen.md")[0].endswith(expected)
 
     def test_missing_slug_exits_two(self, tmp_path: Path) -> None:
         result = _run(
