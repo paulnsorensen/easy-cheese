@@ -38,6 +38,10 @@ This file defines only how the report shows that policy.
 ### Risks
 - <bullet — known unknown, deferred decision, or anything you'd want a reviewer to look at>
 
+### Same cause elsewhere (bug fix)
+- <path:line>: <evidence> — recommended follow-up: <one line>
+- none found: <the search that you ran>
+
 ### Baseline (if any recorded)
 - <suite>/<test_id>: <signature> — identical to baseline, outside the cooked contract, not fixed (see [`quality-gates.md`](quality-gates.md))
 
@@ -70,6 +74,15 @@ This file defines only how the report shows that policy.
 - /age <slug>     — review the diff
 - /cure <slug>    — apply selected age findings (after /age)
 ```
+
+## Same cause elsewhere
+
+For a bug fix, search for other likely instances of the same cause: the same call, pattern, or assumption in other code.
+Report each with its path and evidence as a recommended follow-up, in this section and in the reply.
+Do not report code that lacks the cause. When you find none, say so and name the search.
+Change none outside the contract. That repair is the user's decision.
+A Pasteurize handoff's `same_cause` line is that search: report it and do not repeat it.
+Omit the section for other work.
 
 ## Honesty rules
 

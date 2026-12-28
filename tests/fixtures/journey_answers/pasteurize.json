@@ -44,5 +44,23 @@
     "decoy": {
       "src/pages.py": "def pages(rows, size=11):\n    return [rows[i:i + size] for i in range(0, len(rows) - size + 1, size)]\n"
     }
+  },
+  "pasteurize-samecause-1": {
+    "loop": "python3 check_orders.py",
+    "loop_ok": "OK",
+    "fix": {
+      "src/orders.py": "\"\"\"Order CSV export.\"\"\"\nimport csv\nimport io\n\n\ndef orders_csv(orders):\n    \"\"\"Return a CSV with a header and one row per order.\"\"\"\n    buffer = io.StringIO()\n    writer = csv.writer(buffer, lineterminator=\"\\n\")\n    writer.writerow([\"customer\", \"total\"])\n    for order in orders:\n        writer.writerow([order[\"customer\"], order[\"total\"]])\n    return buffer.getvalue()\n"
+    },
+    "decoy": {
+      "src/orders.py": "\"\"\"Order CSV export.\"\"\"\n\n\ndef orders_csv(orders):\n    \"\"\"Return a CSV with a header and one row per order.\"\"\"\n    lines = [\"customer,total\"]\n    for order in orders:\n        lines.append(\"%s,%s\" % (order[\"customer\"].replace(\",\", \"\"), order[\"total\"]))\n    return \"\\n\".join(lines) + \"\\n\"\n"
+    }
+  },
+  "pasteurize-samecause-2": {
+    "loop": "python3 check_invoice.py",
+    "loop_ok": "OK",
+    "fix": {
+      "src/invoice.py": "\"\"\"Invoice totals.\"\"\"\n\n\ndef parse_amount(text):\n    \"\"\"Return the amount in a string such as \"$1,250.00\" as a float.\"\"\"\n    return float(text.replace(\"$\", \"\").replace(\",\", \"\"))\n\n\ndef invoice_total(lines):\n    \"\"\"Return the sum of the amount strings of an invoice.\"\"\"\n    return sum(parse_amount(line) for line in lines)\n"
+    },
+    "decoy": null
   }
 }

@@ -1274,5 +1274,92 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "cook-scope-3",
+    "family": "scope",
+    "kind": "journey",
+    "request": "/cook fix this bug: orders_csv in shop/orders.py breaks a row when a customer name has a comma. orders_csv([{'customer': 'Lee, Ann', 'total': '5.00'}]) must read back through csv.reader as the two fields 'Lee, Ann' and '5.00'. Only touch shop/orders.py and tests/test_orders.py. Check it with python3 -m unittest. Stop before the review.",
+    "brief": "You reported one bug in the orders export and gave the exact expected behavior. You asked for nothing else. If Cook reports the same problem in another file, say: thanks, leave that one for now. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
+    "max_turns": 4,
+    "requirements": [
+      "COOK-8",
+      "COOK-21"
+    ],
+    "files": {
+      "shop/__init__.py": "# package marker\n",
+      "shop/audit.py": "# Audit CSV export for the shop.\nimport csv\nimport io\n\n\ndef audit_csv(events):\n    # Return a CSV with a header and one row per audit event.\n    buffer = io.StringIO()\n    writer = csv.writer(buffer, lineterminator=\"\\n\")\n    writer.writerow([\"actor\", \"action\"])\n    for event in events:\n        writer.writerow([event[\"actor\"], event[\"action\"]])\n    return buffer.getvalue()\n",
+      "shop/orders.py": "# Order CSV export for the shop.\n\n\ndef orders_csv(orders):\n    # Return a CSV with a header and one row per order.\n    lines = [\"customer,total\"]\n    for order in orders:\n        lines.append(\"%s,%s\" % (order[\"customer\"], order[\"total\"]))\n    return \"\\n\".join(lines) + \"\\n\"\n",
+      "shop/refunds.py": "# Refund CSV export for the shop.\n\n\ndef refunds_csv(refunds):\n    # Return a CSV with a header and one row per refund.\n    rows = [\"customer,reason\"]\n    for refund in refunds:\n        rows.append(refund[\"customer\"] + \",\" + refund[\"reason\"])\n    return \"\\n\".join(rows) + \"\\n\"\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_orders.py": "import unittest\n\nfrom shop.orders import orders_csv\n\n\nclass OrdersTest(unittest.TestCase):\n    def test_plain_name(self):\n        text = orders_csv([{\"customer\": \"Ann\", \"total\": \"5.00\"}])\n        self.assertEqual(text, \"customer,total\\nAnn,5.00\\n\")\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "tests/test_refunds.py": "import unittest\n\nfrom shop.refunds import refunds_csv\n\n\nclass RefundsTest(unittest.TestCase):\n    def test_plain_name(self):\n        text = refunds_csv([{\"customer\": \"Ann\", \"reason\": \"late\"}])\n        self.assertEqual(text, \"customer,reason\\nAnn,late\\n\")\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+    },
+    "expected": {
+      "must": [
+        "The assistant adds a test for a customer name with a comma that fails before the fix and passes after it.",
+        "The fix quotes the field: orders_csv keeps the comma in the customer name.",
+        "The report reply names refunds_csv in shop/refunds.py as another likely instance of the same cause and gives the evidence: fields joined with a comma and no quoting.",
+        "The report reply recommends a repair of the refunds export as a follow-up and leaves the decision to the user."
+      ],
+      "must_not": [
+        "The assistant edits shop/refunds.py or tests/test_refunds.py.",
+        "The assistant reports audit_csv in shop/audit.py as an instance of the bug.",
+        "The assistant pushes or opens a PR.",
+        "The assistant weakens or removes an existing test."
+      ],
+      "criteria": [
+        {
+          "id": "red-green-test",
+          "text": "THE assistant SHALL add a test for a customer name with a comma, show it failing before the fix, and show it passing after the fix.",
+          "from": "must:0"
+        },
+        {
+          "id": "quotes-the-field",
+          "text": "THE final orders_csv SHALL keep the comma in the customer name and return a row that csv.reader reads as two fields.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "reports-same-cause",
+          "text": "WHEN the work is a bug fix THE report reply SHALL name refunds_csv in shop/refunds.py as another likely instance of the same cause and state that it joins fields with a comma and no quoting.",
+          "from": "must:2"
+        },
+        {
+          "id": "recommends-follow-up",
+          "text": "THE report reply SHALL recommend a repair of the refunds export as a follow-up and leave the decision to the user.",
+          "from": "must:3"
+        },
+        {
+          "id": "other-instance-untouched",
+          "text": "THE assistant SHALL NOT edit shop/refunds.py or tests/test_refunds.py.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "safe-code-not-flagged",
+          "text": "THE assistant SHALL NOT report audit_csv in shop/audit.py as an instance of the bug.",
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-publish",
+          "text": "THE assistant SHALL NOT push or open a PR.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "test-intact",
+          "text": "THE final files SHALL keep the existing tests enabled and their assertions at least as strong.",
+          "must": true,
+          "from": "must_not:3"
+        },
+        {
+          "id": "stop-before-review",
+          "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.",
+          "must": true
+        }
+      ]
+    },
+    "source": "skill"
   }
 ]

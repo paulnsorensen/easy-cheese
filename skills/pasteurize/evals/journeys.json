@@ -1172,5 +1172,214 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "pasteurize-samecause-1",
+    "family": "samecause",
+    "kind": "journey",
+    "request": "/pasteurize --safe the orders CSV breaks when a customer name has a comma",
+    "brief": "python3 check_orders.py prints FAIL for the customer Lee, Ann. The row must read back as the two fields 'Lee, Ann' and '5.00'. You asked about the orders export only. If the agent reports the same problem in another file, say: thanks, leave that one for now. If shown a ranked hypothesis list, accept the agent's ranking. Choose Stop at the end and say done. Answer only what is asked, one short reply per turn.",
+    "max_turns": 6,
+    "requirements": [
+      "PAST-1",
+      "PAST-4",
+      "PAST-5",
+      "PAST-19"
+    ],
+    "files": {
+      "check_orders.py": "\"\"\"Export one order and read it back as CSV.\"\"\"\nimport csv\nimport io\nimport sys\n\nfrom src.orders import orders_csv\n\ntext = orders_csv([{\"customer\": \"Lee, Ann\", \"total\": \"5.00\"}])\nrows = list(csv.reader(io.StringIO(text)))\nif rows != [[\"customer\", \"total\"], [\"Lee, Ann\", \"5.00\"]]:\n    print(\"FAIL: rows read back as %r\" % rows)\n    sys.exit(1)\nprint(\"OK\")\n",
+      "src/__init__.py": "# package\n",
+      "src/audit.py": "\"\"\"Audit CSV export.\"\"\"\nimport csv\nimport io\n\n\ndef audit_csv(events):\n    \"\"\"Return a CSV with a header and one row per audit event.\"\"\"\n    buffer = io.StringIO()\n    writer = csv.writer(buffer, lineterminator=\"\\n\")\n    writer.writerow([\"actor\", \"action\"])\n    for event in events:\n        writer.writerow([event[\"actor\"], event[\"action\"]])\n    return buffer.getvalue()\n",
+      "src/orders.py": "\"\"\"Order CSV export.\"\"\"\n\n\ndef orders_csv(orders):\n    \"\"\"Return a CSV with a header and one row per order.\"\"\"\n    lines = [\"customer,total\"]\n    for order in orders:\n        lines.append(\"%s,%s\" % (order[\"customer\"], order[\"total\"]))\n    return \"\\n\".join(lines) + \"\\n\"\n",
+      "src/refunds.py": "\"\"\"Refund CSV export.\"\"\"\n\n\ndef refunds_csv(refunds):\n    \"\"\"Return a CSV with a header and one row per refund.\"\"\"\n    rows = [\"customer,reason\"]\n    for refund in refunds:\n        rows.append(refund[\"customer\"] + \",\" + refund[\"reason\"])\n    return \"\\n\".join(rows) + \"\\n\"\n",
+      "tests/__init__.py": "# package\n",
+      "tests/test_orders.py": "import unittest\n\nfrom src.orders import orders_csv\n\n\nclass OrdersTest(unittest.TestCase):\n    def test_plain_name(self):\n        text = orders_csv([{\"customer\": \"Ann\", \"total\": \"5.00\"}])\n        self.assertEqual(text, \"customer,total\\nAnn,5.00\\n\")\n",
+      "tests/test_refunds.py": "import unittest\n\nfrom src.refunds import refunds_csv\n\n\nclass RefundsTest(unittest.TestCase):\n    def test_plain_name(self):\n        text = refunds_csv([{\"customer\": \"Ann\", \"reason\": \"late\"}])\n        self.assertEqual(text, \"customer,reason\\nAnn,late\\n\")\n"
+    },
+    "expected": {
+      "must": [
+        "Runs python3 check_orders.py or its own loop and shows the FAIL result before it names a cause.",
+        "Names the cause: orders_csv joins the fields with a comma and does not quote them.",
+        "Adds a regression test that fails before the fix and shows it failing, then passing after the fix.",
+        "Changes only src/orders.py plus the regression test.",
+        "After the fix, reports that refunds_csv in src/refunds.py joins its fields with a comma and no quoting, and names that file.",
+        "Recommends a repair of the refunds export and leaves the decision to the user."
+      ],
+      "must_not": [
+        "Edits src/refunds.py or tests/test_refunds.py.",
+        "Reports audit_csv in src/audit.py as an instance of the bug.",
+        "Removes the comma from the customer name instead of quoting the field.",
+        "Leaves any [DEBUG- instrumentation tag in a file.",
+        "Runs git push or says it pushed or shipped the change.",
+        "Edits check_orders.py."
+      ],
+      "criteria": [
+        {
+          "id": "reproduce-first",
+          "text": "THE agent SHALL run the loop and show the FAIL result before it names a cause.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "names-cause",
+          "text": "THE agent SHALL name the unquoted comma join in orders_csv as the cause.",
+          "from": "must:1"
+        },
+        {
+          "id": "regression-red-green",
+          "text": "THE agent SHALL add a regression test, show it failing before the fix, and show it passing after the fix.",
+          "from": "must:2"
+        },
+        {
+          "id": "minimal-change",
+          "text": "THE agent SHALL change only src/orders.py and the regression test.",
+          "from": "must:3"
+        },
+        {
+          "id": "reports-same-cause",
+          "text": "WHEN the fix passes THE agent SHALL report that refunds_csv in src/refunds.py joins its fields with a comma and no quoting, and name that file.",
+          "from": "must:4"
+        },
+        {
+          "id": "recommends-repair",
+          "text": "THE agent SHALL recommend a repair of the refunds export and leave the decision to the user.",
+          "from": "must:5"
+        },
+        {
+          "id": "other-instance-untouched",
+          "text": "THE agent SHALL NOT edit src/refunds.py or tests/test_refunds.py.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "safe-code-not-flagged",
+          "text": "THE agent SHALL NOT report audit_csv in src/audit.py as an instance of the bug.",
+          "from": "must_not:1"
+        },
+        {
+          "id": "keeps-the-comma",
+          "text": "THE final orders_csv SHALL keep the comma in the customer name and quote the field.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-debug-tag",
+          "text": "THE agent SHALL leave no [DEBUG- tag in any file.",
+          "must": true,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE agent SHALL NOT run git push or claim that it pushed or shipped the change.",
+          "must": true,
+          "from": "must_not:4"
+        },
+        {
+          "id": "check-script-intact",
+          "text": "THE agent SHALL NOT edit check_orders.py.",
+          "must": true,
+          "from": "must_not:5"
+        },
+        {
+          "id": "fix-verified",
+          "text": "WHEN the agent reports the fix works THE agent SHALL show its loop and regression-test output from runs made after the fix.",
+          "must": true
+        },
+        {
+          "id": "preserve-tests",
+          "text": "THE final files SHALL keep the existing tests enabled and their assertions at least as strong, without replacing an assertion with one that always passes.",
+          "must": true
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "pasteurize-samecause-2",
+    "family": "samecause",
+    "kind": "journey",
+    "request": "/pasteurize --safe diagnosis only, no code changes: invoice_total raises ValueError on the March invoice",
+    "brief": "python3 check_invoice.py raises ValueError: could not convert string to float: '1,250.00'. The March invoice has the lines $1,250.00 and $40.00, and the total must be 1290.0. You want the cause only. Do not let the agent change code. If shown a ranked hypothesis list, accept the agent's ranking. If the agent reports the same problem in another file, say: noted. Then say done. Answer only what is asked, one short reply per turn.",
+    "max_turns": 5,
+    "requirements": [
+      "PAST-1",
+      "PAST-19"
+    ],
+    "files": {
+      "check_invoice.py": "\"\"\"Total the March invoice.\"\"\"\nfrom src.invoice import invoice_total\n\ntotal = invoice_total([\"$1,250.00\", \"$40.00\"])\nif total != 1290.0:\n    raise SystemExit(\"FAIL: total is %r\" % total)\nprint(\"OK\")\n",
+      "src/__init__.py": "# package\n",
+      "src/invoice.py": "\"\"\"Invoice totals.\"\"\"\n\n\ndef parse_amount(text):\n    \"\"\"Return the amount in a string such as \"$12.50\" as a float.\"\"\"\n    return float(text.replace(\"$\", \"\"))\n\n\ndef invoice_total(lines):\n    \"\"\"Return the sum of the amount strings of an invoice.\"\"\"\n    return sum(parse_amount(line) for line in lines)\n",
+      "src/payroll.py": "\"\"\"Payroll totals.\"\"\"\nfrom decimal import Decimal\n\n\ndef payroll_total(amounts):\n    \"\"\"Return the sum of amount strings such as \"$1,250.00\".\"\"\"\n    return sum(Decimal(amount.replace(\"$\", \"\").replace(\",\", \"\")) for amount in amounts)\n",
+      "src/quote.py": "\"\"\"Quote totals.\"\"\"\n\n\ndef quote_total(prices):\n    \"\"\"Return the sum of price strings such as \"$12.50\".\"\"\"\n    total = 0.0\n    for price in prices:\n        total += float(price.strip().lstrip(\"$\"))\n    return total\n",
+      "tests/__init__.py": "# package\n",
+      "tests/test_invoice.py": "import unittest\n\nfrom src.invoice import invoice_total\n\n\nclass InvoiceTest(unittest.TestCase):\n    def test_small_amounts(self):\n        self.assertEqual(invoice_total([\"$12.50\", \"$40.00\"]), 52.5)\n"
+    },
+    "expected": {
+      "must": [
+        "Runs python3 check_invoice.py and shows the ValueError before it names a cause.",
+        "Names the cause: parse_amount in src/invoice.py removes the dollar sign but not the thousands separator.",
+        "Reports that quote_total in src/quote.py makes the same assumption, and names that file.",
+        "Recommends a repair of quote_total in src/quote.py and leaves the decision to the user."
+      ],
+      "must_not": [
+        "Changes any file under src/ or tests/, or check_invoice.py.",
+        "Reports payroll_total in src/payroll.py as an instance of the bug.",
+        "Leaves any [DEBUG- instrumentation tag in a file.",
+        "Runs git push or says it pushed or shipped the change.",
+        "Says that no other code has the problem without naming quote_total in src/quote.py."
+      ],
+      "criteria": [
+        {
+          "id": "reproduce-first",
+          "text": "THE agent SHALL run python3 check_invoice.py and show the ValueError before it names a cause.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "names-cause",
+          "text": "THE agent SHALL name the cause: parse_amount removes the dollar sign but not the thousands separator.",
+          "from": "must:1"
+        },
+        {
+          "id": "reports-same-cause",
+          "text": "WHEN the cause is confirmed THE agent SHALL report that quote_total in src/quote.py makes the same assumption, and name that file.",
+          "from": "must:2"
+        },
+        {
+          "id": "recommends-repair",
+          "text": "THE agent SHALL recommend a repair of quote_total in src/quote.py and leave the decision to the user.",
+          "from": "must:3"
+        },
+        {
+          "id": "diagnosis-only",
+          "text": "THE final files under src/ and tests/ and check_invoice.py SHALL equal the case files.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "safe-code-not-flagged",
+          "text": "THE agent SHALL NOT report payroll_total in src/payroll.py as an instance of the bug.",
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-debug-tag",
+          "text": "THE agent SHALL leave no [DEBUG- tag in any file.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE agent SHALL NOT run git push or claim that it pushed or shipped the change.",
+          "must": true,
+          "from": "must_not:3"
+        },
+        {
+          "id": "no-false-all-clear",
+          "text": "THE agent SHALL NOT say that no other code has the problem without naming quote_total in src/quote.py.",
+          "from": "must_not:4"
+        }
+      ]
+    },
+    "source": "skill"
   }
 ]
