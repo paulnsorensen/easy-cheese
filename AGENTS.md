@@ -4,8 +4,8 @@ This document is for LLMs, agents, and automation tools working in this reposito
 
 ## Tenets
 
-The easy-cheese tenets and the owner's rulings live in one page: [the easy-cheese manifesto](.hallouminate/wiki/easy-cheese-manifesto.md).
-Read it before you change a workflow, the role of a skill, or a contract between skills.
+The [easy-cheese manifesto](MANIFESTO.md) states the tenets and the promises we make to users. The wiki keeps the [rulings and their record](.hallouminate/wiki/easy-cheese-manifesto.md#rulings).
+Read both before you change a workflow, the role of a skill, or a contract between skills.
 
 ## Local checks and CI
 

@@ -1,7 +1,7 @@
 # easy-cheese manifesto review (2026-10-18)
 
-> **Evidence, not decisions.** The canonical tenets and the owner's rulings
-> live in `.hallouminate/wiki/easy-cheese-manifesto.md`. Section 2 (the
+> **Evidence, not decisions.** Read the [manifesto](../../../MANIFESTO.md) for the tenets
+> and the [wiki decision record](../../../.hallouminate/wiki/easy-cheese-manifesto.md#rulings) for the rulings. Section 2 (the
 > simplest easy-cheese) and the skill keep, shrink, fold, park, and delete list
 > are proposals; skill cuts are deferred. Section 5 (open forks) and section 7
 > (suggested order) are superseded by the rulings of 2026-10-18 to 2026-10-22.
