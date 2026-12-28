@@ -19,14 +19,19 @@ SKILLS = ROOT / "skills"
 PROMISE = "We look for likely instances of the same cause and tell you what we find."
 
 # The size gate keeps the rule out of each skill body, so a reference file holds it.
-# reference file -> (the order to search, the rule that keeps the scope)
+# reference file -> the rule sentences, in the order that the file gives them:
+# search, report, empty result, scope
 STEPS = {
     "pasteurize/references/same-cause.md": (
         "Search for other likely instances of the confirmed cause",
+        "Report each one with its path, its line, and the evidence, and recommend a repair.",
+        "When you find none, say so and name the search.",
         "Do not change an instance outside the reported bug.",
     ),
     "cook/references/package-report.md": (
         "search for other likely instances of the same cause",
+        "Report each with its path and evidence as a recommended follow-up, in this section and in the reply.",
+        "When you find none, say so and name the search.",
         "Change none outside the contract.",
     ),
 }
@@ -47,13 +52,11 @@ def test_manifesto_holds_the_promise() -> None:
 
 @pytest.mark.parametrize("name", STEPS)
 def test_skill_orders_the_search_the_report_and_the_scope(name: str) -> None:
-    search, scope = STEPS[name]
     body = _flat(SKILLS / name)
-    assert search in body, "the skill does not order the search"
-    step = body[body.index(search) :]
-    assert "path" in step[:300] and "evidence" in step[:300], "the report names no path or evidence"
-    assert "name the search" in step[:500], "an empty result must name the search that ran"
-    assert scope in step[:700], "the scope rule must follow the search"
+    missing = [sentence for sentence in STEPS[name] if sentence not in body]
+    assert not missing, f"{name} lost: {missing}"
+    places = [body.index(sentence) for sentence in STEPS[name]]
+    assert places == sorted(places), "the report and the scope rule must follow the search"
 
 
 def test_pasteurize_reads_the_rule_in_a_phase_that_a_diagnosis_only_run_keeps() -> None:

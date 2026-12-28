@@ -261,4 +261,4 @@ A saved Mold spec is not execution authority. Start Cook only when the user requ
 A standalone task, including `--spec` alone, may skip finalization.
 Refuse a non-`ready` `--result` file; a ready one passes `cook.pyz validate-result` before `execute_bound_plan`.
 Follow [the pathway](references/fan-pathway.md) § Direct Mold-to-Cook ingress.
-On a change, run [the scenarios](references/evals.md).
+On a change here, run [the scenarios](references/evals.md).

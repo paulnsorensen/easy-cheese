@@ -108,7 +108,7 @@ links `../cheese/references/formatting.md` — so an orphan check must run
 
 `skills/cook/SKILL.md` on `main` measures ~3595 tokens. Two branches that each add a few lines pass CI alone and fail `validate_skills.py` after the merge (PR #657 merge hit 3703). Trimming is constrained: ~340 exact sentences from cook's body are pinned by `tests/python/test_cook_prose_contract.py`, `test_plate_contract.py`, and `test_docs_emphasis_guard.py` (the last requires markdown-link form for `code-intelligence-routing.md`). Before merging prose into one sentence, grep the tests for the exact old wording. Long-term fix: move a section (Handoff slug or Auto mode) into `references/` and re-pin the tests there.
 
-`skills/pasteurize/SKILL.md` is in the same state. After the same-cause report step (2026-12-28), `cook` has 5 bytes left and `pasteurize` 6. A new rule for either skill goes in a reference file, and the body holds only a short cue that says when to read it.
+`skills/pasteurize/SKILL.md` is in the same state. After the same-cause report step (2026-12-28), each of the two bodies has fewer than 10 bytes left. A new rule for either skill goes in a reference file, and the body holds only a short cue that says when to read it.
 
 ## Splitting without routing does not save tokens
 

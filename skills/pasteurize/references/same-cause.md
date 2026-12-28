@@ -12,7 +12,7 @@ Put the result in the report to the user.
 Also add this line to the body of the handoff slug, after `fix:`:
 
 ```markdown
-same_cause: <path:line of each other likely instance, or "none found: <the search>">
+same_cause: <path:line and evidence of each other likely instance, or "none found: <the search>">
 ```
 
 Cook reads this line and does not repeat the search.
