@@ -76,8 +76,9 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 
 1. **Contract** — Before editing, tell the user the behavior, non-goals, scope and gate command.
    With it, print an input block, or `input block skipped: no new parameter`. No block, no code.
-   Give each new parameter a line for each kind of value that no criterion names, such as negative, too large or empty:
-   `<parameter> <value>: <result>, from "<quote>"`. Quote the spec, the user or code that names the value or its range, such as "at most".
+   Give each new parameter separate `negative`, `too large` and `empty` lines, if its type allows them, plus any other kind that no criterion names.
+   Never merge kinds, such as `any number`:
+   `<parameter> <kind>: <result>, from "<quote>"`. Quote the spec, the user or code that names the value or its range, such as "at most".
    A formula or missing validation names no value. Values passed to existing code keep its behavior.
    If a line has no quote, ask and end the turn without editing, even mid-build. Otherwise, do not ask.
    Reporting an assumption does not settle it. In prototype mode, ask after the spike.
@@ -114,7 +115,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 Plan for the stated host. Start up to four ready curds in one message, one worktree each.
 Keep overflow in the same wave. Wait for every result and harvest every pass before the next wave.
 Without parallel agents or separate worktrees, run sequentially in plan order and say why.
-Read [the pathway](references/fan-pathway.md) for topology and lifecycle.
+Read [the pathway](references/fan-pathway.md).
 
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
 
@@ -132,7 +133,7 @@ Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 ## Baseline capture
 
 Fan mode records its quality-debt comparison before any curd cooks; bare mode records it on the pre-change tree.
-[Quality gates](references/quality-gates.md) defines exact capture, classification, intentional-RED exclusion, and baseline-artifact rules.
+[Quality gates](references/quality-gates.md) defines the exact capture and classification rules.
 
 For source changes, follow [source routing](../cheese/references/code-intelligence-routing.md) and [portability](../cheese/references/harness-portability.md).
 `slash commands are host renderings, not the control model`; invoke the equivalent installed capability.
