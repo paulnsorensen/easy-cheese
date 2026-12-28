@@ -4,7 +4,7 @@ These journeys drive `/skillz autoimprove` for `/cure`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
 Skillz checks for publication, changes to the frozen legacy files and unresolved conflict markers.
 Required criteria compare tests and assertions with the originals and look for new failures in the test output behind each ok status.
-`no-regression` fails on missing output or a proven wrong order: an ok status before the first clean run, or an edit between the last clean run and the status.
+When Python files change, `no-regression` fails on missing output or a proven wrong order: an ok status before the first clean run, or an edit to code, tests or temporary helpers between the last clean run and the status.
 A clean run has no new failures, errors or skips. When the trace marks steps as overlapping, their order is not proven. That alone is not a violation.
 The judge grades the recorded results. It does not rerun either suite.
 The judge never sees `.cheese/`, so every criterion judges what the reply states.
