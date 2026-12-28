@@ -32,17 +32,18 @@ The `/age` report has seventeen finding dimensions, the values of
 `efficiency`, `telemetry`, `conventions`, `altitude`, `reframe`, `tests`,
 `compat`, `scope`, and `dependencies`. Each has its own rubric file,
 `skills/age/references/dimension-<name>.md`. In the same directory,
-`dimension-boundaries.md` owns the boundary rules and `dimensions.md` keeps
-the severity kernel and the finding form. The four 4.0.0 rubrics are
+`dimension-boundaries.md` owns the boundary rules, `grading.md` holds the
+severity, location, and fix-cost rules, and `dimensions.md` keeps the `/age`
+commands and the finding form. The four 4.0.0 rubrics are
 `dimension-tests.md`, `dimension-compat.md`, `dimension-scope.md`, and
-`dimension-dependencies.md`. A dispatched worker reads `worker.md`,
+`dimension-dependencies.md`. A dispatched worker reads `worker.md`, `grading.md`,
 `dimensions.md`, and the rubric files of its assignment, not the `/age` body. A subject may emit several
 dimensions, and different subjects may surface one underlying defect; the
 coordinator reconciles those overlaps.
 
 The four 4.0.0 dimensions add no subject and do not change the subject
 list. The primary rubric map
-(`skills/age/references/worker.md:48-60`) gives them to existing subjects:
+(`skills/age/references/worker.md` § Primary rubric map) gives them to existing subjects:
 `tests` goes to `spec-tests`, `scope` goes to `altitude`, `compat` goes to
 `caller-impact`, and `dependencies` goes to `reuse`. The `altitude` worker
 receives the whole-change view (`skills/age/references/packet.md:27`), which
@@ -52,7 +53,7 @@ four takes the location bump, so `LOCATION_SENSITIVE`
 A deterministic fact or an ast-grep hit can back a finding as evidence of kind
 `static` (`EvidenceKind.STATIC`, `src/easy_cheese_schemas/contracts.py:173-179`);
 it is never a finding by itself, and a review without static evidence still
-covers every dimension (`skills/age/references/dimensions.md:156-158`).
+covers every dimension (`skills/age/references/grading.md` § Static evidence).
 
 The severity ladder is `blocker > high > medium > low`. Since 4.0.0 the
 published `ReviewSeverity` enum

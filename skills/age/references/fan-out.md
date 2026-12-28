@@ -99,7 +99,7 @@ Never serialize independent work merely by waiting for each result before issuin
 `worker.md` § Output and ownership defines what a worker returns and what it leaves to the coordinator.
 
 Every worker prompt names its reference files in this directory by resolved path.
-The files are `worker.md`, `dimensions.md`, and `dimension-<name>.md` for each primary dimension of the assignment.
+The files are `worker.md`, `grading.md`, `dimensions.md`, and `dimension-<name>.md` for each primary dimension of the assignment.
 `worker.md` § Primary rubric map gives the primary dimensions of each subject.
 Tell the worker to read those files directly in one read call.
 Tell the worker not to load `/age`.

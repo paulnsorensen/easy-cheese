@@ -9,7 +9,7 @@ Review whether behavior sits at the right abstraction level and has the right ow
 | `medium` | Assign `medium` when a wrapper, split, or owner mismatch adds a measurable layer or repeats a decision across callers |
 | `low` | Assign `low` when a local placement mismatch has a named owner, better placement, and one concrete contained cost |
 
-When an approved design intentionally chooses the current placement, treat a contrary observation as an explicit decision for the user to confirm or reject. Do not turn an altitude preference into an automatic `/cure` rewrite; the recommendation must preserve the approved decision or explicitly request that it be changed.
+When an approved design intentionally chooses the current placement, treat a contrary observation as an explicit decision for a person to confirm or reject. Do not turn an altitude preference into an automatic rewrite; the recommendation must preserve the approved decision or explicitly request that it be changed.
 
 Boundaries: `dimension-boundaries.md` owns every ownership rule. Read that table before you assign a dimension.
 
