@@ -8,10 +8,10 @@ SKILLS = Path(__file__).resolve().parents[2] / "skills"
 def test_trigger_requires_steering_not_automatic_full() -> None:
     policy = (SKILLS / "cheese/references/routing-policy.md").read_text()
     triggers = policy.split("## Leverage triggers")[1].split("## ")[0]
-    assert "full ceremony" not in triggers
-    assert "user mode" in triggers and "strong review" in triggers
-    assert "mold/references/tiers.md" in triggers
-    assert "Light or Full" in triggers
+    assert "full ceremony" not in triggers.lower()
+    assert "pass every fired id" in triggers and "user mode" in triggers
+    assert "rules out Quick" in triggers and "strong review" in triggers
+    assert "Light or Full" in triggers and "../../mold/references/tiers.md" in triggers
 
 
 def test_cook_summary_names_all_four_inline_conditions() -> None:
