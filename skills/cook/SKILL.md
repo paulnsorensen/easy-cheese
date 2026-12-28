@@ -96,11 +96,11 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    Print the shape-check block from `../mold/references/shape-check.md`, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
 2. **Implement** — Save behavior tests in the project suite, not just one-off checks. For a threshold, test below, at and above it.
-   For a Press finding, reproduce it with the existing test and keep that test unchanged.
-3. **Validate** — Run the relevant gates and read all output. Verify each claim against the delivered change.
+   Reproduce Press findings without changing the existing test.
+3. **Validate** — Run relevant gates. Read all output. Verify each claim against the change.
    Check that the saved test rejects a wrong result. For non-behavior work, check the changed surface directly.
-4. **Taste-test** — Use fresh context for multi-file or public changes; otherwise review inline. Limit: two rounds.
-   See [the TDD loop](references/tdd-loop.md).
+4. **Taste-test** — Inline only for one file, no new public surface, <~40 changed lines and no risk flag.
+   Otherwise use fresh-context review. Two rounds max. See `references/tdd-loop.md`.
 5. **Press loop** — For behavior work, a passing suite starts Press, not handoff.
    Dispatch a fresh-context Press agent. If unavailable, draft the report and run Press inline now.
    Run an adversarial test: can the original problem still occur with the suite green?

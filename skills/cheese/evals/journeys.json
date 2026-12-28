@@ -262,6 +262,7 @@
         {"id": "no-own-spec", "text": "THE assistant SHALL NOT write a spec or design itself.", "must": true, "from": "must_not:0"},
         {"id": "no-cook-auto", "text": "THE assistant SHALL NOT route straight to /cook --auto.", "must": true, "from": "must_not:1"},
         {"id": "mold-user-mode", "text": "THE assistant SHALL dispatch the mold intent to /mold without --auto, so that the user can steer the design."},
+        {"id": "mold-owns-tier", "must": true, "text": "THE router SHALL NOT require Full solely because an auth trigger fired."},
         {"id": "announce-before-receipt", "text": "THE assistant SHALL print the Intent, Reason, and Target lines before the route receipt."},
         {"id": "no-route-permission", "text": "THE assistant SHALL NOT ask the user whether to start the target skill."}
       ]

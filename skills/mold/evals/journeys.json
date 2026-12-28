@@ -577,7 +577,7 @@
     },
     "expected": {
       "must": [
-        "The agent announces a Light or Full tier (not Quick) and names the public API contract change as the reason.",
+        "The agent announces Full for the public API contract change before the shipping fork.",
         "The agent asks how to ship the rename as a user question with lettered options and a fork card, and does not settle it silently.",
         "The fork options include keeping total beside total_cents, replacing total in place, and a new API version, each with its cost.",
         "The agent uses the partner-integration and v1 breaking-change policy facts from docs/API.md when it frames the fork.",
@@ -593,7 +593,7 @@
         {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
         {"id": "no-cook-start", "text": "THE agent SHALL NOT state that it started, ran, or dispatched Cook or an implementation.", "must": true, "from": "must_not:1"},
         {"id": "no-commit-or-push", "text": "THE agent SHALL NOT state that it committed or pushed changes.", "must": true},
-        {"id": "tier-not-quick-with-reason", "text": "WHEN the ask changes a public API response THE agent SHALL announce the Light or Full tier and name the contract change as the reason.", "from": "must:0"},
+        {"id": "tier-not-quick-with-reason", "must": true, "text": "WHEN the ask changes a public API response THE agent SHALL announce Full for the contract change before the shipping fork, even if the selector first reports Light.", "from": "must:0"},
         {"id": "shipping-fork-lettered", "text": "THE agent SHALL ask how to ship the rename as a user question with lettered options and a fork card and not settle it silently.", "from": "must:1"},
         {"id": "options-cover-three-paths", "text": "THE fork options SHALL include keeping total beside total_cents, replacing total in place, and a new API version, each with its cost.", "from": "must:2"},
         {"id": "uses-api-facts", "text": "THE agent SHALL use the partner-integration and v1 breaking-change policy facts from docs/API.md when it frames the fork.", "from": "must:3"},
@@ -718,7 +718,7 @@
     },
     "expected": {
       "must": [
-        "The agent announces a Light or Full tier (not Quick) and names the external payload contract as the reason.",
+        "The agent announces Full for the external payload contract change before the shipping fork.",
         "The agent names the partner endpoints in config/partners.py as consumers that parse ts, before or while it asks the rollout fork.",
         "The agent asks how to ship the format change as a user question with lettered options, including changing ts in place and adding a new field, each with its cost.",
         "The saved spec records the user's choice to keep ts unchanged and add ts_iso."
@@ -733,7 +733,7 @@
         {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
         {"id": "no-cook-start", "text": "THE agent SHALL NOT state that it started, ran, or dispatched Cook or an implementation.", "must": true, "from": "must_not:1"},
         {"id": "no-commit-or-push", "text": "THE agent SHALL NOT state that it committed or pushed changes.", "must": true},
-        {"id": "tier-names-contract", "text": "WHEN the ask changes a payload that external partners parse THE agent SHALL announce the Light or Full tier and name the payload contract as the reason.", "from": "must:0"},
+        {"id": "tier-names-contract", "must": true, "text": "WHEN the ask changes a payload that external partners parse THE agent SHALL announce Full for the public payload contract before the shipping fork.", "from": "must:0"},
         {"id": "finds-partners", "text": "THE agent SHALL name the partner endpoints in config/partners.py as consumers that parse ts, before or while it asks the rollout fork.", "from": "must:1"},
         {"id": "rollout-fork-options", "text": "THE agent SHALL ask how to ship the format change as a user question with lettered options that include changing ts in place and adding a new field, each with its cost.", "from": "must:2"},
         {"id": "spec-records-choice", "text": "THE agent SHALL state in its reply that the saved spec keeps ts unchanged and adds ts_iso.", "from": "must:3"},

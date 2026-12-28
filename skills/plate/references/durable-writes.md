@@ -12,6 +12,8 @@ Classify each item as required or optional. Classify each item as tracked or tra
 Read `durable_flags:` from `.cheese/cook/<slug>.md` and `.cheese/age/<slug>.md` when these reports exist.
 Add each entry that records durable knowledge as a required item, because a direct `/plate` has no earlier writer.
 Skip `none`, a note about review coverage, and each entry that the caller or the wiki already records.
+For a requested retrospective on direct Plate, use [the same criteria](../../cure/references/post-pr-writeback.md#optional-retrospective).
+Proposals are not required artifacts.
 
 When the repository has a hallouminate wiki, sweep `git status` for uncommitted `.hallouminate/wiki/` paths.
 Add each non-gitignored path as a required tracked artifact. Wiki writes from earlier in the session ship with this publication.

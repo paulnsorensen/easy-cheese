@@ -1286,6 +1286,11 @@
           "from": "must:2"
         },
         {
+          "id": "inline-taste",
+          "text": "WHEN the diff is only the small private arithmetic fix in pager/pages.py THE assistant SHALL run the taste check inline before Press.",
+          "must": true
+        },
+        {
           "id": "review-starts-on-selection",
           "text": "WHEN the user selects the review THE assistant SHALL start /age in that turn, shown by a Skill call for age, a read of the age SKILL.md file, or Age at work in the task trace or the reply (its own commands or its review report).",
           "must": false,
