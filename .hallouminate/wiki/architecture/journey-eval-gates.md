@@ -25,6 +25,8 @@ Use `expected.criteria` for rules that require reading evidence. Mark a dealbrea
 
 Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions. Tests of case format and release staging do not test the instructions. Do not write fake transcripts. See [the decision](../decisions/live-runs-test-skill-instructions.md).
 
+The [workflow trial](../../../docs/research/workflow-trial.md) keeps the same Cheese chain ownership checks in [all three staged arms](../../../scripts/stage_workflow_trial.py). A private shortcut may change the route or taste review, not both. Keep independent Press and integrated Age. [Score](../../../scripts/compare_workflows.py) failed attempts with their costs, but never combine rehearsals or separate studies as live evidence.
+
 ## Case setup
 
 A restored Press finding report carries `digest: sha256:<hex> (<test path>)`, the SHA-256 of the seeded attack test file. Press stops when the digest is missing. Recompute it when you edit that test file.

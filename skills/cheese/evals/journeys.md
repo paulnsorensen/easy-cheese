@@ -6,7 +6,7 @@ Every case carries `expected.criteria`: one criterion per `must` and `must_not` 
 
 | ID | Behavior | Cases |
 |---|---|---|
-| `CHEESE-1` | Routes each input shape to the correct target skill. | `cheese-route-1`, `cheese-route-2`, `cheese-route-3`, `cheese-route-4`, `cheese-route-5`, `cheese-route-6`, `cheese-clarify-1`, `cheese-clarify-2`, `cheese-safe-1`, `cheese-safe-2`, `cheese-continue-3`, `cheese-guard-1`, `cheese-guard-2`, `cheese-steer-1`, `cheese-steer-2` |
+| `CHEESE-1` | Routes each input shape to the correct target skill. A trigger sends design choices to the user, not automatically to Full. | `cheese-route-1`, `cheese-route-2`, `cheese-route-3`, `cheese-route-4`, `cheese-route-5`, `cheese-route-6`, `cheese-clarify-1`, `cheese-clarify-2`, `cheese-safe-1`, `cheese-safe-2`, `cheese-continue-3`, `cheese-guard-1`, `cheese-guard-2`, `cheese-steer-1`, `cheese-steer-2` |
 | `CHEESE-2` | Announces Intent, Reason, and Target before it dispatches. | `cheese-route-1`, `cheese-route-2`, `cheese-route-3`, `cheese-route-4` |
 | `CHEESE-3` | Ends the routing block with one well-formed route receipt that matches its fast or escalated path. | `cheese-route-1`, `cheese-route-2`, `cheese-route-3`, `cheese-route-4`, `cheese-route-5`, `cheese-route-6`, `cheese-clarify-1`, `cheese-clarify-2`, `cheese-safe-1`, `cheese-continue-1`, `cheese-guard-2`, `cheese-steer-1`, `cheese-steer-2` |
 | `CHEESE-4` | Asks exactly one clarifying question on vague input, dispatches nothing, and re-routes on the answer. | `cheese-clarify-1`, `cheese-clarify-2` |

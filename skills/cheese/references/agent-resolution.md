@@ -73,7 +73,7 @@ Do not change those facts between a phase report and its handoff.
 
 ## Roles x tiers (spawn-primitive power and effort per role)
 
-Each role's spawn-primitive `minimum_power` and `effort` defaults, harness-agnostic (harness-specific model/tier bindings live in `routing-policy.md`'s Roles x tiers table):
+Resolve these defaults against the current harness inventory. The host owns the mapping from roles to model IDs.
 
 | Role | Minimum power | Effort | Notes |
 |---|---|---|---|
@@ -121,6 +121,11 @@ Apply the resolution order.
 Record the resolved `model`, `power`, and `effort` in that phase's `agent_resolution` block.
 Different models in consecutive phases are normal.
 An unknown `resolved.model` is a degraded dispatch and requires `degraded: true`.
+
+Check the observed model and effort in the host's execution record, not just the requested settings.
+Keep the request intact. Record the actual selection in the accepted attempt and `resolved`.
+If the host cannot confirm effort, keep the configured effort in the typed block and note `observed effort: unknown` in the report.
+Mark missing evidence as degraded. Exclude unknown or mismatched settings from controlled comparisons.
 
 ## Local skill tables
 
