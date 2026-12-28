@@ -21,6 +21,8 @@
 
 A portable, harness-agnostic Agent Skills toolkit for any [Agent Skills](https://agentskills.io/specification)-compatible harness. Each skill uses `SKILL.md` as its instruction surface. Python-backed skills also ship a self-contained runtime archive. The toolkit requires no custom agents or repo-wide MCP server. The vocabulary (mold, culture, cook, press, age, cure) describes a workflow that you can use in whole or in part.
 
+Read the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md) for what you can delegate, what stays yours to decide, and what we owe you in return.
+
 ## Contents
 
 - [Why cheese?](#why-cheese-two-reasons)

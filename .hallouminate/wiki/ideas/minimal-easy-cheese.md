@@ -1,8 +1,8 @@
 # Minimal easy-cheese
 
 Working discussion — 2026-10-18, updated 2026-10-22.
-This page tests a simpler design against the [manifesto](../easy-cheese-manifesto.md).
-The manifesto's rulings section records what the owner decided; this page keeps the proposals and the evidence.
+This page tests a simpler design against the [manifesto](../../../MANIFESTO.md).
+The [wiki decision record](../easy-cheese-manifesto.md#rulings) lists the owner's rulings. This page keeps the proposals and the evidence.
 
 ## The smallest coherent shape
 

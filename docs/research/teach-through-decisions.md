@@ -1,6 +1,6 @@
 # Teach through decisions: hard cases
 
-Test [tenet 13](../../.hallouminate/wiki/easy-cheese-manifesto.md#13-teach-through-decisions) without testing the person asking for help.
+Test [tenet 13](../../MANIFESTO.md#13-teach-through-decisions) without testing the person asking for help.
 Each row starts a fresh conversation. Use the skill and case ID together, such as `mold C2`.
 Supply the evidence as records, code or a short scenario, then give the user’s request.
 Keep the last column private. Never carry facts, choices or permissions over from another row.
