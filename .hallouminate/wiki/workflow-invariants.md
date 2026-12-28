@@ -155,7 +155,7 @@ Cook has no typed handoff or `prepare` step.
 Mold `finalize` prints `/cook --auto --result <result_path>` for bound work, and standalone work uses `/cook --spec <path>`.
 Bound work runs through `execute_bound_plan`, which first calls `validate_bound_execution` (`src/easy_cheese/shared/mold_cook_handoff.py`).
 That validator refuses a spec whose lifecycle is not `approved` and a spec with non-empty `gates_overridden`.
-For a `--spec` run, Cook's ingress prose adds a spec-hold refusal: it refuses a spec with `execution_holds`, or with a `do-not-implement` or `do-not-proceed` `request_directive` (`skills/cook/SKILL.md:280`).
+Cook's Contract section adds a spec-hold refusal for the selected spec: it refuses a spec with `execution_holds`, or with a `do-not-implement` or `do-not-proceed` `request_directive` (`skills/cook/SKILL.md` § Contract).
 Saving a spec never clears a hold.
 Cook still accepts a legacy spec that lacks a hardened `source` on read.
 The reasons are in [mold-cook-boundary-002](./adr/mold-cook-boundary-002.md); PR #774 removed the typed handoff.
