@@ -468,7 +468,7 @@ An unresolved fork is the location of DocumentStatus and lifecycle policy. It ca
 7. **Specify manifest references.** Avoid changing persistence without migration and offline-read rules.
 8. **Place RoadmapModel.** Export it only after ownership and lifecycle status are decided.
 9. **Regenerate schemas and bundles.** Confirm deterministic output.
-10. **Run the repository gate.** just check is the only local shippability signal.[^22]
+10. **Run the repository gate.** Run the focused tests locally. CI runs `just ci`, the full gate.[^22]
 
 ## Verification criteria
 
@@ -484,7 +484,7 @@ The consolidation effort is complete when:
 - writer-view and canonical validation policies are explicit and tested;
 - schema generation is deterministic;
 - all skill bundles consume the schema distribution rather than private duplicate models;
-- just check passes.
+- `just ci` passes in CI.
 
 ## Decision ledger
 
@@ -559,4 +559,4 @@ The consolidation effort is complete when:
 [^19]: .hallouminate/wiki/architecture/workflow-contract-map.md:57-79; repository-wide symbol search under src/ and skills/, verified 2026-08-29.
 [^20]: src/easy_cheese_schemas/_document_rules_compiler.py:16-69; scripts/render_generated_regions.py:117-149,219-242; src/easy_cheese/shared/document_rules.py:1-43; src/easy_cheese/skills/mold/validate_spec.py:132-334.
 [^21]: /home/paul/Dev/milknado/src/milknado/domains/wiki/model.py:19-236; /home/paul/Dev/milknado/docs/adr/formalize-roadmap-graph-schema-002.md:5-20.
-[^22]: AGENTS.md: Single Quality Gate.
+[^22]: AGENTS.md: Local checks and CI.

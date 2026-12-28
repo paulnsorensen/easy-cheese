@@ -498,10 +498,14 @@ class TestCliDegradeToFile:
     write an empty/binary file."""
 
     def test_out_with_degraded_svg_writes_mermaid(
-        self, gate_graph: _GateGraphModule, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self,
+        gate_graph: _GateGraphModule,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
-        if gate_graph.dot_available():
-            pytest.skip("dot present: svg would render binary, not degrade")
+        # Forced, so the degrade path also runs on a host that has graphviz.
+        monkeypatch.setattr(gate_graph, "dot_available", lambda: False)
         out = tmp_path / "graph.svg"
         rc = gate_graph.main(["--render", "svg", "--out", str(out)])
         assert rc == 0

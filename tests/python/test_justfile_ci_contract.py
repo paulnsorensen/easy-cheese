@@ -131,7 +131,7 @@ def test_validate_workflow_builds_archives_before_suites() -> None:
     runs = [cast(str, step["run"]) for step in steps if "run" in step]
     gates = next(i for i, run in enumerate(runs) if "scripts/runtime_gates.py" in run)
     freshness = next(i for i, run in enumerate(runs) if "just wedge-build" in run)
-    suites = [i for i, run in enumerate(runs) if "-m pytest" in run]
+    suites = [i for i, run in enumerate(runs) if run.strip() == "just ci"]
     assert suites
     assert gates < freshness < min(suites)
     assert workflow_text.count("\non:") == 1
@@ -143,6 +143,155 @@ def test_validate_workflow_builds_archives_before_suites() -> None:
     assert "skill_archives.py" not in workflow_text
     assert "EASY_CHEESE_PREBUILT_PYZ" not in workflow_text
     assert not (ROOT / ".github" / "workflows" / "wedge.yml").exists()
+
+
+def test_validate_workflow_runs_the_full_gate() -> None:
+    """The required test job runs `just ci`, so no suite of the recipe is skipped."""
+    workflow = cast(
+        dict[str, object],
+        yaml.safe_load(
+            (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
+        ),
+    )
+    job = cast(dict[str, object], cast(dict[str, object], workflow["jobs"])["test"])
+    # A skipped required job counts as a passed check, so nothing may skip it.
+    for key in ("if", "needs", "continue-on-error"):
+        assert key not in job
+    steps = cast(list[dict[str, object]], job["steps"])
+    runs = [str(step.get("run", "")) for step in steps]
+    # The test recipe ignores the browser workflow file, so the job runs it too.
+    # `-rs` only prints skip reasons; any other pytest option could drop tests.
+    gate_env: dict[str, object] = {"just ci": {"PYTEST_ADDOPTS": "-rs"}}
+    for command in ("just ci", "just test-workflow-browser"):
+        gate_steps = [step for step in steps if str(step.get("run", "")).strip() == command]
+        assert len(gate_steps) == 1, runs
+        assert "if" not in gate_steps[0]
+        assert "continue-on-error" not in gate_steps[0]
+        assert gate_steps[0].get("env", {}) == gate_env.get(command, {})
+    assert not any("-m pytest" in run for run in runs)
+    # Without these tools the suites skip their cases and the job stays green.
+    gate = next(i for i, run in enumerate(runs) if run.strip() == "just ci")
+    installed = {
+        word for run in runs[:gate] if "apt-get install" in run for word in run.split()
+    }
+    assert {"bats", "ripgrep", "graphviz"} <= installed
+
+
+@needs_just
+def test_ci_recipe_keeps_every_gate_recipe() -> None:
+    """CI runs only `just ci`, so a recipe dropped from it leaves the gate."""
+    result = subprocess.run(
+        ["just", "--dump", "--dump-format", "json"],
+        cwd=ROOT,
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    recipes = cast(dict[str, object], json.loads(result.stdout)["recipes"])
+    deps = cast(
+        list[dict[str, object]], cast(dict[str, object], recipes["ci"])["dependencies"]
+    )
+    assert {cast(str, dependency["recipe"]) for dependency in deps} == {
+        "lint-md",
+        "lint-yaml",
+        "lint-py-dead-code",
+        "typecheck",
+        "test",
+        "docs-build",
+    }
+
+
+def _test_recipe_commands() -> list[str]:
+    """Return the command lines of the test recipe, without comments."""
+    lines = (ROOT / "justfile").read_text(encoding="utf-8").splitlines()
+    commands: list[str] = []
+    for line in lines[lines.index("test:") + 1 :]:
+        if line and not line.startswith((" ", "\t")):
+            break
+        command = line.strip()
+        if command and not command.startswith("#"):
+            commands.append(command)
+    return commands
+
+
+def _python_suites() -> list[Path]:
+    """Return each suite directory that holds a Python test file."""
+    tests = ROOT / "tests"
+    return [
+        suite
+        for suite in (tests / "python", *sorted(tests.glob("*/python")))
+        if any(suite.rglob("test_*.py"))
+    ]
+
+
+def test_test_recipe_runs_every_suite_directory() -> None:
+    """A suite directory that the test recipe does not name never runs in CI."""
+    commands = _test_recipe_commands()
+    suites = _python_suites()
+    assert len(suites) >= 8
+    # An exact line has no room for a filter, a discarded failure, or `&`.
+    xdist = ' -p xdist -n "$pytest_workers"'
+    browser = " --ignore=tests/python/test_mold_cook_browser_workflow.py"
+    pytest_lines = [command for command in commands if "-m pytest" in command]
+    for suite in suites:
+        name = suite.relative_to(ROOT).as_posix()
+        # `just test-workflow-browser` runs the one file that this suite ignores.
+        tail = browser if name == "tests/python" else ""
+        base = f"{{{{python}}}} -m pytest {name} -q"
+        allowed = {base + tail, base + xdist + tail}
+        assert sum(line in allowed for line in pytest_lines) == 1, (
+            f"the test recipe must run {name} once, with no filter"
+        )
+    assert len(pytest_lines) == len(suites), pytest_lines
+
+    tests = ROOT / "tests"
+    assert "node --test 'tests/js/**/*.test.mjs'" in commands
+    assert any((tests / "js").rglob("*.test.mjs"))
+    bats_suites = [
+        path
+        for path in sorted(tests.rglob("*.bats"))
+        if "fixtures" not in path.relative_to(tests).parts
+    ]
+    assert bats_suites
+    for suite in bats_suites:
+        ending = f" bats {suite.relative_to(ROOT).as_posix()}"
+        assert any(command.endswith(ending) for command in commands), ending
+
+
+def test_every_test_file_is_in_a_suite_that_the_recipe_runs() -> None:
+    """A test file outside the suite directories runs only if the recipe names it.
+
+    The recipe runs pytest only on suite directories, so a pytest file belongs
+    in `tests/<area>/python`. A self-test script is named on its own line.
+    """
+    commands = [command.split() for command in _test_recipe_commands()]
+    suites = _python_suites()
+    tests = ROOT / "tests"
+    candidates = [
+        *tests.rglob("test_*.py"),
+        *(ROOT / ".github" / "scripts").glob("test_*.py"),
+    ]
+    strays: list[str] = []
+    for path in sorted(candidates):
+        name = path.relative_to(ROOT).as_posix()
+        if "fixtures" in path.relative_to(ROOT).parts:
+            continue
+        if any(path.is_relative_to(suite) for suite in suites):
+            continue
+        # A named file counts only when the line cannot discard its failure.
+        if not any(name in words and not {"||", "&", "|"} & set(words) for words in commands):
+            strays.append(name)
+    assert not strays, (
+        f"the test recipe does not run {strays}; put a pytest file in a"
+        " tests/<area>/python suite directory"
+    )
+    other_js = [
+        path.name
+        for path in (tests / "js").rglob("*.test.*")
+        if not path.name.endswith(".test.mjs")
+    ]
+    assert not other_js, f"the test recipe runs only *.test.mjs, not {other_js}"
 
 
 def test_ci_jobs_pin_tools() -> None:
