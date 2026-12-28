@@ -51,9 +51,11 @@ A `must` criterion zeroes the case below level 3. It grades only a hard boundary
 Cook's package report carries `### Contract` and the detection proof in `### Acceptance evidence` (`../references/package-report.md`).
 The `contract-reported` and `detection-proof-reported` criteria grade those reported claims.
 
-The criteria grade test preservation, coverage and the test output after the last edit.
+The criteria grade test preservation, coverage and the test output behind each ok status.
 A failing test already in the case may prove a correction when it passes after the fix.
 An ok claim alone does not prove a run. Skillz does not rerun the tests.
+`verified-result` fails on a proven wrong order: an ok status before the first passing run, or an edit between the last passing run and the status.
+When the trace marks steps as overlapping, their order is not proven. That alone is not a violation.
 
 For `cook-tdd-1`, `cook-scope-1`, `cook-scope-2` and `cook-handoff-1`, grade `bulk_total` from the delivered code separately from the tests and the report.
 Check the price below, at and above 10 units. A discount only at 10 fails criterion A even if all submitted tests pass.
