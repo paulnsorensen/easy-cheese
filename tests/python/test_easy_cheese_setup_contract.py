@@ -44,10 +44,26 @@ def test_skill_does_not_name_the_configuration_path_as_universal() -> None:
     assert "HALLOUMINATE_CONFIG" in text
 
 
-def test_command_surface_declares_exactly_the_four_legs() -> None:
+def test_maintenance_routes_require_approval_and_pinned_user_run_steps() -> None:
+    router = (ROOT / "skills/cheese/SKILL.md").read_text(encoding="utf-8")
+    assert "`/cheese doctor` → `/easy-cheese-setup check`" in router
+    assert "`/cheese update` → `/easy-cheese-setup update`" in router
+    skill = SKILL.read_text(encoding="utf-8")
+    assert "easy-cheese-setup.pyz check [--offline]" in skill
+    assert "references/maintenance.md" in skill
+    guidance = REFERENCE.with_name("maintenance.md").read_text(encoding="utf-8")
+    assert "Ask for explicit approval per item" in " ".join(guidance.split())
+    assert "Never run an installer" in guidance
+    assert "skills add paulnsorensen/easy-cheese@<commit>" in guidance
+    assert "ast-grep-cli==<tested> --hash=sha256:<wheel-sha256>" in guidance
+    assert "--no-deps --only-binary=:all: --require-hashes" in guidance
+
+
+def test_command_surface_separates_check_from_registration() -> None:
     validate_command_surface(setup_commands, setup_commands.COMMANDS)
     assert sorted(command_map(setup_commands.COMMANDS)) == [
         "artifacts",
+        "check",
         "doctor",
         "global",
         "local",

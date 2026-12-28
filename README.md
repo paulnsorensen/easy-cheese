@@ -169,7 +169,7 @@ Workflow skills name preferred tools when they help, with bounded fallbacks for 
 | Tool | Helps with | Fallback |
 | --- | --- | --- |
 | tilth (MCP) | AST-aware read/search/edit and dependency context | Native AST/LSP/anchored-edit tools per the shared routing contract |
-| `sg` (ast-grep) | Structural pattern matching and codemods (`sg --rewrite`) with metavariables | LSP or tilth for symbol/caller questions; anchored edits for non-structural block changes |
+| `ast-grep` (also `sg`) | Structural pattern matching and codemods (`sg --rewrite`) with metavariables | LSP or tilth for symbol/caller questions; anchored edits for non-structural block changes |
 | Context7 (MCP) | Library and API documentation | repo docs, package docs, vendor pages, web search |
 | Tavily (MCP) | Current web/vendor research | host web search or user-supplied sources |
 | LSP / [Serena](https://github.com/oraios/serena) (MCP) | Type-aware xrefs (`find_referencing_symbols`, `find_implementations`), symbol-bounded edits (`rename_symbol`, `replace_symbol_body`, `safe_delete_symbol`), and LSP diagnostics | `sg`, `tilth_search`, targeted reads via tilth |
@@ -207,6 +207,18 @@ npx skills@latest add paulnsorensen/easy-cheese --all
 After install, start with `/cheese` if you're not sure which wheel to cut into
 first, or jump straight to a specific skill like `/cook`, `/age`, or
 `/pasteurize`. There is no required follow-up setup skill.
+
+### Check an installation
+
+- `/cheese doctor` compares the installed skills beside the setup archive with the published
+  `dist` tree. It lists optional tools on your path without running them.
+- `/cheese update` runs the same check. It offers user-run steps for Easy Cheese or a compatible,
+  hash-pinned ast-grep wheel only after checking the source and scope. Approve each item separately.
+  Neither command installs anything or changes Hallouminate registration.
+
+Both read public metadata from GitHub and PyPI. Add `--offline` for local paths only.
+A difference can be a local edit, not an available upgrade.
+See [what the check verifies](skills/easy-cheese-setup/references/maintenance.md).
 
 ### Claude Code (manual)
 

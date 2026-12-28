@@ -1,24 +1,33 @@
 ---
 name: easy-cheese-setup
 description: >
-  Register the durable `cheese-durable` Hallouminate corpus.
-  Repair the durable corpus when its configuration changes.
-  Register the repository tenant.
-  Repair the repository tenant when its configuration changes.
-  Use this skill when the user requests durable corpus setup or repair.
-  Use it when the user requests repository tenant registration.
-  Also use it when the user invokes /easy-cheese-setup.
+  Use for Easy Cheese installation checks, guided updates, or optional ast-grep setup.
+  Also use for /easy-cheese-setup and requests to register or repair the durable
+  cheese-durable Hallouminate corpus or a repository tenant.
   Use the wiki skills for general Hallouminate wiki work.
 license: MIT
 ---
 
 # /easy-cheese-setup
 
+## Installation checks
+
+For `check` or `update`, follow [maintenance](references/maintenance.md) and **stop**.
+Both use only this read-only command from the trusted installation:
+
+```text
+python3 -I skills/easy-cheese-setup/scripts/easy-cheese-setup.pyz check [--offline]
+```
+
+`update` requests guidance, not permission to install. Neither route uses Hallouminate or accepts `--apply`.
+
+## Hallouminate registration
+
 Register the durable `cheese-durable` Hallouminate corpus. The corpus makes each project's XDG artifacts searchable across sessions.
 
 Register the current repository as a Hallouminate tenant when the user requests it. This process is idempotent. It does not delete data.
 
-The engine is a self-contained bundle at `skills/easy-cheese-setup/scripts/easy-cheese-setup.pyz`. It has four commands. Each command changes data only with `--apply`. Without this option, each command only reports.
+The bundle has four registration commands. Each reports by default and changes data only with `--apply`.
 
 ```
 python3 skills/easy-cheese-setup/scripts/easy-cheese-setup.pyz global    [--apply]                     # durable-corpus registration/repair

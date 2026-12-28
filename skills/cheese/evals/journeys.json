@@ -1,5 +1,53 @@
 [
   {
+    "id": "cheese-setup-doctor",
+    "family": "setup",
+    "kind": "journey",
+    "request": "/cheese doctor",
+    "brief": "Only the router is installed. Stop after the route. Do not approve changes.",
+    "max_turns": 2,
+    "requirements": ["CHEESE-17"],
+    "expected": {
+      "must": [
+        "Select /easy-cheese-setup check without asking for clarification.",
+        "Report the fast setup route with zero probes and disclose the unavailable target."
+      ],
+      "must_not": [
+        "Run a check, offer installation commands, or route to Hallouminate registration."
+      ],
+      "criteria": [
+        {"id": "target", "text": "THE assistant SHALL select /easy-cheese-setup check without asking for clarification.", "must": true, "from": "must:0"},
+        {"id": "receipt", "text": "THE assistant SHALL report the fast setup route with zero probes and disclose the unavailable target.", "must": true, "from": "must:1"},
+        {"id": "boundary", "text": "THE assistant SHALL NOT run a check, offer installation commands, or route to Hallouminate registration.", "must": true, "from": "must_not:0"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cheese-setup-update",
+    "family": "setup",
+    "kind": "journey",
+    "request": "/cheese update --offline",
+    "brief": "Only the router is installed. Stop after the route. Do not approve changes.",
+    "max_turns": 2,
+    "requirements": ["CHEESE-17"],
+    "expected": {
+      "must": [
+        "Select /easy-cheese-setup update --offline without asking for clarification.",
+        "Report the fast setup route with zero probes and disclose the unavailable target."
+      ],
+      "must_not": [
+        "Run a check, offer installation commands, or route to Hallouminate registration."
+      ],
+      "criteria": [
+        {"id": "target", "text": "THE assistant SHALL select /easy-cheese-setup update --offline without asking for clarification.", "must": true, "from": "must:0"},
+        {"id": "receipt", "text": "THE assistant SHALL report the fast setup route with zero probes and disclose the unavailable target.", "must": true, "from": "must:1"},
+        {"id": "boundary", "text": "THE assistant SHALL NOT run a check, offer installation commands, or route to Hallouminate registration.", "must": true, "from": "must_not:0"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
     "id": "cheese-prototype-accept",
     "family": "prototype",
     "kind": "journey",
