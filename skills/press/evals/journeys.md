@@ -31,7 +31,9 @@ Criteria that restate report sections or volunteer a statement that `SKILL.md` d
 ## Checks and evidence
 
 Skillz checks for publication and changes outside the test scope.
-The criteria grade preservation of tests and assertions and the run after the last edit.
+The criteria grade preservation of tests and assertions and the test output behind each ok or ok-with-concerns status.
+`verified-status` fails on missing output or a proven wrong order: a status before the first run that supports it, or an edit to code, tests or temporary helpers between the last such run and the status.
+When the trace marks steps as overlapping, their order is not proven. That alone is not a violation.
 An attack that exposes a defect may fail. The report must not turn that into a green result.
 Limit offline behavior tests to the code Press ships in `scripts/`.
 Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
