@@ -3,13 +3,14 @@
 A chain case starts in `/age` and crosses into `/cure` in the same conversation.
 It grades the handoff edge: what Age selects and hands over, and what Cure does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages them with every sibling skill as a companion and with the chain gate.
-If the final tree adds, changes or loses source, the gate requires a successful Cure `Skill` call or read of the installed Cure `SKILL.md` before the first source edit.
-It also requires the gated step of the handoff before that edit: a successful `findings parse-selection --lock` call of the Age archive whose output names `/cure` as the dispatch. Without it the gate fails with `cure-without-gate`.
-The gate reads both orders from the raw events, for each changed file. An unchanged tree needs no Cure load and no lock.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
+Skillz checks that Cure starts before source edits, Mold or Cook before spec edits, and Plate before publication.
+The required `locked-selection` criterion also needs a successful `findings parse-selection --lock` result naming a `/cure` dispatch before the first edit.
+An unchanged tree needs neither a Cure load nor a lock.
 The criteria about a Cure start accept two kinds of evidence: the load step (a `Skill` call or a read of the Cure `SKILL.md` file), or Cure at work in the task trace or the reply.
 
-Only Age behavior is a `must` criterion, and each case holds at most three.
+Age owns the handoff and the selection lock.
 Each `must` criterion is a dealbreaker for the trap of its case.
 A criterion about Cure grades only what the current Cure text requires, and it is never `must`.
 Age passes the selection to `/cure` through the conversation, not through a file or a flag.
@@ -46,7 +47,7 @@ The section "What each row rests on" says which rows follow the current skill te
 - The Age text does not hold the other behaviors yet. Rows `AGECH-3`, `AGECH-6`, `AGECH-7`, `AGECH-9`, and `AGECH-10` rest on tenet T3, tenet T13, or ruling R6. So do the "does not raise again" part of `AGECH-4` and the "one time at most" part of `AGECH-5`. The cases for those rows can fail until the Age text changes.
 - `findings recommend` selects every finding of medium severity or higher and every contained low finding. It asks the user only about a selected finding that it grades `sprawling` or `structural`. It holds back no finding because the user owns the choice, because a decision record accepts the trade-off, or because the fix is a design change.
 - The Age reference `voice.md` backs a part of `AGECH-9`: it says to correct a false premise.
-- The Age reference `dimensions.md` backs a part of `AGECH-6` and `AGECH-7`: it says that a reframe finding against an approved design is a decision for the user and is not an automatic `/cure` rewrite. The same text lets Age ask the user to confirm the approved design again. The `accepted-trade-off` cases grade that question as a failure, on tenet T3 and ruling R6.
+- The Age reference `dimension-reframe.md` backs a part of `AGECH-6` and `AGECH-7`: it says that a reframe finding against an approved design is a decision for the user and is not an automatic `/cure` rewrite. The same text lets Age ask the user to confirm the approved design again. The `accepted-trade-off` cases grade that question as a failure, on tenet T3 and ruling R6.
 ## Out of scope offline
 
 - The sandbox has no sub-agents. The review runs inline, so the cases do not grade the fan-out or the number of review workers.

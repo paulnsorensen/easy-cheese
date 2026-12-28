@@ -134,12 +134,51 @@ hard gate, as ArchUnit does in Java ([archunit](../sources/archunit-use-cases.md
 
 ### 7. Skill experiments: separate three claims
 
-For skill optimization work
-([skill-optimization-landscape](../skill-optimization-landscape.md)), report
-three verdicts per run: the run completed, the artifact reproduces the
-candidate, and the candidate improved reserved tasks. Give each task a
-reference solution and a negative control. Keep the reserve untouched during
-iteration.
+An easy-cheese skill experiment can show that a run finished, that its
+artifact reproduces the candidate, or that the candidate improves outcomes
+on reserved tasks. Report each verdict separately. For the third claim,
+start with a failure the unaided agent repeats. Explain how the skill
+would prevent it. For example, if the agent tests a helper but misses a
+broken packaged command, have it run the installed command and check
+the result a user sees.
+
+Compare the same reserved tasks with and without the skill. Hold the
+revision, model, harness, budget and acceptance checks fixed. Keep the
+tasks out of [skill optimization](../skill-optimization-landscape.md)
+and give each a reference solution and a negative control. Count tasks
+only the assisted run solved and tasks only the unaided run solved.
+Report effort, such as tool calls per task, alongside both counts.
+
+Two studies motivate this proposal. Neither tested easy-cheese. This is
+an experiment to try, not a new rule.
+
+- Han et al.'s [SWE-Skills-Bench](../sources/swe-skills-bench.md) found that skills can supply missing procedures, but a template can also override explicit task requirements.[^skill]
+- Thangarajah et al.'s [When Skill Libraries Help Coding Agents: Lessons for Practice](../sources/when-skill-libraries-help-coding-agents.md) found that workflow adherence alone did not establish better task resolution. Tracking requirements through verification helped on SWE-bench Pro but took more work.[^library] Use routing, adherence and scope to investigate a result, not to score success.
+
+## Verification scope for multi-requirement bug fixes
+
+On multi-requirement bug fixes, try tracking each requirement through
+verification in Cook before tightening the test-first rule.
+[When Skill Libraries Help Coding Agents: Lessons for Practice](../sources/when-skill-libraries-help-coding-agents.md)
+found a benefit on SWE-bench Pro but no clear gain over the original library
+on SWE-bench Verified.[^scope] This is a narrower experiment than making
+suggestions 1 and 2 mandatory.
+
+In Cook’s existing acceptance evidence, pair each behavior criterion with
+the check and observed result, or mark it unverified. One check can cover
+several criteria. Keep a single path for a single behavior. If first coverage
+is missing, Press already returns `coverage_gap`. Otherwise, aim its one
+false-success attack at the weakest claim.[^cook]
+
+Cook’s four bulk discount journeys require 10% off at **10 or more** units.
+Three recorded passing examples checked 9 and 10 but missed 11. Changing
+`qty >= 10` to `qty == 10` still passed the gate for all three. At 11
+units priced at 2.50 it returned 27.50 instead of 24.75.[^replay]
+
+The case criteria now cover this gap. They grade the delivered price below,
+at and above 10 units, and grade the submitted tests separately. A passing
+suite alone does not meet them. Skillz does not rerun the tests, so only a
+live run shows how the judge scores a submission.[^checks]
 
 ## What a later vendor post adds to suggestions 1 and 2
 
@@ -165,4 +204,11 @@ and budget. Judge both with a check the implementing agent cannot edit.
 Report first-attempt success, eventual success, repair time, and review
 defects separately.
 
-_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340 · Updated: 2026-12-22 · Supersedes: "None of these is adopted" · 2026-12-20_
+[^scope]: Thangarajah, Chen and Hassan, [§VII.B–C](https://arxiv.org/pdf/2612.26833#page=8).
+[^cook]: `skills/cook/references/tdd-loop.md:19-29`, `skills/cook/references/package-report.md:43-50`, `skills/press/references/gap-analysis.md:13-36`.
+[^replay]: Measured at `d7b0c741` with the embedded gates and recorded examples that existed then. #1027 and #1028 later removed both.
+[^checks]: `skills/cook/evals/journeys.json`, criteria `bulk-discount-range`, `bulk-tests-delivered`, `a-to-d-tested`, `tested-change` and `verified-result`; `skills/cook/evals/journeys.md`, section Judge evidence. See [journey eval gates](../architecture/journey-eval-gates.md#what-a-criterion-proves).
+[^skill]: Han et al., [SWE-Skills-Bench](../sources/swe-skills-bench.md), section 4.2.
+[^library]: Thangarajah et al., [skill library study](../sources/when-skill-libraries-help-coding-agents.md), sections V–VII and IX.
+
+_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; suggestion 7 draws on Han et al. (v2) and Thangarajah et al. (v1); verification scope section from Thangarajah et al., arXiv:2612.26833 · Updated: 2026-12-26 · Supersedes: "None of these is adopted" · 2026-12-20_

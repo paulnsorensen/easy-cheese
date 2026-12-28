@@ -51,8 +51,8 @@ A fired trigger, `scope`, and `grand-plan` set step 4, and a precedent does not 
 
 ## The facts
 
-- **Location** — where the choice sits in the code, not what kind of code it is. Use the tiers of [`../../age/references/dimensions.md`](../../age/references/dimensions.md) § Location classification: `class`, `module`, `cross-module`, `contract`. A published surface is `contract`: an exported symbol, a CLI command or flag, `argv` or stdin, a configuration key, a wire or file format, a schema, or an enum value.
-- **Later cost** — how the cost of a later change grows: `contained`, `spreading`, or `structural`, as in [`../../age/references/dimensions.md`](../../age/references/dimensions.md) § Fix-cost-later.
+- **Location** — where the choice sits in the code, not what kind of code it is. Use the tiers of [`../../age/references/grading.md`](../../age/references/grading.md) § Location classification: `class`, `module`, `cross-module`, `contract`. A published surface is `contract`: an exported symbol, a CLI command or flag, `argv` or stdin, a configuration key, a wire or file format, a schema, or an enum value.
+- **Later cost** — how the cost of a later change grows: `contained`, `spreading`, or `structural`, as in [`../../age/references/grading.md`](../../age/references/grading.md) § Fix-cost-later.
 - **Precedent** — a convention in the repository or the user's own words that already decides the choice. Cite it as `path:line` or quote the user. A precedent lowers the step by one, not below step 1. A guess is not a precedent.
 - **Blast radius and confidence** — state them beside each choice. They do not move the step.
 

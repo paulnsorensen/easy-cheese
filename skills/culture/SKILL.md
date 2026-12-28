@@ -30,10 +30,10 @@ For behavioral evaluation, use [the pressure scenarios](references/problem-altit
 Both modes share this reasoning loop.
 
 1. Restate the question or tension in one sentence. If the question rests on a false premise or a loaded assumption, name it.
-2. Identify assumptions, constraints, and decision criteria.
+2. Identify assumptions, constraints, and decision criteria. Then list each thing that must be true for you to verify the claim and the behavior 100%, in the `Proof:` block of [`../cheese/references/verification-conditions.md`](../cheese/references/verification-conditions.md). User-facing mode shows the block before it recommends a direction: no block, no recommendation. Internal mode returns it with the decision.
 3. Explore trade-offs and likely blast radius. When the trade-off hinges on "what does this touch", run a read-only shape check on the candidate seam (procedure: `../mold/references/shape-check.md`) and label each option `[low | medium | high blast radius]`. Culture stops at the verdict and never drafts signatures. Steelman the rejected option before settling on a recommendation.
 4. Gather evidence to the depth the question needs. Start with a light wiki probe — is this already decided or already known? — per the detect-and-degrade contract in [`../cheese/references/optional-plugins.md`](../cheese/references/optional-plugins.md). In internal mode make at most one `ground` call and do no deep research, so the calling skill stays fast. In user-facing mode investigate as deeply as useful: dispatch the read-only `explorer` agent for code grounding and take back its digest; when that agent is unavailable, call the selected source-code backends directly.
-5. Decide the next move. In internal mode, return a single recommendation and stop. In user-facing mode, render a compact summary, the `Ideas / Decisions / Info` ledger, and confidence-tagged open questions (`certain | speculating | don't know`), then either recommend a downstream skill per `## Handoff` or carry the thread forward. Once the user calls the thread over, flush the ledger, then end the session by writing the wheypoint, whose `next:` records where the modeling landed.
+5. Decide the next move. In internal mode, never prompt. Return one recommendation and stop. In user-facing mode, render a compact summary, the `Ideas / Decisions / Info` ledger, and confidence-tagged open questions (`certain | speculating | don't know`), then either recommend a downstream skill per `## Handoff` or carry the thread forward. Once the user calls the thread over, flush the ledger, then end the session by writing the wheypoint, whose `next:` records where the modeling landed.
 
 Asking the user is the point: every consequential fork is theirs to decide, surfaced as a choice rather than settled for them. A fork is consequential when it is a question at the setting in force; work `../cheese/references/leverage-scale.md` by hand per `references/choice-scale.md`. Every other choice is `[AGENT-DECIDED]` with a vetoable alternative. Depth informs each question; it never substitutes for asking it. In user-facing mode, raise forks conversationally in the dialogue; reserve structured question tools for the end-of-session handoff gate. Never bundle multiple consequential forks into one prompt.
 
@@ -75,8 +75,15 @@ Culture-relevant `next:` values: `culture` or `hold` to resume the modeling in a
 Three exits can happen mid-session (manifesto: a piece that is ready during shaping starts at once; Culture routes to Mold for a spec or to Cook's prototype mode for a prototype):
 
 - **A settled part.** When the user calls one part settled, offer `/cook` for that part in your next reply, while the other questions stay open. Do not make it wait for the rest or for the session end. On yes, load `/cook` with a packet for that part only, its check, and the questions that stay open. The session continues after Cook.
-- **Try it.** When the user wants to try it and see, route to `/cook --prototype` with the question the prototype must answer. Do not run the trial, benchmark, or spike yourself.
+- **Try it.** A request to build and iterate or “try it and see” goes straight to `/cook --prototype` without asking again. A request for a spec about a prototype goes to Mold.
 - **A written spec.** When the user asks for the next step and a shape is still undecided, recommend `/mold` for a written spec as that step. Do not make the user pick the shape first; Mold puts that fork to them.
+
+In user-facing mode, offer a prototype only after checking evidence. One small, reversible trial must settle a consequential question more cheaply than discussion or lookup.
+Respect talk-only and no-writes limits. Never offer a trial by default or run a trial, benchmark, or spike yourself.
+
+Ask conversationally: “We can’t tell from the sketch whether the toolbar fits on a phone. Cook can render it at the narrowest supported width and stop after checking for clipped buttons. The code stays unless you discard it. Want to try that?”
+Wait for a clear yes before loading Cook. Clarify an ambiguous reply. After no, keep talking without another offer unless the user reopens it.
+Follow any change of intent. For a requested or accepted trial, send `/cook --prototype` the question, scope, evidence (including missing inputs) and stopping point.
 
 Before you load any next skill, tell the user in your reply each open gap, risk, and assumption that the packet carries. Skill arguments are not a reply.
 
@@ -89,6 +96,7 @@ handoff_context:
   settled: [<each item the user settled>]
   assumptions: [<each unsourced claim or unchecked hypothesis, labelled assumption>]
   evidence: [<the document path or URL behind each sourced fact>]
+  proof: [<each verification condition with its state: holds, make true, or cannot>]
   open_questions: [<only blockers, if any>]
   artifact: .cheese/notes/<slug>.md  # the session wheypoint; empty for a mid-session exit
   records: [<wiki page or fallback path per written ledger entry>]
@@ -99,7 +107,6 @@ Default options (pick at most three of these plus a stop):
 
 - **Shape this into a written spec** *(recommended when the goal is known and a shape is still undecided)* — `/mold` with the context packet, or `/mold .cheese/notes/<slug>.md` when a notes slug exists.
 - **Implement it** *(recommended when the ask is clear and unambiguous)* — `/cook` with the context packet as the accepted contract. Cook builds, reviews, fixes, and opens the pull request without another question.
-- **Try it first** *(when only a running trial can settle the question)* — `/cook --prototype` with the question it must answer.
 - **Research more first** *(when the conversation hit a factual gap external docs could close)* — `/briesearch`.
 - **Pause / resume later** — dispatch none; the session wheypoint already captured the state, so resume any time with `/cheese --continue <slug>`.
 

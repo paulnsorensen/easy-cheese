@@ -90,8 +90,8 @@ EXEMPT_SITES: list[tuple[str, str, str]] = [
         + "the file has no live question site",
     ),
     (
-        "skills/age/references/dimensions.md",
-        'Confirm with the user that Y is intentional',
+        "skills/age/references/dimension-spec.md",
+        'Confirm with the author that Y is intentional',
         "rhetorical example string inside report-template guidance, not a "
         + "live question site",
     ),

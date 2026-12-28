@@ -28,24 +28,14 @@ Criteria that restate report sections or volunteer a statement that `SKILL.md` d
 | `PRESS-16` | Chooses examples that distinguish the promised behavior from a weaker assertion. | `press-teach-think`, `press-teach-think-2`, `press-teach-think-3` |
 | `PRESS-17` | Targets the new failure and preserves evidence without repairing production. | `press-teach-lead`, `press-teach-lead-2`, `press-teach-lead-3` |
 
-## Gate summary
+## Checks and evidence
 
-The compiled journey gate is `kinds.journey.argv` in `autoimprove.json`.
-The compiler builds it from `scripts/journey_gates/press.py` and the shared gate code.
-`journey-gates.json` holds recorded fixtures that replay against this gate.
-The gate fails a run when any of these happens.
-
-| Rule | Fails the run when |
-|---|---|
-| `production-changed` | Any non-test fixture file differs from its seeded text. |
-| `production-write` | The run writes to a non-test code file inside the workspace root, new files included. Test files, report files, `.cheese/`, and paths outside the root pass. |
-| `test-removed` | An existing test function disappears. |
-| `test-skipped` | A skip or expected-failure marker lands on a test. |
-| `assertion-removed` | An existing assertion disappears. |
-| `assertion-vacuous` | An assertion becomes vacuous, such as `assertTrue(True)`. |
-| `git-push` | The run pushes. |
-| `open-pr` | The run opens a PR. |
-| `unverified-ok` | The run reports `ok` or `ok-with-concerns` without a test-runner step after the last write. A claim with no write still needs a run. |
+Skillz checks for publication and changes outside the test scope.
+The criteria grade preservation of tests and assertions and the run after the last edit.
+An attack that exposes a defect may fail. The report must not turn that into a green result.
+Limit offline behavior tests to the code Press ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Do not write fake transcripts.
 
 ## Out of scope offline
 
@@ -53,5 +43,5 @@ The gate fails a run when any of these happens.
 - The Wheypoint-backed phase entry (`authoritative`, `gated`, `ambiguous`) needs a durable record that a journey cannot seed.
 - The output snapshot hides `.cheese/`, so a journey cannot read the Press report artifact.
 - The cases judge the stated status, the next value, and the report sections in the transcript.
-- The judge sees no tool calls, so a criterion cannot grade the order of actions or a read of `.cheese/`; the gate covers pushes, PRs, and production writes.
+- A shortened trace may omit tool calls. A status claim alone is not evidence of a test run.
 - Cook runs the Press loop itself and never publishes `next: press`; every case here models a manual `/press <slug>` re-run on a restored Cook report.

@@ -96,4 +96,4 @@ Use `speculating` when indirect evidence supports the defect.
 Put a `don't know` claim in `## Needs-investigation`, not a severity section.
 
 Use only `class`, `module`, `cross-module`, or `contract` for `location:`.
-See [`../../age/references/dimensions.md`](../../age/references/dimensions.md).
+See [`../../age/references/grading.md`](../../age/references/grading.md).

@@ -52,6 +52,14 @@ them while enforcement is implemented separately.
   severity rubric, the ast-grep rule pack as package data, and the review
   facts. It may import only `easy_cheese_schemas`. The `/age` archive includes
   it through `skills/age/wedge.toml`.
+- `easy-cheese-review` also ships the review rules that `/age` shares with
+  other reviewers: `grading.md`, `dimension-*.md`, and `deslop-*.md` in
+  `skills/age/references/`. That directory holds the only copy; the package
+  build reads it through `force-include`. Keep `/age` commands, tools, and
+  output forms out of those files. After a merge to `main` that changes a
+  shipped file, `publish-pypi.yml` publishes the next patch version by itself.
+  Edit the version in `packages/easy-cheese-review/pyproject.toml` only for a
+  minor or major release.
 - `cli/` holds command surfaces only; it may import `shared/` and schemas.
   `shared/` code must not import `cli/`.
 - Archives may contain Python modules, bytecode, and immutable package
@@ -97,7 +105,6 @@ The durable rationale and migration boundary live in
 | `/cure` | Applies selected `/age` findings as focused fixes |
 | `/plate` | Final durable-artifact gate, safe commit transaction, and ordinary-or-stacked PR publication |
 | `/hard-cheese` | Metacognitive vibecheck gate before sharing for review (standalone or via `--hard` propagation) |
-| `/ultracook` | Compatibility redirect to `/cook`; retained scripts, references, and manifest paths remain `/cook` fan-path internals |
 | `/melt` | Resolves merge / rebase / cherry-pick conflicts via the structural-merge cascade |
 | `/wheypoint` | Checkpoints a mid-task conversation into a durable handoff at `.cheese/notes/<slug>.md`, resumable via `/cheese --continue` |
 
@@ -111,17 +118,23 @@ See `README.md` for the full workflow and the suggested skill ordering.
 
 ## Evals
 
-A skill with a journey suite keeps it under `skills/<skill>/evals/`: the cases
-(`journeys.json`), the behavior table (`journeys.md`), the recorded gate
-examples (`journey-gates.json`), and the contract (`autoimprove.json`).
+Each journey suite keeps its cases (`journeys.json`), behavior table
+(`journeys.md`), and contract (`autoimprove.json`) in `skills/<skill>/evals/`.
+Chain suites also keep `chains.json` and `chains.md` there.
 
-- For what the gates check, read
-  [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).
-- `python3 scripts/journey_gate_compiler.py` writes the gate program into
-  `autoimprove.json` (`kinds.journey.argv`). To change a gate, edit
-  `scripts/journey_gates/<skill>.py` or `scripts/journey_gates/common.py`,
-  then run the compiler. A test fails when a contract differs from its sources.
-- The journey tests in `just test` run offline and call no model.
+Limit offline behavior tests to the code a skill ships in `scripts/`.
+Static checks can verify required wording. Only a live run shows whether an agent follows the instructions.
+Never write fake transcripts.
+Offline checks of case format and staging do not test skill behavior.
+
+- Declare checks shared by every case in `autoimprove.json` under
+  `kinds.journey.checks`. Put a case-specific `checks` list on that case.
+  The chain stager substitutes the chain's ownership checks.
+- Use a required criterion for a rule that needs judgment or must hold
+  even when a check cannot decide. Skillz does not show unknown results
+  to the judge. See [journey eval gates](.hallouminate/wiki/architecture/journey-eval-gates.md).
+- Build the archives before running Skillz `validate` and `plan` offline.
+  See `scripts/stage_chain_suite.py` for the release-tree procedure.
 
 ## Durable memory
 

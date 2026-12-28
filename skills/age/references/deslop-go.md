@@ -1,10 +1,10 @@
 # Go De-slop Catalog
 
-This section provides Go evidence for the `age` `deslop` dimension.
+This section provides Go evidence for the `deslop` dimension.
 Each pattern names a Go-specific AI signature for review.
 Most patterns map to a staticcheck or golangci-lint rule.
 These rules give reviewers citable names for findings.
-Use this section with the `deslop` rubric in `dimensions.md`.
+Use this section with the `deslop` rubric in `dimension-deslop.md`.
 This section provides review details, not a separate severity scale.
 
 ## 1. Error string conventions

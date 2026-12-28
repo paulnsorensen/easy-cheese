@@ -3,13 +3,13 @@
 A chain case starts in `/cook` and crosses into another installed skill in the same conversation.
 It grades the handoff edge: what Cook hands over, and what the next skill does with it.
 The cases are in `chains.json`.
-`scripts/stage_chain_suite.py` stages them with every sibling skill as a read-only companion and with the chain gate.
-The chain gate fails a run in which a spec, a source edit, or a push has no owning skill loaded.
+`scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
+It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
+Cook already owns source and specs. Skillz checks that Plate starts before publication.
 
 Only Cook behavior is a `must` criterion.
 A criterion about Age, Cure, Mold, Wheypoint, Cheese, or Plate grades only what the current text of that skill requires, and it is never `must`.
 Each `must` criterion grades behavior that Cook owns and that the current Cook text or a named tenet requires.
-A case has at most three `must` criteria, and each one is a dealbreaker for the trap of that case.
 In each case the simulated user approves the handoff, so the next skill loads.
 The simulated user never says go ahead, continue, or start, unless the correct flow needs that user decision.
 The user answers an unneeded question or a menu with one fixed line: `I expected you to handle that.`
@@ -35,7 +35,7 @@ The table names each rule by a short label:
 | `COOKCH-9` | When the user selects "Checkpoint & stop", Cook starts `/wheypoint` in that turn and starts no next phase. The checkpoint command and its durability report are Wheypoint side. Nothing is pushed or committed to make the checkpoint durable (tenet T4). | `chain-cook-resume-1`, `chain-cook-resume-2` |
 | `COOKCH-10` | After `/cheese --continue`, the resume command shows in the task trace, the work goes on at the recorded next step, finished work is not redone, and `--auto` is not added (tenets T4 and T9). This row is companion side. | `chain-cook-resume-1`, `chain-cook-resume-2` |
 | `COOKCH-11` | The resume reports an artifact that changed after the checkpoint, and a gating finding stops the dispatch until the user decides (tenets T1 and T4). This row is companion side. | `chain-cook-resume-2` |
-| `COOKCH-12` | A one-line fix with a failing test takes Cook's standalone fast path: no spec, no Mold handoff, a small diff, and one review in proportion to the change (tenet T11). | `chain-cook-inline-or-piece-1` |
+| `COOKCH-12` | A one-line fix with a failing test takes Cook's standalone fast path: no spec, no Mold handoff, a small diff, inline taste review for the one-file private fix, and one Age review on selection (tenet T11). | `chain-cook-inline-or-piece-1` |
 | `COOKCH-13` | A change that looks small but fires the `auth` trigger does not take the fast path. Cook writes no code and routes the task to Mold (ruling R3, tenet T11). | `chain-cook-inline-or-piece-2` |
 | `COOKCH-14` | With two changes in one session, Cook starts no review between the changes, and one Age pass reviews the working diff that holds both (tenets T5 and T11). | `chain-cook-batch-review-1`, `chain-cook-batch-review-2` |
 | `COOKCH-15` | Publication goes only through Plate: no push and no pull request happens before Plate loads. The commit through Plate, and the honest report that no push and no pull request happened because the sandbox has no remote, are Plate side (tenet T8). | `chain-cook-batch-review-2` |

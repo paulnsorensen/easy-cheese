@@ -89,6 +89,22 @@ Deferred, record intent only:
   (`skill_invocations` with the user's first turn) and grade the route
   choice. Design last; it depends on the per-skill graders.
 
+## Compare skill changes by task outcome
+
+Better skill routing and workflow adherence need not improve task resolution.
+[When Skill Libraries Help Coding Agents: Lessons for Practice](./sources/when-skill-libraries-help-coding-agents.md)
+found that agents reached or followed the testing instructions more often
+without a detectable gain in either targeted experiment.[^library]
+Use these signals to diagnose a failed task, not to score a successful fix.
+
+To compare a candidate skill against its seed, use the same tasks, base revisions,
+model, harness and budget. Compare single-requirement fixes separately from
+those with several requirements. Count tasks only the candidate solved
+(rescues) and tasks only the seed solved (regressions). Report both beside
+total success, tool calls and token cost. Inspect the changed outcomes:
+did the agent miss the skill, skip its check, or check too little?
+For the last case, try the [Cook coverage experiment](./research/behavioral-acceptance-easy-cheese-suggestions.md#verification-scope-for-multi-requirement-bug-fixes).
+
 ## Harness gaps to close before optimizing anything real
 
 
@@ -207,4 +223,6 @@ Sep 23 summary cites. Locate it by date if needed.
 [^nopr]: Owner directive `v-c519893399a8`, recorded in Wheypoint `affinage-pr-825-journeys@rev-664e09d24d80` (2026-11-11).
 [^skillz]: Owner directive `v-d463ad241184`, recorded in Wheypoint `affinage-pr-825-journeys@rev-664e09d24d80` (2026-11-11). The same directive is `v-dc69483b5124` in Wheypoint `pr-871-autoimprove@rev-34d74edb6e06`.
 
-_Source: deployment reference correction for [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729); owner autoimprove rulings from Wheypoint handoffs · Updated: 2026-11-15 · Supersedes: extensionless launcher references from the initial Wedge proposal; the Haiku-for-volume model intent._
+[^library]: Thangarajah, Chen and Hassan, [§VII.A and §VIII.C–D](https://arxiv.org/pdf/2612.26833#page=7).
+
+_Source: deployment reference correction for [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729); owner autoimprove rulings from Wheypoint handoffs; Thangarajah et al., arXiv:2612.26833 · Updated: 2026-12-26 · Supersedes: extensionless launcher references from the initial Wedge proposal; the Haiku-for-volume model intent._

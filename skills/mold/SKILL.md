@@ -1,6 +1,6 @@
 ---
 name: mold
-description: Turn a high-leverage design decision into a validated spec through grounded dialogue. Use it when a leverage trigger fires (auth, irreversible effects, concurrency, contracts, destructive ops, a new slice, a cross-slice dependency, an invariant gap) or when the user asks for a spec or design. Typical phrases include "let's design X", "shape this into a spec", "what should the API for Z look like", and "/mold". A feature ask with zero fired triggers is a `/cook` mini-spec, not a mold; route it through `/cheese`. Do NOT use it for free-form discussion without artifact intent (`/culture`), direct implementation (`/cook`), or research-only questions (`/briesearch`). Ceremony scales to the ask through `references/tiers.md`, so a small clear change gets a validated mini-spec without a write-approval turn.
+description: Turn a high-leverage design decision into a validated spec through grounded dialogue. Use it when a leverage trigger fires (auth, irreversible effects, concurrency, contracts, destructive ops, a new slice, a cross-slice dependency, an invariant gap) or when the user asks for a spec or design. Typical phrases include "let's design X", "shape this into a spec", "what should the API for Z look like", and "/mold". A feature ask with zero fired triggers is a `/cook` mini-spec, not a mold; route it through `/cheese`. Do NOT use it for free-form discussion without artifact intent (`/culture`), direct implementation (`/cook`), or research-only questions (`/briesearch`).
 license: MIT
 metadata: {dispatches-agents: true}
 ---
@@ -11,7 +11,7 @@ Ceremony scales to the job. The Bounds pass picks one of three tiers from `refer
 
 ## Flow
 
-1. **Bounds pass** — If the goal is unknown or a new fact reopens it, stop: name what is missing and offer `/culture` with the notes kept (`references/modes.md` § Not enough known). Otherwise open the `Goal / Lead / Decided / Asking / [AGENT-DECIDED]` ledger with the goal pinned as one sentence; only an explicit user fork changes it. Split it into `G-n` clauses (`references/handshake.md` § Goal coverage). Map every input's goals and **non-goals** as one `[AGENT-DECIDED]` line; ask the user only when the goal is genuinely unknown or a leverage trigger fires. Run the shape check, then run `python3 skills/mold/scripts/mold.pyz tier` with the verdict, each fired leverage trigger, and the fork and curd counts; announce its `line`, then any `references/tiers.md` upgrade. For built or in-flight spec edits, follow `references/spec-change.md` at any tier. Otherwise Quick exits here to `## Agent-invoked mini-spec mode` without a write-approval turn. Upgrade on new evidence; never downgrade silently.
+1. **Bounds pass** — If the goal is unknown or a new fact reopens it, stop: name what is missing and offer `/culture` with the notes kept (`references/modes.md` § Not enough known). Otherwise open the `Goal / Lead / Decided / Asking / [AGENT-DECIDED]` ledger with the goal pinned as one sentence; only an explicit user fork changes it. Split it into 2–6 `G-n` outcome clauses, one observable outcome each. Print the `Proof:` block: each thing that must be true for you to verify the claim and behavior 100%. No block, no fork or spec ([conditions](../cheese/references/verification-conditions.md)). Map every input's goals and **non-goals** as one `[AGENT-DECIDED]` line; ask the user only when the goal is genuinely unknown or a leverage trigger fires. Run the shape check, then run `python3 skills/mold/scripts/mold.pyz tier` with the verdict, each fired leverage trigger, and the fork and curd counts; announce its `line`, then any `references/tiers.md` upgrade. For built or in-flight spec edits, follow `references/spec-change.md` at any tier. Otherwise Quick exits here to `## Agent-invoked mini-spec mode` without a write-approval turn. Upgrade on new evidence; never downgrade silently.
 2. **Route** — Choose the secondary mode from `references/modes.md`, announce it, and correct false premises first.
 3. **Dialogue** — consequential forks are the user's to pick. A fork is consequential when it is a question at the setting in force (`../cheese/references/leverage-scale.md`). Every other fork is `[AGENT-DECIDED]`. Supply options, trade-offs, and evidence before you ask. Ground each critical claim through code, the [Validate Cycle](references/validate-cycle.md), or a [Prototype Cycle](references/prototype-cycle.md), each announced first. Resolve every contradiction. Render the decision map after three consecutive fork questions, or on request.
 4. **Sketch** — For work across modules or with a new public interface, run `references/shape-check.md`. Bind identity and role nouns to code referents. Record the Placement block; no bodies.
@@ -40,11 +40,9 @@ Modes: references/modes.md. Evals: references/evals.md. Canvas: [review-canvas.m
 
 ## Agent-invoked mini-spec mode
 
-`/cheese`'s tier-1 escalation calls `/mold` after the call site passes all Cook fast-path checks. The Quick tier enters the same mode without a write-approval turn. It produces a validated draft without design dialogue. For a `/cheese` call, return the spec path and ask nothing; the user's request was the approval. Otherwise show the spec and ask one direct Cook question. On explicit selection, dispatch `/cook --auto --spec <path>` for clear standalone work; do not invent a pointer or require a planner. Append `--hard` when the user passed it.
+`/cheese`'s tier-1 escalation calls `/mold` after the call site passes all Cook fast-path checks. The Quick tier enters the same mode without a write-approval turn. For a `/cheese` call, return the spec path and ask nothing; the user's request was the approval. Otherwise show the spec and ask one direct Cook question. On explicit selection, dispatch `/cook --auto --spec <path>` for clear standalone work; do not invent a pointer or require a planner. Append `--hard` when the user passed it.
 
-The full coherence checklist does not run in this mode. The agent-introduced-scope check still runs implicitly: every distinguishing noun must come from the user's input or tier-2 `/culture`/`/briesearch` synthesis.
-
-Full procedure, the mini-spec schema, and the `## Provenance` rules: `references/mini-spec-mode.md`.
+Read `references/mini-spec-mode.md` before you write the mini-spec: it holds the full procedure, the mini-spec schema, and the `## Provenance` rules.
 
 ## Preferred tools and fallbacks
 
@@ -62,10 +60,6 @@ Mold-specific tools beyond source-code routing:
 ## Sub-agent context gate
 
 `/mold` owns the dialogue, contradictions, and approval state. Do not delegate these items. Delegate evidence-heavy code work to a fresh-context `explorer` and external research to a `researcher`. **Shape uses an explorer digest as input.** Record parent-context exploration as a degraded path. See `references/context-budget.md` for budgets and checkpoints.
-
-### Gate graph
-
-`python3 skills/mold/scripts/mold.pyz gate-graph --render dot|svg|png|mermaid` renders the gate model; see `references/gate-graph.md`.
 
 ### Spec provenance and Test Contracts
 

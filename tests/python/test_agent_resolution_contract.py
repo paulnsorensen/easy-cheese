@@ -17,9 +17,8 @@ DISPATCHING = {
     "cure",
     "hard-cheese",
     "mold",
-    # ultracook excluded: retired to a short redirect stub that no longer
-    # dispatches agents itself (its `## Agent resolution` table moved into
-    # cook/SKILL.md's `## Fan pathway`, already covered via "cook").
+    # ultracook excluded: the skill is removed (its `## Agent resolution`
+    # table moved into cook/SKILL.md's `## Fan pathway`, covered via "cook").
 }
 TABLE_COLUMNS = (
     "Work",
@@ -158,3 +157,13 @@ def test_shared_reference_uses_the_manifest_effort_vocabulary() -> None:
     )
     assert "xhigh" not in reference, "agent-resolution.md names the retired xhigh effort"
     assert "xhigh" not in routing, "routing-policy.md names the retired xhigh effort"
+
+
+def test_harness_owns_model_binding_and_reports_execution() -> None:
+    references = SKILLS / "cheese" / "references"
+    policy = (references / "routing-policy.md").read_text(encoding="utf-8")
+    resolution = (references / "agent-resolution.md").read_text(encoding="utf-8")
+    assert "gpt-6-" not in policy
+    assert "Opus 5" not in policy
+    assert "harness inventory" in resolution
+    assert "observed model and effort" in resolution

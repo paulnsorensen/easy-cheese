@@ -55,24 +55,7 @@ Do not launch a separate classifier agent to fill this record.
 
 ## Subject procedures
 
-| Subject | Investigation |
-| --- | --- |
-| `changed-behavior` | Read hunks and enclosing functions; check inputs, state, timing, errors, language pitfalls, wrappers, and silent failure paths |
-| `removed-behavior` | Name what each removed protection enforced and locate its replacement; include guards, validation, error paths, tests, and invariants |
-| `caller-impact` | Trace changed preconditions, return shapes, exceptions, ordering, callers, and callees |
-| `security` | Inspect the relevant trust boundaries, permissions, secrets, hostile inputs, and dangerous operations |
-| `spec-tests` | Compare behavior with requirements and check whether tests defend that behavior |
-| `reuse` | Find existing mechanisms that new code duplicates |
-| `simplification` | Find unnecessary structure, special cases, indirection, and generated-code residue |
-| `efficiency` | Inspect costly paths, avoidable work, copying, allocation, I/O, and scaling |
-| `conventions` | Cite the applicable written rule, its source, violating code, and required correction |
-| `altitude` | Name the local symptom, responsible component, better placement, and concrete cost |
-| `reframe` | Name the incidental complexity, the new model, what it deletes, and the behavior it preserves |
-
-A worker may emit several finding dimensions.
-Different subjects may expose the same problem.
-A convention, altitude, or reframe finding needs concrete evidence, not a style preference.
-An altitude or reframe recommendation that contradicts an approved design identifies that decision; it is not permission for an automatic redesign.
+`worker.md` § Subject procedures defines the investigation of each subject.
 
 ## Plan and effort
 
@@ -113,14 +96,18 @@ Pass each assignment's `effort`, not the requested review-mode name, to the host
 Issue independent calls in the same message where the host permits it.
 Use background execution where available and respect the returned batches and actual host limits.
 Never serialize independent work merely by waiting for each result before issuing the next call.
-Workers do not spawn reviewers, reconcile results, apply fixes, or write the canonical report.
-They emit full finding rows and `also-relevant-to: [<dimension>, ...]` when another rubric may apply.
-Pass every candidate with a nameable failure scenario or concrete design cost through; the verifier filters.
+`worker.md` § Output and ownership defines what a worker returns and what it leaves to the coordinator.
+
+Every worker prompt names its reference files in this directory by resolved path.
+The files are `worker.md`, `grading.md`, `dimensions.md`, and `dimension-<name>.md` for each primary dimension of the assignment.
+`worker.md` § Primary rubric map gives the primary dimensions of each subject.
+Tell the worker to read those files directly in one read call.
+Tell the worker not to load `/age`.
 
 ## Reconciliation and verification
 
 The coordinator reconciles by the underlying defect or design problem, not file-and-line equality alone.
-Use `dimensions.md`'s boundary rules for overlapping dimensions.
+Use the tiebreakers of `dimension-boundaries.md` for overlapping dimensions.
 A shared location can contain distinct problems; one problem can span several locations.
 Keep cross-references when separate findings remain justified.
 

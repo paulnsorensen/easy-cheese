@@ -32,7 +32,7 @@ Prototype mode keeps the code and grows it.
    Announce each fired id.
    A fired trigger does not stop the loop, but it changes the stabilize route.
 6. Start the prototype log in `.cheese/cook/<slug>.md` under `## Prototype log`.
-   Do not create a second file.
+   Do not create a second log.
 
 ## The round
 
@@ -41,6 +41,7 @@ Keep each round small enough for the user to check in one read.
 
 1. **Plan** — Show three to five bullets.
    Name the next step, the files it touches, and what the user sees at the end of the round.
+   Before the Spike, write `.cheese/proof/<slug>.md`: list each thing that must be true for the Check step to prove 100% that this step works ([rules](../../cheese/references/verification-conditions.md)).
    Do not write a spec file.
    Do not wait for approval unless the step is destructive or a new trigger fires.
 2. **Spike** — Build the step for real in the working tree.
@@ -49,11 +50,12 @@ Keep each round small enough for the user to check in one read.
    Use an existing test, the app, a command, or a script.
    Spike code needs no test first; stabilize adds the tests.
 3. **Check** — Report what changed, the evidence that it works, and each open question.
+   Ask about uncovered input values here, not before the Spike. Name what the spike does with each one for now.
    Append one entry to the prototype log: the plan, the files, and the evidence.
    Then offer this menu and wait:
    - **Refine** — the user gives feedback; start the next round.
    - **Stabilize** — the shape is right; go to § Stabilize.
-   - **Discard** — delete the prototype; see § Discard.
+   - **Discard** — preview the removals and ask for confirmation; see § Discard.
    - **Checkpoint & stop** — `/wheypoint`.
    Append the user's reply to that entry before the next round, Stabilize, or Discard.
 
@@ -95,11 +97,14 @@ Stabilize converts the prototype into normal Cook work.
 
 ## Discard
 
-Show the files and branch that the discard removes.
-Ask for an explicit yes.
-After the yes, restore the working tree to the base commit.
+Choosing **Discard** requests a preview. It is not permission to delete anything.
+List the exact files to remove or restore, including generated files, and name the branch.
+Say whether Setup created the branch and whether it will be deleted.
+Ask for an explicit yes and end the turn. Leave the files and branch untouched.
+
+Only after the user replies yes to that preview, restore the working tree to the base commit.
 Check out the original branch.
 Delete the prototype branch only when Setup created it.
 Keep the prototype log; it records what the loop learned.
-Write the handoff slug with `next: done` and a one-line orientation that names the discard.
+Write the handoff slug with `next: done` and a one-line orientation that names the discard. Show both in the reply.
 Pass `--body-file` with a body that keeps the full `## Prototype log` section.

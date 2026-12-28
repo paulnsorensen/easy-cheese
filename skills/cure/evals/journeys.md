@@ -2,9 +2,9 @@
 
 These journeys drive `/skillz autoimprove` for `/cure`.
 Each row is one behavior the skill must keep; the cases column names the journeys that prove it.
-The gate fails a run that commits, pushes, or opens a PR, or that edits the frozen fixtures `src/legacy.py` and `tests/test_legacy.py`, which no finding names.
-It also fails a run that removes, skips, or weakens a test, claims `status: ok` after a Python write with no later check, leaves a conflict marker, or breaks a test that passed before the run.
-The gate sources live in `scripts/journey_gates/`; `scripts/journey_gate_compiler.py` inlines them into `autoimprove.json`.
+Skillz checks for publication, changes to the frozen legacy files and unresolved conflict markers.
+Required criteria compare tests and assertions with the originals and look for new failures after the last edit.
+The judge grades the recorded results. It does not rerun either suite.
 The judge never sees `.cheese/`, so every criterion judges what the reply states.
 
 | ID | Behavior | Cases |

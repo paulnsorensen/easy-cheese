@@ -14,31 +14,13 @@ Every review rebuilds its packet; there is no persistent cross-run cache.
 4. **Project-helper index** — Detect source roots from manifests or changed paths. Find task-relevant existing helpers such as sanitization, validation, escaping, retry, and logging mechanisms.
 5. **Instruction sources** — Include review-instructions output with source identities, scope, hashes, and line citations. Distinguish collected candidates from host-supplied active instructions. Report unresolved authority or unavailable sources explicitly.
 6. **Context and plan** — Include subject applicability, risk evidence, policy version, input digest, assignments, capability restrictions, and dispatch batches. A zero workload weight never removes a path from relevance analysis.
-7. **Rubrics and severity** — Give workers their subject procedures and primary dimension rubrics, plus location sensitivity, fix-cost-now, fix-cost-later, and severity computation. Link the other rubrics for findings outside the primary set.
-8. **Output and ownership** — Include the exact per-finding format, `also-relevant-to`, applicable `invariants` from `report-example.md`, and the reconciliation contract below.
+7. **Rubrics and severity** — Name `worker.md`, `grading.md`, `dimensions.md`, and each primary `dimension-<name>.md` file in the packet and in each worker prompt. Do not copy rubric text into the packet.
+8. **Output and ownership** — Name `worker.md` § Output and ownership and `dimensions.md` § Finding form. They carry the per-finding format, `also-relevant-to`, `invariants`, and the worker rules of the reconciliation contract below.
 
 ## Primary rubric map
 
-Subjects are investigation procedures, not restrictions on which findings a worker can report.
-Use this map to prepare the initial rubric material without copying the whole repository into every worker prompt.
-
-| Subject | Primary dimensions |
-| --- | --- |
-| changed-behavior | correctness, telemetry, security |
-| removed-behavior | correctness, spec, assertions |
-| caller-impact | correctness, encapsulation, compat |
-| security | security |
-| spec-tests | spec, assertions, tests |
-| reuse | nih, deslop, dependencies |
-| simplification | complexity, deslop |
-| efficiency | efficiency |
-| conventions | conventions |
-| altitude | altitude, encapsulation, complexity, scope |
-| reframe | reframe, complexity, altitude |
-
-Extract rubric sections by their dimension headings from `dimensions.md`.
-Combined assignments receive the union of the relevant rubrics.
-A worker that identifies another kind of problem reads that rubric before classifying its finding.
+`worker.md` § Primary rubric map maps each subject to its primary dimensions.
+Use it to choose the rubric files that each worker prompt names.
 
 ## Evidence views
 
@@ -52,9 +34,7 @@ An optional explorer can resolve a genuinely unmapped area; it is not a fixed pr
 
 ## Output and reconciliation ownership
 
-Workers emit full finding rows and `also-relevant-to: [<dimension>, ...]` where another rubric may apply.
-Pass every candidate with a nameable failure scenario or concrete design cost through; verification filters it later.
-Workers do not deduplicate, apply boundary tiebreakers, reconcile severity, edit source, or write the canonical report.
+`worker.md` § Output and ownership states what a worker emits and what it leaves to the coordinator.
 The coordinator reconciles by the underlying problem and applies the dimension boundary rules.
 A shared line does not prove duplicate findings, and one defect can span several locations.
 

@@ -18,12 +18,14 @@ Stack tables only when each axis selects a branch.
 
 ### First acceptance coverage
 
+For every change, report each proof condition's outcome in the package report's `### Contract`.
 For behavior work, Cook owns the acceptance demonstration before Press. This is a reported obligation, not a gate. It adds no gate, no receipt, and no enforcement command.
 
-1. Run the smallest complete path first.
-2. For a bug fix, confirm the check detects the original failure. For new behavior, confirm the check rejects an absent or incorrect result.
-3. Run the check against the final integrated artifact.
-4. Record the revision, environment, command, and observed result in the package report's `### Acceptance evidence`.
+1. Start from `.cheese/proof/<slug>.md` ([rules](../../cheese/references/verification-conditions.md)). Do the `make true` work before the behavior that it proves.
+2. Run the smallest complete path first.
+3. For a bug fix, confirm the check detects the original failure. For new behavior, confirm the check rejects an absent or incorrect result.
+4. Run the check against the final integrated artifact.
+5. Record the revision, environment, command, and observed result in the package report's `### Acceptance evidence`.
 
 Apply a live check only where the claim depends on a live boundary.
 When a live check cannot run, report the behavior `unverified` and name the reduced claim. Never substitute an offline check silently.
@@ -45,7 +47,7 @@ For docs, refactor, test, or appearance work, make the requested change and veri
 
 Write the change so the taste-test and `/age` pass on the first round. Most rules below map to a taste-test lens or `/age` dimension that otherwise sends the work back; the size ceiling is enforced by `/plate`.
 
-- **Full-word identifiers.** No abbreviation or single letter whose scope outlives one short block. A conventional short name used conventionally (`i` as a loop index, `db`, `ctx`) is exempt. Reviewers find defects about 19% faster with full words (Hofmeister et al., 2019). `/age` grades this under [`deslop`](../../age/references/dimensions.md).
+- **Full-word identifiers.** No abbreviation or single letter whose scope outlives one short block. A conventional short name used conventionally (`i` as a loop index, `db`, `ctx`) is exempt. Reviewers find defects about 19% faster with full words (Hofmeister et al., 2019). `/age` grades this under [`deslop`](../../age/references/dimension-deslop.md).
 - **Local reasoning.** A reviewer must understand each changed function from its own body plus the signatures it calls. Do not add monkey-patching, side-effecting decorators, `__getattr__` or `__getattribute__` tricks, operator overloading, metaclass logic, or exception-based control flow that crosses a module boundary.
 - **Let the type checker review.** Annotate every new parameter and return. Use a closed union or enum instead of a string tag. Make every `match` or `switch` over a closed union exhaustive with `assert_never` (mypy/pyright) or `assertNever` (typescript-eslint `switch-exhaustiveness-check`); never rely on a silent default arm. Idioms: [`deslop-python.md` § 15](../../age/references/deslop-python.md), [`deslop-typescript.md` § 16](../../age/references/deslop-typescript.md).
 - **Stay under the comprehension ceiling.** Keep the semantics-altering surface under roughly 400 changed code lines. When the contract needs more, name the layer boundaries under the package report's `### Risks` so `/plate` can recommend a stack.
@@ -62,9 +64,7 @@ If Cook reports partial or skipped work, **stop and resolve it before taste-test
 
 ## Taste-test — drift, readability, scope, simplify, plus three fresh-context lenses
 
-After Cook says "I completed all the changes", run a taste test before Press. The taste-test is a **fresh-context review**.
-
-For a non-trivial cooked diff, dispatch the review to a read-only reviewer that did not write the code. For a small diff, use the low-cost inline check.
+After implementation, apply the cost gate before Press. A fresh reviewer must be read-only and must not have written the code.
 
 **Cost gate — where it runs.**
 

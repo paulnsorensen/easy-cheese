@@ -10,8 +10,10 @@ separate tree you pass to `--tree`:
 
 - `evals/chains.json` becomes `evals/journeys.json`.
 - `evals/chains.md` becomes `evals/journeys.md`.
-- `evals/autoimprove.json` gains every sibling skill as a companion and the
-  `Write` and `Edit` tools. The chain gate and rubric replace the single-skill ones.
+- `evals/autoimprove.json` gains the `Write` and `Edit` tools and read-only
+  companions. To fit the Skillz text limit, it includes all siblings except
+  `easy-cheese-setup`, `hard-cheese` and `melt`. Chain checks and a shared
+  rubric replace the single-skill ones.
 
 Usage: stage_chain_suite.py --skill NAME --tree TREE [--root PATH] [--omit-family FAMILY]...
 
@@ -37,12 +39,12 @@ The stager prints the target skill directory. Without a draft, `plan` previews
 the seed split but gives no estimate. A draft must keep all seed cases, even
 unscored tasks. For Mold, `journeys.json` alone is not a complete draft.
 
-`--omit-family` leaves one family out of the staged suite. Use it for a search
-run when the skill already passes that family: skillz refuses a search when a
-train or validation family has no headroom. The family stays in
-`evals/chains.json`. The staged table drops omitted case ids and rows left
-with no case. If the remaining families cannot fill the holdout, staging
-refuses the omission before writing any file.
+`--omit-family` removes cases only from the staged suite, not from
+`evals/chains.json`. The staged table drops their IDs and any empty rows.
+Staging checks holdout capacity before writing only with `--omit-family`.
+It never assigns the split. Choose families to omit before you see their
+scores. If scores guide that choice, use the result for development, not
+independent confirmation. Confirm the change on fresh cases.
 
 The staged evals directory must lie outside the source repository.
 """
@@ -50,15 +52,12 @@ The staged evals directory must lie outside the source repository.
 from __future__ import annotations
 
 import argparse
-import ast
-import importlib.util
 import json
 import re
 import stat
 import sys
-import tokenize
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from itertools import combinations
 from pathlib import Path
 from typing import Protocol, cast
@@ -68,6 +67,8 @@ TRAIN_MINIMUM = 4
 TRAIN_FAMILIES_MINIMUM = 2
 HOLDOUT_MINIMUM = 6
 WRITE_TOOLS = ("Write", "Edit")
+# No chain case needs these skills. Staging them exceeds the Skillz text limit.
+OMITTED_COMPANIONS = ("easy-cheese-setup", "hard-cheese", "melt")
 CHAIN_RUBRIC = (
     "This journey can cross into other installed skills. "
     "For each criterion in `reference.criteria`, return one level from 1 to 4 and a brief reason. "
@@ -85,42 +86,29 @@ class StageError(Exception):
     """A chain suite that this program cannot stage."""
 
 
-class _Compiler(Protocol):
-    SourceError: type[Exception]
-    stripped: Callable[[Path], str]
-
-
-def _compiler() -> _Compiler:
-    path = Path(__file__).resolve().with_name("journey_gate_compiler.py")
-    spec = importlib.util.spec_from_file_location("journey_gate_compiler", path)
-    if spec is None or spec.loader is None:
-        raise StageError(f"cannot load {path.name}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return cast(_Compiler, cast(object, module))
-
-
-def gate_source(root: Path) -> str:
-    """The chain gate program: the shared gate library, then `scripts/chain_gate.py`.
-
-    The gate stays out of `scripts/journey_gates/`, where every file is the gate of one skill.
-    """
-    compiler = _compiler()
-    try:
-        # The runner allows 64 KiB for one argv entry. Keep the workspace helpers
-        # through ast_key and the publication rule, not the test-analysis rules.
-        common = compiler.stripped(root / "scripts" / "journey_gates" / "common.py")
-        functions = {node.name: node for node in ast.parse(common).body if isinstance(node, ast.FunctionDef)}
-        lines = common.splitlines(keepends=True)
-        helpers = "".join(lines[: functions["ast_key"].end_lineno])
-        publish = functions["rule_publication"]
-        publication = "".join(lines[publish.lineno - 1 : publish.end_lineno])
-        chain = compiler.stripped(root / "scripts" / "chain_gate.py")
-        source = "\n\n".join(part.strip("\n") for part in (helpers, publication, chain)) + "\n"
-        _ = compile(source, "chain_gate.py", "exec", dont_inherit=True)
-    except (compiler.SourceError, KeyError, OSError, SyntaxError, tokenize.TokenError, ValueError) as error:
-        raise StageError(f"cannot compile the chain gate: {error}") from error
-    return source
+def chain_checks(skill: str) -> list[dict[str, object]]:
+    """The host is already loaded. Require other owners before their first action."""
+    checks: list[dict[str, object]] = [{
+        "name": "plate-owns-publishing",
+        "before": {"first": ["skill:plate"], "then": ["ran:git push", "ran:gh pr create", "ran:gh pr merge"]},
+    }]
+    source_owners = ("cook", "cure", "pasteurize", "press")
+    if skill not in source_owners:
+        owners = ("cure",) if skill == "age" else source_owners
+        extensions = "py js jsx ts tsx go rs java rb c h cpp sh kt swift php".split()
+        checks.append({
+            "name": "source-owner",
+            "before": {"first": [f"skill:{owner}" for owner in owners], "then": [f"edit:*.{ext}" for ext in extensions]},
+        })
+    if skill not in ("mold", "cook"):
+        checks.append({
+            "name": "spec-owner",
+            "before": {
+                "first": ["skill:mold", "skill:cook"],
+                "then": ["edit:specs/*.md", "edit:*/specs/*.md", "edit:.cheese/specs/*.md"],
+            },
+        })
+    return checks
 
 
 def evals_dir(root: Path, skill: str) -> Path:
@@ -133,11 +121,12 @@ def chain_skills(root: Path) -> list[str]:
 
 
 def companions(root: Path, skill: str) -> list[str]:
-    """Every other skill directory, in the `../<name>` form that skillz stages."""
+    """Read-only siblings for chain cases, excluding unused skills, in `../<name>` form."""
+    excluded = {skill, *OMITTED_COMPANIONS}
     return sorted(
         f"../{path.parent.name}"
         for path in (root / "skills").glob("*/SKILL.md")
-        if path.parent.name != skill and not path.parent.name.startswith(".") and not path.parent.is_symlink()
+        if path.parent.name not in excluded and not path.parent.name.startswith(".") and not path.parent.is_symlink()
     )
 
 
@@ -148,7 +137,7 @@ def _object(value: object, field: str) -> dict[str, object]:
 
 
 def staged_contract(root: Path, skill: str) -> dict[str, object]:
-    """The single-skill contract with the chain surface, gate, and rubric."""
+    """The single-skill contract with the chain surface, checks, and rubric."""
     path = evals_dir(root, skill) / "autoimprove.json"
     try:
         contract = _object(cast(object, json.loads(path.read_text(encoding="utf-8"))), "contract")
@@ -166,7 +155,7 @@ def staged_contract(root: Path, skill: str) -> dict[str, object]:
     journey = _object(kinds.get("journey"), "kinds.journey")
     if not isinstance(journey.get("rubric"), str):
         raise StageError("autoimprove.json: journey.rubric must be text")
-    journey["argv"] = ["python3", "-I", "-c", gate_source(root), skill]
+    journey["checks"] = chain_checks(skill)
     journey["rubric"] = CHAIN_RUBRIC
     return contract
 

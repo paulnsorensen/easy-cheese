@@ -26,6 +26,17 @@ def test_clear_private_change_is_quick(capsys: pytest.CaptureFixture[str]) -> No
     assert _tier(capsys, "--verdict", "skipped")["tier"] == "quick"
 
 
+@pytest.mark.parametrize(("curds", "expected"), [("1", "light"), ("2", "full")])
+def test_new_slice_tier_depends_on_curd_count(
+    capsys: pytest.CaptureFixture[str], curds: str, expected: str
+) -> None:
+    out = _tier(
+        capsys, "--verdict", "low", "--trigger", "new-slice",
+        "--forks", "1", "--curds", curds,
+    )
+    assert out["tier"] == expected
+
+
 @pytest.mark.parametrize(
     "args,reason",
     [
