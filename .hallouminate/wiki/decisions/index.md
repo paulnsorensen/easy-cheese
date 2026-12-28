@@ -1,6 +1,7 @@
 # decisions
 
 <!-- HALLOUMINATE:INDEX-START -->
+- [cook-input-block](./cook-input-block.md) — Cook lists undecided inputs before code
 - [dedup-audit-2026-08](./dedup-audit-2026-08.md) — Deduplication audit (2026-08) — decisions and non-obvious constraints
 - [leverage-is-the-ceremony-axis](./leverage-is-the-ceremony-axis.md) — Leverage is the ceremony axis — mold asks only about high-leverage forks
 - [live-runs-test-skill-instructions](./live-runs-test-skill-instructions.md) — Live runs test skill instructions
