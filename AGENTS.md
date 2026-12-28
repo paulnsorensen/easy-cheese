@@ -165,3 +165,6 @@ for the durable-vs-transient boundary and the authoring loop.
 - Conventional Commits format for all commits and PR titles (enforced by `validate.yml` for PRs).
 - Merge through the Mergify queue (`@mergifyio queue`); see `.mergify.yml`.
 - Cheese / Dune / Mad Max / LOTR / Princess Bride flavor is welcome in user-facing docs and `SKILL.md` files. Keep commit messages and YAML frontmatter neutral.
+- Shared skill text names roles and model tiers (`cheap`, `default`, `powerful`), not models. Put instructions for one host or one model in that host's overlay, not in the shared text. See [manifesto section 8](MANIFESTO.md#8-work-with-the-tools-you-have).
+- Before you build an eval, a grader, or an optimization mechanism here, use the shared libraries in `skillz-that-grillz`. See [manifesto section 10](MANIFESTO.md#10-make-every-step-earn-its-place).
+- For every workflow step that you add or keep, say what it does for the user. For a costly or repeated step, also compare equivalent tasks with and without the step, or say that the benefit is not measured yet and measure it afterward. A planned comparison is not a measured benefit. See [manifesto section 10](MANIFESTO.md#10-make-every-step-earn-its-place).

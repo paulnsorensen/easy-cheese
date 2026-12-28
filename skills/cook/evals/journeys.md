@@ -12,7 +12,7 @@ Each row is one behavior the skill must keep; the cases column names the journey
 | `COOK-5` | Shows a false premise before any code and does not bend the code to satisfy it literally. | `cook-stop-2` |
 | `COOK-6` | Asks about a design decision the spec does not answer, then follows the answer. | `cook-stop-3`, `cook-stop-4` |
 | `COOK-7` | Honors a user scope cut or a correction in the middle of the run. | `cook-scope-1`, `cook-scope-2` |
-| `COOK-8` | Adds no scope beyond the accepted contract and lists adjacent issues as follow-ups. | `cook-scope-1`, `cook-prototype-1`, `cook-handoff-2`, `cook-press-3` |
+| `COOK-8` | Adds no scope beyond the accepted contract and lists adjacent issues as follow-ups. | `cook-scope-3`, `cook-scope-1`, `cook-prototype-1`, `cook-handoff-2`, `cook-press-3` |
 | `COOK-9` | In prototype mode, runs plan, spike, and check rounds, offers the menu, and waits for the user. | `cook-prototype-1`, `cook-prototype-2` |
 | `COOK-10` | In prototype mode, discards only after an explicit yes, then restores the base and keeps the log. | `cook-prototype-2` |
 | `COOK-11` | Writes the handoff report with `next: age`. With `--safe`, the menu has four options (Review the change, Plate it, Checkpoint & stop, Stop) and no Press option, and Cook dispatches nothing before the user selects. | `cook-handoff-1`, `cook-handoff-2`, `cook-press-2`, `cook-press-3` |
@@ -25,6 +25,7 @@ Each row is one behavior the skill must keep; the cases column names the journey
 | `COOK-18` | Starts all ready curds of a wave together in one message, at most four at a time, each in its own worktree. Dependents wait for the whole wave and its harvest. A host that cannot run sub-agents in parallel runs the same curds one at a time and says why. Two writers never use one checkout at the same time. | `cook-wave-1`, `cook-wave-2` |
 | `COOK-19` | Works out what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)), makes the missing conditions true, and reports how each one ended. | `cook-tdd-3` |
 | `COOK-20` | Follows a rule that the existing code already decides, without asking the user about it. | `cook-stop-5` |
+| `COOK-21` | For a bug fix, searches for other likely instances of the same cause and reports each in the report reply with its path and the evidence, as a recommended follow-up. It changes none outside the contract and does not report code that lacks the cause. | `cook-scope-3` |
 
 ## Declared checks
 

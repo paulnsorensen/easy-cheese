@@ -199,6 +199,7 @@ Complete this checklist before you write the handoff slug:
 - [ ] Delete temporary harnesses and prototypes.
 - [ ] Record any retained debug file in the slug.
 - [ ] Record the confirmed hypothesis in the slug.
+- [ ] Report other instances of the cause per [`same-cause.md`](references/same-cause.md).
 
 Run the instrumentation sweep with your session tag:
 
@@ -207,7 +208,6 @@ python3 skills/pasteurize/scripts/pasteurize.pyz debug-tag-sweep \
   --session-tag a4f2 --changed-only --root .
 ```
 
-`--session-tag` matches the exact token `[DEBUG-a4f2]`.
 `--changed-only` scans the files that this worktree changed.
 The sweep excludes tool output such as `.cheese/`, caches, and run logs.
 The sweep prints JSON with `files` and `total`. A `total` of 0 means that it found no tags; otherwise remove each tag in `files` before you continue.
@@ -235,15 +235,13 @@ This skill starts no agents. Read [`references/fanout-sizing.md`](references/fan
 
 Return a short report with these items:
 
-- The named cause and its confidence.
+- The named cause and its confidence: `<certain>`, `<speculating>`, or `<don't know>`.
 - The loop command and the observed result.
 - The considered hypotheses and the confirmed hypothesis.
 - The regression test path.
 - The changed production lines.
 - The instrumentation and temporary file cleanup status.
 - The next command from `## Handoff`, or the reason that none follows.
-
-Use `<certain>`, `<speculating>`, or `<don't know>` for confidence.
 
 ## Handoff slug
 
