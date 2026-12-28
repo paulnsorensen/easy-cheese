@@ -15,7 +15,7 @@ Culture does not yet say to name a material risk only once and then follow the u
 The table names each rule by a short label:
 
 - Tenet `T<n>` is section n of the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md).
-- Ruling R1 is an owner ruling of 2026-12 that the skill text does not hold yet: Mold starts only when enough is known.
+- Ruling R1 is an owner ruling of 2026-12: Mold starts only when enough is known.
 - Ruling R2: Culture routes to Mold to write a spec, or to `/cook --prototype` for a prototype.
 - Ruling R3 is the [Stream promotion line](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings): full ceremony for a cold executor or a public contract.
 - Ruling R5 is in [tenet 2](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md#2-start-with-the-best-outcome): a piece that is ready and authorized during shaping starts at once.
