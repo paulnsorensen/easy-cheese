@@ -38,9 +38,13 @@ def measurements(trace: Path, session: str, plan: Plan, status: str) -> Row:
             continue
         event = mapping(cast(object, json.loads(line)))
         if event.get("type") == "system" and event.get("subtype") == "init":
+            if event.get("session_id") != session:
+                raise ValueError("stop: session mismatch at initialization")
             versions.add("claude-code@" + label(event.get("claude_code_version")))
         elif event.get("type") == "assistant":
             parent = event.get("parent_tool_use_id")
+            if parent is None and event.get("session_id") != session:
+                raise ValueError("stop: router session mismatch")
             context = "root" if parent is None else label(parent)
             model = label(mapping(event.get("message")).get("model"))
             if model not in allowed_models:

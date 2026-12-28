@@ -126,7 +126,8 @@ The scorer's retrospective checks cannot enforce these limits in advance.
 
 Check baseline readiness first. After approval, use the schedule order within each matched block to avoid always running one arm first.
 Start each attempt in a clean session and isolated checkout. Give it only the request, starting tree, permitted tools and that arm's skills.
-Answer only the prescribed questions. Save the diff, actions, hidden check result, observed role settings, findings and usage under one unique trace ID.
+Answer only the prescribed questions. Save the diff, actions, gate output, hidden check result, observed role settings, findings and usage under one unique trace ID.
+Omit `verification` if the reviewer cannot confirm the gate result from that evidence.
 After disconnecting the agent, run the hidden checks on the output tree.
 Have a reviewer blind to the arm verify skill ownership against the trace and adjudicate decisions, false positives and defect identity.
 For private attempts, `chain` records that review, not a Skillz result. Omit it when the trace cannot prove ownership.

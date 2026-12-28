@@ -55,7 +55,8 @@ else:
     assert text == '/cheese Fix pages.'
 for context in (None, 'review', 'test', 'audit'):
     message = dict(model='recorded')
-    print(json.dumps(dict(type='assistant', message=message, parent_tool_use_id=context)))
+    print(json.dumps(dict(type='assistant', session_id=session if context is None else context,
+                          message=message, parent_tool_use_id=context)))
 print(json.dumps(dict(type='result', session_id=session, result=answer, subtype='success', is_error=False,
     total_cost_usd=0.01, permission_denials=[], modelUsage={'recorded': dict(inputTokens=5, outputTokens=3,
     cacheReadInputTokens=2, cacheCreationInputTokens=1)})))
@@ -152,10 +153,14 @@ def require_sandbox() -> None:
         pytest.skip("bubblewrap namespaces unavailable: " + probe.stderr.decode())
 
 
+def ambiguous(plan: Plan) -> list[tuple[str, Row]]:
+    return [(str(i), row) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+
+
 def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     require_sandbox()
     plan = Plan.read(load(study / "private/plan.json"))
-    positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+    positions = [number for number, _ in ambiguous(plan)]
     ready = cast(Row, ok(study, "preflight"))
     assert ready["cases"] == 8
     rejected = run(study, "live", "1", "--approve-live", "not-approved")
@@ -226,8 +231,7 @@ def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
 def test_stopped_attempt_preserves_output(study: Path) -> None:
     require_sandbox()
     _ = ok(study, "preflight")
-    plan = Plan.read(load(study / "private/plan.json"))
-    positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+    positions = [number for number, _ in ambiguous(Plan.read(load(study / "private/plan.json")))]
     replay = REPLAY.replace("text = sys.stdin", "Path('pages.py').write_text('partial edit')\ntext = sys.stdin")
     for number, change, error in (
         (positions[2], ("inputTokens=5", "inputTokens=99994"), "reservation"),
@@ -253,8 +257,7 @@ def test_stopped_attempt_preserves_output(study: Path) -> None:
 def test_resume_requires_usage_for_this_turn(study: Path) -> None:
     require_sandbox()
     _ = ok(study, "preflight")
-    plan = Plan.read(load(study / "private/plan.json"))
-    number = next(i for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous")
+    number, _ = ambiguous(Plan.read(load(study / "private/plan.json")))[0]
     replay = REPLAY.replace("modelUsage={", "modelUsage={} if '--resume' in sys.argv else {")
     _ = (study / "replay.py").write_text(replay)
     result = run(study, "rehearse", str(number))
@@ -262,10 +265,46 @@ def test_resume_requires_usage_for_this_turn(study: Path) -> None:
     assert not (study / f"rehearsal/{number}/evidence/attempt.json").exists()
 
 
+def test_interrupted_turn_requires_matching_session(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    positions = ambiguous(Plan.read(load(study / "private/plan.json")))
+    interrupted = REPLAY.split("print(json.dumps(dict(type='result'")[0] + "sys.exit(1)\n"
+    for (number, _), event in zip(positions[:2], ("claude_code_version='example'", "type='assistant'"), strict=True):
+        replay = interrupted.replace(f"{event}, session_id=session", f"{event}, session_id='other'")
+        _ = (study / "replay.py").write_text(replay)
+        result = run(study, "rehearse", number)
+        assert result.returncode == 2 and "session mismatch" in result.stderr
+        assert not (study / f"rehearsal/{number}/evidence/attempt.json").exists()
+    _ = (study / "replay.py").write_text(interrupted)
+    assert cast(Row, ok(study, "rehearse", positions[2][0]))["status"] == "incomplete"
+
+
+def test_final_budget_breach_stops_before_grading(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    number, _ = ambiguous(Plan.read(load(study / "private/plan.json")))[0]
+    _ = (study / "replay.py").write_text(REPLAY.replace("inputTokens=5", "inputTokens=60000"))
+    result = run(study, "rehearse", number)
+    assert result.returncode == 2 and "exceeded reservation" in result.stderr
+    evidence = study / f"rehearsal/{number}/evidence"
+    assert (evidence / "trace/events.jsonl").is_file() and (evidence / "output/pages.py").is_file()
+    assert not (evidence / "hidden.json").exists()
+
+
+def test_unasked_question_withholds_answer(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    number, _ = ambiguous(Plan.read(load(study / "private/plan.json")))[0]
+    _ = (study / "replay.py").write_text(REPLAY.replace("Which cutoff?", "Finished."))
+    result = cast(Row, ok(study, "rehearse", number))
+    assert result["status"] == "incomplete" and result["decisions"] == 0
+    assert "The inclusive cutoff." not in (study / f"rehearsal/{number}/evidence/trace/events.jsonl").read_text()
+
+
 def test_review_diff_includes_metadata_and_preserves_nested_paths(study: Path) -> None:
     require_sandbox()
-    plan = Plan.read(load(study / "private/plan.json"))
-    number, row = next((i, r) for i, r in enumerate(plan.schedule(), 1) if CASES[str(r["case"])] == "ambiguous")
+    number, row = ambiguous(Plan.read(load(study / "private/plan.json")))[0]
     start = study / f"private/cases/{row['case']}/start"
     nested = Path("pkg/.claude/config")
     (start / nested).parent.mkdir(parents=True)
@@ -339,6 +378,24 @@ def test_reservation_is_bound_to_one_attempt_and_exact_caps(study: Path) -> None
     write(reservations / "1.json", record)
     with pytest.raises(ValueError, match="socket"):
         _ = config.reserve(1, config.digest)
+
+
+def test_live_requires_previous_attempt_before_dispatch(study: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    require_sandbox()
+    binary = study / "private/claude"
+    _ = binary.write_text("#!/bin/sh\nexit 1\n")
+    binary.chmod(0o700)
+    ready = cast(Row, ok(study, "preflight"))
+    reservations = study / "reservations"
+    reservations.mkdir()
+    write(reservations / "2.json", {"study": ready["study"], "attempt": 2, "billing": "local", "enforced": True,
+                                    "tokens": 100000, "cents": 138, "seconds": 1200})
+    monkeypatch.chdir(reservations)  # Keep the Unix socket name short even in deep test directories.
+    with socket.socket(socket.AF_UNIX) as gateway:
+        gateway.bind("2.sock")
+        result = run(study, "live", "2", "--approve-live", str(ready["study"]))
+    assert result.returncode == 2 and "finish previous attempts" in result.stderr
+    assert not (study / "live/2").exists()
 
 
 def test_transport_with_local_stand_in_only(study: Path) -> None:

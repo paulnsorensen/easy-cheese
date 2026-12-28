@@ -65,10 +65,10 @@ def attempt(study: Study, number: int, approval: str | None) -> Row:
     save(run / "dispatch.json", request)
     outcome = execute(study, case, arm, session, run, gateway)
     save(run / "outcome.json", outcome)
-    checks = grade(case, run)
     usage = measurements(run / "trace", session, study.plan, label(outcome["status"]))
     if count(outcome, "seconds") > MAX_SECONDS:
         raise ValueError("stop: time limit exceeded")
+    checks = grade(case, run)
     facts = {**request, **outcome, **usage, "checks": checks}
     save(run / "attempt.json", facts)
     return {**facts, "evidence": fingerprint(run)}
