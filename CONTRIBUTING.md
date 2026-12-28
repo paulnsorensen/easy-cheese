@@ -28,6 +28,7 @@ just check
 ```
 
 `just check` uses `uv` to resolve the Python tools temporarily. It builds every skill archive before any archive executes.
+The [workflow comparison pilot](docs/research/workflow-trial.md) stages and scores offline. Live attempts need separate approval.
 
 ## Build skill archives
 

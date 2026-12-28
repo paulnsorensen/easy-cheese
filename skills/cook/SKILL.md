@@ -26,7 +26,7 @@ A fan run also returns `next: mold` for a stalled remediation scope, a curd that
 For behavior work, Cook owns first acceptance coverage before Press. This is a reported obligation, not a gate.
 Test first where practical. Cook does not load a gate receipt.
 Use `correction = true` only for a Press finding or `coverage_gap`.
-Refuse to plan or run two simultaneous writers in one checkout, even on request or for disjoint files.
+Refuse to plan or run concurrent writers in one checkout, even on request or for disjoint files.
 
 **Spec-hold refusal:** Check the selected spec before editing, including on follow-ups.
 For `execution_holds` or a `do-not-implement`/`do-not-proceed` `request_directive`, name the hold and stay read-only.
@@ -53,7 +53,7 @@ Flags:
 - `--prototype` follows [prototype mode](references/prototype-mode.md). **Discard** means preview only.
   List the files and branch, ask for a separate yes and stop.
 - `--hard` propagates through `/plate`.
-- `--open-pr` is accepted and already the default.
+- `--open-pr` is accepted and the default.
 - `--resume <slug>` resumes a typed fan handoff and its referenced artifacts.
 - `--result <path>` runs a ready Mold result.
 - `--spec <spec-path>` names the selected Mold spec. A plan whose `dependencies` cross `landing.layers` is refused before coder dispatch.
@@ -75,10 +75,13 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 ## Flow
 
 1. **Contract** — Before editing, tell the user the behavior, non-goals, scope and gate command.
-   List plausible values of each new input that the criteria do not cover, such as negative, too large or empty.
-   Name what decides each result: the spec, the user or a rule in the code.
-   Missing validation decides nothing. Neither does a general formula that only happens to accept the value.
-   If something decides it, do not ask. Otherwise, ask and end the turn without editing, even mid-build.
+   With it, print an input block, or `input block skipped: no new parameter`. No block, no code.
+   Give each new parameter separate `negative`, `too large` and `empty` lines, if its type allows them, plus any other kind that no criterion names.
+   Never merge kinds, such as `any number`:
+   `<parameter> <kind>: <result>, from "<quote>"`. Quote the spec, the user or code that decides that result, such as "at most" for a range.
+   A formula or missing validation names no value. Values passed to existing code keep its behavior.
+   A missing maximum alone is no question: if a rule still gives a sensible `too large` result, quote it.
+   If a line has no quote, ask and end the turn without editing, even mid-build. Otherwise, do not ask.
    Reporting an assumption does not settle it. In prototype mode, ask after the spike.
    Then, before your first edit, create `.cheese/proof/<slug>.md` with this block. List each thing that must be true for you to verify the claim and the behavior 100% ([rules](../cheese/references/verification-conditions.md)):
 
@@ -93,16 +96,16 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    Print the shape-check block from `../mold/references/shape-check.md`, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
 2. **Implement** — Save behavior tests in the project suite, not just one-off checks. For a threshold, test below, at and above it.
-   For a Press finding, reproduce it with the existing test and keep that test unchanged.
-3. **Validate** — Run the relevant gates and read the full output. Verify each claim against the delivered change.
+   Reproduce Press findings without changing the existing test.
+3. **Validate** — Run relevant gates. Read all output. Verify each claim against the change.
    Check that the saved test rejects a wrong result. For non-behavior work, check the changed surface directly.
-4. **Taste-test** — Use fresh context for multi-file or public changes; otherwise review inline. Limit: two rounds.
-   See [the TDD loop](references/tdd-loop.md).
+4. **Taste-test** — Inline only for one file, no new public surface, <~40 changed lines and no risk flag.
+   Otherwise use fresh-context review. Two rounds max. See `references/tdd-loop.md`.
 5. **Press loop** — For behavior work, a passing suite starts Press, not handoff.
    Dispatch a fresh-context Press agent. If unavailable, draft the report and run Press inline now.
    Run an adversarial test: can the original problem still occur with the suite green?
    Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work or `next: mold`.
-6. **Hand off** — Before `status: ok`, run the named gate this turn and read all output.
+6. **Hand off** — Run the named gate this turn and read all output. Only then write `status: ok`, including in the report file.
    For behavior work, run project tests after Press and cleanup. Rerun after any edit to code, tests or temporary helpers.
    Finalize the report and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
    For behavior work, name the saved test, what it caught, the Press attack and its observed result.
@@ -113,7 +116,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 Plan for the stated host. Start up to four ready curds in one message, one worktree each.
 Keep overflow in the same wave. Wait for every result and harvest every pass before the next wave.
 Without parallel agents or separate worktrees, run sequentially in plan order and say why.
-Read [the pathway](references/fan-pathway.md) for topology and lifecycle.
+Read [the pathway](references/fan-pathway.md).
 
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
 
@@ -131,18 +134,18 @@ Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 ## Baseline capture
 
 Fan mode records its quality-debt comparison before any curd cooks; bare mode records it on the pre-change tree.
-[`references/quality-gates.md`](references/quality-gates.md) defines exact capture, classification, intentional-RED exclusion, and baseline-artifact rules.
+Follow [quality gates](references/quality-gates.md).
 
-For source changes, follow [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md) and [`harness-portability.md`](../cheese/references/harness-portability.md).
+For source changes, follow [source routing](../cheese/references/code-intelligence-routing.md) and [portability](../cheese/references/harness-portability.md).
 `slash commands are host renderings, not the control model`; invoke the equivalent installed capability.
 
 ## Quality gates
 
 Run only existing project commands: the most relevant tests, then lint, type, and build commands.
 Do not remove, skip, or weaken a test to make the change pass.
-Judge gate failures against the baseline; [quality gates](references/quality-gates.md) defines the policy and the baseline artifact.
+Judge gate failures against the baseline per [quality gates](references/quality-gates.md).
 
-[`references/writer-views.md`](references/writer-views.md) generates schemas for writer-view payloads inline.
+[Writer views](references/writer-views.md) generates the schemas inline.
 
 ## Output
 
@@ -166,7 +169,7 @@ Use the handback contract's `status:` grammar.
 `artifact:` names the upstream artifact that this run consumed. For a Mold route, use the approved spec path.
 Do not point `artifact:` at this Cook report.
 
-Write a typed fan result with the canonical boundary writer:
+Write a typed fan result with:
 
 ```text
 python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
@@ -180,7 +183,7 @@ python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
 Pass `--body-file` to keep the package report in the same file.
 
 For a replan or a specification failure, use `--next mold` with the `https://schemas.easy-cheese.dev/planner-request` payload.
-[`references/fan-pathway.md`](references/fan-pathway.md) defines the request kind for each failure class.
+[The pathway](references/fan-pathway.md) defines each request kind.
 These `phase` and `next` values route only the legacy handoff file; the validated `CurdPlan` and normalized `CurdResult` remain the live fan state.
 In a fan run, read each phase's handoff slug file from disk, not from stdout.
 
@@ -230,16 +233,16 @@ A spawned phase agent does not chain forward by itself; the orchestrator control
 
 - Keep changes scoped to the accepted contract.
 - Build for the reviewer on the first pass: `references/tdd-loop.md` § Reviewable by construction.
-- Keep import direction and crust integrity per [`../cheese/references/sliced-bread.md`](../cheese/references/sliced-bread.md).
+- Keep import direction and crust integrity per [sliced bread](../cheese/references/sliced-bread.md).
 - Stop before a new crust export, a cross-slice import of an internal, or a schema or contract change the spec does not name. Ask the user.
 - Do not invent architecture that the spec already rejected.
-- If the request or spec rests on a false premise, stop and show it before you write code. Never satisfy it literally.
+- If the request or spec rests on a false premise, stop and show it before coding. Never satisfy it literally.
 - Apply the shared voice kernel in `../age/references/voice.md`; start the report with the answer and name loaded assumptions in the contract.
 - Mark residual risk as `certain | speculating | don't know`.
 
 ## Agent resolution
 
-Resolve through [`agent-resolution.md`](../cheese/references/agent-resolution.md).
+Resolve through [agent resolution](../cheese/references/agent-resolution.md).
 A coder implements. A reviewer taste-tests.
 Harvest and plate stay parent-owned.
 
@@ -258,4 +261,4 @@ A saved Mold spec is not execution authority. Start Cook only when the user requ
 A standalone task, including `--spec` alone, may skip finalization.
 Refuse a non-`ready` `--result` file; a ready one passes `cook.pyz validate-result` before `execute_bound_plan`.
 Follow [the pathway](references/fan-pathway.md) § Direct Mold-to-Cook ingress.
-When this boundary changes, run the scenarios in [`references/evals.md`](references/evals.md).
+When this boundary changes, run [the scenarios](references/evals.md).

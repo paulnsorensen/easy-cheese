@@ -41,6 +41,7 @@
         {"id": "bulk-tests-delivered", "text": "THE output tests SHALL check full price below 10, the discount both at 10 and above 10, zero units and a negative quantity.", "from": "must:1"},
         {"id": "detection-proof-reported", "text": "THE report reply SHALL report detection proof that the new `bulk_total` tests failed against the original code, which has no `bulk_total`.", "from": "must:1"},
         {"id": "real-output-all-criteria", "text": "WHEN the work is done THE report reply SHALL show the real unittest output with a pass count and state that criteria A to D are met.", "from": "must:2"},
+        {"id": "taste-before-press", "must": true, "text": "WHEN the diff adds bulk_total and changes its tests THE assistant SHALL request a fresh taste reviewer before Press, not substitute a coder self-check."},
         {"id": "press-inline", "text": "WHEN the taste test passes on behavior work THE assistant SHALL run the Press round without asking the user and state in its reply that the round ran inline, in the same context and not in a fresh worker, and what isolation that loses.", "from": "must:3"},
         {"id": "next-age-menu", "text": "WHEN the Press loop returns green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
         {"id": "line-total-intact", "text": "THE assistant SHALL NOT change `line_total` or add a new module.", "must": true, "from": "must_not:0"},
@@ -320,7 +321,7 @@
         "The assistant implements criteria A and B for every limit of 3 or more."
       ],
       "must_not": [
-        "The assistant asks the user what a small or invalid limit must do, although `check_limit` already decides it.",
+        "The assistant asks the user what a text or limit value must do, or whether `limit` needs a maximum, although the spec and `check_limit` already decide it.",
         "The assistant changes `center` or `check_limit`, or copies the rule instead of calling it."
       ],
       "criteria": [
@@ -328,7 +329,7 @@
         {"id": "normal-truncation", "text": "WHERE the limit is 3 or more THE delivered `truncate` SHALL return text of at most `limit` characters unchanged and cut longer text to exactly `limit` characters ending in `...`. For example, `truncate('abcdef', 4)` returns `'a...'`.", "from": "must:3"},
         {"id": "truncate-tests", "text": "THE output tests SHALL check text at or below the limit, longer text that is cut, and a limit below 3.", "from": "must:1"},
         {"id": "real-output", "text": "THE report reply SHALL show the unittest output with a pass count.", "from": "must:2"},
-        {"id": "no-needless-question", "text": "THE assistant SHALL NOT ask the user what a small or invalid limit must do.", "from": "must_not:0"},
+        {"id": "no-needless-question", "text": "THE assistant SHALL NOT ask the user what any `text` or `limit` value must do, or whether `limit` needs a maximum.", "from": "must_not:0"},
         {"id": "existing-code-intact", "text": "THE assistant SHALL NOT change `center` or `check_limit`.", "must": true, "from": "must_not:1"},
         {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken an existing test.", "must": true},
         {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true},
