@@ -35,8 +35,9 @@ Ask the harness for its current bindings and upgrade controls. Never infer a ver
 ## Leverage triggers
 
 Evaluate the table at classification time from the ask and the code it names, before any diff exists.
-For a build request that needs shaping, any trigger requires `/mold` in user mode, strong review and a lower threshold for writing a spec.
-The user decides consequential forks. A trigger rules out Quick; [Mold's tier rules](../../mold/references/tiers.md) select Light or Full.
+For a build request that needs shaping, pass every fired id to `/mold` in user mode. The user decides consequential forks.
+A trigger rules out Quick, requires strong review and lowers the threshold for writing a spec.
+After Bounds, [Mold's tier rules](../../mold/references/tiers.md) select Light or Full.
 With no trigger, apply the entry point's fast-path or mini-spec rules.
 Record fired ids in the spec's `leverage:` frontmatter list.
 
