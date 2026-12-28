@@ -17,7 +17,7 @@ This is a repository-local skill. Keep it under `.agents/skills/python-authoring
 4. Validate untrusted input once at the boundary, then work with typed trusted data.
 5. Choose the clearest succinct Python construct; do not compress code until it becomes harder to read.
 6. Remove only slop introduced by the change and code that the change orphaned.
-7. Type-check changed files with basedpyright, run targeted tests, rebuild affected bundles, then run `just check`.
+7. Type-check changed files with basedpyright, run targeted tests, and rebuild affected bundles. CI runs the full gate.
 
 ## Keep runtime code stdlib-first
 
@@ -42,7 +42,7 @@ This is a repository-local skill. Keep it under `.agents/skills/python-authoring
 - Move code to `src/easy_cheese/shared/` only when multiple existing skills need the same behavior; bundle it into each owning archive.
 - Do not import another skill's internals. Each archive carries its complete pure-Python runtime closure.
 - Keep cross-skill orchestration in the owning workflow seam, not a leaf helper. Communicate through public or persisted contracts to avoid reverse dependencies and cycles.
-- Never edit `skills/<skill>/scripts/<skill>.pyz` by hand. Run `just wedge-build` after changing archive inputs and `just wedge-check` to verify committed archives.
+- Never edit `skills/<skill>/scripts/<skill>.pyz` by hand. Run `just wedge-build` after changing archive inputs. `main` tracks no archive.
 - Keep CLI modules thin: accept `argv`, return an integer status, print diagnostics to stderr, and propagate failure through a nonzero exit.
 - Keep `.github/scripts/` validators read-only. They inspect and report; they do not mutate the workspace.
 
@@ -82,9 +82,9 @@ This is a repository-local skill. Keep it under `.agents/skills/python-authoring
 
 - Test observable behavior and the reason it matters; do not add assertions that can pass when the implementation is broken.
 - Keep filesystem tests inside `tmp_path` or an equivalent temporary directory. Do not depend on user paths, repository-external state, network access, or auto-loaded pytest plugins.
-- Run the most focused affected tests first. Focused pytest and browser commands execute committed `skills/<skill>/scripts/<skill>.pyz` archives without rebuilding them. Keep repository imports unavailable when testing archive isolation.
-- After archive inputs change, run `just wedge-build`, then `just wedge-check` before focused tests execute an archive. Run `just update-generated` when generated runtime sources change.
-- Run `just check` as the final project gate.
+- Run the most focused affected tests first. Focused pytest and browser commands execute the built `skills/<skill>/scripts/<skill>.pyz` archives without rebuilding them. Keep repository imports unavailable when testing archive isolation.
+- After archive inputs change, run `just wedge-build` before focused tests execute an archive. Run `just update-generated` when generated runtime sources change.
+- Leave the full gate (`just ci`) to CI. See `AGENTS.md`, "Local checks and CI".
 
 ## Completion check
 
@@ -93,8 +93,8 @@ Confirm:
 - Runtime imports obey the stdlib-first, surface-specific dependency policy.
 - Boundary input is validated once and converted into an appropriate trusted representation.
 - Code lives in the owning skill source or a justified shared module.
-- Command registration, generated runtime sources, and committed archives match their inputs when applicable (`scripts/runtime_gates.py`, `just wedge-check`).
+- Command registration, generated runtime sources, and built archives match their inputs when applicable (`scripts/runtime_gates.py`, `just wedge-build`).
 - CLI and validator failures remain loud, read-only validators remain read-only, and tests are hermetic.
 - No silent failures, speculative abstractions, narration comments, unnecessary local annotations, or unrelated cleanup remain.
 - Changed Python files pass basedpyright with zero errors and warnings.
-- A fresh `just check` run passed.
+- The focused tests for the changed code passed in this session.

@@ -1,7 +1,7 @@
 # Manifesto evidence bundle (2026-10-18)
 
-This directory holds the research behind the easy-cheese tenets in
-`.hallouminate/wiki/easy-cheese-manifesto.md`. The files in the table are
+This directory holds the research behind the [easy-cheese manifesto](../../../MANIFESTO.md)
+and the [wiki decision record](../../../.hallouminate/wiki/easy-cheese-manifesto.md#rulings). The files in the table are
 verbatim copies of reports from the durable cheese corpus at
 `~/.local/share/cheese/paulnsorensen-easy-cheese/research/`. The corpus stays
 the source of truth; this copy exists so the evidence travels with the repo
@@ -45,8 +45,8 @@ found in the wheypoint records, the wiki, and skillz-that-grillz on
 
 ## How to read it
 
-1. Start with the canonical tenets and rulings in
-   `.hallouminate/wiki/easy-cheese-manifesto.md`.
+1. Start with the [manifesto](../../../MANIFESTO.md) for the tenets and the
+   [wiki decision record](../../../.hallouminate/wiki/easy-cheese-manifesto.md#rulings) for the rulings.
 2. Read `manifesto-review.md` for the per-tenet verdicts and the research
    behind the rulings. Its proposals and fork list are evidence, not decisions.
 3. Open `evidence-digests.md` for the record-level facts behind each claim.

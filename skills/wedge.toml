@@ -7,4 +7,7 @@ include = ["../../src/easy_cheese_schemas"]
 # `runtime` group carries the CLI dependencies the published wheel does not.
 project = "../.."
 groups = ["runtime"]
-repo = "paulnsorensen/easy-cheese"
+# Python versions that start from bundled bytecode. Any other version from 3.11
+# compiles the source on each run, which adds 0.2 to 0.4 s. Each entry adds about
+# 3 MB per archive (6 MB for mold), so keep this list short.
+bytecode = ["3.15"]

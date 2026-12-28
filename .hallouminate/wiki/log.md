@@ -232,3 +232,4 @@
 - 2026-12-27 · c45b79bca5fe703d · merged · architecture/journey-case-authoring.md · Distinguish holdout capacity from the planned split. Document the chain ID prefix and behavior rows.
 - 2026-12-27 · c45b79bca5fe703d · skipped-near-duplicate · architecture/journey-eval-gates.md · The checks and criteria sections already explain what offline checks cannot prove.
 - 2026-12-28 · pr-1035-review · corrected · architecture/journey-case-authoring.md · A chain criterion can contain `SHALL` only once, even inside backticks. Each chain case ID in the `Cases` column needs backticks.
+- 2026-12-28 · wedge-bump-651df090 · merged · architecture/pyz-bundling-pipeline.md, architecture/skill-python-bundle-doctrine.md, architecture/bundle-command-dispatch.md · Wedge archives run from the ZIP and extract nothing; the `bytecode` setting, its size and startup numbers, the open decision in #1045, and the `uv` pin in `tools/wedge` are recorded.

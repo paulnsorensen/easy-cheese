@@ -27,7 +27,7 @@ culture → mold → cook (⇄ press) → age → cure → plate
 - **age** — seventeen-dimension review producing a findings report
   ([architecture/age-fanout-router](./architecture/age-fanout-router.md)).
 - **cure** — applies the selected findings as focused fixes.
-- **plate** — write and verify final artifacts, run `just check`, commit, then publish an ordinary PR or stack.
+- **plate** — write and verify final artifacts, run the quality gate, commit, then publish an ordinary PR or stack.
 
 Skipping forward is allowed (e.g. cook → age for non-behavior work) but
 the relative order never inverts: you do not cure before age. Each phase
@@ -163,7 +163,7 @@ The reasons are in [mold-cook-boundary-002](./adr/mold-cook-boundary-002.md); PR
 ## Plate is the final writing gate
 
 `/plate` is the only phase that owns the complete transition from finished local work
-to reviewable remote work.[^plate-flow] Before `just check`, staging, commit, or PR
+to reviewable remote work.[^plate-flow] Before the quality gate, staging, commit, or PR
 publication, it inventories every promised artifact and implementation-time durable fact,
 writes each required target through hallouminate or the tracked fallback, reads it back,
 and records `{target, backend, verified}`.[^plate-writes] A required write that cannot be
@@ -184,16 +184,20 @@ explicit wiring branch.
 [^plate-flow]: skills/plate/SKILL.md:33-147
 [^plate-writes]: skills/plate/references/durable-writes.md:1-40
 
-## `just check` is the single quality gate
+## CI is the full quality gate
 
-There is exactly one shippability signal: green from `just check`
-(`AGENTS.md:7`). It autofixes lint (markdown, yaml, python via ruff) then
-runs skill- and wiki-frontmatter validation, shell lint, the python +
-bash + JS test suites, and the Astro/Starlight docs build
-(`pnpm run docs:build`). CI runs `just ci` — the same gates,
-no autofixes. **Never commit or push on a red `just check`**, and never
-weaken or skip a test to force green. See [tooling](./tooling.md) for the
-recipe breakdown.
+The required `validate` workflow runs `just ci` on every pull request and
+merge-queue run (`.github/workflows/validate.yml`, job `test`). `just ci`
+runs markdown and YAML lint, the dead-code check, the type check, skill-
+and wiki-frontmatter validation, the python + bash + JS test suites, and
+the Astro/Starlight docs build (`pnpm run docs:build`). A contract test
+fails when the job stops calling `just ci`, or when a suite directory is
+missing from the `test` recipe (`tests/python/test_justfile_ci_contract.py`).
+Agents run only the focused local check for a change and leave the full
+gate to CI (`AGENTS.md`, "Local checks and CI"). `just check` is the same
+gate with lint autofixes, for a person who wants it locally. **Never merge
+on red CI**, and never weaken or skip a test to force green. See
+[tooling](./tooling.md) for the recipe breakdown.
 
 ## The durable/transient boundary
 

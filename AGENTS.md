@@ -4,20 +4,23 @@ This document is for LLMs, agents, and automation tools working in this reposito
 
 ## Tenets
 
-The easy-cheese tenets and the owner's rulings live in one page: [the easy-cheese manifesto](.hallouminate/wiki/easy-cheese-manifesto.md).
-Read it before you change a workflow, the role of a skill, or a contract between skills.
+The [easy-cheese manifesto](MANIFESTO.md) states the tenets and the promises we make to users. The wiki keeps the [rulings and their record](.hallouminate/wiki/easy-cheese-manifesto.md#rulings).
+Read both before you change a workflow, the role of a skill, or a contract between skills.
 
-## Single Quality Gate: `just check`
+## Local checks and CI
 
-**Always run `just check` before declaring work done — before any commit, push, PR open, or hand-off.** Treat green from `just check` as the only signal that a change is shippable.
+CI is the full gate. The required `validate` workflow runs `just ci` on every pull request: Markdown and YAML lint, the dead-code check, the type check, the test suites, and the docs build. The same workflow runs `ruff check` in its `lint` job and the browser workflow test in a second step of the `test` job. Do not run `just ci`, `just check`, or `just test` locally unless the user asks for the full gate.
 
-`just check` autofixes lint (markdown, yaml, python via `ruff`) and runs the full local build: skill frontmatter validation (`validate_skills.py`), the Wedge archive build, python + bash test suites, and `mkdocs build --strict`. CI runs `just ci` (same checks, no autofixes).
+Run only the local check that matches the change:
 
-```bash
-just check
-```
+- **Prose only:** Review the diff and run `git diff --check`. Do not run tests or builds.
+- **Code or mixed changes:** Run only the tests that cover the code you changed. If a test executes a skill archive and its inputs changed, run `just wedge-build` first. Type-check changed Python files with basedpyright. If no relevant test exists, say so. Do not run unrelated tests.
+- **Configuration** (workflows, `justfile`, lint and tool settings, lockfiles, `wedge.toml`): Run the one recipe that the setting controls, such as `just wedge-build` or `just lint-yaml`. For a workflow change, run `just lint-yaml` and `tests/python/test_justfile_ci_contract.py`. Its own CI run is the full check.
+- **Failed CI:** Read the log of the failed job. Run that one check locally, even for a prose-only change. Fix the cause and push. Do not run the rest of the gate.
 
-Do NOT commit or push when `just check` fails. If CI fails, pull the branch locally, run `just check`, commit the autofixes, and push.
+For `/plate`, the quality gate is the local check above. Record its command and its result. A red local check blocks the commit. Green CI on the pull request is the only signal that a change can merge.
+
+`just check` runs the checks of `just ci` and adds lint autofixes for Markdown, YAML, and Python (ruff). It stays available to a person who wants the full gate on their own machine.
 
 ### Prerequisites
 
@@ -72,8 +75,8 @@ them while enforcement is implemented separately.
   package when its `wedge.toml` includes it, and the pure-Python
   dependency closure pinned by `uv.lock`. It dispatches only its own skill's
   `COMMANDS`. Runtime use performs no archive download, loader lookup, or
-  sidecar-lock verification. Shiv's transparent cache extraction remains
-  part of the archive runtime; caller-managed extraction is prohibited.
+  sidecar-lock verification. An archive runs from the ZIP and extracts
+  nothing; caller-managed extraction is prohibited.
 - Wedge is a build-time dependency only. `main` tracks no archive:
   `just wedge-build` writes them as ignored build output, and `just test`
   builds them before any suite executes one. Hand-written Python never lives
