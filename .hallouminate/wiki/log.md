@@ -227,3 +227,8 @@
 - 2026-12-27 · declared-journey-checks · written-with-retrieval-warning · decisions/live-runs-test-skill-instructions.md · The title ranked first. “Why not write fake transcripts?” ranked the decision fourth, after the case authoring, eval gates and verification conditions pages.
 
 - 2026-12-27 · remove-ultracook-stub · curated · architecture/ultracook-runtime-retirement.md · the `skills/ultracook/` stub directory is removed; the seven fan-out references moved to `skills/cook/references/`; `/cheese` owns the `/ultracook` redirect; runtime names and `_RETIRED_REDIRECT_SKILLS` are unchanged.
+
+- 2026-12-27 · c45b79bca5fe703d · merged · architecture/journey-eval-gates.md · Choose families and the split seed before seeing scores. Use fresh cases for independent confirmation.
+- 2026-12-27 · c45b79bca5fe703d · merged · architecture/journey-case-authoring.md · Distinguish holdout capacity from the planned split. Document the chain ID prefix and behavior rows.
+- 2026-12-27 · c45b79bca5fe703d · skipped-near-duplicate · architecture/journey-eval-gates.md · The checks and criteria sections already explain what offline checks cannot prove.
+- 2026-12-28 · pr-1035-review · corrected · architecture/journey-case-authoring.md · A chain criterion can contain `SHALL` only once, even inside backticks. Each chain case ID in the `Cases` column needs backticks.
