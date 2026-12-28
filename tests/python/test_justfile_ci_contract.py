@@ -131,7 +131,7 @@ def test_validate_workflow_builds_archives_before_suites() -> None:
     runs = [cast(str, step["run"]) for step in steps if "run" in step]
     gates = next(i for i, run in enumerate(runs) if "scripts/runtime_gates.py" in run)
     freshness = next(i for i, run in enumerate(runs) if "just wedge-build" in run)
-    suites = [i for i, run in enumerate(runs) if "-m pytest" in run]
+    suites = [i for i, run in enumerate(runs) if run.strip() == "just ci"]
     assert suites
     assert gates < freshness < min(suites)
     assert workflow_text.count("\non:") == 1
@@ -143,6 +143,46 @@ def test_validate_workflow_builds_archives_before_suites() -> None:
     assert "skill_archives.py" not in workflow_text
     assert "EASY_CHEESE_PREBUILT_PYZ" not in workflow_text
     assert not (ROOT / ".github" / "workflows" / "wedge.yml").exists()
+
+
+def test_validate_workflow_runs_the_full_gate() -> None:
+    """The required test job runs `just ci`, so no suite of the recipe is skipped."""
+    workflow = cast(
+        dict[str, object],
+        yaml.safe_load(
+            (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
+        ),
+    )
+    job = cast(dict[str, object], cast(dict[str, object], workflow["jobs"])["test"])
+    assert "if" not in job
+    steps = cast(list[dict[str, object]], job["steps"])
+    gate_steps = [step for step in steps if str(step.get("run", "")).strip() == "just ci"]
+    assert len(gate_steps) == 1, [step.get("run") for step in steps]
+    assert "if" not in gate_steps[0]
+    assert "continue-on-error" not in gate_steps[0]
+    assert not any("-m pytest" in str(step.get("run", "")) for step in steps)
+
+
+def test_test_recipe_runs_every_suite_directory() -> None:
+    """A suite directory that the test recipe does not name never runs in CI."""
+    justfile = (ROOT / "justfile").read_text(encoding="utf-8")
+    tests = ROOT / "tests"
+    python_suites = [tests / "python", *sorted(tests.glob("*/python"))]
+    assert len(python_suites) >= 8
+    for suite in python_suites:
+        if any(suite.rglob("test_*.py")):
+            command = f"-m pytest {suite.relative_to(ROOT).as_posix()} "
+            assert command in justfile, f"the test recipe does not run {command}"
+    assert any((tests / "js").rglob("*.test.mjs"))
+    assert "node --test 'tests/js/**/*.test.mjs'" in justfile
+    bats_suites = [
+        path
+        for path in sorted(tests.rglob("*.bats"))
+        if "fixtures" not in path.relative_to(tests).parts
+    ]
+    assert bats_suites
+    for suite in bats_suites:
+        assert f"bats {suite.relative_to(ROOT).as_posix()}" in justfile
 
 
 def test_ci_jobs_pin_tools() -> None:

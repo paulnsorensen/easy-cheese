@@ -30,5 +30,5 @@ def test_names_every_toolchain_the_full_gate_requires() -> None:
 
 def test_uses_the_canonical_verification_commands() -> None:
     assert "just test" in CONTRIBUTING
-    assert "Run `just check` before you open a pull request." in CONTRIBUTING
+    assert "CI runs `just ci` on every pull request." in CONTRIBUTING
     assert "python3 -m pytest tests/python -q" not in CONTRIBUTING

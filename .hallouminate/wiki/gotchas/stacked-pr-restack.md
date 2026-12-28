@@ -10,7 +10,7 @@ Recorded 2026-09-03 while restacking the r014 chain (#579 → #589, 11 branches)
 ## What works
 
 1. Rebase each branch bottom-up with `git rebase --onto <new parent tip> <old parent tip> <branch>`, where the bottom branch's old parent is the last merged commit of the old lineage. Record every local tip before a second cascade; `origin/<branch>` tips go stale after the first pass.
-2. Generated archive refreshes can conflict on `skills/*/scripts/*.pyz`. Resolve source conflicts first, then run `just wedge-build` and `just check`. Commit the regenerated archives with their source changes. Wedge uses the pinned tool project; the retired short-path Shiv environment is not required. Do not treat a selected binary conflict side as verified output.
+2. Generated archive refreshes can conflict on `skills/*/scripts/*.pyz`. Resolve source conflicts first, then run `just wedge-build` and the focused tests. CI runs the full gate. Commit the regenerated archives with their source changes. Wedge uses the pinned tool project; the retired short-path Shiv environment is not required. Do not treat a selected binary conflict side as verified output.
 3. Adopt the rebased branches into `gh stack` with `gh stack init --base main <bottom> … <top>`; it finds the open PRs by branch name. Then `gh stack push` (per-branch `--force-with-lease`).
 
 ## Traps

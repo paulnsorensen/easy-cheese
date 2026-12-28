@@ -1,14 +1,15 @@
 # Tooling
 
 The build, validation, and tool-dependency surface for easy-cheese. The
-guiding rule: one local gate (`just check`), mirrored read-only in CI
-(`just ci`).
+guiding rule: one full gate (`just ci`), which CI runs on every pull
+request.
 
 ## `just check` vs `just ci`
 
-`just check` is the local pre-flight; `just ci` is the same gate without
-autofixes (`justfile:77,80`). Run `just check` before any commit, push,
-PR, or hand-off (`AGENTS.md:7`).
+`just ci` is the full gate. The `validate` workflow runs it in the
+required `test` job. `just check` is the same gate with lint autofixes,
+for a person who wants it locally. Agents run only the focused local
+check for a change (`AGENTS.md`, "Local checks and CI").
 
 | | `just check` | `just ci` |
 |---|---|---|
@@ -102,7 +103,7 @@ No launcher, sidecar lock, or first-run download is required.[^1]
 Each manifest's `source_paths` preserves package paths while excluding other skill packages.
 The `runtime` group and schema dependencies define the third-party closure in `uv.lock`.[^2]
 
-Run `just wedge-build` after a fresh clone or a change to archive inputs, then run `just check`.
+Run `just wedge-build` after a fresh clone or a change to archive inputs, then run the focused tests.
 `just test` builds the archives before tests execute them.
 Focused test commands do not build archives; run `just wedge-build` first.
 The release workflow builds the archives before release staging copies them.[^3]

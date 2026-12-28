@@ -85,10 +85,38 @@ jobs:
 
       - name: Install test dependencies
         run: |
-          pip install --no-cache-dir pytest==9.0.3 pytest-xdist==3.8.0 pyyaml==6.0.2
+          pip install --no-cache-dir pytest==9.0.3 pytest-xdist==3.8.0 pyyaml==6.0.2 yamllint==1.38.0
           pip install --disable-pip-version-check --no-cache-dir --require-hashes --requirement requirements/runtime.txt
           pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/ast-grep.txt
           pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/build.txt
+
+      - name: Install bats
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bats
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6.0.0
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      # pnpm-workspace.yaml sits at the repo root, so one root install
+      # covers frontend/mold-review and the docs build.
+      - name: Install frontend workspace
+        run: pnpm install --frozen-lockfile
+
+      # `just test` runs the Mold review Playwright suite beside the pytest suites.
+      - name: Install Playwright Chromium
+        run: pnpm --dir frontend/mold-review exec playwright install --with-deps chromium
+
+      - name: Install markdownlint-cli2
+        run: npm install --global --no-audit --no-fund markdownlint-cli2@0.25.0
 
       - name: Gate the checked-in runtime
         run: python3 scripts/runtime_gates.py
@@ -128,23 +156,11 @@ jobs:
             python3 "$archive" --help > /dev/null
           done
 
-      # This job is the workflow's critical path. The suites are
-      # subprocess-heavy, so run them with xdist as `just test` does.
-      - name: Run melt script tests
-        run: python3 -m pytest tests/python -q -p xdist -n auto
-
-      - name: Run shared script tests
-        run: python3 -m pytest tests/shared/python -q -p xdist -n auto
-
-      - name: Run fan-out script tests
-        run: python3 -m pytest tests/fanout/python -q -p xdist -n auto
-
-      - name: Run schema conformance tests
-        run: python3 -m pytest tests/schemas/python -q -p xdist -n auto
-
-      # The suite runs `ast-grep test` on the packaged rule pack.
-      - name: Run easy-cheese-review tests
-        run: python3 -m pytest tests/review/python -q -p xdist -n auto
+      # `just ci` is the full gate: lint, dead code, types, every test suite,
+      # and the docs build. Run it whole, so a suite added to the `test`
+      # recipe runs here with no workflow edit.
+      - name: Run the full gate
+        run: just ci
 
   mold-review:
     name: test mold-review playwright
