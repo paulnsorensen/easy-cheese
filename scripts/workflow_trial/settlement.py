@@ -18,7 +18,9 @@ from typing import cast
 from compare_workflows import Row, count, label, mapping
 from workflow_trial.cases import MAX_CENTS, MAX_TOKENS, Study, record
 from workflow_trial.evidence import adjudicate, evidence_seal, machine_attempt, observed_usage
-from workflow_trial.limits import MAX_RECORD_BYTES, UNIT, LimitError, closed_job_reason, job_id, publish_bytes
+from workflow_trial.limits import (
+    MAX_RECORD_BYTES, RECOVERED_CLOSURE, UNIT, LimitError, closed_job_reason, job_id, publish_bytes, unique_fields,
+)
 
 PROTOCOL = 1
 CONTROL_SECONDS = 5
@@ -84,13 +86,6 @@ def _connect(root: Path, uid: int, deadline: float) -> Generator[socket.socket]:
         os.close(fd)
 
 
-def _unique(pairs: list[tuple[str, object]]) -> Row:
-    value = dict(pairs)
-    if len(value) != len(pairs):
-        raise ValueError("duplicate gateway field")
-    return value
-
-
 def _gateway_frame(request: Row) -> bytes:
     data = _frame(request)
     if len(data) > MAX_RECORD_BYTES:
@@ -112,7 +107,7 @@ def _exchange(conn: socket.socket, request: bytes, deadline: float) -> Row:
             line.extend(first)
             if newline:
                 _ = _remaining(deadline)
-                reply = mapping(cast(object, json.loads(line, object_pairs_hook=_unique)))
+                reply = mapping(cast(object, json.loads(line, object_pairs_hook=unique_fields)))
                 _ = _remaining(deadline)
                 return reply
     except TimeoutError as error:
@@ -148,8 +143,13 @@ def lease(study: Study, number: int, approval: str, scheduled: Row, trace: str) 
         "billing": billing, "reservation": reservation, "job": job_id(), "inference": _inference(gateway), "uid": uid,
     }
     request = _gateway_frame({"op": "lease", "claim": claim})
-    # The ledger must be able to echo the claim with at least minimal accounting fields.
-    _ = _gateway_frame({"op": "ledger", "claim": claim, "closed": True, "charge": "x", "tokens": 0, "cents": 0})
+    # Budget the encoded ID and two 20-digit totals, including overages, before billing.
+    charge_bytes = count(authority, "max_charge_bytes") if "max_charge_bytes" in authority else 4096
+    if not 1 <= charge_bytes <= MAX_RECORD_BYTES:
+        raise ValueError("invalid gateway charge ID budget")
+    largest_total = 10**20 - 1
+    _ = _gateway_frame({"op": "ledger", "claim": claim, "closed": True, "charge": "x" * charge_bytes,
+                        "tokens": largest_total, "cents": largest_total})
     deadline = time.monotonic() + CONTROL_SECONDS
     with _connect(root, uid, deadline) as conn:
         _publish(root / "claims" / f"{number}.json", _frame(claim))
@@ -190,8 +190,10 @@ def _claim(study: Study, number: int, scheduled: Row) -> Row:
     return claim
 
 
-def _ledger(root: Path, claim: Row) -> Row:
-    reason = closed_job_reason(root / "closures" / f"{label(claim['job'])}.json")
+def _ledger(root: Path, claim: Row, *, recover: bool) -> Row:
+    reason = closed_job_reason(root / "closures" / f"{label(claim['job'])}.json", recover=recover)
+    if reason == RECOVERED_CLOSURE and not recover:
+        raise ValueError("unscoreable attempt: recovered closure permits accounting only")
     request = _gateway_frame({"op": "ledger", "claim": claim})
     deadline = time.monotonic() + CONTROL_SECONDS
     with _connect(root, count(claim, "uid"), deadline) as conn:
@@ -248,7 +250,7 @@ def _settle(study: Study, number: int, scheduled: Row, inventory: _Inventory, *,
     run = directory(study, number)
     if run.exists() or run.is_symlink():
         _directory(run)
-    totals = _ledger(study.root, claim)
+    totals = _ledger(study.root, claim, recover=recover)
     evidence = run / "evidence"
     observed = evidence_seal(evidence, allow_damaged_attempt=recover)
     usage = observed_usage(
@@ -257,7 +259,9 @@ def _settle(study: Study, number: int, scheduled: Row, inventory: _Inventory, *,
     if usage is not None and any(count(usage, key) > count(totals, key) for key in ("tokens", "cents")):
         raise ValueError("unresolved: host ledger usage below observed execution")
     try:
-        facts = machine_attempt(study.plan, scheduled, run, study.digest, "live", trace=label(claim["trace"]))
+        facts = None if totals["job_stop"] == RECOVERED_CLOSURE else machine_attempt(
+            study.plan, scheduled, run, study.digest, "live", trace=label(claim["trace"]),
+        )
     except (ValueError, FileNotFoundError, KeyError, RecursionError) as error:
         if not recover:
             raise ValueError("unscoreable attempt: use reconcile for accounting only") from error

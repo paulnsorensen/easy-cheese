@@ -6,7 +6,8 @@ The runner never installs a workflow. A passing rehearsal is not evidence that a
 
 ## Stage offline
 
-From the source checkout, build the archives and choose an absent child of a private scratch directory outside the repository:
+From the source checkout, build the archives and choose an absent child of a private scratch directory outside the repository.
+Keep the study outside the sandbox's system mounts (`/usr`, `/bin`, `/lib`, `/lib64`), including symlinks to those trees:
 
 ```sh
 just wedge-build
@@ -179,7 +180,11 @@ The service uses these version-1 JSON-line control messages:
 
 Each control exchange has one five-second deadline for connection (when needed), request, and reply.
 Each JSON line, including its trailing newline, must fit in 1 MiB.
-The runner checks that the claim fits the protocol before it publishes the claim.
+Before publishing a claim, the runner reserves room for the full ledger reply in compact JSON.
+It budgets 20 decimal digits for each total and 4096 bytes for the JSON-escaped charge ID (excluding quotes).
+If the gateway uses a different maximum ID size, pin that byte limit as `max_charge_bytes` in `gateway.json`.
+Count escapes, not characters. The gateway must refuse a lease before billing unless it can guarantee these bounds
+and fit the complete echoed claim and final totals, including overages, in one line. Never truncate an ID or a total.
 A timed-out ledger does not create a settlement.
 The private settlement reader and writer share a separate cap of 6 MiB plus 4 KiB.
 ASCII JSON can expand a raw DEL byte into six bytes; the receipt also adds local metadata.
@@ -194,8 +199,13 @@ The runner requires admission from that supervisor before execution. It also che
 ### Recover an interrupted live position
 
 Run `python3 scripts/run_workflow_trial.py "$work" reconcile 1`.
+Use the original host and network namespace. The supervisor holds its job socket until it publishes the closure.
+If the supervisor still owns the socket, wait for cleanup and retry `reconcile`.
 This is an accounting command, not a scorer input. It also uses the normal path when valid attempt evidence exists, even when that evidence still needs review.
 For a missing or corrupt attempt, recovery compares the immutable claim, supervisor closure and authenticated closed ledger.
+If the supervisor could not publish the closure, only `reconcile` can replace it. It verifies the original systemd unit
+has stopped and its cgroup is empty. The replacement records an unknown stop reason. Even with a complete attempt,
+this permits accounting only, never a score or another dispatch. An invalid closure or unverified job still blocks recovery.
 The command writes one immutable `settlements/N.json` outside the evidence tree and reports the settlement and aggregate totals from these files.
 Identical repeats return the same receipt without a second charge. A conflicting repeat or late evidence stops for review.
 If the ledger is missing, still open, unauthenticated or inconsistent, leave the claim unresolved and ask the host to restore its authentic ledger. Never estimate a charge.
@@ -223,6 +233,11 @@ Example host record for a private task:
  "tokens":24000,"cents":75,"contexts":{"cheese":["root","high"],"mold":["root","high"],
  "cook":["worker","medium"],"taste":["review","medium"],"press":["tests","medium"],"age":["audit","high"]}}
 ```
+
+For repeated rounds, list the actual pairs under the original role, for example
+`"taste":[["review-1","medium"],["review-2","medium"]]`.
+Do not add a role to the frozen plan. Every context must match the role's pinned model and effort.
+Each fresh review context must be distinct and independent. The scorer still receives one model and effort per role.
 
 Example blind review:
 

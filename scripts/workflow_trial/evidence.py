@@ -114,22 +114,36 @@ def grade(case: Case, run: Path) -> list[str]:
 
 
 def bindings(host: Row, models: Row, checks: set[str], taste: str) -> dict[str, list[str]]:
-    contexts: dict[str, str] = {}
+    contexts: dict[str, set[str]] = {}
     efforts: dict[str, str] = {}
+    shared: set[str] = set()
     roles: dict[str, list[str]] = {}
     for role, data in mapping(host.get("contexts")).items():
-        context, effort = (label(v) for v in array(data))
-        if efforts.setdefault(context, effort) != effort:
-            raise ValueError("conflicting effort for one context")
-        contexts[role] = context
-        roles[role] = [label(models.get(context)), effort]
-    if contexts.get("cheese") != "root" or set(contexts.values()) != models.keys():
+        pairs = array(data)
+        if not pairs:
+            raise ValueError("missing execution context")
+        assigned: set[str] = set()
+        for pair in pairs if isinstance(pairs[0], list) else [pairs]:
+            context, effort = (label(v) for v in array(pair))
+            if context in assigned:
+                raise ValueError("duplicate execution context for one role")
+            assigned.add(context)
+            if context in efforts:
+                shared.add(context)
+                if efforts[context] != effort:
+                    raise ValueError("conflicting effort for one context")
+            efforts[context] = effort
+            controls = [label(models.get(context)), effort]
+            if roles.setdefault(role, controls) != controls:
+                raise ValueError("model or effort mismatch across contexts")
+        contexts[role] = assigned
+    if contexts.get("cheese") != {"root"} or efforts.keys() != models.keys():
         raise ValueError("unmapped execution context")
     if taste == "inline" and "taste" in contexts:
         raise ValueError("unexpected separate taste role")
     for stage, check in (("press", "independent-press"), ("age", "integrated-age"), ("taste", "fresh")):
         required = taste == "fresh" if stage == "taste" else check in checks
-        if required and (stage not in contexts or list(contexts.values()).count(contexts[stage]) != 1):
+        if required and (stage not in contexts or not contexts[stage].isdisjoint(shared)):
             raise ValueError(f"missing independent {stage} context")
     return roles
 

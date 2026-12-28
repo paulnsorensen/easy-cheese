@@ -143,7 +143,8 @@ def main() -> None:
         execute_job = command in {"preflight", "rehearse", "live"}
         if execute_job and not in_job():
             receipt = root / "closures" if command == "live" else None
-            raise SystemExit(supervise([str(Path(__file__).resolve()), str(root), *sys.argv[2:]], receipt=receipt))
+            start = 3 if sys.argv[1] == "--" else 2
+            raise SystemExit(supervise([str(Path(__file__).resolve()), str(root), *sys.argv[start:]], receipt=receipt))
         with supervised() if execute_job else nullcontext():
             if execute_job:
                 verify_host()

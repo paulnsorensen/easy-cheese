@@ -19,7 +19,7 @@ import pytest
 from test_workflow_trial import (  # pyright: ignore[reportImplicitRelativeImport]
     CLI, Row, host, load, ok, require_sandbox, review, run, run_supervised, study as study, write,
 )
-from workflow_trial import settlement
+from workflow_trial import limits, settlement
 
 FAKE = """#!/usr/bin/python3 -I
 import json, socket, sys, time
@@ -306,6 +306,34 @@ def assert_accounting_stops_dispatch(study: Path, gateway: Gateway, approval: st
     assert 2 not in gateway.closed
 
 
+def test_missing_closure_rechecks_empty_unit_without_scoring(study: Path, gateway: Gateway) -> None:
+    approval = prepare(study, "")
+    _ = ok(study, "live", "1", "--approve-live", approval)
+    closure, = study.glob("closures/*.json")
+    _ = closure.parent.rename(study / "lost-closures")
+    assert run(study, "collect").returncode != 0
+    assert not closure.exists()
+    # Unit stopped, but the supervisor still owns the job until publication.
+    with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as guard:
+        guard.bind("\0" + closure.stem)
+        assert run(study, "reconcile", "1").returncode != 0
+        assert not closure.exists()
+        assert not list(study.glob("settlements/*.json"))
+    gateway.closed.remove(1)
+    assert run(study, "reconcile", "1").returncode != 0
+    assert not list(study.glob("settlements/*.json"))
+    gateway.closed.add(1)
+    report = cast(Row, ok(study, "reconcile", "1"))
+    assert report["scoreable"] == 0 and report["totals"] == {"attempts": 1, "cents": 7, "tokens": 24}
+    receipt = cast(Row, report["settlement"])
+    assert receipt["kind"] == "accounting-only" and receipt["breach"] is True
+    assert "unknown" in str(load(closure)["reason"])
+    assert ok(study, "reconcile", "1") == report
+    # Further dispatch must stop locally even if the ledger is now unavailable.
+    _ = (gateway.authority / "charge-1.json").rename(gateway.authority / "archived.json")
+    assert_accounting_stops_dispatch(study, gateway, approval)
+
+
 def test_post_run_limit_revokes_and_leaves_only_accounting(study: Path, gateway: Gateway) -> None:
     approval = prepare(study, "with Path('sparse').open('wb') as file: file.truncate(9 * 1024**2)")
     stopped = run(study, "live", "1", "--approve-live", approval)
@@ -321,7 +349,10 @@ def test_post_run_limit_revokes_and_leaves_only_accounting(study: Path, gateway:
     assert "diff" in str(load(closure)["reason"])
     hidden = closure.with_suffix(".hidden")
     _ = closure.rename(hidden)
+    write(closure, {"unit": closure.stem, "closed": False, "reason": None})
     assert run(study, "reconcile", "1").returncode != 0
+    assert load(closure)["closed"] is False
+    closure.unlink()
     _ = hidden.rename(closure)
     for fields in ({"closed": False}, {"claim": {"study": "other"}}, {"tokens": 23}, {"cents": 6}, {"charge": ""}):
         write(charge, {**authentic, **fields})
@@ -433,6 +464,32 @@ def test_near_limit_ledger_remains_readable(study: Path, gateway: Gateway, lette
     assert load(stored) == receipt
     assert report["totals"] == {"attempts": 1, "cents": 7, "tokens": 24}
     assert ok(study, "reconcile", "1") == report
+
+
+@pytest.mark.parametrize("budget", [None, 8192])
+def test_lease_reserves_final_ledger_space(study: Path, gateway: Gateway, budget: int | None) -> None:
+    approval = prepare(study, "")
+    path = gateway.directory / "1.json"
+    if budget is not None:
+        authority = gateway.directory / "gateway.json"
+        write(authority, {**load(authority), "max_charge_bytes": budget})
+    room = (budget or 4096) - 2048
+    write(path, {**load(path), "billing": "B" * (1024**2 - room)})
+    refused = run(study, "live", "1", "--approve-live", approval)
+    assert refused.returncode == 2 and "oversized gateway request" in refused.stderr
+    assert not (study / "claims/1.json").exists()
+    assert not list(gateway.authority.iterdir())
+
+
+@pytest.mark.parametrize("budget", [0, limits.MAX_RECORD_BYTES + 1])
+def test_invalid_charge_budget_refuses_before_claim(study: Path, gateway: Gateway, budget: int) -> None:
+    approval = prepare(study, "")
+    authority = gateway.directory / "gateway.json"
+    write(authority, {**load(authority), "max_charge_bytes": budget})
+    refused = run(study, "live", "1", "--approve-live", approval)
+    assert refused.returncode == 2 and "invalid gateway charge ID budget" in refused.stderr
+    assert not (study / "claims/1.json").exists()
+    assert not list(gateway.authority.iterdir())
 
 
 def test_oversized_claim_is_not_published(study: Path, gateway: Gateway) -> None:

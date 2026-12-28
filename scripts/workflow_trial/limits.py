@@ -40,6 +40,7 @@ CPU_PERCENT = 200
 MAX_TASKS = 128
 CGROUP = Path("/sys/fs/cgroup")
 UNIT = re.compile(r"workflow-trial-[a-f0-9]{32}\.service")
+RECOVERED_CLOSURE = "verified empty after supervisor loss; original stop reason unknown"
 CHUNK = 64 * 1024
 RUNTIME = f"/run/user/{os.getuid()}"
 MANAGER_ENV = {
@@ -439,12 +440,38 @@ def _verify_empty(unit: str, root: Path) -> None:
         raise LimitError("cannot verify empty systemd job")
 
 
-def closed_job_reason(receipt: Path) -> str | None:
-    _private_directory(receipt.parent)
+def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("duplicate accounting field")
+    return value
+
+
+def closed_job_reason(receipt: Path, *, recover: bool = False) -> str | None:
     _private_directory(receipt.parent.parent)
     unit = receipt.name.removesuffix(".json")
-    payload = cast(object, json.loads(bounded_read(receipt, 1024)))
-    if not UNIT.fullmatch(unit) or receipt.name != f"{unit}.json" or not isinstance(payload, dict):
+    if not UNIT.fullmatch(unit) or receipt.name != f"{unit}.json":
+        raise LimitError("invalid closure identity")
+    try:
+        _private_directory(receipt.parent)
+        data = bounded_read(receipt, 1024)
+    except FileNotFoundError:
+        if not recover:
+            raise
+        _verify_empty(unit, _hierarchy() / unit)
+        # The supervisor keeps its abstract address until the real receipt is durable.
+        with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as guard:
+            try:
+                guard.bind("\0" + unit)
+            except OSError as error:
+                if error.errno == errno.EADDRINUSE:
+                    raise LimitError("supervisor still closing job; retry reconcile") from error
+                raise
+            # No-replace publication also protects a receipt written since the read.
+            _closure(receipt.parent, unit, RECOVERED_CLOSURE)
+            return RECOVERED_CLOSURE
+    payload = cast(object, json.loads(data, object_pairs_hook=unique_fields))
+    if not isinstance(payload, dict):
         raise LimitError("missing verified descendant cleanup")
     record = cast(dict[str, object], payload)
     reason = record.get("reason")
@@ -557,7 +584,6 @@ def _watch(parent_fd: int, receipt: Path | None, argv: list[str]) -> int:
                     if listener in readable:
                         peer = resources.enter_context(_accept_job(listener, unit, root))
                         ready_socket = peer
-                        listener.close()
                     elif peer is not None and peer in readable:
                         message = peer.recv(136)
                         ready_socket = None

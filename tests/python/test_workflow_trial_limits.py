@@ -194,6 +194,25 @@ def test_real_host_and_bubblewrap_admission(tmp_path: Path) -> None:
     script, closures = make_controller(tmp_path, """
 limits.verify_host()
 scratch = limits.scratch_dir()
+closure = Path(__file__).parent / 'closures' / (limits.job_id() + '.json')
+try:
+    limits.closed_job_reason(closure, recover=True)
+except limits.LimitError as exc:
+    assert 'cannot verify empty systemd job' in str(exc)
+else:
+    raise AssertionError('published closure for an active unit')
+assert not closure.exists()
+import errno, socket
+with limits.supervised():
+    pass
+# After the done acknowledgement, the supervisor still owns publication.
+with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as guard:
+    try:
+        guard.bind(chr(0) + limits.job_id())
+    except OSError as exc:
+        assert exc.errno == errno.EADDRINUSE
+    else:
+        raise AssertionError('supervisor released publication guard before cleanup')
 assert 'ANTHROPIC_API_KEY' not in os.environ
 cmd = [
     '/usr/bin/bwrap', '--unshare-all', '--die-with-parent', '--new-session',
@@ -214,6 +233,13 @@ print('admitted')
     assert b"admitted" in result.stdout
     record, = closures.glob("*.json")
     limits.verify_closed(record)
+    # A duplicate reason must not turn an unknown stop into a scoreable result.
+    ambiguous = (f'{{"unit":"{record.stem}","closed":true,'
+                 f'"reason":"{limits.RECOVERED_CLOSURE}","reason":null}}')
+    _ = record.write_text(ambiguous)
+    with pytest.raises(ValueError, match="duplicate"):
+        _ = limits.closed_job_reason(record, recover=True)
+    assert record.read_text() == ambiguous
 
 
 @HOST

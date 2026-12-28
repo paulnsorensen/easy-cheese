@@ -19,6 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from compare_workflows import REQUIRED, Plan, observe, score  # noqa: E402
 from stage_workflow_trial import fingerprint  # noqa: E402
 from workflow_trial.cases import Study  # noqa: E402
+from workflow_trial.evidence import bindings  # noqa: E402
 from workflow_trial.trace import usage_floor  # noqa: E402
 
 Row = dict[str, object]
@@ -163,6 +164,55 @@ def test_live_is_not_a_default(study: Path) -> None:
         result = run(study, *args)
         assert result.returncode == 2 and not result.stdout and "Traceback" not in result.stderr
     assert not (study / "live").exists()
+
+
+def test_repeated_review_checks_every_binding() -> None:
+    models: Row = {"root": "router", "first": "review", "second": "review"}
+    pairs = [["first", "high"], ["second", "high"]]
+    contexts: Row = {"cheese": ["root", "high"], "taste": pairs}
+    with pytest.raises(ValueError, match="model or effort mismatch"):
+        _ = bindings({"contexts": contexts}, {**models, "second": "router"}, set(), "fresh")
+    with pytest.raises(ValueError, match="independent taste"):
+        _ = bindings({"contexts": {**contexts, "cook": pairs[1]}}, models, set(), "fresh")
+    with pytest.raises(ValueError, match="duplicate"):
+        _ = bindings({"contexts": {**contexts, "taste": [*pairs, pairs[0]]}}, models, set(), "fresh")
+
+
+def test_reject_study_alias_inside_system_mount(tmp_path: Path) -> None:
+    alias = tmp_path / "alias"
+    alias.symlink_to("/usr/bin")
+    with pytest.raises(ValueError, match="sandbox mount"):
+        _ = Study.read(alias)
+
+
+def test_supervised_preflight_with_end_of_options(study: Path) -> None:
+    require_sandbox()
+    result = subprocess.run([sys.executable, str(CLI), "--", str(study), "preflight"],
+                            text=True, capture_output=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == load(study / "ready.json") == {"study": Study.read(study).digest, "cases": 8}
+
+
+def test_two_fresh_taste_rounds_keep_one_scorer_role(study: Path) -> None:
+    require_sandbox()
+    _ = (study / "replay.py").write_text(REPLAY.replace("'review',", "'review', 'second',"))
+    _ = ok(study, "preflight")
+    position, _ = ambiguous(Plan.read(load(study / "private/plan.json")))[0]
+    done = rehearse_and_check(study, position)
+    folder = study / "rehearsal" / position
+    write(folder / "review.json", review(done))
+    receipt = host(done)
+    contexts = cast(Row, receipt["contexts"])
+    for extra in (["review", "high"], ["second", "low"], ["root", "high"], ["second", "high"]):
+        rounds = [contexts["taste"], extra]
+        write(folder / "host.json", {**receipt, "contexts": {**contexts, "taste": rounds}})
+        result = run(study, "collect", "--rehearsal")
+        if extra != ["second", "high"]:
+            assert result.returncode == 2 and not result.stdout
+        else:
+            assert result.returncode == 0, result.stderr
+            row, = cast(list[Row], json.loads(result.stdout))
+            assert cast(Row, row["roles"])["taste"] == ["recorded", "high"]
 
 
 def test_reject_untrusted_paths_and_workflow_drift(study: Path) -> None:

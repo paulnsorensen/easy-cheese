@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import cast
 
 from compare_workflows import Row, mapping
-from workflow_trial.cases import Case
+from workflow_trial.cases import SYSTEM_MOUNTS, Case
 from workflow_trial.limits import (
     CHUNK, GRADING_SECONDS, MAX_RECORD_BYTES, LimitError, StreamBudget, bounded_tree, check_job_limits, run_bounded,
     scratch_dir, verify_host,
@@ -23,8 +23,7 @@ from workflow_trial.limits import (
 ENV = {"PATH": "/usr/bin:/bin", "HOME": "/home/trial", "TMPDIR": "/tmp", "LANG": "C.UTF-8"}
 BOX = [
     "/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--disable-userns", "--die-with-parent", "--new-session",
-    "--ro-bind", "/usr", "/usr", "--ro-bind", "/bin", "/bin",
-    "--ro-bind", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
+    *(arg for path in SYSTEM_MOUNTS for arg in ("--ro-bind-try" if path == "/lib64" else "--ro-bind", path, path)),
     "--proc", "/proc", "--remount-ro", "/proc", "--dir", "/dev",
     *(arg for name in ("null", "zero", "full", "random", "urandom") for arg in ("--dev-bind", f"/dev/{name}", f"/dev/{name}")),
     "--symlink", "/proc/self/fd", "/dev/fd",

@@ -15,6 +15,7 @@ from workflow_trial.limits import MAX_RECORD_BYTES, LimitError, bounded_read, bo
 from workflow_trial.limits import MAX_SECONDS as MAX_SECONDS
 
 SOURCE = Path(__file__).resolve().parents[2]
+SYSTEM_MOUNTS = ("/usr", "/bin", "/lib", "/lib64")
 MAX_TOKENS = 100_000
 MAX_CENTS = 10_000 // 72
 PROTOCOL = 1
@@ -90,6 +91,10 @@ class Study:
     @classmethod
     def read(cls, root: Path) -> "Study":
         root = root.resolve(strict=True)
+        for source in SYSTEM_MOUNTS:
+            mount = Path(source).resolve()
+            if root.is_relative_to(mount) or mount.is_relative_to(root):
+                raise ValueError("study directory overlaps a sandbox mount")
         if root.is_relative_to(SOURCE) or root.stat().st_uid != os.getuid() or root.stat().st_mode & 0o077:
             raise ValueError("use an owner-only study directory outside the repository")
         private = root / "private"
