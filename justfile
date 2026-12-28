@@ -123,16 +123,17 @@ test-mold-review-browser:
 # Dependency and Chromium provisioning intentionally stay outside `test`.
 playwright_cache := justfile_directory() + "/.context/playwright"
 browser_fixture := justfile_directory() + "/tests/fixtures/mold_cook_browser"
-# A caller that already holds a browser directory sets PLAYWRIGHT_BROWSERS_PATH.
-# The install below then finds Chromium there and downloads nothing.
-playwright_browsers := env("PLAYWRIGHT_BROWSERS_PATH", playwright_cache + "/browsers")
 
+# A caller that already holds a browser directory sets PLAYWRIGHT_BROWSERS_PATH.
+# The install then finds Chromium there and downloads nothing. The shell reads
+# the variable as a value; a just interpolation would splice it into the recipe
+# as shell code, and `set dotenv-load` makes a dotenv file a source of it.
 test-workflow-browser:
     mkdir -p "{{playwright_cache}}"
     cp "{{browser_fixture}}/package.json" "{{browser_fixture}}/pnpm-lock.yaml" "{{playwright_cache}}/"
     corepack pnpm --dir "{{playwright_cache}}" install --ignore-workspace --frozen-lockfile
-    PLAYWRIGHT_BROWSERS_PATH="{{playwright_browsers}}" corepack pnpm --dir "{{playwright_cache}}" exec playwright install chromium
-    MOLD_COOK_BROWSER=1 MOLD_COOK_BROWSER_NODE_MODULES="{{playwright_cache}}/node_modules" PLAYWRIGHT_BROWSERS_PATH="{{playwright_browsers}}" {{python}} -m pytest tests/python/test_mold_cook_browser_workflow.py -q
+    PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-{{playwright_cache}}/browsers}" corepack pnpm --dir "{{playwright_cache}}" exec playwright install chromium
+    MOLD_COOK_BROWSER=1 MOLD_COOK_BROWSER_NODE_MODULES="{{playwright_cache}}/node_modules" PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-{{playwright_cache}}/browsers}" {{python}} -m pytest tests/python/test_mold_cook_browser_workflow.py -q
 
 # Run the ast-grep tests of the easy-cheese-review rule pack (needs ast-grep on PATH)
 test-review-rules:

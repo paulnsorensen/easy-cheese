@@ -395,7 +395,13 @@ def test_only_the_required_job_runs_the_mold_review_suite() -> None:
     """`just ci` runs the Mold review suite, so a second job would repeat it."""
     jobs = _validate_job_steps()
     for name, steps in jobs.items():
-        assert not [run for run in _runs(steps) if "test-mold-review" in run], name
+        lines = [line.split() for run in _runs(steps) for line in run.splitlines()]
+        assert not [line for line in lines if any("test-mold-review" in w for w in line)], name
+        # The aggregate recipes run the suite too.
+        aggregates = [
+            line for line in lines if line[:1] == ["just"] and line[1:2] in (["ci"], ["check"], ["test"])
+        ]
+        assert len(aggregates) == (1 if name == "test" else 0), (name, aggregates)
     owners = [
         name
         for name, steps in jobs.items()
@@ -405,8 +411,8 @@ def test_only_the_required_job_runs_the_mold_review_suite() -> None:
 
 
 @needs_just
-def test_browser_recipes_share_one_browser_directory() -> None:
-    """The job names one browser directory, and the browser recipe uses it."""
+def test_browser_recipe_uses_the_browser_directory_of_its_caller() -> None:
+    """The job names one browser directory, and the recipe reads it as a value."""
     runs = _runs(_validate_job_steps()["test"])
     shared = next(
         i
@@ -418,21 +424,22 @@ def test_browser_recipes_share_one_browser_directory() -> None:
     assert len(installs) == 1
     assert shared < installs[0]
 
-    def browser_directory(environment: dict[str, str]) -> str:
-        result = subprocess.run(
-            ["just", "--evaluate", "playwright_browsers"],
-            cwd=ROOT,
-            env=environment,
-            capture_output=True,
-            check=False,
-            text=True,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
-        return result.stdout
-
-    base = {k: v for k, v in os.environ.items() if k != "PLAYWRIGHT_BROWSERS_PATH"}
-    assert browser_directory(base) == str(ROOT / ".context" / "playwright" / "browsers")
-    assert browser_directory({**base, "PLAYWRIGHT_BROWSERS_PATH": "/shared"}) == "/shared"
-    justfile = (ROOT / "justfile").read_text(encoding="utf-8")
-    assert justfile.count('PLAYWRIGHT_BROWSERS_PATH="{{playwright_browsers}}"') == 2
-    assert 'PLAYWRIGHT_BROWSERS_PATH="{{playwright_cache}}' not in justfile
+    hostile = "$(touch browser-path-ran-as-code)"
+    result = subprocess.run(
+        ["just", "--dry-run", "test-workflow-browser"],
+        cwd=ROOT,
+        env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": hostile},
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    recipe = result.stdout + result.stderr
+    # The shell expands the variable. A just interpolation would put the value
+    # into the recipe text, where the shell runs it as code.
+    assert hostile not in recipe
+    fallback = re.findall(
+        r'PLAYWRIGHT_BROWSERS_PATH="\$\{PLAYWRIGHT_BROWSERS_PATH:-[^"$}]*/\.context/playwright/browsers\}"',
+        recipe,
+    )
+    assert len(fallback) == 2, recipe
