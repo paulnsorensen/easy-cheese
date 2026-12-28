@@ -41,10 +41,10 @@ unscored tasks. For Mold, `journeys.json` alone is not a complete draft.
 
 `--omit-family` removes cases only from the staged suite, not from
 `evals/chains.json`. The staged table drops their IDs and any empty rows.
-Staging checks holdout capacity before writing. It does not assign the split.
-Choose families to omit before you see their scores. If scores guide that
-choice, use the result for development, not independent confirmation.
-Confirm the change on fresh cases.
+Staging checks holdout capacity before writing only with `--omit-family`.
+It never assigns the split. Choose families to omit before you see their
+scores. If scores guide that choice, use the result for development, not
+independent confirmation. Confirm the change on fresh cases.
 
 The staged evals directory must lie outside the source repository.
 """

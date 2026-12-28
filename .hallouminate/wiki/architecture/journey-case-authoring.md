@@ -6,7 +6,7 @@ The suite files live in `skills/<skill>/evals/`. Ordinary suites use `journeys.j
 
 ## 1. Write the case
 
-Add one object to `journeys.json` for an ordinary case or `chains.json` for a handoff. The tests apply the same case rules to the staged chain suite.[^chain]
+Add one object to `journeys.json` for an ordinary case or `chains.json` for a handoff. The tests apply the same case rules to the staged chain suite, plus the two stricter chain rules below: one for `SHALL` and one for the `Cases` column.[^chain]
 
 - Allowed fields are `id`, `family`, `kind`, `request`, `brief`, `max_turns`, `requirements`, `files`, `checks`, `expected`, `source`, `regression`. An unknown field fails.[^fields]
 - `id` must be unique in the file.[^ids]
@@ -18,7 +18,7 @@ Add one object to `journeys.json` for an ordinary case or `chains.json` for a ha
 - `expected` may hold only `must`, `must_not`, `questions`, `final_stop`, and `criteria`. It needs `must` or `must_not`.[^expected]
 - `criteria` must be nonempty with unique ids. At least one criterion needs `must: true`. No test sets a maximum for `must` criteria.[^criteria]
 - A criterion holds only `id`, `text`, `must`, and `from`. The `id` matches `^[A-Za-z0-9_.-]{1,64}$`. `must` is optional. When present it is `true` or `false`. The test compares it with `in (True, False)`, so a JSON `0` or `1` also passes.[^criterion]
-- `text` is one EARS statement: an optional `WHEN`, `WHILE`, `IF`, or `WHERE` clause, then `THE <subject> SHALL <response>`. It holds exactly one `SHALL` outside backtick spans.[^ears]
+- `text` is one EARS statement: an optional `WHEN`, `WHILE`, `IF`, or `WHERE` clause, then `THE <subject> SHALL <response>`. It holds exactly one `SHALL` outside backtick spans.[^ears] A chain criterion is stricter: the chain test counts every `SHALL`, so the text can contain the word only once, even inside backticks.[^chain-shall]
 - `from` is optional. A value such as `must:2` or `must_not:0` must point inside that list in `expected`.[^from]
 - Use at least 4 scored families. Keep variants of a case in the same family. The local test estimates holdout capacity by reserving the smallest family for validation and checking that at least 6 cases can remain after training. It does not predict the [actual split](./journey-eval-gates.md#intake-minimums).[^holdout]
 
@@ -29,6 +29,12 @@ Ordinary case IDs such as `mold-mini-1` follow `<skill>-<family>-<number>` by co
 Use `journeys.md` for ordinary cases and `chains.md` for chain cases. Each table has the columns `ID`, `Behavior`, and `Cases`. A row starts with an ID such as `` `MOLD-1` ``.[^table]
 
 The table needs at least one row and no repeated ID. Each ID must appear in some case's `requirements`, and every ID a case cites must have a row.[^cover] For a chain case, list its ID in the `Cases` column of every row it cites.[^chain]
+
+Put each chain case ID in the `Cases` column in backticks. With `--omit-family`, the stager finds case IDs only inside backticks. If an omitted ID has backticks and a kept ID does not, the stager drops the whole row.[^chain-table] For example:
+
+```markdown
+| `AGECH-1` | The selection comes from a `findings recommend` run. | `chain-age-cure-loop-1`, `chain-age-cure-loop-2` |
+```
 
 ## 3. Leave the outcome to the live run
 
@@ -92,7 +98,9 @@ A valid case and a plan do not show that the skill works. Only a live run can sh
 [^table]: `tests/python/test_journey_evals.py:35`; example at `skills/mold/evals/journeys.md:9-11`
 [^cover]: `tests/python/test_journey_evals.py:212-219`
 [^chain]: `tests/python/test_chain_journeys.py:69-86,98-108`
+[^chain-shall]: `tests/python/test_chain_journeys.py:111-116`
+[^chain-table]: `scripts/stage_chain_suite.py:168-183`
 [^just]: `justfile:49-53,73,197`; `AGENTS.md`, "Single Quality Gate"
 [^draft]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`
 
-_Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-27 · Supersedes: treating the capacity estimate as the runner's split._
+_Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-28 · Supersedes: treating the capacity estimate as the runner's split._
