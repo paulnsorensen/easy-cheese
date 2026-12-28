@@ -80,6 +80,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    Never merge kinds, such as `any number`:
    `<parameter> <kind>: <result>, from "<quote>"`. Quote the spec, the user or code that names the value or its range, such as "at most".
    A formula or missing validation names no value. Values passed to existing code keep its behavior.
+   A missing maximum alone is no question: if a rule still gives a sensible `too large` result, quote it.
    If a line has no quote, ask and end the turn without editing, even mid-build. Otherwise, do not ask.
    Reporting an assumption does not settle it. In prototype mode, ask after the spike.
    Then, before your first edit, create `.cheese/proof/<slug>.md` with this block. List each thing that must be true for you to verify the claim and the behavior 100% ([rules](../cheese/references/verification-conditions.md)):
@@ -133,7 +134,7 @@ Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 ## Baseline capture
 
 Fan mode records its quality-debt comparison before any curd cooks; bare mode records it on the pre-change tree.
-[Quality gates](references/quality-gates.md) defines the exact capture and classification rules.
+Follow [quality gates](references/quality-gates.md).
 
 For source changes, follow [source routing](../cheese/references/code-intelligence-routing.md) and [portability](../cheese/references/harness-portability.md).
 `slash commands are host renderings, not the control model`; invoke the equivalent installed capability.
@@ -142,9 +143,9 @@ For source changes, follow [source routing](../cheese/references/code-intelligen
 
 Run only existing project commands: the most relevant tests, then lint, type, and build commands.
 Do not remove, skip, or weaken a test to make the change pass.
-Judge gate failures against the baseline; [quality gates](references/quality-gates.md) defines the policy and the baseline artifact.
+Judge gate failures against the baseline per [quality gates](references/quality-gates.md).
 
-[Writer views](references/writer-views.md) generates schemas for writer-view payloads inline.
+[Writer views](references/writer-views.md) generates the schemas inline.
 
 ## Output
 
