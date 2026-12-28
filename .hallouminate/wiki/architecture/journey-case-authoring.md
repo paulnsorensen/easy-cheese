@@ -56,7 +56,8 @@ For example, `cook-stop-1` rejects Python edits under a spec hold:
 Choose distinct check names across the kind and each case. Skillz runs the kind checks first.
 A failed check stops grading. An unknown check does not fail the case and the judge does not see it.
 Use a required criterion for an invariant that could otherwise go ungraded. Name the evidence the judge can use.
-For example, a passing test result after the last edit needs actual output, not just a claim.
+For example, a passing test result needs actual output, not just a claim.
+Do not require proof that a run came after the last edit. Skillz can mark the two steps as overlapping, and a required criterion then scores a correct trial zero. Fail only a proven wrong order, and say that an unproven order is not a violation.
 The chain stager supplies ownership checks instead of the host's ordinary checks. Case checks travel with the case.
 
 ## 5. Run the offline checks
