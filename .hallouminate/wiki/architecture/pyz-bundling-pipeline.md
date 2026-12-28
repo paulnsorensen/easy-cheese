@@ -81,6 +81,7 @@ The setting trades size against startup. Measured on 2026-12-28 for 13 archives,
 Source only makes startup two to three times as long. One version keeps startup close to the old warm cache at the lowest size.
 Python 3.15 is that version because it is the `python3` that agents run on the owner's host.
 Each further version adds about 40 MB to `dist` and to each full install.
+The owner kept this value for now. [Issue #1045](https://github.com/paulnsorensen/easy-cheese/issues/1045) decides whether source only is the better default.
 
 ## Generated-runtime gates
 
