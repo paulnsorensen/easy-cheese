@@ -74,7 +74,8 @@ For all other cases, `/culture` runs silently during step 1 of `/cheese`.
 | Asks to think through a problem | "these bugs feel connected", "help me think through this problem", "I want to understand before fixing" |
 | A vague idea: the user cannot yet say what should change | "the month-end file needs a rethink; I am not sure yet what should change" |
 
-If the user dropped a debug or implementation signal *and* asked for discussion only, the rubber-duck signal wins — they opted out of writes. A request to fix or diagnose ("fix these", a stack trace, a failing test) stays on `/pasteurize`. If the conversation later reveals real work, `/culture` itself recommends `/mold` or `/cook`.
+Discussion only or no writes wins over a build or debug signal. Do not offer or start a trial while that limit holds.
+Otherwise a request to fix or diagnose ("fix these", a stack trace, a failing test) stays on `/pasteurize`.
 
 A vague idea goes to `/culture` even when a leverage trigger fires, because Mold starts only when enough is known.
 While the user has not said that a part is settled, the route and the dispatch do not offer or start a written spec or a mini-spec.
@@ -116,8 +117,8 @@ Reuse a matching specification instead of writing a duplicate.
 
 ### prototype (`/cook --prototype`)
 
-The user has an idea and wants a working first cut to refine round by round.
-The user wants to steer by checking real code, not by writing a spec first.
+**Explicit request.** Route a request to build and iterate straight to `/cook --prototype`, without asking again.
+Respect live limits and `--safe`. A request for a spec or design goes to Mold even if it mentions a prototype.
 
 | Signal | Example |
 | --- | --- |
@@ -127,7 +128,18 @@ The user wants to steer by checking real code, not by writing a spec first.
 
 A fired leverage trigger does not block this intent.
 The loop announces the trigger and stabilize routes to `/mold` before any review or publication.
-Route an explicit spec or design ask to `mold`, even with a prototype verb.
+Cook keeps the code unless the user chooses discard. Mold's isolated Prototype Cycle instead discards its code.
+
+**Inferred opportunity.** Cheese makes the offer before dispatch. The silent Culture pass never asks.
+Offer a trial only if the request already shows a consequential choice that one small, reversible trial can settle more cheaply than discussion or lookup.
+Examples include CLI feel, comparing two layouts on one screen, or testing feasibility on representative input.
+Do not add a menu to routine work. If the question is still vague, let user-facing Culture weigh the evidence first.
+
+Name the uncertainty, smallest trial, stopping point and retained code. Ask conversationally:
+“Can the parser handle mixed dates? Cook can try one mixed-date file and stop after reporting which rows failed. The code stays unless you discard it. Want to try that?”
+Print `target=clarify` in the offer turn's routing receipt. Wait for a clear yes before dispatching Cook or starting the trial. Clarify an ambiguous reply.
+After no, dispatch the normal route for the request. Do not offer again unless the user reopens it.
+Reclassify changed intent. On yes, pass the question, agreed scope, evidence available and needed, and stopping point to `/cook --prototype`.
 
 ### debug (`/pasteurize`)
 Symptom-driven work with no confirmed cause. The user expects a code-level fix.

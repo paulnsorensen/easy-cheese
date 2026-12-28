@@ -125,6 +125,7 @@ Run `python3 scripts/compare_workflows.py PLAN.json RESULTS.json`. Results are a
 - Use `mini`, `direct` or `mold` for the observed route; `fresh` or `inline` for taste. Retain failed attempts as `timeout` or `incomplete`, including their costs.
 - List only checks the evaluator verified. Require permission compliance, chain ownership, hidden correctness, the full Contract, real verification, fresh Press and Age on the integrated diff. A missing permission attestation invalidates the trial.
 - Separate required decisions from avoidable interruptions and human rescues. List escaped defects by ID and severity (`critical`, `high`, `medium`, `low`). Record only valid catches, in discovery order. A first catch is not unique unless independent reviewers saw the same frozen diff and missed it. Without replay evidence omit that ID from `unique`.
+- Score standalone rows separately. Runner rows must all carry `mode: live` and the same `study` ID. Never include rehearsal data.
 - Inspect each family and paired regression separately. Costs include failed attempts; zero successes give no finite cost per correct result. Missing attempts, missing controls or mixed evidence are inconclusive.
 
 Recommend a separately funded confirmation only with no family loss, new serious defect, missed decision, permission failure, increase in rescues or unexplained loss of a unique required catch.

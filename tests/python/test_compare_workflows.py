@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import cast
+from unittest.mock import patch
 
 import pytest
 from scripts import stage_chain_suite
@@ -66,6 +67,12 @@ def test_schedule_and_matched_comparisons(tmp_path: Path, rows: list[Row]) -> No
     assert result.returncode == 0, result.stderr
     schedule = cast(list[Row], json.loads(result.stdout))
     assert len(schedule) == 72
+    assert run(tmp_path).stdout == result.stdout
+    blocks = [schedule[i:i + 3] for i in range(0, len(schedule), 3)]
+    for block in blocks:
+        assert len({(row["case"], row["repeat"]) for row in block}) == 1
+        assert {row["arm"] for row in block} == set(ARMS)
+    assert len({block[0]["arm"] for block in blocks}) > 1
     assert {(s["case"], s["arm"], s["repeat"]) for s in schedule} == {
         (r["case"], r["arm"], r["repeat"]) for r in rows
     }
@@ -161,7 +168,7 @@ def test_staged_trials_isolate_each_policy(tmp_path: Path) -> None:
     routes = Path("cheese/references/escalation.md")
     loop = Path("cook/references/tdd-loop.md")
     for arm, changed in [
-        ("direct", {routes}), ("inline", {Path("cook/SKILL.md"), loop}),
+        ("direct", {routes, Path("cheese/SKILL.md")}), ("inline", {Path("cook/SKILL.md"), loop}),
     ]:
         candidate = root / arm / "skills"
         files = {p.relative_to(baseline) for p in baseline.rglob("*") if p.is_file()}
@@ -170,6 +177,9 @@ def test_staged_trials_isolate_each_policy(tmp_path: Path) -> None:
         for path in changed:
             assert (baseline / path).read_bytes() == (ROOT / "skills" / path).read_bytes()
     assert "Standalone fast-path" in (root / "direct/skills" / routes).read_text()
+    guard = (root / "direct/skills/cheese/SKILL.md").read_text()
+    assert "Before each `mold` or direct trial Cook dispatch" in guard
+    assert "or the intent is not `mold`" not in guard
     assert "regression test" in (root / "inline/skills" / loop).read_text()
     assert subprocess.run(command, capture_output=True, check=False).returncode != 0
 
@@ -192,3 +202,39 @@ def test_wrong_route_or_no_human_decision_fails(tmp_path: Path, rows: list[Row])
     data = report(tmp_path, rows)
     assert data["ambiguous"]["direct"]["correct"] == 3
     assert data["private"]["inline"]["correct"] == 3
+
+
+@pytest.mark.parametrize("identity", [
+    {"mode": "live", "study": "other"}, {"mode": "rehearsal", "study": "one"},
+    {"mode": "live"}, {"study": "one"}, {},
+])
+def test_require_one_live_study(tmp_path: Path, rows: list[Row], identity: Row) -> None:
+    for row in rows:
+        row.update(mode="live", study="one")
+    assert report(tmp_path, rows)["private"]["inline"]["correct"] == 6
+    del rows[0]["mode"], rows[0]["study"]
+    rows[0].update(identity)
+    result = run(tmp_path, rows)
+    assert result.returncode != 0 and not result.stdout
+
+
+def test_contradictory_evidence_retains_costs(tmp_path: Path, rows: list[Row]) -> None:
+    next(r for r in rows if r["arm"] == "inline" and r["case"] == "private-1")["roles"] = ROLES
+    next(r for r in rows if r["arm"] == "baseline" and r["case"] == "retry-1")["decisions"] = 0
+    data = report(tmp_path, rows)
+    for group in (data["private"]["inline"], data["retry"]["baseline"]):
+        assert group["correct"] == 5
+        assert group["cents"] == 60
+
+
+def test_fingerprint_binds_tree_metadata(tmp_path: Path) -> None:
+    with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+        from stage_workflow_trial import fingerprint
+
+    script = tmp_path / "script"
+    script.touch(mode=0o600)
+    initial = fingerprint(tmp_path)
+    script.chmod(0o700)
+    executable = fingerprint(tmp_path)
+    (tmp_path / "empty").mkdir()
+    assert len({initial, executable, fingerprint(tmp_path)}) == 3

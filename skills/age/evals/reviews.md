@@ -48,7 +48,8 @@ One row answers at most one defect.
 For a clean case, which has no defect, the score starts at 1.
 A decoy hit or a stray row gives 0. Each other `medium` row costs 0.25. A `low` row costs nothing.
 
-A missing or empty `findings.md` scores 0 on every case with a defect.
+A missing or empty `findings.md` scores 0 on every case.
+On a clean case, a file without a row scores 1 only if it holds the line `No findings.`, as the request asks.
 
 An answer key accepts two severities only where the rubric supports both. The `alternate` field of the defect gives the reason.
 

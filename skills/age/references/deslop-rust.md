@@ -1,6 +1,6 @@
 # Rust De-slop Catalog
 
-This catalog provides Rust-specific evidence for the `age` `deslop` dimension.
+This catalog provides Rust-specific evidence for the `deslop` dimension.
 Each pattern identifies a Rust-specific AI tell for review.
 Most patterns map to a clippy lint.
 The lint provides a citable rule name for each finding.

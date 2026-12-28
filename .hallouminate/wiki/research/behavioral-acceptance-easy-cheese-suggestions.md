@@ -155,6 +155,31 @@ an experiment to try, not a new rule.
 - Han et al.'s [SWE-Skills-Bench](../sources/swe-skills-bench.md) found that skills can supply missing procedures, but a template can also override explicit task requirements.[^skill]
 - Thangarajah et al.'s [When Skill Libraries Help Coding Agents: Lessons for Practice](../sources/when-skill-libraries-help-coding-agents.md) found that workflow adherence alone did not establish better task resolution. Tracking requirements through verification helped on SWE-bench Pro but took more work.[^library] Use routing, adherence and scope to investigate a result, not to score success.
 
+## Verification scope for multi-requirement bug fixes
+
+On multi-requirement bug fixes, try tracking each requirement through
+verification in Cook before tightening the test-first rule.
+[When Skill Libraries Help Coding Agents: Lessons for Practice](../sources/when-skill-libraries-help-coding-agents.md)
+found a benefit on SWE-bench Pro but no clear gain over the original library
+on SWE-bench Verified.[^scope] This is a narrower experiment than making
+suggestions 1 and 2 mandatory.
+
+In Cook’s existing acceptance evidence, pair each behavior criterion with
+the check and observed result, or mark it unverified. One check can cover
+several criteria. Keep a single path for a single behavior. If first coverage
+is missing, Press already returns `coverage_gap`. Otherwise, aim its one
+false-success attack at the weakest claim.[^cook]
+
+Cook’s four bulk discount journeys require 10% off at **10 or more** units.
+Three recorded passing examples checked 9 and 10 but missed 11. Changing
+`qty >= 10` to `qty == 10` still passed the gate for all three. At 11
+units priced at 2.50 it returned 27.50 instead of 24.75.[^replay]
+
+The case criteria now cover this gap. They grade the delivered price below,
+at and above 10 units, and grade the submitted tests separately. A passing
+suite alone does not meet them. Skillz does not rerun the tests, so only a
+live run shows how the judge scores a submission.[^checks]
+
 ## What a later vendor post adds to suggestions 1 and 2
 
 Anthropic's [Rethinking Claude Code best practices](../sources/rethinking-claude-code-best-practices.md) (2026-12-16) asks for the same acceptance check before the code, and adds two steps that this page does not have: a person reads the tests before the work starts, and a permission rule stops the agent from editing them. Easy-cheese does neither as a control.
@@ -179,7 +204,11 @@ and budget. Judge both with a check the implementing agent cannot edit.
 Report first-attempt success, eventual success, repair time, and review
 defects separately.
 
+[^scope]: Thangarajah, Chen and Hassan, [§VII.B–C](https://arxiv.org/pdf/2612.26833#page=8).
+[^cook]: `skills/cook/references/tdd-loop.md:19-29`, `skills/cook/references/package-report.md:43-50`, `skills/press/references/gap-analysis.md:13-36`.
+[^replay]: Measured at `d7b0c741` with the embedded gates and recorded examples that existed then. #1027 and #1028 later removed both.
+[^checks]: `skills/cook/evals/journeys.json`, criteria `bulk-discount-range`, `bulk-tests-delivered`, `a-to-d-tested`, `tested-change` and `verified-result`; `skills/cook/evals/journeys.md`, section Judge evidence. See [journey eval gates](../architecture/journey-eval-gates.md#what-a-criterion-proves).
 [^skill]: Han et al., [SWE-Skills-Bench](../sources/swe-skills-bench.md), section 4.2.
 [^library]: Thangarajah et al., [skill library study](../sources/when-skill-libraries-help-coding-agents.md), sections V–VII and IX.
 
-_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; suggestion 7 draws on Han et al. (v2) and Thangarajah et al. (v1) · Updated: 2026-12-26 · Supersedes: "None of these is adopted" · 2026-12-20_
+_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; suggestion 7 draws on Han et al. (v2) and Thangarajah et al. (v1); verification scope section from Thangarajah et al., arXiv:2612.26833 · Updated: 2026-12-26 · Supersedes: "None of these is adopted" · 2026-12-20_

@@ -14,7 +14,7 @@ Every review rebuilds its packet; there is no persistent cross-run cache.
 4. **Project-helper index** — Detect source roots from manifests or changed paths. Find task-relevant existing helpers such as sanitization, validation, escaping, retry, and logging mechanisms.
 5. **Instruction sources** — Include review-instructions output with source identities, scope, hashes, and line citations. Distinguish collected candidates from host-supplied active instructions. Report unresolved authority or unavailable sources explicitly.
 6. **Context and plan** — Include subject applicability, risk evidence, policy version, input digest, assignments, capability restrictions, and dispatch batches. A zero workload weight never removes a path from relevance analysis.
-7. **Rubrics and severity** — Name `worker.md`, `dimensions.md`, and each primary `dimension-<name>.md` file in the packet and in each worker prompt. Do not copy rubric text into the packet.
+7. **Rubrics and severity** — Name `worker.md`, `grading.md`, `dimensions.md`, and each primary `dimension-<name>.md` file in the packet and in each worker prompt. Do not copy rubric text into the packet.
 8. **Output and ownership** — Name `worker.md` § Output and ownership and `dimensions.md` § Finding form. They carry the per-finding format, `also-relevant-to`, `invariants`, and the worker rules of the reconciliation contract below.
 
 ## Primary rubric map

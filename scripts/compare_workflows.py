@@ -137,9 +137,10 @@ def observe(row: Row, family: str, arm: str) -> Observation:
     route = ("direct" if arm == "direct" else "mini") if private else "mold"
     if row.get("route") != route:
         failures.add("route")
-    if row.get("taste") != ("inline" if private and arm == "inline" else "fresh"):
+    expected = "inline" if private and arm == "inline" else "fresh"
+    if row.get("taste") != expected or (expected == "inline" and "taste" in mapping(row.get("roles"))):
         failures.add("taste")
-    if family == "ambiguous" and not counts["decisions"]:
+    if family in ("ambiguous", "retry") and not counts["decisions"]:
         failures.add("decision")
     missed = {label(k): label(v) for k, v in mapping(row.get("missed")).items()}
     if not set(missed.values()) <= {"critical", "high", "medium", "low"}:
@@ -181,8 +182,17 @@ def score(plan: Plan, rows: list[object]) -> dict[str, dict[str, Row]]:
     traces: set[str] = set()
     runs: dict[tuple[str, str, int], Observation] = {}
     cents = 0
+    studies: set[str | None] = set()
     for entry in rows:
         row = mapping(entry)
+        if "mode" in row or "study" in row:
+            if row.get("mode") != "live":
+                raise ValueError("expected live trial evidence")
+            studies.add(label(row.get("study")))
+        else:
+            studies.add(None)
+        if len(studies) > 1:
+            raise ValueError("cannot mix studies or evidence sources")
         case, arm = label(row.get("case")), label(row.get("arm"))
         key = case, arm, count(row, "repeat")
         if key not in remaining or row.get("workflow") != plan.workflows[arm]:

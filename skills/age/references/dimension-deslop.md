@@ -13,7 +13,7 @@ Look for copied boilerplate and an abstraction with one consumer.
 Look for test bloat, which includes a shallow near-duplicate test.
 Look for partial shell strict mode: `set -e` without `-uo pipefail`.
 
-The per-language pattern catalogs and lint-rule mappings live in `deslop-rust.md` / `deslop-typescript.md` / `deslop-python.md` / `deslop-shell.md` / `deslop-go.md` (same directory).
+Before you grade `deslop`, read the catalog of each language in the diff: `deslop-rust.md`, `deslop-typescript.md`, `deslop-python.md`, `deslop-shell.md`, or `deslop-go.md` (same directory). A catalog holds the patterns and the lint-rule mappings of one language.
 
 | Base | Trigger |
 | --- | --- |

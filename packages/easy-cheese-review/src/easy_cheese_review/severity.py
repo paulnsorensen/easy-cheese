@@ -1,8 +1,8 @@
 """Compute per-finding severity and fix-cost-now buckets for /age.
 
-This code owns the rubric. skills/age/references/dimensions.md mirrors it in
+This code owns the rubric. skills/age/references/grading.md mirrors it in
 prose for reviewers, and a test compares the "Location sensitivity" table with
-`LOCATION_SENSITIVITY`. The package never reads that prose at run time. /age
+`LOCATION_SENSITIVITY`. This module never reads that prose at run time. /age
 wraps these functions in its `severity` bundle command; affineur imports them
 directly.
 """

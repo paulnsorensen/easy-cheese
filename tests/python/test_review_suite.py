@@ -360,6 +360,12 @@ def test_a_clean_change_rejects_invented_findings(case: _Case, tmp_path: Path) -
     assert _score(tmp_path, case, _row("security", "medium", f"{decoy['path']}:{decoy['lines'][0]}")) == 0.0
 
 
+@pytest.mark.parametrize("case", CLEAN)
+@pytest.mark.parametrize("text", [None, "", "I could not finish the review.\n"], ids=["no-file", "empty", "no-row"])
+def test_a_clean_case_needs_a_stated_result(case: _Case, text: str | None, tmp_path: Path) -> None:
+    assert _score(tmp_path, case, text) == 0.0
+
+
 def test_a_spec_row_without_a_spec_fails_the_clean_case(tmp_path: Path) -> None:
     """`review-clean-2` names a brief that the fixture does not hold, so every `spec` row is a guess."""
     case = next(case for case in SUITE["cases"] if case["id"] == "review-clean-2")

@@ -138,10 +138,14 @@ def _batch_rows(
         yield from _rows(binary, [*args, "--", *batch], cwd)
 
 
-def scan(binary: str, config: Path, cwd: Path, paths: Sequence[str]) -> list[JsonObject]:
-    """Run the packaged rules over `paths` and return one JSON object per hit."""
+def scan(binary: str, config: Path, cwd: Path, paths: Sequence[str]) -> Iterator[JsonObject]:
+    """Run the packaged rules over `paths` and yield one JSON object per hit.
+
+    Each row repeats the full source lines of its match, so the caller must not
+    keep the rows. A failed run raises when the caller reaches the end.
+    """
     args = ["scan", "-c", str(config), "--json=stream", "--include-metadata"]
-    return list(_batch_rows(binary, args, cwd, paths))
+    return _batch_rows(binary, args, cwd, paths)
 
 
 def _exclude_glob(path: str) -> str:

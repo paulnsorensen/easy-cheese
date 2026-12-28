@@ -45,12 +45,29 @@ statistically significant.[^3]
 
 The experiment cannot isolate broader verification from the extra effort.
 On SWE-bench Verified the gain over Superpowers was just 0.2 percentage
-points and not significant. The authors ran each task once per setting.
-They did not test easy-cheese.[^3] See the proposed
-[local skill experiment](../research/behavioral-acceptance-easy-cheese-suggestions.md#7-skill-experiments-separate-three-claims).
+points. On Terminal-bench it was 9.0. Neither was significant. Four
+Terminal-bench runs stopped to ask for approval that could never arrive,
+so requirement tracking need not add an approval step.[^3]
+
+## Why stronger routing or test-first adherence can mislead
+
+A cross-reference in a debugging skill raised test-first skill use from
+22% to 80% in one library. A stricter instruction increased test-first
+adherence in another. Neither change yielded a statistically significant
+improvement over its control. These were separate experiments, not a
+ranking of interventions.[^4]
+
+## What transfers to easy-cheese
+
+The authors ran each task once per setting and did not test
+easy-cheese.[^3] Do not assume the effect size transfers. Use the findings
+to choose a [Cook and Press acceptance experiment](../research/behavioral-acceptance-easy-cheese-suggestions.md#verification-scope-for-multi-requirement-bug-fixes),
+to design a [local skill experiment](../research/behavioral-acceptance-easy-cheese-suggestions.md#7-skill-experiments-separate-three-claims)
+and to [compare paired task outcomes](../skill-optimization-landscape.md#compare-skill-changes-by-task-outcome).
 
 [^1]: Thangarajah et al., sections IV–V and VII.
 [^2]: Thangarajah et al., sections III, IV, VI-A and IX.
 [^3]: Thangarajah et al., sections VII-B, VII-C and IX.
+[^4]: Thangarajah et al., [section VII-A, pp. 7–8, Fig. 6](https://arxiv.org/pdf/2612.26833#page=7).
 
-_Source: https://arxiv.org/html/2612.26833 · Updated: 2026-12-26_
+_Source: https://arxiv.org/html/2612.26833 · Updated: 2026-12-27_

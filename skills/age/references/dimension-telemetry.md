@@ -21,7 +21,7 @@ Look for `print()` or `console.log` in production.
 Look for tests that assert log strings.
 Look for unbounded list or object dumps in logs.
 
-Use correctness for silent failures with no handling. Use security for secrets-in-logs. Use nih as the primary dimension for custom logger findings. Use assertions for log-string assertions. Read the full rules in `dimension-boundaries.md`.
+Use correctness for silent failures with no handling. Use security for secrets-in-logs. Use telemetry as the primary dimension for custom loggers and for log-string assertions. Read the full rules in `dimension-boundaries.md`.
 
 Use one of these recommendation shapes:
 
