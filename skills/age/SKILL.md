@@ -80,7 +80,7 @@ Use `--overall` for full subject fan-out across the review target.
 
 Review seventeen dimensions. Read a dimension's rubric file before grading it:
 `references/dimension-correctness.md`, `references/dimension-security.md`, `references/dimension-encapsulation.md`, `references/dimension-spec.md`, `references/dimension-complexity.md`, `references/dimension-deslop.md`, `references/dimension-assertions.md`, `references/dimension-nih.md`, `references/dimension-efficiency.md`, `references/dimension-telemetry.md`, `references/dimension-conventions.md`, `references/dimension-altitude.md`, `references/dimension-reframe.md`, `references/dimension-tests.md`, `references/dimension-compat.md`, `references/dimension-scope.md`, `references/dimension-dependencies.md`.
-Read `references/dimensions.md` before grading a finding; it holds severity rules and the finding form.
+Read `references/grading.md` and `references/dimensions.md` before grading a finding; they hold severity rules and the finding form.
 Read `references/dimension-boundaries.md` before reconciling overlapping dimensions.
 This workflow omits the git-history/precedent dimension.
 

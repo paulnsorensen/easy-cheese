@@ -48,6 +48,23 @@ def test_a_file_at_the_limit_is_scanned(tmp_path: Path, write_tree: WriteTree, a
     assert [hit.path for hit in evidence.hits] == ["edge.py"]
 
 
+def test_an_oversized_file_that_only_the_hit_scan_reads_is_reported_and_changes_no_fact(
+    tmp_path: Path, write_tree: WriteTree, ast_grep_binary: str
+) -> None:
+    base_root, head = _trees(
+        tmp_path, write_tree, {"app.py": "import os\n"}, {"app.py": "import os\n", "big.pyi": "eval(x)" + PAD}
+    )
+
+    evidence = scan(
+        head, ["app.py", "big.pyi"], base=base_root, ast_grep=ast_grep_binary, max_file_bytes=LIMIT
+    )
+
+    assert evidence.hits == ()
+    assert evidence.skipped == (Skipped("head", "big.pyi", (head / "big.pyi").stat().st_size),)
+    without = facts(head, ["app.py"], base=base_root, ast_grep=ast_grep_binary, max_file_bytes=LIMIT)
+    assert evidence.facts == without
+
+
 def test_tests_fact_stays_known_with_a_skip_and_no_ast_grep(
     tmp_path: Path, write_tree: WriteTree, monkeypatch: pytest.MonkeyPatch
 ) -> None:

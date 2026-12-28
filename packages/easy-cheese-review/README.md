@@ -1,9 +1,10 @@
 # easy-cheese-review
 
-Review evidence for [easy-cheese](https://github.com/paulnsorensen/easy-cheese) reviewers (`/age`) and for affineur.
-The package holds three parts:
+Review evidence and review rules for [easy-cheese](https://github.com/paulnsorensen/easy-cheese) reviewers (`/age`) and for affineur.
+The package holds four parts:
 
-- `easy_cheese_review.severity`: the `/age` severity rubric (base severity, contract and structural bumps, fix-cost-now buckets).
+- `easy_cheese_review.rubric_files`: the review rules as Markdown text, for the model that reviews.
+- `easy_cheese_review.severity`: the `/age` severity rubric as code (base severity, contract and structural bumps, fix-cost-now buckets).
 - `easy_cheese_review.rules`: an ast-grep rule pack for Python and TypeScript/JavaScript. Every rule carries `metadata: {dimension, base}`.
 - `easy_cheese_review.scan` and `easy_cheese_review.facts`: a scan of changed files and four deterministic facts (`compat`, `dependencies`, `tests`, `scope`).
 
@@ -35,7 +36,8 @@ evidence = scan(
 print(evidence.to_json())
 ```
 
-`scan` runs the rules only through `ast-grep scan -c <packaged sgconfig.yml>`.
+`scan` reads the changed files whose suffix is in `SCAN_SUFFIXES`. The facts read only those in `CODE_SUFFIXES`.
+It runs the rules only through `ast-grep scan -c <packaged sgconfig.yml>`.
 It never reads an `sgconfig.yml` or a rule file from the scanned tree.
 Hits are evidence for a reviewer to confirm or reject. They are not findings by themselves.
 
@@ -44,6 +46,39 @@ A changed path with no `hunks` entry counts as changed in full, so `scan` keeps 
 `hunks_from_diff` maps a deletion-only hunk to the lines on each side of the cut.
 It ends a diff line only at a line feed.
 Read the diff as bytes, as the example does: text mode turns a lone carriage return into a line break.
+
+## Review rules
+
+`rubric_files()` returns each rule file as name to text:
+
+| File | Content |
+| --- | --- |
+| `grading.md` | Severity tiers and formula, location tiers, both fix costs, use of static evidence, review procedures |
+| `dimension-<name>.md` | One rubric for each of the seventeen dimensions |
+| `dimension-boundaries.md` | Which dimension owns a defect that fits two |
+| `deslop-<language>.md` | One pattern catalog each for Go, Python, Rust, shell, and TypeScript |
+
+```python
+from pathlib import Path
+
+from easy_cheese_review import rubric_files
+
+references = Path("my-reviewer/references")
+references.mkdir(parents=True, exist_ok=True)
+for name, text in rubric_files().items():
+    _ = (references / name).write_text(text, encoding="utf-8")
+```
+
+The files name each other by bare file name, so keep them in one directory.
+They need no `/age` command or tool, and they leave the report format to the reviewer that installs them.
+Only `dimension-conventions.md` sets a form: the four parts that a conventions claim must name.
+
+The source of these files is `skills/age/references/` in the easy-cheese repository, where `/age` reads them.
+The sdist carries a copy, and a wheel built from the sdist carries it too.
+An unpacked sdist can build a wheel, but not a second sdist, because the source directory is absent there.
+A wheel built straight from a checkout has no rule files, and `rubric_files()` raises `FileNotFoundError`.
+
+Each change of a shipped file on `main` is published as a new patch version, so the latest version holds the rules that `/age` uses on `main`.
 
 ## Result
 
@@ -84,7 +119,7 @@ The walk does not read ignore files, so it can report an ignored file that ast-g
 
 ## Known gaps
 
-- The TypeScript rules run on `.ts`, `.js`, `.mjs`, and `.cjs` files. `.tsx` and `.jsx` files get no rule hits yet.
+- The TypeScript rules run on `.ts`, `.mts`, `.cts`, `.js`, `.mjs`, and `.cjs` files, and on `<script lang="ts">` blocks in HTML files. `.tsx` and `.jsx` files and other HTML scripts get no rule hits yet.
 - `ast-grep outline` 0.51.2 omits `export default <expression>` and `export type { ... }`, so `compat` does not see their removal.
 - The `tests` fact pairs files by name, so a test for `accounts/user.py` also covers `billing/user.py`.
 - ast-grep 0.51 stops when a path argument is not valid UTF-8. A changed code file with such a name fails the scan: `status: failed:exit-101` and no hits.

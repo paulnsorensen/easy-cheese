@@ -41,6 +41,20 @@ packages/easy-cheese-review/
 └── src/easy_cheese_review/ # rubric, ast-grep rule pack (package data), facts
 ```
 
+The package also ships the review rules that `/age` shares with other reviewers.
+`skills/age/references/` holds the only copy, because an installed skill must work without the Python package.
+The sdist build takes the files from there through `force-include`, and the wheel build starts from the sdist.
+Two other designs fail: Wedge refuses a source tree with a symbolic link, and a committed second copy can drift.
+Each merge to `main` that changes a shipped file gets its own release, so a consumer can install the rules that `/age` uses.
+`scripts/review_package_release.py` compares the sdist of `main` with the latest sdist on PyPI, and publishes the next patch version when they differ.
+The version in `pyproject.toml` is a floor: raise it for a minor or major release only. The patch number on PyPI can be higher.
+The earlier design needed a version edit for each rule change, and a test compared the files with a recorded digest. It still missed an edit that merged after its version was released.
+The job installs `easy-cheese-schemas` from PyPI for its import check. A review change that cannot import with the released schemas therefore stops the job until the schemas are released.
+A daily run repeats the comparison, so a failed run delays a release by one day at most, if its cause is gone.
+The package is built in a job without the PyPI token, and a second job with the token only uploads the files. The build runs each day, so a bad release of a build tool must not reach the token.
+Both packages are built with the hash-locked tools of `requirements/build.txt` and with `--no-isolation`, because an isolated build downloads the newest hatchling. The tests that build a package use the same file, so they need no network.
+The schemas job runs its suite while it holds the PyPI token, so `requirements/test.txt` locks pytest and PyYAML too.
+
 A separate project directory lets the package build its own wheel and sdist without a second `pyproject.toml` at the repository root.
 The package may import only `easy_cheese_schemas`, never `easy_cheese`.
 `skills/age/wedge.toml` lists it in `include`, so only the `/age` archive carries it.
