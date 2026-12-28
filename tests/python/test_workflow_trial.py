@@ -15,7 +15,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 CLI = ROOT / "scripts/run_workflow_trial.py"
 sys.path.insert(0, str(ROOT / "scripts"))
-from compare_workflows import REQUIRED, Plan, score  # noqa: E402
+from compare_workflows import REQUIRED, Plan, observe, score  # noqa: E402
+from stage_workflow_trial import fingerprint  # noqa: E402
 from workflow_trial.cases import Study  # noqa: E402
 from workflow_trial.sandbox import execute  # noqa: E402
 
@@ -53,7 +54,7 @@ if '--resume' in sys.argv:
 else:
     assert text == '/cheese Fix pages.'
 for context in (None, 'review', 'test', 'audit'):
-    message = dict(model='recorded', content=[dict(type='tool_use', id='x', name='Skill', input=dict(skill='cook'))])
+    message = dict(model='recorded')
     print(json.dumps(dict(type='assistant', message=message, parent_tool_use_id=context)))
 print(json.dumps(dict(type='result', session_id=session, result=answer, subtype='success', is_error=False,
     total_cost_usd=0.01, permission_denials=[], modelUsage={'recorded': dict(inputTokens=5, outputTokens=3,
@@ -110,7 +111,7 @@ def study(tmp_path: Path) -> Path:
 
 
 def test_live_is_not_a_default(study: Path) -> None:
-    for args in ((), ("live", "1"), ("live", "1", "--approve-live", "not-approved")):
+    for args in ((), ("live", "1")):
         result = run(study, *args)
         assert result.returncode == 2 and not result.stdout and "Traceback" not in result.stderr
     assert not (study / "live").exists()
@@ -126,6 +127,20 @@ def test_reject_untrusted_paths_and_workflow_drift(study: Path) -> None:
     assert not (study / "ready.json").exists()
 
 
+def test_preflight_rejects_missing_chain_checks_even_when_fingerprinted(study: Path) -> None:
+    skills = study / "trial/inline/skills"
+    path = skills / "cheese/evals/autoimprove.json"
+    contract = load(path)
+    journey = cast(Row, cast(Row, contract["kinds"])["journey"])
+    journey["checks"] = []
+    write(path, contract)
+    plan = load(study / "private/plan.json")
+    cast(Row, plan["workflows"])["inline"] = fingerprint(skills)
+    write(study / "private/plan.json", plan)
+    assert "staged chain contract changed" in run(study, "preflight").stderr
+    assert not (study / "ready.json").exists()
+
+
 def require_sandbox() -> None:
     if not shutil.which("bwrap") or not Path("/usr/bin/python3").exists():
         pytest.skip("Linux with bubblewrap required for process integration")
@@ -137,15 +152,19 @@ def require_sandbox() -> None:
         pytest.skip("bubblewrap namespaces unavailable: " + probe.stderr.decode())
 
 
-def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
+def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     require_sandbox()
-    ready = cast(Row, ok(study, "preflight"))
-    assert ready["cases"] == 8
     plan = Plan.read(load(study / "private/plan.json"))
     positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+    ready = cast(Row, ok(study, "preflight"))
+    assert ready["cases"] == 8
+    rejected = run(study, "live", "1", "--approve-live", "not-approved")
+    assert rejected.returncode == 2 and not rejected.stdout and "explicit approval" in rejected.stderr
+    assert not (study / "live").exists()
     done = cast(Row, ok(study, "rehearse", positions[0]))
     run_dir = study / "rehearsal" / positions[0]
-    assert done["checks"] == ["chain", "hidden"]
+    assert done["checks"] == ["hidden"]
+    assert not (run_dir / "evidence/chain.json").exists()
     assert done["tokens"] == 22 and done["cents"] == 2 and done["decisions"] == 1
     assert "n + 9" in (run_dir / "evidence/change.diff").read_text()
     assert "The inclusive cutoff." in (run_dir / "evidence/trace/events.jsonl").read_text()
@@ -157,8 +176,12 @@ def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
     assert run(study, "collect", "--rehearsal").returncode == 2  # No host attestation.
     receipt = host(done)
     write(run_dir / "host.json", receipt)
-    write(run_dir / "review.json", {**verdict, "checks": ["chain", "permissions"]})
+    write(run_dir / "review.json", {**verdict, "checks": ["hidden", "permissions"]})
     assert "machine" in run(study, "collect", "--rehearsal").stderr
+    unverified = [c for c in cast(list[str], verdict["checks"]) if c != "chain"]
+    write(run_dir / "review.json", {**verdict, "checks": unverified})
+    row, = cast(list[Row], ok(study, "collect", "--rehearsal"))
+    assert observe(row, "ambiguous", str(row["arm"])).failures == {"chain"}
     write(run_dir / "review.json", verdict)
     contexts = cast(Row, receipt["contexts"])
     write(run_dir / "host.json", {**receipt, "contexts": {**contexts, "press": ["root", "high"]}})
@@ -169,26 +192,100 @@ def test_rehearse_against_hidden_check_and_chain_gate(study: Path) -> None:
     rows = cast(list[Row], ok(study, "collect", "--rehearsal"))
     assert len(rows) == 1 and rows[0]["trace"] == done["trace"]
     assert {"hidden", "chain", "independent-press"} <= set(cast(list[str], rows[0]["checks"]))
+    assert observe(rows[0], "ambiguous", str(rows[0]["arm"])).correct
     assert cast(Row, rows[0]["roles"])["press"] == ["recorded", "high"]
-    with pytest.raises(ValueError, match="71 missing attempts"):
+    with pytest.raises(ValueError, match="live trial evidence"):
         _ = score(plan, [rows[0]])
-    write(run_dir / "evidence/hidden.json", {"passed": False})
-    assert "mismatch" in run(study, "collect", "--rehearsal").stderr
-    _ = (study / "replay.py").write_text(REPLAY.replace("n + 9", "n + 10").replace("skill='cook'", "skill='cheese'"))
+    standalone = {k: v for k, v in rows[0].items() if k not in ("mode", "study")}
+    with pytest.raises(ValueError, match="71 missing attempts"):
+        _ = score(plan, [standalone])
+    _ = (study / "replay.py").write_text(REPLAY.replace("n + 9", "n + 10"))
     broken = cast(Row, ok(study, "rehearse", positions[1]))
     assert broken["checks"] == []
-    assert "source-without-owner" in (study / "rehearsal" / positions[1] / "evidence/chain.json").read_text()
+    broken_dir = study / "rehearsal" / positions[1]
+    write(broken_dir / "review.json", review(broken))
+    write(broken_dir / "host.json", host(broken))
+    _, failed = cast(list[Row], ok(study, "collect", "--rehearsal"))
+    assert observe(failed, "ambiguous", str(failed["arm"])).failures == {"hidden"}
+    # Even matching receipts cannot turn a legacy machine chain result into review evidence.
+    attempt = broken_dir / "evidence/attempt.json"
+    write(attempt, {**load(attempt), "checks": ["chain"]})
+    broken["evidence"] = fingerprint(attempt.parent)
+    write(broken_dir / "review.json", {**review(broken), "checks": unverified})
+    write(broken_dir / "host.json", host(broken))
+    assert "machine evidence" in run(study, "collect", "--rehearsal").stderr
+    write(attempt, {**load(attempt), "checks": ["hidden"]})
+    broken["evidence"] = fingerprint(attempt.parent)
+    write(broken_dir / "review.json", review(broken))
+    write(broken_dir / "host.json", host(broken))
+    assert "hidden verdict" in run(study, "collect", "--rehearsal").stderr
+    write(run_dir / "evidence/hidden.json", {"passed": False})
+    assert "mismatch" in run(study, "collect", "--rehearsal").stderr
+
+
+def test_stopped_attempt_preserves_output(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    plan = Plan.read(load(study / "private/plan.json"))
+    positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+    replay = REPLAY.replace("text = sys.stdin", "Path('pages.py').write_text('partial edit')\ntext = sys.stdin")
     for number, change, error in (
         (positions[2], ("inputTokens=5", "inputTokens=99994"), "reservation"),
         (positions[3], ("model='recorded'", "model='unexpected'"), "unexpected model"),
         (positions[4], ("permission_denials=[]", "permission_denials=['denied']"), "permission"),
     ):
-        _ = (study / "replay.py").write_text(REPLAY.replace(*change))
+        _ = (study / "replay.py").write_text(replay.replace(*change))
         stopped = run(study, "rehearse", number)
         assert stopped.returncode == 2 and error in stopped.stderr
         trace = study / f"rehearsal/{number}/evidence/trace/events.jsonl"
         assert "The inclusive cutoff." not in trace.read_text()
+        output = trace.parents[1] / "output"
+        assert (output / "pages.py").read_text() == "partial edit"
+        assert not (output / ".git").exists()
+    denied = replay.replace("permission_denials=[]", "permission_denials=['denied']")
+    _ = (study / "replay.py").write_text(denied + "\nPath('link').symlink_to('pages.py')\n")
+    unsafe = run(study, "rehearse", positions[5])
+    assert unsafe.returncode == 2 and "permission" in unsafe.stderr and "plain" in unsafe.stderr
+    assert not (study / f"rehearsal/{positions[5]}/evidence/output").exists()
     assert not (study / "live").exists()
+
+
+def test_resume_requires_usage_for_this_turn(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    plan = Plan.read(load(study / "private/plan.json"))
+    number = next(i for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous")
+    replay = REPLAY.replace("modelUsage={", "modelUsage={} if '--resume' in sys.argv else {")
+    _ = (study / "replay.py").write_text(replay)
+    result = run(study, "rehearse", str(number))
+    assert result.returncode == 2 and "usage" in result.stderr
+    assert not (study / f"rehearsal/{number}/evidence/attempt.json").exists()
+
+
+def test_review_diff_includes_metadata_and_preserves_nested_paths(study: Path) -> None:
+    require_sandbox()
+    plan = Plan.read(load(study / "private/plan.json"))
+    number, row = next((i, r) for i, r in enumerate(plan.schedule(), 1) if CASES[str(r["case"])] == "ambiguous")
+    start = study / f"private/cases/{row['case']}/start"
+    nested = Path("pkg/.claude/config")
+    (start / nested).parent.mkdir(parents=True)
+    (start / nested).touch()
+    (start / "removed").touch()
+    (start / "tool").touch(mode=0o600)
+    _ = ok(study, "preflight")
+    replay = REPLAY + """
+if '--resume' in sys.argv:
+    Path('removed').unlink()
+    Path('added').touch()
+    Path('tool').chmod(0o700)
+"""
+    _ = (study / "replay.py").write_text(replay)
+    _ = ok(study, "rehearse", str(number))
+    evidence = study / f"rehearsal/{number}/evidence"
+    diff = (evidence / "change.diff").read_text()
+    assert (evidence / "output" / nested).is_file() and str(nested) not in diff
+    assert "added" in diff and "removed" in diff and "tool" in diff
+    assert "new file mode" in diff and "deleted file mode" in diff and "new mode 100700" in diff
 
 
 def review(done: Row) -> Row:
@@ -196,7 +293,8 @@ def review(done: Row) -> Row:
     return {
         "trace": done["trace"], "evidence": done["evidence"],
         "route": "mold", "taste": "fresh", "missed": {}, "catches": {}, "unique": {},
-        "checks": ["permissions", "contract", "verification", "independent-press", "integrated-age", REQUIRED[family]],
+        "checks": ["chain", "permissions", "contract", "verification", "independent-press",
+                   "integrated-age", REQUIRED[family]],
         "interruptions": 0, "rescues": 0,
     }
 

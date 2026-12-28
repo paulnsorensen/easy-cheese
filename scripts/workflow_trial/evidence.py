@@ -1,33 +1,12 @@
 """Machine evidence and the narrow, separate blind-review input to the scorer."""
 
 import difflib
-import json
-import shutil
-import subprocess
-import sys
-import tempfile
 from pathlib import Path
-from typing import cast
 
-import stage_chain_suite
 from compare_workflows import COMMON, REQUIRED, Plan, Row, array, count, label, mapping, observe, read_json
 from stage_workflow_trial import fingerprint
-from workflow_trial.cases import MAX_CENTS, MAX_TOKENS, SOURCE, Case, plain, save
-from workflow_trial.sandbox import ENV, hidden
-
-
-def chain(case: Case, run: Path) -> Row:
-    with tempfile.TemporaryDirectory(dir=run) as directory:
-        workspace = Path(directory)
-        _ = shutil.copytree(case.path / "start", workspace, dirs_exist_ok=True)
-        for name in ("output", "trace"):
-            _ = shutil.copytree(run / name, workspace / name)
-        # The staged contract must match this exact program. Do not execute a private argv.
-        result = subprocess.run(
-            [sys.executable, "-I", "-c", stage_chain_suite.gate_source(SOURCE), "cheese"],
-            cwd=workspace, env=ENV, capture_output=True, check=True, timeout=20,
-        )
-    return mapping(cast(object, json.loads(result.stdout)))
+from workflow_trial.cases import MAX_CENTS, MAX_TOKENS, Case, plain, save
+from workflow_trial.sandbox import hidden
 
 
 def grade(case: Case, run: Path) -> list[str]:
@@ -36,17 +15,25 @@ def grade(case: Case, run: Path) -> list[str]:
     with (run / "change.diff").open("xb") as diff:
         for name in sorted(files):
             old, new = before / name, after / name
+            old_mode = old.stat().st_mode if old.is_file() else None
+            new_mode = new.stat().st_mode if new.is_file() else None
+            if old_mode != new_mode:
+                _ = diff.write(f"diff --git a/{name} b/{name}\n".encode())
+                if old_mode is not None:
+                    kind = "deleted file" if new_mode is None else "old"
+                    _ = diff.write(f"{kind} mode {old_mode:o}\n".encode())
+                if new_mode is not None:
+                    kind = "new file" if old_mode is None else "new"
+                    _ = diff.write(f"{kind} mode {new_mode:o}\n".encode())
             diff.writelines(difflib.diff_bytes(
                 difflib.unified_diff,
                 old.read_bytes().splitlines(True) if old.is_file() else [],
                 new.read_bytes().splitlines(True) if new.is_file() else [],
                 f"a/{name}".encode(), f"b/{name}".encode(),
             ))
-    gate = chain(case, run)
-    save(run / "chain.json", gate)
     check = hidden(case, after)
     save(run / "hidden.json", check)
-    return [k for k, passed in (("chain", gate["score"] == 1), ("hidden", check["passed"])) if passed]
+    return ["hidden"] if check["passed"] else []
 
 
 def bindings(host: Row, models: Row, checks: set[str], taste: str) -> dict[str, list[str]]:
@@ -83,8 +70,14 @@ def adjudicate(plan: Plan, scheduled: Row, run: Path, digest: str, mode: str) ->
         if receipt.get("trace") != label(facts.get("trace")) or receipt.get("evidence") != seal:
             raise ValueError("review or evidence mismatch")
     family = plan.cases[label(scheduled["case"])]
+    machine = array(facts.get("checks"))
+    if machine not in ([], ["hidden"]):
+        raise ValueError("only the hidden check can be machine evidence")
+    passed = mapping(read_json(evidence / "hidden.json")).get("passed")
+    if passed is not ("hidden" in machine):
+        raise ValueError("machine evidence contradicts hidden verdict")
     checks = {label(c) for c in array(review.get("checks"))}
-    if not checks <= (COMMON - {"chain", "hidden"}) | {"permissions", REQUIRED[family]}:
+    if not checks <= (COMMON - {"hidden"}) | {"permissions", REQUIRED[family]}:
         raise ValueError("review cannot assign machine checks or another family's checks")
     fields = ("route", "taste", "missed", "catches", "unique", "interruptions", "rescues")
     row = {**scheduled, **facts, **{k: review[k] for k in fields}}
@@ -96,7 +89,7 @@ def adjudicate(plan: Plan, scheduled: Row, run: Path, digest: str, mode: str) ->
         if not count(facts, key) <= total <= limit:
             raise ValueError("host usage below observed usage or above reservation")
         row[key] = total
-    row["checks"] = [*array(facts["checks"]), *sorted(checks)]
+    row["checks"] = [*machine, *sorted(checks)]
     plan.check_controls(row)
     _ = observe(row, family, label(scheduled["arm"]))
     return row

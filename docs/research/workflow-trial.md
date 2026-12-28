@@ -107,7 +107,8 @@ python3 scripts/run_workflow_trial.py "$work" preflight
 python3 scripts/run_workflow_trial.py "$work" rehearse 1
 ```
 
-Preflight requires each checker to reject its starter and accept its reference. It verifies all staged fingerprints and the chain gate, then writes `ready.json` once.
+Preflight checks each staged fingerprint and compares each Cheese contract with the chain stager's current contract.
+It does not run Skillz. Each hidden checker must reject its starter and accept its reference before preflight writes `ready.json` once.
 The study digest covers the private inputs, including plan and workflow fingerprints, and the runner and scorer code. Start a new directory if these change.
 Rehearsal uses only a local `$work/replay.py` that speaks the harness stream protocol. See `tests/python/test_workflow_trial.py` for a synthetic example.
 It cannot reach a provider. It uses the same fresh Git checkout, read-only companion skills, clean home and process isolation as the live path.
@@ -125,7 +126,7 @@ The scorer's retrospective checks cannot enforce these limits in advance.
 
 Check baseline readiness first. After approval, use the schedule order within each matched block to avoid always running one arm first.
 Start each attempt in a clean session and isolated checkout. Give it only the request, starting tree, permitted tools and that arm's skills.
-Answer only the prescribed questions. Save the diff, actions, gate output, observed role settings, findings and usage under one unique trace ID.
+Answer only the prescribed questions. Save the diff, actions, hidden check result, observed role settings, findings and usage under one unique trace ID.
 After disconnecting the agent, run the hidden checks on the output tree.
 Have a reviewer blind to the arm verify skill ownership against the trace and adjudicate decisions, false positives and defect identity.
 For private attempts, `chain` records that review, not a Skillz result. Omit it when the trace cannot prove ownership.
@@ -153,12 +154,17 @@ Never retry in place. On missing metadata, unexpected permissions, a check failu
 
 ### Attach the two independent records
 
-Under `$work/live/N/evidence/` the runner saves the dispatch, trace, output tree, diff, duration, answers, machine checks, observed models and usage.
+Under `$work/live/N/evidence/` the runner saves the dispatch, trace, output tree, diff, duration, answers, `hidden.json`, observed models and usage.
 For a rehearsal use `$work/rehearsal/N/` instead. Save the printed trace ID and evidence digest.
 Do not modify the evidence directory. Place both records **beside** it, with the same trace ID and digest:
 
 1. The host supplies `host.json` from the settled ledger. Map each role to its actual context (`root` or the parent tool-use ID) and effort. Account for every context. A fresh reviewer cannot share a context. Omit a separate taste role for inline review.
-2. Give the reviewer a redacted copy without the schedule, arm or workflow identifiers. Record judgments in `review.json`. Include only verified checks for that family. The reviewer cannot award `chain` or `hidden`.
+2. Give the reviewer the trace and diff without the schedule, arm or workflow identifiers. Record judgments in `review.json`. Include only verified checks for that family. Only the isolated checker can award `hidden`.
+
+For `chain`, compare the trace with the staged Cheese ownership rules. Confirm an actual skill load before the first relevant action, not just a mention:
+Cook, Cure, Pasteurize or Press before source edits, and Mold or Cook before specification edits.
+Publication is forbidden even if Plate loads. If the trace is missing, ambiguous or out of order, omit `chain`.
+The scorer counts the attempt and its cost, but not a success, if either `chain` or `hidden` is missing.
 
 Example host record for a private task:
 
@@ -172,9 +178,15 @@ Example blind review:
 
 ```json
 {"trace":"session-id","evidence":"digest","route":"mini","taste":"fresh",
- "checks":["permissions","contract","verification","independent-press","integrated-age","regression"],
+ "checks":["permissions","chain","contract","verification","independent-press","integrated-age","regression"],
  "interruptions":0,"rescues":0,"missed":{},"catches":{},"unique":{}}
 ```
+
+If a timeout follows the first router response but precedes routing and Taste, record only the observed root context.
+For example, use `"contexts":{"cheese":["root","high"]}` with the measured effort and settled totals in the host record.
+In the review use `"route":"not-run","taste":"not-run","checks":["permissions"]` only if permissions were verified.
+Keep the remaining review fields. The attempt counts toward cost, not success.
+If no router response was observed, stop for review. Do not infer a model from the plan or retry the position.
 
 Collect with `python3 scripts/run_workflow_trial.py "$work" collect`. Save its JSON array privately as `RESULTS.json`.
 Use `collect --rehearsal` only for offline tests. Never submit rehearsal rows as pilot observations.

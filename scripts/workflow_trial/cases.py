@@ -93,9 +93,8 @@ class Study:
     def surface(self, arm: str) -> list[Path]:
         skills = self.root / "trial" / arm / "skills"
         contract = mapping(read_json(skills / "cheese/evals/autoimprove.json"))
-        journey = mapping(mapping(contract["kinds"])["journey"])
-        if journey["argv"] != ["python3", "-I", "-c", stage_chain_suite.gate_source(SOURCE), "cheese"]:
-            raise ValueError("staged chain gate changed")
+        if contract != stage_chain_suite.staged_contract(SOURCE, "cheese"):
+            raise ValueError("staged chain contract changed")
         names = [label(c) for c in array(mapping(contract["surface"])["companions"])]
         if not all(re.fullmatch(r"\.\./[a-z][a-z0-9-]*", n) for n in names):
             raise ValueError("unsafe companion path")

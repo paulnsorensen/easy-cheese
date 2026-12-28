@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -135,9 +136,21 @@ def execute(study: Study, case: Case, arm: str, session: str, run: Path, gateway
         checkout(case.path / "start", work)
         cmd = command(study, arm, scratch, gateway)
         start = time.monotonic()
-        status, decisions = dialogue(cmd, case, session, trace, study.plan)
-        elapsed = time.monotonic() - start
-        # Bubblewrap's PID namespace is gone. Never run Git in the agent's modified repository.
-        plain(work)
-        _ = shutil.copytree(work, run / "output", ignore=shutil.ignore_patterns(".git", ".claude", "__pycache__"))
+        try:
+            status, decisions = dialogue(cmd, case, session, trace, study.plan)
+            elapsed = time.monotonic() - start
+        finally:
+            # The PID namespace has exited. Never run Git in the modified checkout.
+            stopped = sys.exception()
+
+            def ignore(directory: str, names: list[str]) -> set[str]:
+                return {".git", ".claude", "__pycache__"}.intersection(names) if Path(directory) == work else set()
+
+            try:
+                plain(work)
+                _ = shutil.copytree(work, run / "output", ignore=ignore)
+            except (ValueError, OSError) as error:
+                if stopped is None:
+                    raise
+                raise ValueError(f"{stopped}; could not preserve output: {error}") from error
     return {"status": status, "decisions": decisions, "seconds": MAX_SECONDS if status == "timeout" else int(elapsed) + 1}
