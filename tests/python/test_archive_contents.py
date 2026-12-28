@@ -61,7 +61,12 @@ def archive(staged_root: Path, skill: str) -> Path:
 
 
 def isolated_archive_run(
-    staged_root: Path, skill: str, args: tuple[str, ...], tmp_path: Path
+    staged_root: Path,
+    skill: str,
+    args: tuple[str, ...],
+    tmp_path: Path,
+    *,
+    python: str = sys.executable,
 ) -> subprocess.CompletedProcess[str]:
     cold = tmp_path / "cold"
     cold.mkdir(exist_ok=True)
@@ -69,14 +74,13 @@ def isolated_archive_run(
     env.update(
         {
             "HOME": str(tmp_path / "home"),
-            "SHIV_ROOT": str(tmp_path / "shiv"),
             "PYTHONPATH": "",
             "PATH": "/usr/bin:/bin",
         }
     )
     return subprocess.run(
         [
-            sys.executable,
+            python,
             "-I",
             "-S",
             "-c",
@@ -98,15 +102,19 @@ def test_archive_contains_own_namespace_and_support(skill: str, staged: Path) ->
     assert path.is_file(), path
     with zipfile.ZipFile(path) as bundle:
         names = set(bundle.namelist())
-    prefix = "site-packages/easy_cheese/skills/"
-    roots = {
-        remaining.split("/", 1)[0]
-        for name in names
-        if name.startswith(prefix)
-        and "/" in (remaining := name[len(prefix):])
-    }
     package = skill.replace("-", "_")
-    assert roots == {package}
+    # Each bytecode tree sits beside site-packages/ and repeats its layout.
+    trees = {name.split("/", 1)[0] for name in names if "/" in name}
+    assert trees == {"site-packages", "cpython-315"}
+    for tree in trees:
+        prefix = f"{tree}/easy_cheese/skills/"
+        roots = {
+            remaining.split("/", 1)[0]
+            for name in names
+            if name.startswith(prefix)
+            and "/" in (remaining := name[len(prefix):])
+        }
+        assert roots == {package}
     site_packages = "site-packages/"
     assert f"{site_packages}easy_cheese/__init__.py" in names
     assert f"{site_packages}easy_cheese/skills/__init__.py" in names
@@ -114,13 +122,15 @@ def test_archive_contains_own_namespace_and_support(skill: str, staged: Path) ->
     assert f"{site_packages}easy_cheese/shared/__init__.py" in names
     assert f"{site_packages}easy_cheese/cli/__init__.py" in names
     assert f"{site_packages}easy_cheese_schemas/__init__.py" in names
+    # The bytecode tree also holds source, so its name alone does not prove bytecode.
+    assert f"cpython-315/easy_cheese/skills/{package}/commands.pyc" in names
 
 
 @pytest.mark.parametrize("skill", SKILLS)
 def test_archive_executes_help_without_repository_source(
-    skill: str, staged: Path, tmp_path: Path
+    skill: str, staged: Path, tmp_path: Path, archive_python: str
 ) -> None:
-    result = isolated_archive_run(staged, skill, ("--help",), tmp_path)
+    result = isolated_archive_run(staged, skill, ("--help",), tmp_path, python=archive_python)
     assert result.returncode == 0, result.stderr
 
 
@@ -147,7 +157,7 @@ def test_archive_fails_without_bundled_dependency(staged: Path, tmp_path: Path) 
         broken, "w"
     ) as target:
         for member in source.infolist():
-            if not member.filename.startswith("site-packages/fromargs/"):
+            if "/fromargs/" not in member.filename:
                 target.writestr(member, source.read(member))
 
     result = isolated_archive_run(
@@ -184,7 +194,6 @@ def test_archive_shebang_executes_directly(staged: Path, tmp_path: Path) -> None
         cwd=cold,
         env={
             "HOME": str(tmp_path / "home"),
-            "SHIV_ROOT": str(tmp_path / "shiv"),
             "PATH": os.pathsep.join((str(bin_dir), "/usr/bin", "/bin")),
             "PYTHONPATH": "",
         },

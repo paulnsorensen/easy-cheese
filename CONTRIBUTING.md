@@ -52,6 +52,8 @@ The archive closure comes from `uv.lock`: the schemas' dependencies plus the `ru
 `requirements/runtime.txt` pins the same closure for the test and typing environments; a test keeps the two equal.
 To bump `fromargs`, update the `runtime` group in `pyproject.toml`, run `uv lock`, update `requirements/runtime.txt` and `requirements/typing.txt`, then run `just wedge-build`.
 To bump Wedge, change the commit in `tools/wedge/pyproject.toml`, run `uv lock --project tools/wedge`, then run `just wedge-build`.
+Wedge compiles bytecode with exact CPython patches. If the new Wedge pins patches that the `uv` in `tools/wedge/pyproject.toml` cannot install, bump that `uv` pin too.
+The `bytecode` list in `skills/wedge.toml` names the Python versions that start from bundled bytecode. Other versions work, but each run compiles the source.
 
 Each Python skill declares its public subcommands in `commands.py`.
 Declare each handler with the `@bundle_command("<name>")` decorator at its definition site.

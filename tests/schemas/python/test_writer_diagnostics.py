@@ -290,7 +290,7 @@ def test_mold_archive_reports_planner_reason_error(tmp_path: Path) -> None:
             str(tmp_path / "invocation.json"),
         ],
         cwd=tmp_path,
-        env={**os.environ, "PYTHONPATH": "", "SHIV_ROOT": str(tmp_path / "shiv")},
+        env={**os.environ, "PYTHONPATH": ""},
         capture_output=True,
         text=True,
         check=False,

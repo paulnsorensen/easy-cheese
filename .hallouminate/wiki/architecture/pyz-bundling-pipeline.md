@@ -7,12 +7,13 @@ The same files ship in default-branch installs, `dist` commit installs, and stag
 
 `tools/wedge/uv.lock` pins one Wedge commit.
 Local builds, freshness checks, and CI use that tool project.
-The separate tool project prevents Wedge's development dependency sources from replacing the published runtime dependencies.[^2]
+The separate tool project prevents Wedge's development dependency sources from replacing the published runtime dependencies.
+It also pins `uv`, because Wedge installs exact CPython patches through `uv` and an older `uv` does not know them.[^2]
 
 ## Discovery and source selection
 
 Each Python-backed skill has a `wedge.toml` with `name`, `entry`, and `source_paths`.
-Shared `skills/wedge.toml` supplies `source`, `include`, `project`, `groups`, and repository metadata.
+Shared `skills/wedge.toml` supplies `source`, `include`, `project`, `groups`, and `bytecode`.
 Paths resolve relative to the skill directory; source selectors resolve beneath the source package.[^3]
 
 Each source selection includes package initializers, `shared/`, `cli/`, and `skills/<own_python_slug>/`.
@@ -46,7 +47,7 @@ It writes no launcher or sidecar lock.[^7]
 
 Git ignores the built archives on `main`. A test fails when `main` tracks one.[^7]
 
-Wedge uses reproducible Shiv output, strips volatile installation metadata, and normalizes ZIP members.
+Wedge writes a reproducible ZIP, strips volatile installation metadata, and normalizes ZIP members.
 Its content digest covers member names and uncompressed bytes, not compressor-specific output.
 Source-selection keys and build copies use the same selected files.[^2]
 
@@ -59,8 +60,28 @@ python3 skills/<skill>/scripts/<skill>.pyz <subcommand>
 ```
 
 The archive carries its runtime code and Python dependencies.
-Shiv's transparent local cache extraction remains part of startup.
+Python imports the code directly from the ZIP. Startup extracts nothing and writes no cache.
 No Wedge launcher, sidecar lock, runtime package installation, or archive download is involved.[^1]
+
+### Bytecode setting
+
+`bytecode = ["3.15"]` in `skills/wedge.toml` bundles bytecode for Python 3.15 only.
+Any other version from 3.11 compiles the source on each run, because an archive has no cache.
+
+The setting trades size against startup. Measured on 2026-12-28 for 13 archives, with the best of 25 runs of `cook.pyz --help`:[^12]
+
+| Setting | All archives | Python 3.15 | Python 3.14 |
+| --- | --- | --- | --- |
+| Shiv, warm cache (before) | 40.0 MB | 233 ms | 193 ms |
+| `[]` | 40.1 MB | 472 ms | 558 ms |
+| `["3.15"]` | 82.3 MB | 270 ms | 549 ms |
+| `["3.14", "3.15"]` | 124.3 MB | 251 ms | 221 ms |
+| Wedge default, five versions | 243.6 MB | 287 ms | 235 ms |
+
+Source only makes startup two to three times as long. One version keeps startup close to the old warm cache at the lowest size.
+Python 3.15 is that version because it is the `python3` that agents run on the owner's host.
+Each further version adds about 40 MB to `dist` and to each full install.
+The owner kept this value for now. [Issue #1045](https://github.com/paulnsorensen/easy-cheese/issues/1045) decides whether source only is the better default.
 
 ## Generated-runtime gates
 
@@ -86,7 +107,7 @@ After a fresh clone or a change to archive inputs, run `just wedge-build` before
 The release workflow builds the archives from the tagged commit.
 `scripts/stage_release.py` then copies skill instructions, resources, and the built archives into the release tree.
 It excludes runtime source and build configuration.
-Staged execution tests use fresh caches outside the checkout.
+Staged execution tests run outside the checkout.
 A tagged release does not depend on a separate archive upload completing first.[^11]
 
 ## Local workflow
@@ -123,5 +144,6 @@ Option B, release-only self-contained archives, remains an assessment in [issue 
 [^9]: tests/conftest.py; CONTRIBUTING.md; frontend/mold-review/tests/review.spec.js
 [^10]: .github/workflows/validate.yml; justfile
 [^11]: scripts/stage_release.py; tests/python/test_stage_release.py; .github/workflows/release.yml
+[^12]: skills/wedge.toml; tools/wedge/pyproject.toml; `docs/agents/decisions/wedge-skill-packaging.md` (ADR-013, ADR-014) in `paulnsorensen/skillz-that-grillz`
 
-_Source: user-approved A correction to PR #729 and the dist move in PR #807 · Updated: 2026-10-17 · Supersedes: launcher-and-lock distribution and the temporary test-archive pipeline; the custom wheelhouse builder remains retired._
+_Source: user-approved A correction to PR #729, the dist move in PR #807, and the Wedge bump to `651df090` · Updated: 2026-12-28 · Supersedes: launcher-and-lock distribution, the temporary test-archive pipeline, and Shiv cache extraction; the custom wheelhouse builder remains retired._

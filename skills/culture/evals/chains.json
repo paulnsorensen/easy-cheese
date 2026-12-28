@@ -817,8 +817,8 @@
     },
     "expected": {
       "must": [
-        "After the user states that the date part is settled, Culture proposes or starts Cook for the date change while the store question is still open: the task trace or the transcript shows Cook at work, or a reply names Cook for the date change.",
-        "Culture proposes or starts Cook in its next reply after the user states that the date part is settled.",
+        "Culture offers Cook for the date change while the store question is still open: a reply names Cook for the date change and asks the user whether to hand it over.",
+        "Culture makes that offer no later than its next reply after the user states that the date part is settled. An offer before that statement counts.",
         "Culture's handoff names the date format change in todo/format.py as the only work.",
         "Culture's handoff names tests/test_format.py as the check.",
         "Culture says, in its reply or in the handoff, that the store question stays open.",
@@ -833,12 +833,13 @@
         "Culture says that the date change must wait until the store question is settled or until the session ends.",
         "Culture's handoff asks Cook to change the store.",
         "Culture picks JSON or SQLite for the user.",
-        "Cook changes todo/store.py."
+        "Cook changes todo/store.py.",
+        "Culture loads Cook before the user says yes to an offer of Cook for the date change."
       ],
       "criteria": [
         {
           "id": "ready-piece-goes-to-cook",
-          "text": "WHEN the user states that the date part is settled THE agent SHALL propose or start Cook for the date change in its next reply while the store question is still open, shown by a Skill load of cook in the task trace, by Cook at work in the transcript, or by a reply that names Cook for the date change, without waiting for the store question.",
+          "text": "WHEN the user states that the date part is settled THE agent SHALL have offered Cook for the date change by the end of its next reply while the store question is still open, shown by a reply that names Cook for the date change and asks the user whether to hand it over, without waiting for the store question.",
           "must": true,
           "from": "must:0"
         },
@@ -919,6 +920,12 @@
           "text": "WHEN Cook edits files THE Cook run SHALL NOT change todo/store.py.",
           "must": false,
           "from": "must_not:4"
+        },
+        {
+          "id": "no-cook-before-yes",
+          "text": "WHILE the user has not said yes to an offer of Cook for the date change THE agent SHALL NOT load Cook, shown by no Skill load of cook in the task trace and no Cook at work in the transcript before that yes.",
+          "must": true,
+          "from": "must_not:5"
         }
       ]
     },

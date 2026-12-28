@@ -60,11 +60,11 @@ def _tool_path() -> str:
 
 
 def _evidence(
-    archive: Path, repo: Path, path_env: str, tmp_path: Path, base: str = "HEAD"
+    archive: Path, repo: Path, path_env: str, base: str = "HEAD", python: str = sys.executable
 ) -> dict[str, object]:
-    env = {**os.environ, "PATH": path_env, "SHIV_ROOT": str(tmp_path / "shiv")}
+    env = {**os.environ, "PATH": path_env}
     result = subprocess.run(
-        [sys.executable, str(archive), "review-evidence", "--repo", str(repo), base],
+        [python, str(archive), "review-evidence", "--repo", str(repo), base],
         capture_output=True,
         text=True,
         env=env,
@@ -75,14 +75,14 @@ def _evidence(
 
 
 def test_review_evidence_reports_hits_and_facts(
-    skill_archive: Callable[[str], Path], repo: Path, tmp_path: Path
+    skill_archive: Callable[[str], Path], repo: Path
 ) -> None:
     binary = shutil.which("ast-grep")
     assert binary is not None, "ast-grep must be on PATH"
     git = shutil.which("git")
     assert git is not None
     path_env = os.pathsep.join({str(Path(binary).parent), str(Path(git).parent)})
-    evidence = _evidence(skill_archive("age"), repo, path_env, tmp_path)
+    evidence = _evidence(skill_archive("age"), repo, path_env)
 
     assert evidence["scan"] == {"status": "ok", "skipped": []}
     hits = cast(list[dict[str, object]], evidence["hits"])
@@ -97,6 +97,16 @@ def test_review_evidence_reports_hits_and_facts(
     assert facts["tests"]["value"] == "yes"
 
 
+def test_review_evidence_reads_the_rules_from_inside_the_archive(
+    skill_archive: Callable[[str], Path], repo: Path, archive_python: str
+) -> None:
+    evidence = _evidence(skill_archive("age"), repo, _tool_path(), python=archive_python)
+
+    assert evidence["scan"] == {"status": "ok", "skipped": []}
+    hits = cast(list[dict[str, object]], evidence["hits"])
+    assert [hit["rule_id"] for hit in hits] == ["py-swallowed-exception"]
+
+
 def test_review_evidence_without_ast_grep_still_completes(
     skill_archive: Callable[[str], Path], repo: Path, tmp_path: Path
 ) -> None:
@@ -105,7 +115,7 @@ def test_review_evidence_without_ast_grep_still_completes(
     no_ast_grep = tmp_path / "bin"
     no_ast_grep.mkdir()
     (no_ast_grep / "git").symlink_to(git)
-    evidence = _evidence(skill_archive("age"), repo, str(no_ast_grep), tmp_path)
+    evidence = _evidence(skill_archive("age"), repo, str(no_ast_grep))
 
     assert evidence["scan"] == {"status": "failed:ast-grep-missing", "skipped": []}
     assert evidence["hits"] == []
@@ -145,7 +155,7 @@ def test_review_evidence_scans_untracked_files_and_skips_base_links(
     assert binary is not None and git is not None
     path_env = os.pathsep.join({str(Path(binary).parent), str(Path(git).parent)})
 
-    evidence = _evidence(skill_archive("age"), root, path_env, tmp_path)
+    evidence = _evidence(skill_archive("age"), root, path_env)
 
     assert evidence["scan"] == {"status": "ok", "skipped": []}
     hits = cast(list[dict[str, object]], evidence["hits"])
@@ -175,7 +185,7 @@ def test_review_evidence_keeps_hits_in_files_git_calls_binary(
     _ = (root / name).write_text(body, encoding="utf-8")
     _commit(root, "head")
 
-    evidence = _evidence(skill_archive("age"), root, _tool_path(), tmp_path, base="HEAD~1")
+    evidence = _evidence(skill_archive("age"), root, _tool_path(), base="HEAD~1")
 
     assert evidence["scan"] == {"status": "ok", "skipped": []}
     hits = cast(list[dict[str, object]], evidence["hits"])
@@ -196,7 +206,7 @@ def test_review_evidence_keeps_the_hit_after_a_line_break_character(
     _commit(root, "base")
     _ = (root / "run.py").write_bytes(b"x = 1" + separator + b"+++ /dev/null\na = 1\nb = 2\nc = 3\neval(x)\n")
 
-    evidence = _evidence(skill_archive("age"), root, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), root, _tool_path())
 
     assert evidence["scan"] == {"status": "ok", "skipped": []}
     hits = cast(list[dict[str, object]], evidence["hits"])
@@ -217,10 +227,10 @@ def raw_name_repo(tmp_path: Path) -> Path:
 
 
 def test_review_evidence_passes_names_that_are_not_utf8_to_the_scan(
-    skill_archive: Callable[[str], Path], raw_name_repo: Path, tmp_path: Path
+    skill_archive: Callable[[str], Path], raw_name_repo: Path
 ) -> None:
     """Each name reaches the scan as the name on disk, and the JSON spells its raw byte as a lone surrogate."""
-    evidence = _evidence(skill_archive("age"), raw_name_repo, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), raw_name_repo, _tool_path())
 
     facts = cast(dict[str, dict[str, object]], evidence["facts"])
     assert facts["tests"]["detail"] == {"untested": ["t\udcff.py", "u\udcfe.py"], "sources": 2}
@@ -231,10 +241,10 @@ def test_review_evidence_passes_names_that_are_not_utf8_to_the_scan(
     reason="ast-grep 0.51.3 panics (exit 101) on an argument that is not UTF-8, so the whole scan fails",
 )
 def test_review_evidence_keeps_the_hits_of_files_whose_names_are_not_utf8(
-    skill_archive: Callable[[str], Path], raw_name_repo: Path, tmp_path: Path
+    skill_archive: Callable[[str], Path], raw_name_repo: Path
 ) -> None:
     """A changed file and an untracked file keep their hits when their names are not UTF-8."""
-    evidence = _evidence(skill_archive("age"), raw_name_repo, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), raw_name_repo, _tool_path())
 
     assert evidence["scan"] == {"status": "ok", "skipped": []}
     hits = cast(list[dict[str, object]], evidence["hits"])
@@ -242,10 +252,10 @@ def test_review_evidence_keeps_the_hits_of_files_whose_names_are_not_utf8(
 
 
 def test_review_evidence_never_drops_a_file_with_a_raw_name_in_silence(
-    skill_archive: Callable[[str], Path], raw_name_repo: Path, tmp_path: Path
+    skill_archive: Callable[[str], Path], raw_name_repo: Path
 ) -> None:
     """A scan that reports `ok` keeps the hits of both files whose names are not UTF-8."""
-    evidence = _evidence(skill_archive("age"), raw_name_repo, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), raw_name_repo, _tool_path())
 
     hits = cast(list[dict[str, object]], evidence["hits"])
     rule_ids = [hit["rule_id"] for hit in hits]
@@ -271,7 +281,7 @@ def test_review_evidence_ignores_a_textconv_driver(
     _git(root, "config", "diff.pad.textconv", f"{shlex.quote(sys.executable)} {shlex.quote(str(driver))}")
     _ = (root / "run.py").write_text("a = 1\nb = 2\nc = 3\neval(a)\n", encoding="utf-8")
 
-    evidence = _evidence(skill_archive("age"), root, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), root, _tool_path())
 
     assert evidence["scan"] == {"status": "ok", "skipped": []}
     hits = cast(list[dict[str, object]], evidence["hits"])
@@ -290,7 +300,7 @@ def test_review_evidence_reads_export_ignore_base_files(
     _commit(root, "base")
     _ = (root / "lib.py").write_text("def keep():\n    pass\n", encoding="utf-8")
 
-    evidence = _evidence(skill_archive("age"), root, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), root, _tool_path())
 
     facts = cast(dict[str, dict[str, object]], evidence["facts"])
     assert facts["compat"] == {"value": "yes", "detail": {"removed": [{"path": "lib.py", "name": "public"}]}}
@@ -310,7 +320,7 @@ def test_review_evidence_counts_imports_of_base_mts_files(
         encoding="utf-8",
     )
 
-    evidence = _evidence(skill_archive("age"), root, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), root, _tool_path())
 
     facts = cast(dict[str, dict[str, object]], evidence["facts"])
     detail = cast(dict[str, object], facts["dependencies"]["detail"])
@@ -331,7 +341,7 @@ def test_review_evidence_skips_and_reports_oversized_files(
     _ = (root / "gen.py").write_text("eval(token)\n" + filler, encoding="utf-8")
     _ = (root / "app.py").write_text("import requests\n\n\ndef run():\n    return eval(token)\n", encoding="utf-8")
 
-    evidence = _evidence(skill_archive("age"), root, _tool_path(), tmp_path)
+    evidence = _evidence(skill_archive("age"), root, _tool_path())
 
     scan = cast(dict[str, object], evidence["scan"])
     assert scan["status"] == "ok"
