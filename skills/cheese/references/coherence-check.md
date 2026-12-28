@@ -53,5 +53,5 @@ When the checklist trips:
 - Replace dispatch with one clarifying host-routed question.
   Its options must resolve the failed check.
   Under `--safe`, the gate already exists, so swap its options.
-  Without `--safe`, only `clarify` can ask the user.
+  Without `--safe`, only `clarify` can ask about a failed check. An inferred prototype offer is a separate question before dispatch.
 - Never pre-select a target the checklist downgraded.

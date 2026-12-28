@@ -91,7 +91,7 @@ EXEMPT_SITES: list[tuple[str, str, str]] = [
     ),
     (
         "skills/age/references/dimension-spec.md",
-        'Confirm with the user that Y is intentional',
+        'Confirm with the author that Y is intentional',
         "rhetorical example string inside report-template guidance, not a "
         + "live question site",
     ),

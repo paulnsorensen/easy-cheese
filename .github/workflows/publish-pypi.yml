@@ -1,13 +1,15 @@
 name: publish-pypi
 
-# Publish easy-cheese-schemas and easy-cheese-review to PyPI when a version in
-# their pyproject.toml changes on main. release.yml cannot carry this: it
-# force-retargets the version tag onto an orphan `release` branch holding only
-# SKILL.md + wedge launcher + lock + metadata, so no package source is
-# reachable from the published tag. This fires on every touch of either
-# pyproject.toml, and each job no-ops unless its declared version is new to
-# PyPI. The review job waits for the schemas job, because the review package
-# can require a schemas version that only that job uploads.
+# Publish easy-cheese-schemas and easy-cheese-review to PyPI from main.
+# - easy-cheese-schemas: when the version in its pyproject.toml is new to PyPI.
+# - easy-cheese-review: when a shipped file differs from the latest release.
+#   scripts/review_package_release.py chooses the version, so a rule change
+#   needs no version edit. Raise the declared version for a minor or major step.
+# release.yml cannot carry this: it force-retargets the version tag onto an
+# orphan `release` branch holding only SKILL.md + wedge launcher + lock +
+# metadata, so no package source is reachable from the published tag. The
+# review job waits for the schemas job, because the review package can require
+# a schemas version that only that job uploads.
 #
 # MANUAL PREREQUISITE (not automatable): before the first publish of each
 # project succeeds, the repo owner must create a PyPI *pending publisher* that
@@ -21,15 +23,20 @@ on:
     branches: [main]
     paths:
       - 'pyproject.toml'
-      - 'packages/easy-cheese-review/pyproject.toml'
-  # Manual recovery when a publish fails after the version already landed.
+      - 'packages/easy-cheese-review/**'
+      - 'skills/age/references/**'
+  # A failed run loses nothing: the next push, manual run, or daily run releases
+  # what it missed.
+  schedule:
+    - cron: "41 5 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One publish at a time, for every branch that can start a run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: publish-pypi
   cancel-in-progress: false
 
 jobs:
@@ -38,20 +45,24 @@ jobs:
     # Never publish from a fork: a fork's pyproject.toml is unreviewed here, and
     # its OIDC claims do not match the pending publisher anyway. The ref guard
     # matters just as much -- workflow_dispatch lets anyone with write access
-    # pick a branch, and without it a manual run would publish source that never
-    # passed through main or review.
+    # pick a branch, and without it a manual run would use a workflow file that
+    # never passed through main or review. Only CI writes dist, from main.
     if: >-
       github.repository == 'paulnsorensen/easy-cheese'
-      && github.ref == 'refs/heads/main'
+      && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dist')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       # Trusted Publishing (OIDC). No PyPI token or password exists in this repo.
       id-token: write
     steps:
+      # A schedule or manual run starts on dist, the default branch. A second run
+      # of an old workflow run starts on an old commit, and would release old
+      # content under a new version. Always build the tip of main.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
 
       # 3.11 is the declared floor; the last version listed is the default.
@@ -79,17 +90,19 @@ jobs:
         if: steps.version.outputs.should_publish == 'true'
         run: |
           set -euo pipefail
-          pip install --no-cache-dir pytest==9.0.3 pyyaml==6.0.2
+          pip install --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/test.txt
           pip install --no-cache-dir --require-hashes --requirement requirements/runtime.txt
           python3 -m pytest tests/schemas/python -q \
             --deselect tests/schemas/python/test_writer_diagnostics.py::test_mold_archive_reports_planner_reason_error
 
+      # This job holds id-token: write, so every install takes only hash-locked
+      # files. An isolated build would download the newest hatchling.
       - name: Build sdist and wheel
         if: steps.version.outputs.should_publish == 'true'
         run: |
           set -euo pipefail
-          pip install --no-cache-dir build==1.5.0
-          python3 -m build
+          pip install --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/build.txt
+          python3 -m build --no-isolation
 
       - name: Verify the sdist ships only the package
         if: steps.version.outputs.should_publish == 'true'
@@ -115,20 +128,24 @@ jobs:
         if: steps.version.outputs.should_publish == 'true'
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
-  publish-review:
-    name: publish easy-cheese-review to pypi
+  # This job runs on every push, manual run, and daily run, and it executes
+  # package code, so it must not hold id-token: write. publish-review does.
+  build-review:
+    name: build easy-cheese-review
     needs: publish
     if: >-
       github.repository == 'paulnsorensen/easy-cheese'
-      && github.ref == 'refs/heads/main'
+      && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dist')
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      should_publish: ${{ steps.version.outputs.should_publish }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
 
       - name: Set up Python
@@ -138,33 +155,28 @@ jobs:
             3.11
             3.12
 
-      - name: Resolve version and check PyPI
+      - name: Choose the version
         id: version
-        env:
-          PYPROJECT: packages/easy-cheese-review/pyproject.toml
-          PROJECT: easy-cheese-review
-        run: python3 scripts/pypi_release_check.py
+        run: |
+          set -euo pipefail
+          pip install --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/build.txt
+          python3 -m build --no-isolation --sdist packages/easy-cheese-review --outdir "$RUNNER_TEMP/candidate"
+          python3 scripts/review_package_release.py "$RUNNER_TEMP"/candidate/*.tar.gz \
+            packages/easy-cheese-review/pyproject.toml
 
       # validate.yml runs the same suite, but nothing makes this job wait for it.
       - name: Run easy-cheese-review suite
         if: steps.version.outputs.should_publish == 'true'
         run: |
           set -euo pipefail
-          pip install --no-cache-dir pytest==9.0.3 pyyaml==6.0.2
+          pip install --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/test.txt
           pip install --no-cache-dir --require-hashes --requirement requirements/runtime.txt
           pip install --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/ast-grep.txt
           python3 -m pytest tests/review/python -q
 
-      # The schemas wheel comes from this checkout's schemas source, so the 3.11
-      # check needs no PyPI lookup. It matches PyPI only when the publish job
-      # uploaded in this run.
       - name: Build sdist and wheel
         if: steps.version.outputs.should_publish == 'true'
-        run: |
-          set -euo pipefail
-          pip install --no-cache-dir build==1.5.0
-          python3 -m build packages/easy-cheese-review --outdir dist
-          python3 -m build --wheel --outdir "$RUNNER_TEMP/schemas-dist"
+        run: python3 -m build --no-isolation packages/easy-cheese-review --outdir dist
 
       - name: Verify the sdist ships only the package
         if: steps.version.outputs.should_publish == 'true'
@@ -172,20 +184,47 @@ jobs:
           ALLOWED: src/easy_cheese_review/ README.md
         run: python3 scripts/sdist_contents_check.py
 
-      # This job holds id-token: write, so the venv takes only hash-locked
-      # dependencies and wheels built here; pip check proves they satisfy the
-      # review package's declared requirements.
+      # pip takes easy-cheese-schemas from PyPI here, as a consumer does. A
+      # review change that cannot import with the released schemas must stop,
+      # not publish. Only this workflow publishes the schemas. A dependency that
+      # requirements/runtime.txt does not hold would come from PyPI unhashed.
       - name: Import the wheel on Python 3.11
         if: steps.version.outputs.should_publish == 'true'
         run: |
           set -euo pipefail
           python3.11 -m venv "$RUNNER_TEMP/py311"
           "$RUNNER_TEMP/py311/bin/pip" install --no-cache-dir --require-hashes --requirement requirements/runtime.txt
-          "$RUNNER_TEMP/py311/bin/pip" install --no-cache-dir --no-deps dist/*.whl "$RUNNER_TEMP"/schemas-dist/*.whl
+          "$RUNNER_TEMP/py311/bin/pip" install --no-cache-dir --only-binary=:all: dist/*.whl
           "$RUNNER_TEMP/py311/bin/pip" check
           cd "$RUNNER_TEMP"
-          py311/bin/python -I -c 'import easy_cheese_review, easy_cheese_review.severity'
+          py311/bin/python -I -c 'import easy_cheese_review.severity; easy_cheese_review.rubric_files()'
+
+      - name: Upload the distribution
+        if: steps.version.outputs.should_publish == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: easy-cheese-review-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Only this job can publish the package, so it runs no code of the repository.
+  # A skipped build-review job, such as one on a fork, skips this job too.
+  # "Re-run failed jobs" uploads the files that the first attempt built, not the
+  # tip of main. After a revert on main, start a new run instead.
+  publish-review:
+    name: publish easy-cheese-review to pypi
+    needs: build-review
+    if: needs.build-review.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Download the distribution
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: easy-cheese-review-dist
+          path: dist
 
       - name: Publish to PyPI
-        if: steps.version.outputs.should_publish == 'true'
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

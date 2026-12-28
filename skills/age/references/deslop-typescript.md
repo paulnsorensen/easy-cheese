@@ -1,6 +1,6 @@
 # TypeScript / JavaScript De-slop Catalog
 
-This catalog gives per-language evidence for the `age` `deslop` dimension.
+This catalog gives per-language evidence for the `deslop` dimension.
 Each pattern names a TypeScript or JavaScript AI signature for review.
 Most patterns map to a typescript-eslint rule, which gives a citable rule name for a finding.
 Use this catalog with the `deslop` rubric in `dimension-deslop.md`.

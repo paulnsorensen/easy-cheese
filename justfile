@@ -1,5 +1,5 @@
 set dotenv-load := true
-python := "uv run --no-project --with-requirements requirements/runtime.txt --with pip==26.2.1 --with pytest==9.0.3 --with pytest-xdist==3.8.0 --with pyyaml==6.0.2 python3"
+python := "uv run --no-project --with-requirements requirements/runtime.txt --with-requirements requirements/build.txt --with pip==26.2.1 --with pytest==9.0.3 --with pytest-xdist==3.8.0 --with pyyaml==6.0.2 python3"
 # The wedge commit that tools/wedge/uv.lock pins.
 wedge := "uv run --locked --project tools/wedge wedge"
 

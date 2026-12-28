@@ -15,6 +15,6 @@ The diff can add a caller to an existing tainted-input path or missing authz. Tr
 
 Define a *dangerous sink* as any call that executes, queries, renders, deserializes, or persists its argument. Examples include SQL/shell exec, template render, `eval` / `pickle` / `yaml.load`, file-path open, and requests to an internal service. Define *secondary validation* as an independent check downstream of the sink's entry that constrains the value. Examples include a schema parse, an allowlist, and a parameterized query. These checks prevent unconstrained tainted values from reaching the sink.
 
-Use telemetry for secrets-in-logs. Use security for access-control findings. Use nih for reinvented crypto or sanitizers. Read the full rules in `dimension-boundaries.md`.
+Use security for secrets in logs or URLs, for access-control findings, and for reinvented crypto or sanitizers. Read the full rules in `dimension-boundaries.md`.
 
 Recommendation shape: "Validate at the boundary" / "Use the project's existing `<helper>`" / "Move secret to env or vault".

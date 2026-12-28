@@ -37,6 +37,7 @@ HEADING = re.compile(r"^#{2,4}\s*(?P<severity>blocker|high|medium|low)\b", re.IG
 SPAN = re.compile(r"^(?P<path>.*?):(?P<start>\d+)(?:\s*[-–]\s*(?P<end>\d+))?")
 RANK = {"low": 0, "medium": 1, "high": 2, "blocker": 3}
 FINDINGS = "output/findings.md"
+NO_FINDINGS = "No findings."
 FIXTURES = "evals/files"
 SETUP_FAILED = 75
 
@@ -144,9 +145,11 @@ def grade(case: dict[str, Any], weights: dict[str, float], text: str) -> dict[st
         score = earned - weights["penalty"] * (hits + strays)
     else:
         # A clean change: any row above `low` is over-grading. A `tests` row is exempt as above.
+        # A file with no row must state the result, or an unfinished run would count as a clean review.
+        stated = bool(rows) or any(line.strip() == NO_FINDINGS for line in text.splitlines())
         mediums = sum(row.severity == "medium" and row.dimension != "tests" for row in rows)
-        earned = 1.0
-        score = 0.0 if hits or strays else 1.0 - weights["penalty"] * mediums
+        earned = 1.0 if stated else 0.0
+        score = 0.0 if hits or strays else earned - weights["penalty"] * mediums
     detail = {"rows": len(rows), "earned": round(earned, 4), "decoys": hits, "strays": strays}
     return {"score": round(min(1.0, max(0.0, score)), 4), "detail": detail}
 
