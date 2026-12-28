@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "easy-cheese-review"
-version = "0.1.0"
-description = "Review evidence for easy-cheese reviewers: the severity rubric, an ast-grep rule pack, and deterministic diff facts."
+version = "0.2.0"
+description = "Review evidence and rules for easy-cheese reviewers: the severity rubric, the dimension rubrics, an ast-grep rule pack, and deterministic diff facts."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -40,3 +40,33 @@ packages = ["src/easy_cheese_review"]
 
 [tool.hatch.build.targets.sdist]
 only-include = ["src/easy_cheese_review", "README.md", "LICENSE"]
+
+# The review rules. /age reads the same files in the repository, so this list is
+# the only place that names what the package shares. The sdist carries the copies
+# under src/, and the wheel is built from the sdist. A wheel built straight from
+# a checkout has no rules, and rubric_files() then raises an error.
+[tool.hatch.build.targets.sdist.force-include]
+"../../skills/age/references/grading.md" = "src/easy_cheese_review/rubric/grading.md"
+"../../skills/age/references/dimension-altitude.md" = "src/easy_cheese_review/rubric/dimension-altitude.md"
+"../../skills/age/references/dimension-assertions.md" = "src/easy_cheese_review/rubric/dimension-assertions.md"
+"../../skills/age/references/dimension-boundaries.md" = "src/easy_cheese_review/rubric/dimension-boundaries.md"
+"../../skills/age/references/dimension-compat.md" = "src/easy_cheese_review/rubric/dimension-compat.md"
+"../../skills/age/references/dimension-complexity.md" = "src/easy_cheese_review/rubric/dimension-complexity.md"
+"../../skills/age/references/dimension-conventions.md" = "src/easy_cheese_review/rubric/dimension-conventions.md"
+"../../skills/age/references/dimension-correctness.md" = "src/easy_cheese_review/rubric/dimension-correctness.md"
+"../../skills/age/references/dimension-dependencies.md" = "src/easy_cheese_review/rubric/dimension-dependencies.md"
+"../../skills/age/references/dimension-deslop.md" = "src/easy_cheese_review/rubric/dimension-deslop.md"
+"../../skills/age/references/dimension-efficiency.md" = "src/easy_cheese_review/rubric/dimension-efficiency.md"
+"../../skills/age/references/dimension-encapsulation.md" = "src/easy_cheese_review/rubric/dimension-encapsulation.md"
+"../../skills/age/references/dimension-nih.md" = "src/easy_cheese_review/rubric/dimension-nih.md"
+"../../skills/age/references/dimension-reframe.md" = "src/easy_cheese_review/rubric/dimension-reframe.md"
+"../../skills/age/references/dimension-scope.md" = "src/easy_cheese_review/rubric/dimension-scope.md"
+"../../skills/age/references/dimension-security.md" = "src/easy_cheese_review/rubric/dimension-security.md"
+"../../skills/age/references/dimension-spec.md" = "src/easy_cheese_review/rubric/dimension-spec.md"
+"../../skills/age/references/dimension-telemetry.md" = "src/easy_cheese_review/rubric/dimension-telemetry.md"
+"../../skills/age/references/dimension-tests.md" = "src/easy_cheese_review/rubric/dimension-tests.md"
+"../../skills/age/references/deslop-go.md" = "src/easy_cheese_review/rubric/deslop-go.md"
+"../../skills/age/references/deslop-python.md" = "src/easy_cheese_review/rubric/deslop-python.md"
+"../../skills/age/references/deslop-rust.md" = "src/easy_cheese_review/rubric/deslop-rust.md"
+"../../skills/age/references/deslop-shell.md" = "src/easy_cheese_review/rubric/deslop-shell.md"
+"../../skills/age/references/deslop-typescript.md" = "src/easy_cheese_review/rubric/deslop-typescript.md"

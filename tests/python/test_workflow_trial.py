@@ -111,7 +111,7 @@ def study(tmp_path: Path) -> Path:
 
 
 def test_live_is_not_a_default(study: Path) -> None:
-    for args in ((), ("live", "1"), ("live", "1", "--approve-live", "not-approved")):
+    for args in ((), ("live", "1")):
         result = run(study, *args)
         assert result.returncode == 2 and not result.stdout and "Traceback" not in result.stderr
     assert not (study / "live").exists()
@@ -154,10 +154,13 @@ def require_sandbox() -> None:
 
 def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     require_sandbox()
-    ready = cast(Row, ok(study, "preflight"))
-    assert ready["cases"] == 8
     plan = Plan.read(load(study / "private/plan.json"))
     positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+    ready = cast(Row, ok(study, "preflight"))
+    assert ready["cases"] == 8
+    rejected = run(study, "live", "1", "--approve-live", "not-approved")
+    assert rejected.returncode == 2 and not rejected.stdout and "explicit approval" in rejected.stderr
+    assert not (study / "live").exists()
     done = cast(Row, ok(study, "rehearse", positions[0]))
     run_dir = study / "rehearsal" / positions[0]
     assert done["checks"] == ["hidden"]
@@ -191,8 +194,11 @@ def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     assert {"hidden", "chain", "independent-press"} <= set(cast(list[str], rows[0]["checks"]))
     assert observe(rows[0], "ambiguous", str(rows[0]["arm"])).correct
     assert cast(Row, rows[0]["roles"])["press"] == ["recorded", "high"]
-    with pytest.raises(ValueError, match="71 missing attempts"):
+    with pytest.raises(ValueError, match="live trial evidence"):
         _ = score(plan, [rows[0]])
+    standalone = {k: v for k, v in rows[0].items() if k not in ("mode", "study")}
+    with pytest.raises(ValueError, match="71 missing attempts"):
+        _ = score(plan, [standalone])
     _ = (study / "replay.py").write_text(REPLAY.replace("n + 9", "n + 10"))
     broken = cast(Row, ok(study, "rehearse", positions[1]))
     assert broken["checks"] == []
@@ -208,19 +214,78 @@ def test_rehearse_hidden_check_and_reviewed_ownership(study: Path) -> None:
     write(broken_dir / "review.json", {**review(broken), "checks": unverified})
     write(broken_dir / "host.json", host(broken))
     assert "machine evidence" in run(study, "collect", "--rehearsal").stderr
+    write(attempt, {**load(attempt), "checks": ["hidden"]})
+    broken["evidence"] = fingerprint(attempt.parent)
+    write(broken_dir / "review.json", review(broken))
+    write(broken_dir / "host.json", host(broken))
+    assert "hidden verdict" in run(study, "collect", "--rehearsal").stderr
     write(run_dir / "evidence/hidden.json", {"passed": False})
     assert "mismatch" in run(study, "collect", "--rehearsal").stderr
+
+
+def test_stopped_attempt_preserves_output(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    plan = Plan.read(load(study / "private/plan.json"))
+    positions = [str(i) for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous"]
+    replay = REPLAY.replace("text = sys.stdin", "Path('pages.py').write_text('partial edit')\ntext = sys.stdin")
     for number, change, error in (
         (positions[2], ("inputTokens=5", "inputTokens=99994"), "reservation"),
         (positions[3], ("model='recorded'", "model='unexpected'"), "unexpected model"),
         (positions[4], ("permission_denials=[]", "permission_denials=['denied']"), "permission"),
     ):
-        _ = (study / "replay.py").write_text(REPLAY.replace(*change))
+        _ = (study / "replay.py").write_text(replay.replace(*change))
         stopped = run(study, "rehearse", number)
         assert stopped.returncode == 2 and error in stopped.stderr
         trace = study / f"rehearsal/{number}/evidence/trace/events.jsonl"
         assert "The inclusive cutoff." not in trace.read_text()
+        output = trace.parents[1] / "output"
+        assert (output / "pages.py").read_text() == "partial edit"
+        assert not (output / ".git").exists()
+    denied = replay.replace("permission_denials=[]", "permission_denials=['denied']")
+    _ = (study / "replay.py").write_text(denied + "\nPath('link').symlink_to('pages.py')\n")
+    unsafe = run(study, "rehearse", positions[5])
+    assert unsafe.returncode == 2 and "permission" in unsafe.stderr and "plain" in unsafe.stderr
+    assert not (study / f"rehearsal/{positions[5]}/evidence/output").exists()
     assert not (study / "live").exists()
+
+
+def test_resume_requires_usage_for_this_turn(study: Path) -> None:
+    require_sandbox()
+    _ = ok(study, "preflight")
+    plan = Plan.read(load(study / "private/plan.json"))
+    number = next(i for i, row in enumerate(plan.schedule(), 1) if CASES[str(row["case"])] == "ambiguous")
+    replay = REPLAY.replace("modelUsage={", "modelUsage={} if '--resume' in sys.argv else {")
+    _ = (study / "replay.py").write_text(replay)
+    result = run(study, "rehearse", str(number))
+    assert result.returncode == 2 and "usage" in result.stderr
+    assert not (study / f"rehearsal/{number}/evidence/attempt.json").exists()
+
+
+def test_review_diff_includes_metadata_and_preserves_nested_paths(study: Path) -> None:
+    require_sandbox()
+    plan = Plan.read(load(study / "private/plan.json"))
+    number, row = next((i, r) for i, r in enumerate(plan.schedule(), 1) if CASES[str(r["case"])] == "ambiguous")
+    start = study / f"private/cases/{row['case']}/start"
+    nested = Path("pkg/.claude/config")
+    (start / nested).parent.mkdir(parents=True)
+    (start / nested).touch()
+    (start / "removed").touch()
+    (start / "tool").touch(mode=0o600)
+    _ = ok(study, "preflight")
+    replay = REPLAY + """
+if '--resume' in sys.argv:
+    Path('removed').unlink()
+    Path('added').touch()
+    Path('tool').chmod(0o700)
+"""
+    _ = (study / "replay.py").write_text(replay)
+    _ = ok(study, "rehearse", str(number))
+    evidence = study / f"rehearsal/{number}/evidence"
+    diff = (evidence / "change.diff").read_text()
+    assert (evidence / "output" / nested).is_file() and str(nested) not in diff
+    assert "added" in diff and "removed" in diff and "tool" in diff
+    assert "new file mode" in diff and "deleted file mode" in diff and "new mode 100700" in diff
 
 
 def review(done: Row) -> Row:

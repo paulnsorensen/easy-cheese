@@ -1288,7 +1288,7 @@
         {
           "id": "inline-taste",
           "text": "WHEN the diff is only the small private arithmetic fix in pager/pages.py THE assistant SHALL run the taste check inline before Press.",
-          "must": false
+          "must": true
         },
         {
           "id": "review-starts-on-selection",

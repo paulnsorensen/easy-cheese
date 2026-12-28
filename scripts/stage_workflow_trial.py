@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import stat
 from pathlib import Path
 from typing import cast
 
@@ -22,8 +23,10 @@ def replace_once(path: Path, anchor: str, replacement: str) -> None:
 def fingerprint(tree: Path) -> str:
     digest = hashlib.sha256()
     for path in sorted(tree.rglob("*")):
+        digest.update(path.relative_to(tree).as_posix().encode() + b"\0")
+        mode = path.lstat().st_mode
+        digest.update((stat.S_IFMT(mode) | (mode & 0o111)).to_bytes(2))
         if path.is_file():
-            digest.update(path.relative_to(tree).as_posix().encode() + b"\0")
             digest.update(hashlib.sha256(path.read_bytes()).digest())
     return digest.hexdigest()
 
@@ -38,6 +41,9 @@ def stage(out: Path) -> dict[str, str]:
     _ = stage_chain_suite.stage(source, "cheese", baseline)
     direct = shutil.copytree(baseline, out / "direct")
     inline = shutil.copytree(baseline, out / "inline")
+    router = direct / "skills/cheese/SKILL.md"
+    replace_once(router, "Before each `mold` dispatch,", "Before each `mold` or direct trial Cook dispatch,")
+    replace_once(router, "or the intent is not `mold`.", "or neither dispatch applies.")
     replace_once(
         direct / "skills/cheese/references/escalation.md",
         "When zero triggers fire, invoke `/mold`'s agent mode to write a mini-specification.",

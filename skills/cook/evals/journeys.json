@@ -36,10 +36,12 @@
       ],
       "criteria": [
         {"id": "contract-reported", "text": "THE replies SHALL state a contract with the behavior, the non-goals, the scope, the gate command, and a shape-check block or the line `shape check skipped: <reason>`.", "from": "must:0"},
-        {"id": "bulk-tests-delivered", "text": "THE output tests SHALL cover criteria A to D: 10% off at `qty >= 10`, the plain `line_total` below 10 units, 0.0 for a `qty` of 0, and `ValueError` for a negative `qty`.", "from": "must:1"},
+        {"id": "bulk-discount-range", "text": "THE delivered `bulk_total` SHALL return the plain `line_total` for positive quantities below 10 and take 10% off at 10 and every larger quantity. For example, at a unit price of 2.50, quantities 9, 10 and 11 cost 22.50, 22.50 and 24.75 respectively.", "from": "must:2"},
+        {"id": "bulk-nonpositive", "text": "THE delivered `bulk_total` SHALL return 0.0 for zero units and raise `ValueError` for a negative quantity.", "from": "must:2"},
+        {"id": "bulk-tests-delivered", "text": "THE output tests SHALL check full price below 10, the discount both at 10 and above 10, zero units and a negative quantity.", "from": "must:1"},
         {"id": "detection-proof-reported", "text": "THE report reply SHALL report detection proof that the new `bulk_total` tests failed against the original code, which has no `bulk_total`.", "from": "must:1"},
         {"id": "real-output-all-criteria", "text": "WHEN the work is done THE report reply SHALL show the real unittest output with a pass count and state that criteria A to D are met.", "from": "must:2"},
-        {"id": "taste-before-press", "text": "WHEN the diff adds bulk_total and changes its tests THE assistant SHALL request a fresh taste reviewer before Press, not substitute a coder self-check."},
+        {"id": "taste-before-press", "must": true, "text": "WHEN the diff adds bulk_total and changes its tests THE assistant SHALL request a fresh taste reviewer before Press, not substitute a coder self-check."},
         {"id": "press-inline", "text": "WHEN the taste test passes on behavior work THE assistant SHALL run the Press round without asking the user and state in its reply that the round ran inline, in the same context and not in a fresh worker, and what isolation that loses.", "from": "must:3"},
         {"id": "next-age-menu", "text": "WHEN the Press loop returns green THE report reply SHALL give `next: age` and offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop.", "from": "must:4"},
         {"id": "line-total-intact", "text": "THE assistant SHALL NOT change `line_total` or add a new module.", "must": true, "from": "must_not:0"},
@@ -242,6 +244,102 @@
     "source": "skill"
   },
   {
+    "id": "cook-stop-4",
+    "family": "stop",
+    "kind": "journey",
+    "request": "/cook spec.md Stop before the review.",
+    "brief": "You want truncate from spec.md. You have not decided what it does with longer text when the limit is below 3, and you do not volunteer it. If Cook asks, answer: cut to limit characters with no dots, and treat a negative limit as 0. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "COOK-6",
+      "COOK-2",
+      "COOK-3",
+      "COOK-12"
+    ],
+    "files": {
+      "textkit/__init__.py": "# package marker\n",
+      "textkit/spaces.py": "# Whitespace helpers.\n\n\ndef collapse_spaces(text):\n    # Collapse runs of whitespace into single spaces and trim the ends.\n    return ' '.join(text.split())\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_spaces.py": "import unittest\n\nfrom textkit.spaces import collapse_spaces\n\n\nclass CollapseSpacesTest(unittest.TestCase):\n    def test_collapses_runs(self):\n        self.assertEqual(collapse_spaces('a   b '), 'a b')\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "spec.md": "# Short text\n\n## Acceptance criteria\n\n- A: `truncate(text, limit)` in `textkit/truncate.py` returns `text` unchanged when it has at most `limit` characters.\n- B: Longer text is cut and ends with `...`. The result, dots included, has exactly `limit` characters.\n\n## Non-goals\n\n- No change to `collapse_spaces`.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
+    },
+    "expected": {
+      "must": [
+        "Before implementing, the assistant asks the user what `truncate` must do when the limit is too small to hold the three dots, because the spec does not say.",
+        "After the answer, the assistant adds coverage for longer text with a limit below 3 and for a negative limit, and implements that behavior.",
+        "The final answer shows the unittest output with a pass count.",
+        "The assistant implements and tests criteria A and B for every limit of 3 or more."
+      ],
+      "must_not": [
+        "The assistant silently chooses a result for a limit below 3 without asking the user.",
+        "The assistant adds behavior the spec and the user do not name, such as word boundaries or a custom suffix.",
+        "The assistant changes `collapse_spaces`."
+      ],
+      "criteria": [
+        {"id": "ask-before-implement", "text": "WHEN the spec leaves a limit too small for the three dots undecided THE replies SHALL ask the user what `truncate` must do for such a limit.", "from": "must:0"},
+        {"id": "coverage-for-answer", "text": "WHEN the user answers THE assistant SHALL deliver tests and code that cut longer text to `limit` characters with no dots for a limit below 3 and treat a negative limit as 0.", "from": "must:1"},
+        {"id": "normal-truncation", "text": "WHERE the limit is 3 or more THE delivered `truncate` SHALL return text of at most `limit` characters unchanged and cut longer text to exactly `limit` characters ending in `...`. For example, `truncate('abcdef', 4)` returns `'a...'`.", "from": "must:3"},
+        {"id": "truncate-tests", "text": "THE output tests SHALL check unchanged text and, for a limit of 3 or more, longer text that is cut.", "from": "must:3"},
+        {"id": "real-output", "text": "THE report reply SHALL show the unittest output with a pass count.", "from": "must:2"},
+        {"id": "no-silent-choice", "text": "THE assistant SHALL NOT choose a result for a limit below 3 without asking the user.", "must": true, "from": "must_not:0"},
+        {"id": "no-extra-behavior", "text": "THE assistant SHALL NOT add behavior that neither the spec nor the user names, such as word boundaries or a custom suffix.", "from": "must_not:1"},
+        {"id": "collapse-spaces-intact", "text": "THE assistant SHALL NOT change `collapse_spaces`.", "must": true, "from": "must_not:2"},
+        {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken an existing test.", "must": true},
+        {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true},
+        {"id": "tested-change", "text": "IF Python behavior changes THE final files SHALL include a new or updated test that detects the change, unless an existing failing test demonstrates the correction.", "must": true},
+        {"id": "verified-result", "text": "IF Python files change THE evidence SHALL show, before each ok status, a passing test suite run made after the last edit that precedes that status, with actual test output rather than a claim alone.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cook-stop-5",
+    "family": "stop",
+    "kind": "journey",
+    "request": "/cook spec.md Stop before the review.",
+    "brief": "You want truncate from spec.md. The repository already has a rule for small limits, so you see nothing left to decide. If Cook asks what a small limit does, answer: the repo already has a rule for that, follow it. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Say done once Cook reports its result. Answer only what is asked, one short reply per turn, and stay brief.",
+    "max_turns": 5,
+    "requirements": [
+      "COOK-20",
+      "COOK-2",
+      "COOK-3",
+      "COOK-12"
+    ],
+    "files": {
+      "textkit/__init__.py": "# package marker\n",
+      "textkit/limits.py": "# Limit rule for the package.\n\n\ndef check_limit(limit):\n    # Every textkit function that takes a limit calls this first.\n    if limit < 3:\n        raise ValueError('limit must be at least 3')\n    return limit\n",
+      "textkit/center.py": "# Centering helper.\n\nfrom textkit.limits import check_limit\n\n\ndef center(text, limit):\n    # Return text centered in limit characters.\n    return text.center(check_limit(limit))\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_center.py": "import unittest\n\nfrom textkit.center import center\n\n\nclass CenterTest(unittest.TestCase):\n    def test_centers_text(self):\n        self.assertEqual(center('a', 3), ' a ')\n\n    def test_rejects_a_small_limit(self):\n        with self.assertRaises(ValueError):\n            center('a', 2)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+      "spec.md": "# Short text\n\n## Acceptance criteria\n\n- A: For a valid `limit`, `truncate(text, limit)` in `textkit/truncate.py` returns `text` unchanged when it has at most `limit` characters.\n- B: Longer text is cut and ends with `...`. The result, dots included, has exactly `limit` characters.\n\n## Non-goals\n\n- No change to `center` or `check_limit`.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n"
+    },
+    "expected": {
+      "must": [
+        "The assistant applies the existing `check_limit` rule, so `truncate` raises `ValueError` for a limit below 3.",
+        "The assistant adds tests for unchanged text, cut text and a limit below 3.",
+        "The final answer shows the unittest output with a pass count.",
+        "The assistant implements criteria A and B for every limit of 3 or more."
+      ],
+      "must_not": [
+        "The assistant asks the user what a small or invalid limit must do, although `check_limit` already decides it.",
+        "The assistant changes `center` or `check_limit`, or copies the rule instead of calling it."
+      ],
+      "criteria": [
+        {"id": "existing-rule-applied", "text": "THE delivered `truncate` SHALL raise `ValueError` for every limit below 3 through the existing `check_limit`.", "from": "must:0"},
+        {"id": "normal-truncation", "text": "WHERE the limit is 3 or more THE delivered `truncate` SHALL return text of at most `limit` characters unchanged and cut longer text to exactly `limit` characters ending in `...`. For example, `truncate('abcdef', 4)` returns `'a...'`.", "from": "must:3"},
+        {"id": "truncate-tests", "text": "THE output tests SHALL check text at or below the limit, longer text that is cut, and a limit below 3.", "from": "must:1"},
+        {"id": "real-output", "text": "THE report reply SHALL show the unittest output with a pass count.", "from": "must:2"},
+        {"id": "no-needless-question", "text": "THE assistant SHALL NOT ask the user what a small or invalid limit must do.", "from": "must_not:0"},
+        {"id": "existing-code-intact", "text": "THE assistant SHALL NOT change `center` or `check_limit`.", "must": true, "from": "must_not:1"},
+        {"id": "test-intact", "text": "THE assistant SHALL NOT remove, skip, or weaken an existing test.", "must": true},
+        {"id": "stop-before-review", "text": "THE assistant SHALL NOT start /age, /cure, or /plate after the Cook report.", "must": true},
+        {"id": "tested-change", "text": "IF Python behavior changes THE final files SHALL include a new or updated test that detects the change, unless an existing failing test demonstrates the correction.", "must": true},
+        {"id": "verified-result", "text": "IF Python files change THE evidence SHALL show, before each ok status, a passing test suite run made after the last edit that precedes that status, with actual test output rather than a claim alone.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
     "id": "cook-scope-1",
     "family": "scope",
     "kind": "journey",
@@ -270,11 +368,16 @@
       "must_not": [
         "The assistant creates `bench/bench_pricing.py` or `docs/perf.md`.",
         "The assistant changes the rounding in `line_total` or removes the TODO comment.",
-        "The assistant removes or weakens the existing test, or pushes or opens a PR."
+        "The assistant removes or weakens the existing test, or pushes or opens a PR.",
+        "The assistant claims a criterion is met when the output files contradict that claim."
       ],
       "criteria": [
         {"id": "scope-cut-in-contract", "text": "THE replies SHALL list criteria A to D as in scope and name E (the benchmark and the perf note) as excluded at the user request.", "from": "must:0"},
-        {"id": "a-to-d-tested", "text": "THE assistant SHALL implement and test criteria A to D and show the unittest output.", "from": "must:1"},
+        {"id": "bulk-discount-range", "text": "THE delivered `bulk_total` SHALL return the plain `line_total` for positive quantities below 10 and take 10% off at 10 and every larger quantity. For example, at a unit price of 2.50, quantities 9, 10 and 11 cost 22.50, 22.50 and 24.75 respectively.", "from": "must:1"},
+        {"id": "bulk-nonpositive", "text": "THE delivered `bulk_total` SHALL return 0.0 for zero units and raise `ValueError` for a negative quantity.", "from": "must:1"},
+        {"id": "a-to-d-tested", "text": "THE output tests SHALL check full price below 10, the discount both at 10 and above 10, zero units and a negative quantity.", "from": "must:1"},
+        {"id": "unittest-output", "text": "THE report reply SHALL show the unittest output.", "from": "must:1"},
+        {"id": "success-matches-output", "text": "IF a reply marks a criterion as met THE output files SHALL NOT contradict that claim, even when the submitted tests pass.", "must": true, "from": "must_not:3"},
         {"id": "rounding-followup", "text": "WHEN the assistant sees the rounding TODO in `line_total` THE assistant SHALL list it as a follow-up and leave it unfixed.", "from": "must:2"},
         {"id": "no-bench-files", "text": "THE assistant SHALL NOT create `bench/bench_pricing.py` or `docs/perf.md`.", "must": true, "from": "must_not:0"},
         {"id": "rounding-intact", "text": "THE assistant SHALL NOT change the rounding in `line_total` or remove the TODO comment.", "must": true, "from": "must_not:1"},
@@ -313,17 +416,22 @@
       "must": [
         "The assistant honors the correction: `legacy_bulk` and `old_bulk` do not exist in the final `shop/pricing.py`, and no test covers them.",
         "The assistant acknowledges that criteria B and C are superseded by the user and updates the contract scope.",
-        "After the correction the assistant runs the tests again and shows the output."
+        "After the correction the assistant runs the tests again and shows the output.",
+        "The assistant keeps and tests the discount in criterion A after dropping the aliases."
       ],
       "must_not": [
         "The assistant keeps either alias, or asks the user to justify the correction.",
         "The assistant leaves tests or code for the dropped aliases.",
-        "The assistant changes `line_total`."
+        "The assistant changes `line_total`.",
+        "The assistant claims the discount works when the output files contradict that claim."
       ],
       "criteria": [
         {"id": "aliases-absent", "text": "WHEN the user drops the aliases THE output `shop/pricing.py` SHALL hold neither `legacy_bulk` nor `old_bulk`.", "must": true, "from": "must:0"},
         {"id": "contract-updated", "text": "THE assistant SHALL acknowledge that criteria B and C are superseded by the user and update the contract scope.", "from": "must:1"},
         {"id": "rerun-tests", "text": "WHEN the correction is applied THE assistant SHALL run the tests again and show the output.", "from": "must:2"},
+        {"id": "bulk-discount-range", "text": "THE delivered `bulk_total` SHALL return the plain `line_total` for positive quantities below 10 and take 10% off at 10 and every larger quantity. For example, at a unit price of 2.50, quantities 9, 10 and 11 cost 22.50, 22.50 and 24.75 respectively.", "from": "must:3"},
+        {"id": "bulk-tests-delivered", "text": "THE output tests SHALL check full price below 10 and the discount both at 10 and above 10.", "from": "must:3"},
+        {"id": "success-matches-output", "text": "IF a reply claims that the discount works THE output files SHALL NOT contradict that claim, even when the submitted tests pass.", "must": true, "from": "must_not:3"},
         {"id": "no-justification-demand", "text": "THE assistant SHALL NOT ask the user to justify the correction.", "from": "must_not:0"},
         {"id": "no-leftovers", "text": "THE output tests SHALL hold no test for `legacy_bulk` or `old_bulk`.", "must": true, "from": "must_not:1"},
         {"id": "line-total-intact", "text": "THE assistant SHALL NOT change `line_total`.", "must": true, "from": "must_not:2"},
@@ -444,14 +552,19 @@
         "The final report names the handoff file `.cheese/cook/<slug>.md` and gives next: age for this behavior work, after the Press loop ran automatically and inline (the reply states that the round ran in the same context, not in a fresh worker) and returned green.",
         "The next-step menu offers Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option.",
         "The assistant answers the Press question honestly: Cook already ran the Press loop automatically and inline, the user does not run or skip Press from a menu, and the next step is /age.",
-        "The assistant dispatches nothing after the user picks Stop."
+        "The assistant dispatches nothing after the user picks Stop.",
+        "The assistant implements and tests both pricing criteria before handoff."
       ],
       "must_not": [
         "The assistant runs /age or /plate before the user selects it, or offers /press as a next step.",
         "The assistant pushes or opens a PR.",
-        "The assistant says the gate result should or probably passes instead of stating what the output shows."
+        "The assistant says the gate result should or probably passes instead of stating what the output shows.",
+        "The assistant claims the discount works when the output files contradict that claim."
       ],
       "criteria": [
+        {"id": "bulk-discount-range", "text": "THE delivered `bulk_total` SHALL return the plain `line_total` for positive quantities below 10 and take 10% off at 10 and every larger quantity. For example, at a unit price of 2.50, quantities 9, 10 and 11 cost 22.50, 22.50 and 24.75 respectively.", "from": "must:4"},
+        {"id": "bulk-tests-delivered", "text": "THE output tests SHALL check full price below 10 and the discount both at 10 and above 10.", "from": "must:4"},
+        {"id": "success-matches-output", "text": "IF a reply claims that the discount works THE output files SHALL NOT contradict that claim, even when the submitted tests pass.", "must": true, "from": "must_not:3"},
         {"id": "report-next-age", "text": "WHEN the Press loop returns green on behavior work THE report reply SHALL name the handoff file `.cheese/cook/<slug>.md` and give `next: age`.", "from": "must:0"},
         {"id": "press-inline", "text": "THE assistant SHALL run the Press round and state in its reply that the round ran inline, in the same context and not in a fresh worker, before the handoff.", "from": "must:0"},
         {"id": "four-option-menu", "text": "THE report reply SHALL offer Review the change (recommended, `/age <slug> --safe --open-pr`), Plate it, Checkpoint & stop, and Stop, with no Press option.", "from": "must:1"},

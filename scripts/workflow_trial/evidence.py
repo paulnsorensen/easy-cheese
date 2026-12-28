@@ -15,6 +15,16 @@ def grade(case: Case, run: Path) -> list[str]:
     with (run / "change.diff").open("xb") as diff:
         for name in sorted(files):
             old, new = before / name, after / name
+            old_mode = old.stat().st_mode if old.is_file() else None
+            new_mode = new.stat().st_mode if new.is_file() else None
+            if old_mode != new_mode:
+                _ = diff.write(f"diff --git a/{name} b/{name}\n".encode())
+                if old_mode is not None:
+                    kind = "deleted file" if new_mode is None else "old"
+                    _ = diff.write(f"{kind} mode {old_mode:o}\n".encode())
+                if new_mode is not None:
+                    kind = "new file" if old_mode is None else "new"
+                    _ = diff.write(f"{kind} mode {new_mode:o}\n".encode())
             diff.writelines(difflib.diff_bytes(
                 difflib.unified_diff,
                 old.read_bytes().splitlines(True) if old.is_file() else [],
@@ -63,6 +73,9 @@ def adjudicate(plan: Plan, scheduled: Row, run: Path, digest: str, mode: str) ->
     machine = array(facts.get("checks"))
     if machine not in ([], ["hidden"]):
         raise ValueError("only the hidden check can be machine evidence")
+    passed = mapping(read_json(evidence / "hidden.json")).get("passed")
+    if passed is not ("hidden" in machine):
+        raise ValueError("machine evidence contradicts hidden verdict")
     checks = {label(c) for c in array(review.get("checks"))}
     if not checks <= (COMMON - {"hidden"}) | {"permissions", REQUIRED[family]}:
         raise ValueError("review cannot assign machine checks or another family's checks")

@@ -21,7 +21,7 @@ Look for one-off booleans, nullable modes, or flags that split an existing flow.
 
 Reframe has no default `blocker` row. A base `high` finding with `fix-cost-later: structural` still reaches `blocker` after the compounding bump.
 
-When an approved design intentionally chooses the current model, treat a reframe finding as an explicit decision for the user to confirm or reject. Do not turn a reframe finding into an automatic `/cure` rewrite; the recommendation must preserve the approved decision or explicitly request that it be changed. A reframe is often `fix-cost-now: sprawling`, so the handoff asks before `/cure` applies it.
+When an approved design intentionally chooses the current model, treat a reframe finding as an explicit decision for a person to confirm or reject. Do not turn a reframe finding into an automatic rewrite; the recommendation must preserve the approved decision or explicitly request that it be changed. A reframe is often `fix-cost-now: sprawling`, so a person decides before anyone applies it.
 
 Boundaries: `dimension-boundaries.md` owns every ownership rule. Read that table before you assign a dimension.
 

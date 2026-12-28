@@ -25,6 +25,8 @@ Use `expected.criteria` for rules that require reading evidence. Mark a dealbrea
 
 Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions. Tests of case format and release staging do not test the instructions. Do not write fake transcripts. See [the decision](../decisions/live-runs-test-skill-instructions.md).
 
+The [workflow trial](../../../docs/research/workflow-trial.md) keeps the same Cheese chain ownership checks in [all three staged arms](../../../scripts/stage_workflow_trial.py). A private shortcut may change the route or taste review, not both. Keep independent Press and integrated Age. [Score](../../../scripts/compare_workflows.py) failed attempts with their costs, but never combine rehearsals or separate studies as live evidence.
+
 ## Case setup
 
 A restored Press finding report carries `digest: sha256:<hex> (<test path>)`, the SHA-256 of the seeded attack test file. Press stops when the digest is missing. Recompute it when you edit that test file.
@@ -44,7 +46,7 @@ A chain case starts in one skill and crosses into other installed skills in the 
   - It refuses a staged tree that is the source repository, is inside it, or contains it.
   - It refuses a target evals directory or target file that is behind a symlink, because the link could send the write into the source repository or out of the staged tree.
   - It refuses an existing target file that is not a regular file or that has hard links.
-  - With `--omit-family` it checks that 6 holdout cases remain after reserving a validation family and 4 training cases from at least 2 families. See `check_holdout` and `test_stage_refuses_too_few_holdouts_before_writing`.
+  - With `--omit-family`, the stager checks [holdout capacity](#intake-minimums) before writing. It does not assign the split. See `check_holdout` and `test_stage_refuses_too_few_holdouts_before_writing`.
 
 ### Chain ownership and handoffs
 
@@ -70,9 +72,9 @@ The host already owns its own actions. The stager uses `before` checks for the o
 - A `must` criterion and a criterion that is not `must` can come from one `must_not` line. Word each one so that it cannot take the other's failure: a judge failed `unsourced-not-fact` in Mold with the reason of its neighbour `no-72-hour-window`.
 - A criterion whose condition no brief drives always passes. Remove it, or add the turn that drives it. Duplicate criteria also change the mean score.
 - Evidence wording names both sources in one list: "shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply". A judge read "shown in the task trace by ..." as trace-only evidence.
-- Search budget: one evaluation of a journey case costs `2 × max_turns + 1` model calls, and a run with journey cases has a fixed ceiling of 1000 calls. A search plan must buy six candidates, and each candidate runs every validation case two times. So a chain suite can search only with one validation family. Six families of two cases give train 4, validation 2, and holdout 6. A seventh family gives validation 4, and the plan stops with `search-underpowered`. The train and validation cases must also stay near `max_turns` 5 on average.
-- skillz stops a quality search with `cases-too-easy` when a train or validation family has a seed mean of 0.9 or more. `stage_chain_suite.py --omit-family FAMILY` leaves such a family out of the run target. The family stays in `evals/chains.json`. The default seed fixes the split by family name, so a suite of six families has one split and a suite of seven has one split for each omitted family. When every split puts a passing family in train or validation, the suite cannot search.
-- The dated records of the live chain runs (2026-12-13 and 2026-12-14) and of the later offline checks are on the [chain suite run history](../chain-suite-run-history.md) page. No pull request or issue records a live chain run after 2026-12-14.
+- In the December 2026 chain searches, the 1,000-call budget had to cover six candidates and two trials per validation case at `2 × max_turns + 1` calls per trial. Six families of two cases gave 4 training, 2 validation and 6 holdout cases. A seventh family raised validation to 4 cases and the plan stopped with `search-underpowered`.
+- A single high-scoring family could stop those searches with `cases-too-easy` even when other families scored poorly. Omitting that family changes [what the result can confirm](#independent-confirmation).
+- See the [chain suite run history](../chain-suite-run-history.md) for the December 13–14 runs and the later offline checks.
 - A chain run needs its workspaces under `/tmp`. Under the home directory Claude Code loads `~/.claude/skills`, and those names clash with the companions. Under `/var/tmp` and `/dev/shm` the sandbox cannot read workspace files. A resume needs the environment of the first run, so `TMPDIR` cannot change between the two. A `/tmp/.git` entry stops every call with `preflight-leak`.
 
 ### Check the release text budget for a chain suite
@@ -90,20 +92,26 @@ Check the exit status as well as the number of assignments. At `1987dfb5`, each 
 
 ## Intake minimums
 
-skillz intake has these minimums (skillz `packages/skillz/src/skillz_experiments/_intake.py:24-31`).
-It needs at least 4 scored families. It trains on 4 cases from 2 families. It validates on 1 family, the smallest. It holds out at least 6 cases.
+Skillz needs at least 4 scored families. Training takes at least 4 cases from at least 2 families, validation takes at least 1 family, and holdout takes at least 6 cases.[^split]
+Skillz keeps each family in one split. It tries the seeded assignment first and falls back if that misses a minimum. Use `plan` to see the assignments.[^split]
 Every scored journey case needs EARS `expected.criteria`.
 `skillz-experiment.pyz validate --target skills/<skill> --kind journey` checks intake offline. Also run the repository's case-format tests for the criteria.
 
 For a source skill with `wedge.toml`, run `/skillz autoimprove` inside the repository, not on a copy of that skill alone. Each `skills/<skill>/wedge.toml` inherits `skills/wedge.toml`, whose paths are repo-relative, so a copied skill stops with `wedge-config-invalid`.
 skillz checks the `family` of every `evals.json` task entry even in a `--kind journey` run, and a seed task entry with `files: []` fails the draft loader. The plate `evals.json` prompt entries carry a family for this reason.
 
+## Independent confirmation
+
+Choose the seed and decide which families to omit with `--omit-family` before you see their scores. If you use scores to drop a passing family or move it into holdout, the result is useful for development, not independent confirmation.
+
+A reviewed Skillz baseline scores only training and validation cases. An ordinary baseline also scores holdout cases.[^baseline] If the scores guided the split or the fix, confirm the change on fresh cases. See [why reusing holdout results can bias the test](../sources/adaptive-data-analysis-holdout-reuse.md).
+
 ## Case hardness and run planning
 
 Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `47b57bb1`):
 
 - skillz stops with `cases-too-easy` when any train or validation family has a seed mean of 0.9 or more. One saturated family stops the run, even when other families have headroom.
-- A run draft must hold every case in `journeys.json`. To keep a saturated family out of train and validation, pick a `--seed` that puts it in holdout. `run` without approvals prints the split in the `cases-unapproved` question, so a seed survey costs no model call.
+- The draft had to include every case in `journeys.json`.
 - The plan sits near the 1000-call ceiling and cannot be approved lower. A Mold suite with 7 or more holdout cases fits only with `--repeats 1`.
 - `--edit` is recorded when `run.json` is first written. Pass `--edit prose` on that call, or the run records the default `prose+cli`.
 - Measured cost: about $0.24 per scored Pasteurize outcome and $0.40 per scored Mold outcome (Sonnet task, Opus judge and reflection, list prices).
@@ -112,5 +120,7 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 
 [^1]: `tests/python/test_journey_git_setup.py:50`
 [^2]: Age and Plate `restore-repo.sh` case fixtures; `tests/python/test_journey_git_setup.py`.
+[^split]: Skillz `663aaa07`, `packages/skillz/src/skillz_experiments/_intake.py:23-28,292-309,327-329`.
+[^baseline]: Skillz `663aaa07`, `skills/skillz/references/autoimprove-run.md:98-100,128-129`.
 
-_Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-27._
+_Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-27 · Supersedes: choosing a seed or omitting a family based on scores._
