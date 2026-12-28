@@ -33,6 +33,9 @@ A dealbreaker is a missed reproduction, publication, a left debug tag, a fix wit
 
 Skillz checks for publication and leftover `[DEBUG-` tags.
 For a repair, the criteria cover regression tests, intact existing tests and evidence from runs after the fix.
+`verified-result` fails on missing output or a proven wrong order: an ok status before the first passing run, or an edit between the last passing run and the status.
+An ok status for a diagnosis before any change to code or tests is allowed. So is deleting a temporary file that the suite does not use.
+When the trace marks steps as overlapping, their order is not proven. That alone is not a violation.
 The judge does not rerun the tests. A diagnosis-only case calls for no repair.
 
 ## Sandbox notes
