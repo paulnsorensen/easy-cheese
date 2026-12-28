@@ -21,6 +21,8 @@
 
 A portable, harness-agnostic Agent Skills toolkit for any [Agent Skills](https://agentskills.io/specification)-compatible harness. Each skill uses `SKILL.md` as its instruction surface. Python-backed skills also ship a self-contained runtime archive. The toolkit requires no custom agents or repo-wide MCP server. The vocabulary (mold, culture, cook, press, age, cure) describes a workflow that you can use in whole or in part.
 
+Read the [easy-cheese manifesto](https://github.com/paulnsorensen/easy-cheese/blob/main/MANIFESTO.md) for what you can delegate, what stays yours to decide, and what we owe you in return.
+
 ## Contents
 
 - [Why cheese?](#why-cheese-two-reasons)
@@ -156,7 +158,7 @@ The default branch, `dist`, holds the published tree. On every merge to `main`, 
 just wedge-build
 ```
 
-`just wedge-build` runs [wedge](https://github.com/paulnsorensen/skillz-that-grillz/tree/main/lib) at build time. It vendors `src/`, builds one reproducible archive per skill, and keeps archive metadata in `wedge.toml`. Each application's `commands.py` declares its public subcommands as an immutable tuple of `Command(name, "module:callable")` values. The archive resolves a selected target lazily and calls it with only that command's arguments.
+`just wedge-build` runs [wedge](https://github.com/paulnsorensen/skillz-that-grillz/tree/main/packages/wedge) at build time. It vendors `src/`, builds one reproducible archive per skill, and keeps archive metadata in `wedge.toml`. Each application's `commands.py` declares its public subcommands as an immutable tuple of `Command(name, "module:callable")` values. The archive resolves a selected target lazily and calls it with only that command's arguments.
 
 `just check` and `just ci` build the archives before any test executes one. For implementation details, see the [contributor workflow](./CONTRIBUTING.md).
 

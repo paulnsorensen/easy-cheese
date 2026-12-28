@@ -173,7 +173,7 @@ Each altitude draft case shares its family with its pick case, so a near-copy ne
 ## How to run
 
 These evals are manual today.
-The owner deferred the grader and the first live journey run (manifesto ruling F).
+The owner deferred the grader and the first live journey run ([rulings record](https://github.com/paulnsorensen/easy-cheese/blob/main/.hallouminate/wiki/easy-cheese-manifesto.md#rulings), row F).
 A `/skillz autoimprove` run stages only `skills/mold`.
 The prompts and the Mold rules read `../cheese` and `../age`, so a run needs a contract that lists those directories in `surface.companions`.
 That contract, its graders, and its budget need the owner's approval before a live run.

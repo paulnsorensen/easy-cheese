@@ -13,7 +13,8 @@ import threading
 import time
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+from importlib import resources
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Union, cast
 
 import fromargs
@@ -31,7 +32,6 @@ JSONValue: TypeAlias = Union[
 JSONObject = dict[str, JSONValue]
 
 MAX_BODY = 1_048_576
-ASSET_ROOT = Path(__file__).with_name("assets")
 ASSET_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css",
@@ -41,6 +41,15 @@ ASSET_TYPES = {
 }
 TAILNET_HOST_PATTERN = re.compile(r"(?:[a-z0-9-]+\.)+ts\.net")
 PORT_PATTERN = re.compile(r"[0-9]{1,5}")
+
+
+def _load_assets() -> dict[str, bytes]:
+    """Read every bundled asset, keyed by file name.
+
+    An install can overwrite the archive while the server runs, so no request may read it again.
+    """
+    root = resources.files("easy_cheese.skills.mold") / "assets"
+    return {asset.name: asset.read_bytes() for asset in root.iterdir() if asset.is_file()}
 
 
 @contextmanager
@@ -187,6 +196,7 @@ class _ReviewServer(ThreadingHTTPServer):
     def __init__(self, address: tuple[str, int], handler: type[BaseHTTPRequestHandler]) -> None:
         super().__init__(address, handler)
         self.state_lock: threading.RLock = threading.RLock()
+        self.assets: dict[str, bytes] = _load_assets()
 
 class _Handler(BaseHTTPRequestHandler):
     @override
@@ -302,17 +312,17 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(404, {"error": "not found"})
 
     def _serve_index(self) -> None:
-        index = ASSET_ROOT / "index.html"
-        if not index.is_file():
+        server = cast(_ReviewServer, self.server)
+        index = server.assets.get("index.html")
+        if index is None:
             self._send(404, {"error": "review asset missing"})
             return
-        token = cast(_ReviewServer, self.server).token
         secure = "; Secure" if (self._expected_origin() or "").startswith("https://") else ""
         self._send(
             200,
-            index.read_bytes(),
+            index,
             "text/html; charset=utf-8",
-            f"mold_token={token}; Path=/; HttpOnly; SameSite=Strict{secure}",
+            f"mold_token={server.token}; Path=/; HttpOnly; SameSite=Strict{secure}",
         )
 
     def _serve_review(self) -> None:
@@ -331,16 +341,16 @@ class _Handler(BaseHTTPRequestHandler):
         )
 
     def _serve_asset(self, path: str) -> None:
-        relative = path.removeprefix("/assets/")
-        asset = (ASSET_ROOT / relative).resolve()
-        if not asset.is_relative_to(ASSET_ROOT.resolve()) or not asset.is_file():
+        name = path.removeprefix("/assets/")
+        asset = cast(_ReviewServer, self.server).assets.get(name)
+        if asset is None:
             self._send(404, {"error": "asset not found"})
             return
-        content_type = ASSET_TYPES.get(asset.suffix)
+        content_type = ASSET_TYPES.get(PurePosixPath(name).suffix)
         if content_type is None:
             self._send(415, {"error": "asset type not allowed"})
             return
-        self._send(200, asset.read_bytes(), content_type)
+        self._send(200, asset, content_type)
 
     def _read_payload(self) -> JSONObject | None:
         raw_length = self.headers.get("Content-Length")

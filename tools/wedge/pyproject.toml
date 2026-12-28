@@ -5,5 +5,8 @@ name = "easy-cheese-wedge"
 version = "0"
 requires-python = ">=3.11"
 dependencies = [
-  "skillz-that-grillz @ git+https://github.com/paulnsorensen/skillz-that-grillz@82d04be8be95a367e484c035567be68253e9e992#subdirectory=lib",
+  "skillz-that-grillz @ git+https://github.com/paulnsorensen/skillz-that-grillz@651df090d33f49aa3d1cfa144f8a1affb4035ca2#subdirectory=packages/wedge",
+  # Wedge compiles bytecode with exact CPython patches that it installs through
+  # uv. An older uv on the host does not know those patches, so pin one here.
+  "uv==0.13.6",
 ]
