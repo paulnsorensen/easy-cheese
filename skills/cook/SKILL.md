@@ -105,7 +105,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    Dispatch a fresh-context Press agent. If unavailable, draft the report and run Press inline now.
    Run an adversarial test: can the original problem still occur with the suite green?
    Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work or `next: mold`.
-6. **Hand off** — Before `status: ok`, run the named gate this turn and read all output.
+6. **Hand off** — Run the named gate this turn and read all output. Only then write `status: ok`, including in the report file.
    For behavior work, run project tests after Press and cleanup. Rerun after any edit to code, tests or temporary helpers.
    Finalize the report and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
    For behavior work, name the saved test, what it caught, the Press attack and its observed result.
@@ -169,7 +169,7 @@ Use the handback contract's `status:` grammar.
 `artifact:` names the upstream artifact that this run consumed. For a Mold route, use the approved spec path.
 Do not point `artifact:` at this Cook report.
 
-Write a typed fan result with the canonical boundary writer:
+Write a typed fan result with:
 
 ```text
 python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
@@ -183,7 +183,7 @@ python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
 Pass `--body-file` to keep the package report in the same file.
 
 For a replan or a specification failure, use `--next mold` with the `https://schemas.easy-cheese.dev/planner-request` payload.
-[The pathway](references/fan-pathway.md) defines the request kind for each failure class.
+[The pathway](references/fan-pathway.md) defines each request kind.
 These `phase` and `next` values route only the legacy handoff file; the validated `CurdPlan` and normalized `CurdResult` remain the live fan state.
 In a fan run, read each phase's handoff slug file from disk, not from stdout.
 
