@@ -224,5 +224,9 @@ Browser tests now exercise the local canvas. Typed-plan approval remains a separ
 
 [^mold-review-canvas]: Approved design spec: /Users/paul/.local/share/cheese/paulnsorensen-easy-cheese/specs/mold-review-canvas.md; persistence model and extraction status. [Snapshot decision](./adr/mold-review-canvas-005.md).
 
+## Workflow trials
+
+An **attempt** occupies one position in the frozen schedule. Its trace and blind review establish what happened. A **settlement receipt** records the host's final charge for that position. If the execution record is lost, the receipt accounts for the cost but cannot stand in for an attempt, unlock the next position or enter the scorer. See the [settlement decision](adr/workflow-trial-safety-003.md).
+
 _Source: Mold domain-model artifacts; r014 skill-review round notes (ingest hash 499c49c7b67d5eb6) for CureDiagnosisBinding, PlannerRequest kind, and Domain-model target · Updated: 2026-09-04_
 
