@@ -34,6 +34,8 @@ def test_pack_has_python_and_typescript_rules() -> None:
 def test_rule_carries_dimension_and_base(path: Path) -> None:
     rule = _load(path)
     assert rule["id"] == path.stem
+    # ast-grep exits 1 when an `error` rule matches, and scan() reads that as a failed run.
+    assert rule["severity"] == "warning"
     metadata = cast(dict[str, str], rule["metadata"])
     assert set(metadata) == {"dimension", "base"}
     assert ReviewDimension(metadata["dimension"]).value == metadata["dimension"]

@@ -1,6 +1,6 @@
 # Go De-slop Catalog
 
-This section provides Go evidence for the `age` `deslop` dimension.
+This section provides Go evidence for the `deslop` dimension.
 Each pattern names a Go-specific AI signature for review.
 Most patterns map to a staticcheck or golangci-lint rule.
 These rules give reviewers citable names for findings.

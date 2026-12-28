@@ -1,6 +1,6 @@
 # conventions
 
-Review explicit repository, language, and wrapper conventions rather than personal taste. A `conventions` finding is valid only when it names the exact applicable rule, its source, the offending code, and a concrete correction. Use this evidence contract in the finding claim: `rule: <exact rule or identifier>; source: <path:line>; code: <path:line>; correction: <action>`. If any part is missing, record the uncertainty instead of emitting a finding.
+Review explicit repository, language, and wrapper conventions rather than personal taste. A `conventions` finding is valid only when it names the exact applicable rule, its source, the offending code, and a concrete correction. Use this evidence contract in the finding claim: `rule: <exact rule or identifier>; source: <path:line>; code: <path:line>; correction: <action>`. If any part is missing, state the uncertainty in the review text instead of emitting a finding.
 
 | Base | Trigger |
 | --- | --- |
