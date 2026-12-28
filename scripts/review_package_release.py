@@ -7,6 +7,10 @@ shipped file differs, it writes the next patch version into pyproject.toml. That
 edit lives only in the build: main keeps the declared version, and a rule change
 needs no version edit.
 
+Yank a bad release; do not delete it. PyPI refuses the file name of a deleted
+release, and this script would choose that number again on each run. After a
+deletion, raise the declared version above the deleted one.
+
 Usage: python3 scripts/review_package_release.py <sdist> <pyproject.toml>
 Write `version` and `should_publish` to $GITHUB_OUTPUT.
 """

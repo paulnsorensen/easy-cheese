@@ -88,6 +88,7 @@ jobs:
           pip install --no-cache-dir pytest==9.0.3 pytest-xdist==3.8.0 pyyaml==6.0.2
           pip install --disable-pip-version-check --no-cache-dir --require-hashes --requirement requirements/runtime.txt
           pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/ast-grep.txt
+          pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: --require-hashes --requirement requirements/build.txt
 
       - name: Gate the checked-in runtime
         run: python3 scripts/runtime_gates.py

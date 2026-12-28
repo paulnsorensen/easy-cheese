@@ -8,8 +8,6 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import shutil
-import subprocess
 import sys
 import tomllib
 import urllib.request
@@ -20,48 +18,27 @@ from typing import cast
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+from tests.python.review_package import PACKAGE, REFERENCES, REPO_ROOT, build, copy_checkout
+
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import review_package_release  # noqa: E402
 
-PACKAGE = REPO_ROOT / "packages" / "easy-cheese-review"
-RULE = Path("skills/age/references/dimension-security.md")
+PYPROJECT = PACKAGE / "pyproject.toml"
+RULE = REFERENCES / "dimension-security.md"
 Program = Callable[[Path], str]
 
 
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
-    """Copy the package and the skill that holds its rules. Declare version 0.2.0."""
-    ignore = shutil.ignore_patterns("__pycache__", "scripts")
-    root = tmp_path / "checkout"
-    _ = shutil.copytree(REPO_ROOT / "skills" / "age", root / "skills" / "age", ignore=ignore)
-    package = Path(shutil.copytree(PACKAGE, root / "packages" / PACKAGE.name, ignore=ignore))
-    review_package_release.declare(package / "pyproject.toml", "0.2.0")
+    """Copy the package and its rules. Declare version 0.2.0."""
+    root = copy_checkout(tmp_path / "checkout")
+    review_package_release.declare(root / PYPROJECT, "0.2.0")
     return root
 
 
-def _package(checkout: Path) -> Path:
-    return checkout / "packages" / PACKAGE.name
-
-
-def _build(checkout: Path, *kind: str) -> Path:
-    """Build the package as publish-pypi.yml does. Return the directory with the result.
-
-    The build needs the network, or a uv cache that holds hatchling.
-    """
-    dist = checkout / "dist"
-    shutil.rmtree(dist, ignore_errors=True)
-    built = subprocess.run(
-        ["uv", "build", "--quiet", *kind, "--out-dir", str(dist), str(_package(checkout))],
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
-    assert built.returncode == 0, built.stderr
-    return dist
-
-
 def _sdist(checkout: Path) -> Path:
-    (sdist,) = _build(checkout, "--sdist").glob("*.tar.gz")
+    (sdist,) = build(checkout, "--sdist").glob("*.tar.gz")
     return sdist
 
 
@@ -101,7 +78,7 @@ def release(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Program:
         output = tmp_path / "github_output"
         output.unlink(missing_ok=True)
         monkeypatch.setenv("GITHUB_OUTPUT", str(output))
-        review_package_release.main(_sdist(checkout), _package(checkout) / "pyproject.toml")
+        review_package_release.main(_sdist(checkout), checkout / PYPROJECT)
         return output.read_text(encoding="utf-8")
 
     return run
@@ -122,13 +99,13 @@ def test_each_rule_edit_gets_a_version_and_no_edit_gets_none(
         _append(checkout / RULE, f"\nMarker rule {merge}.\n")
         assert release(checkout) == f"version={version}\nshould_publish=true\n"
 
-        dist = _build(checkout)
+        dist = build(checkout)
         with zipfile.ZipFile(dist / f"easy_cheese_review-{version}-py3-none-any.whl") as wheel:
             shipped = wheel.read(f"easy_cheese_review/rubric/{RULE.name}")
         assert shipped == (checkout / RULE).read_bytes()
 
         pypi[version] = (dist / f"easy_cheese_review-{version}.tar.gz").read_bytes()
-        review_package_release.declare(_package(checkout) / "pyproject.toml", "0.2.0")
+        review_package_release.declare(checkout / PYPROJECT, "0.2.0")
         assert release(checkout) == f"version={version}\nshould_publish=false\n"
 
 
@@ -144,7 +121,7 @@ def test_a_change_outside_the_rules_is_released_too(
     checkout: Path, pypi: dict[str, bytes | None], release: Program, changed: str, old: str, new: str
 ) -> None:
     pypi["0.2.0"] = _sdist(checkout).read_bytes()
-    path = _package(checkout) / changed
+    path = checkout / PACKAGE / changed
     text = path.read_text(encoding="utf-8")
     assert old in text
     _ = path.write_text(text.replace(old, new), encoding="utf-8")
@@ -172,7 +149,7 @@ def test_the_version_is_above_every_release(
 
 
 def test_main_declares_a_version_that_the_release_can_raise() -> None:
-    pyproject = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8"))
+    pyproject = tomllib.loads((REPO_ROOT / PYPROJECT).read_text(encoding="utf-8"))
     declared = cast(dict[str, str], pyproject["project"])["version"]
     assert len(review_package_release.parse(declared)) == 3, "use X.Y.Z without a suffix"
 

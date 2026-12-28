@@ -57,11 +57,11 @@ A review brief without a subject is a combined assignment over every dimension.
 Emit full finding rows in the finding form of `dimensions.md`.
 Add `also-relevant-to: [<dimension>, ...]` where another rubric may apply.
 Pass every candidate with a nameable failure scenario or concrete design cost through; the verifier filters.
-Do not spawn reviewers, deduplicate, apply boundary tiebreakers, or reconcile results or severity.
+Do not spawn reviewers, deduplicate, or reconcile results or severity.
 Do not apply fixes, edit production files, or write the canonical report.
-A rubric's `Boundaries:` line names `dimension-boundaries.md`.
-With a router assignment, the coordinator applies that table; do not read it.
-With no coordinator, read it before you choose between two dimensions for one defect.
+A rubric's pointer to `dimension-boundaries.md` names the table of boundary tiebreakers.
+With a router assignment, the coordinator applies that table; do not read it or apply its tiebreakers.
+With no coordinator, read it and apply its tiebreakers before you choose between two dimensions for one defect.
 
 ## Rules
 

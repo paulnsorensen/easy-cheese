@@ -24,7 +24,7 @@ Look for one primary dimension per finding. Use this table to choose the primary
 | encapsulation / complexity | Tag a parameter that leaks context or type across a boundary as encapsulation. Tag raw parameter count or threading without a boundary concern as complexity. |
 | complexity / encapsulation (exported special case) | Extend the `encapsulation / complexity` row above. When a threaded parameter carries a decision the producer can make (a voodoo constant), choose encapsulation because misplaced ownership causes the problem. Keep structural cost alone in complexity when no decision is misplaced. |
 | complexity / deslop | Tag pass-through methods and same-abstraction layers as complexity. Tag a single-function utils file or one-consumer over-abstraction as deslop. Both show fake modularity; split them by call depth or file sprawl. |
-| spec / correctness | Emit both with a cross-reference. Spec records the broken contract commitment. Correctness records the runtime risk. The dimensions remain orthogonal. |
+| spec / correctness | Emit `spec` for the broken contract commitment, plus a finding for the runtime risk in the dimension that owns it. Use `correctness` for that risk when no other dimension owns it. Cross-reference the two findings. |
 | assertions / telemetry | Tests that assert on log strings belong to telemetry. |
 | complexity / efficiency | Complexity owns the structural cache decision. Efficiency owns the runtime cost of redundant work. |
 | conventions / spec | Use `conventions` when an explicit rule/source is violated. Use `spec` when a requested behavior or acceptance commitment is missing or contradicted. Emit both only when both claims have independent evidence. |

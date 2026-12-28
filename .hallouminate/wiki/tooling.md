@@ -124,7 +124,7 @@ Under `.github/workflows/`:
 | `publish-dist.yml` | push main, hourly schedule, dispatch | build archives from the `main` tip, append one full-tree commit to `dist` |
 | `retarget-dist-prs.yml` | PRs opened against `dist` | move the PR base to `main` |
 | `release.yml` | tag `v[0-9]*` | build archives, stage slim tree, force-push `release` branch, GitHub release |
-| `publish-pypi.yml` | push main touching `pyproject.toml`, `packages/easy-cheese-review/`, or `skills/age/references/`, daily schedule, dispatch | from the `main` tip, publish `easy-cheese-schemas` when its version is new, then `easy-cheese-review` when a shipped file changed, to PyPI; each job imports its wheel on Python 3.11 first |
+| `publish-pypi.yml` | push main touching `pyproject.toml`, `packages/easy-cheese-review/`, or `skills/age/references/`, daily schedule, dispatch | from the `main` tip, publish `easy-cheese-schemas` when its version is new, then `easy-cheese-review` when a shipped file changed, to PyPI; each wheel is imported on Python 3.11 first; a job without the PyPI token builds `easy-cheese-review` |
 | `docs.yml` | push/PR on docs paths, dispatch | `pnpm run docs:build` (Astro/Starlight), deploy Pages on main |
 | `docs-retry.yml` | `docs` workflow_run failure | auto re-run failed `docs` jobs on main, up to 3 attempts |
 | `codeql.yml` | PRs, push main, weekly | CodeQL on python + actions |

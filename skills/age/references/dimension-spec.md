@@ -17,6 +17,6 @@ The diff can inherit a requirement that an earlier commit dropped without restor
 
 Locate the spec before grading. Search the places where the project keeps specs, the pull request text, and the linked issue. If no source resolves, record "no spec located; searched [list]", emit no `spec` finding, and do not report `spec` as clean.
 
-Use spec for the broken contract commitment and correctness for the runtime risk. Emit both. Read the full rules in `dimension-boundaries.md`.
+Use spec for the broken contract commitment. Emit a second finding for the runtime risk in the dimension that owns it, or in correctness when no other dimension owns it. Read the full rules in `dimension-boundaries.md`.
 
 Recommendation shape: "Restore the X requirement" / "Confirm with the author that Y is intentional" / "Update the spec to reflect Z".

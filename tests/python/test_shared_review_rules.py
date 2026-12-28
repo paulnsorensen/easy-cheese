@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -20,9 +19,12 @@ from typing import cast
 import pytest
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-REFERENCES = REPO_ROOT / "skills" / "age" / "references"
-PACKAGE = REPO_ROOT / "packages" / "easy-cheese-review"
+from tests.python import review_package
+from tests.python.review_package import REPO_ROOT
+
+REFERENCES = REPO_ROOT / review_package.REFERENCES
+PACKAGE = REPO_ROOT / review_package.PACKAGE
+PUBLISH_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "publish-pypi.yml"
 
 # Commands, tools, skills, paths, and a present user that only an /age run has.
 _SKILLS = "|".join(sorted(path.name for path in (REPO_ROOT / "skills").iterdir() if path.is_dir()))
@@ -64,22 +66,13 @@ def test_a_shared_rule_suits_a_reviewer_without_the_age_tools(name: str) -> None
 
 
 def test_one_rule_edit_reaches_the_skill_and_the_built_wheel(tmp_path: Path) -> None:
-    ignore = shutil.ignore_patterns("__pycache__", "scripts")
-    _ = shutil.copytree(REPO_ROOT / "skills" / "age", tmp_path / "skills" / "age", ignore=ignore)
-    package = shutil.copytree(PACKAGE, tmp_path / "packages" / PACKAGE.name, ignore=ignore)
-    references = tmp_path / "skills" / "age" / "references"
+    checkout = review_package.copy_checkout(tmp_path / "checkout")
+    references = checkout / review_package.REFERENCES
     rule = references / "dimension-security.md"
     edited = rule.read_text(encoding="utf-8") + "\nLook for a marker rule.\n"
     _ = rule.write_text(edited, encoding="utf-8")
 
-    # `uv build` builds the wheel from the sdist, as publish-pypi.yml does.
-    # The build needs the network, or a uv cache that holds hatchling.
-    built = subprocess.run(
-        ["uv", "build", "--quiet", "--out-dir", str(tmp_path / "dist"), str(package)],
-        capture_output=True, text=True, check=False,
-    )  # fmt: skip
-    assert built.returncode == 0, built.stderr
-    (wheel,) = (tmp_path / "dist").glob("*.whl")
+    (wheel,) = review_package.build(checkout).glob("*.whl")
     installed = tmp_path / "installed"
     with zipfile.ZipFile(wheel) as archive:
         archive.extractall(installed)
@@ -105,11 +98,16 @@ def test_a_checkout_without_the_rules_fails_loudly() -> None:
         _ = rubric_files()
 
 
-def test_a_push_that_touches_a_shipped_file_starts_the_release() -> None:
-    text = (REPO_ROOT / ".github" / "workflows" / "publish-pypi.yml").read_text(encoding="utf-8")
+def _publish_workflow() -> tuple[dict[str, object], dict[str, dict[str, object]]]:
+    """Return the triggers and the jobs of publish-pypi.yml."""
+    workflow = cast("dict[object, object]", yaml.safe_load(PUBLISH_WORKFLOW.read_text(encoding="utf-8")))
     # PyYAML reads the key `on` as the boolean True.
-    triggers = cast("dict[bool, dict[str, dict[str, list[str]]]]", yaml.safe_load(text))[True]
-    paths = triggers["push"]["paths"]
+    return cast("dict[str, object]", workflow[True]), cast("dict[str, dict[str, object]]", workflow["jobs"])
+
+
+def test_a_push_that_touches_a_shipped_file_starts_the_release() -> None:
+    triggers, _ = _publish_workflow()
+    paths = cast("dict[str, list[str]]", triggers["push"])["paths"]
 
     package_files = {path for path in PACKAGE.rglob("*") if path.is_file()}
     shipped = {
@@ -122,10 +120,46 @@ def test_a_push_that_touches_a_shipped_file_starts_the_release() -> None:
 
 
 def test_the_daily_run_starts_on_dist_and_releases_main() -> None:
-    text = (REPO_ROOT / ".github" / "workflows" / "publish-pypi.yml").read_text(encoding="utf-8")
-    workflow = cast("dict[object, dict[str, object]]", yaml.safe_load(text))
-    assert workflow[True]["schedule"]
-    for job in cast("dict[str, dict[str, object]]", workflow["jobs"]).values():
-        assert "github.ref == 'refs/heads/dist'" in cast(str, job["if"])
-        checkout = cast("list[dict[str, dict[str, str]]]", job["steps"])[0]
+    triggers, jobs = _publish_workflow()
+    assert triggers["schedule"]
+    for name in ("publish", "build-review"):
+        assert "github.ref == 'refs/heads/dist'" in cast(str, jobs[name]["if"])
+        checkout = cast("list[dict[str, dict[str, str]]]", jobs[name]["steps"])[0]
         assert checkout["with"]["ref"] == "main"
+
+
+def test_the_review_package_is_built_without_the_pypi_token() -> None:
+    """The daily run builds the package each time, so build code must not reach the token."""
+    _, jobs = _publish_workflow()
+    assert jobs["build-review"]["permissions"] == {"contents": "read"}
+    upload = jobs["publish-review"]
+    assert upload["needs"] == "build-review"
+    assert upload["if"] == "needs.build-review.outputs.should_publish == 'true'"
+    assert upload["permissions"] == {"id-token": "write"}
+    actions = [step.get("uses", "").split("@")[0] for step in cast("list[dict[str, str]]", upload["steps"])]
+    assert actions == ["actions/download-artifact", "pypa/gh-action-pypi-publish"]
+
+
+def test_the_release_builds_only_with_hash_locked_tools() -> None:
+    lines = PUBLISH_WORKFLOW.read_text(encoding="utf-8").splitlines()
+    builds = [line for line in lines if "-m build " in line or line.endswith("-m build")]
+    assert len(builds) == 3
+    assert all("--no-isolation" in line for line in builds)
+    installs = [line for line in lines if "--requirement requirements/build.txt" in line]
+    assert len(installs) == 2
+    assert all("--require-hashes" in line for line in installs)
+
+
+def test_a_job_with_the_pypi_token_installs_nothing_unhashed() -> None:
+    _, jobs = _publish_workflow()
+    installs = [
+        line
+        for job in jobs.values()
+        if "id-token" in cast("dict[str, str]", job["permissions"])
+        for step in cast("list[dict[str, str]]", job["steps"])
+        for line in step.get("run", "").splitlines()
+        if " install " in line
+    ]
+    assert installs
+    # `--no-deps` installs the wheel that the job built, and nothing else.
+    assert [line for line in installs if "--require-hashes" not in line and "--no-deps" not in line] == []
