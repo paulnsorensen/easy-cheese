@@ -63,7 +63,7 @@ The chain stager supplies ownership checks instead of the host's ordinary checks
 ## 5. Run the offline checks
 
 - `python3 -m pytest tests/python/test_journey_evals.py tests/python/test_chain_journeys.py` checks the case format, holdout capacity, behavior tables, contract shape and staged chain targets.
-- `just check` is the single quality gate in `AGENTS.md`. Its `test` step runs `just wedge-build` itself, then `pytest tests/python`.[^just] Run it before any commit.
+- `just ci` is the full gate, and CI runs it. Its `test` step runs `just wedge-build` itself, then `pytest tests/python`.[^just] Run the two files above locally and leave the full gate to CI.
 
 ## 6. Validate and preview the split offline
 
@@ -101,7 +101,7 @@ A valid case and a plan do not show that the skill works. Only a live run can sh
 [^chain]: `tests/python/test_chain_journeys.py:69-86,98-108`
 [^chain-shall]: `tests/python/test_chain_journeys.py:111-116`
 [^chain-table]: `scripts/stage_chain_suite.py:168-183`
-[^just]: `justfile:49-53,73,197`; `AGENTS.md`, "Single Quality Gate"
+[^just]: `justfile:49-53,73,200`; `AGENTS.md`, "Local checks and CI"
 [^draft]: `skills/affinage/evals/autoimprove.json:3`, `skills/hard-cheese/evals/autoimprove.json:3`, `skills/melt/evals/autoimprove.json:3`
 
 _Source: AGENTS.md, tests/python/test_journey_evals.py, tests/python/test_chain_journeys.py, Skillz eval-formats.md (Checks) · Updated: 2026-12-28 · Supersedes: treating the capacity estimate as the runner's split._

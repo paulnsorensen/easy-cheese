@@ -96,7 +96,7 @@ After changing archive inputs:
 ```sh
 just update-generated  # when generated runtime inputs change
 just wedge-build
-just check
+# then run the focused tests; CI runs `just ci`
 ```
 
 Do not commit the archives. On merge to `main`, `publish dist` builds them and appends one `dist` commit with the full tree plus archives.

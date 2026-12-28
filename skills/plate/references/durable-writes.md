@@ -51,7 +51,7 @@ Read back every required write from the same backend. Compare the target, essent
 Emit one completion row per item in the exact shape `{target, backend, verified}`.
 Set `verified` to true only after a successful read-back.
 
-Halt before `just check`, staging, commit, push, or PR creation if a required write is missing.
+Halt before the quality gate, staging, commit, push, or PR creation if a required write is missing.
 Also halt if a write fails or a read-back cannot verify it.
 Report optional write failures. Never mark them as complete.
 

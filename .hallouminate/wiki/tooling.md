@@ -1,14 +1,15 @@
 # Tooling
 
 The build, validation, and tool-dependency surface for easy-cheese. The
-guiding rule: one local gate (`just check`), mirrored read-only in CI
-(`just ci`).
+guiding rule: one full gate (`just ci`), which CI runs on every pull
+request.
 
 ## `just check` vs `just ci`
 
-`just check` is the local pre-flight; `just ci` is the same gate without
-autofixes (`justfile:77,80`). Run `just check` before any commit, push,
-PR, or hand-off (`AGENTS.md:7`).
+`just ci` is the full gate. The `validate` workflow runs it in the
+required `test` job. `just check` is the same gate with lint autofixes,
+for a person who wants it locally. Agents run only the focused local
+check for a change (`AGENTS.md`, "Local checks and CI").
 
 | | `just check` | `just ci` |
 |---|---|---|
@@ -27,6 +28,15 @@ validators (`test_validate_skills.py`, `test_validate_wiki.py`,
 (`node --test 'tests/js/**/*.test.mjs'`), and the fan-out bats suite
 (`tests/fanout/bash/test_pr_plan_to_branches.bats`). The Mold review
 Playwright tests run alongside the foreground suites (`justfile`, `test`).
+
+The required job installs ripgrep and Graphviz, because some tests skip
+when a tool is missing. A skip does not fail the job, so the job sets
+`PYTEST_ADDOPTS=-rs` to print the reason for each skip in the log. The
+`test` recipe ignores `tests/python/test_mold_cook_browser_workflow.py`.
+The job runs it in a second step, `just test-workflow-browser`. The
+fixture of that test pins `@playwright/test`. An old pin can lack
+Chromium support for the Ubuntu release of the runner: 1.55.0 failed on
+Ubuntu 26.04 (`.github/workflows/validate.yml`, job `test`).
 
 The [overlap analyzer retirement](./adr/skill-overlap-ratchet-005.md) removes
 the Rust test leg. To look for repeated prose in local `skills/*/SKILL.md`
@@ -102,7 +112,7 @@ No launcher, sidecar lock, or first-run download is required.[^1]
 Each manifest's `source_paths` preserves package paths while excluding other skill packages.
 The `runtime` group and schema dependencies define the third-party closure in `uv.lock`.[^2]
 
-Run `just wedge-build` after a fresh clone or a change to archive inputs, then run `just check`.
+Run `just wedge-build` after a fresh clone or a change to archive inputs, then run the focused tests.
 `just test` builds the archives before tests execute them.
 Focused test commands do not build archives; run `just wedge-build` first.
 The release workflow builds the archives before release staging copies them.[^3]
@@ -120,7 +130,7 @@ Under `.github/workflows/`:
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, archive build before pytest, publish checks (stage, `gh skill publish --dry-run`, archive `--help`), fan-out bats on macOS, lint |
+| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, archive build, publish checks (stage, `gh skill publish --dry-run`, archive `--help`), the full gate (`just ci`) and the opt-in browser workflow test in the `test` job, fan-out bats, lint |
 | `publish-dist.yml` | push main, hourly schedule, dispatch | build archives from the `main` tip, append one full-tree commit to `dist` |
 | `retarget-dist-prs.yml` | PRs opened against `dist` | move the PR base to `main` |
 | `release.yml` | tag `v[0-9]*` | build archives, stage slim tree, force-push `release` branch, GitHub release |
@@ -135,6 +145,6 @@ Under `.github/workflows/`:
 
 `just`, `uv` (for `uvx ruff`), plus `yamllint`, `yamlfmt`,
 `markdownlint-cli2`, and `bats` — see `README.md` for
-install hints (`AGENTS.md:18-21`).
+install hints (`AGENTS.md`, "Prerequisites").
 
 _Source: [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729), approved A correction; `scripts/install.sh` removal (npx-only install) · Updated: 2026-10-18 · Supersedes: runtime loaders, release-only archive assets, temporary test archives, and the separate archive workflow._

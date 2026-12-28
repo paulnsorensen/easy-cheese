@@ -88,7 +88,7 @@ just test
 just check
 ```
 
-Run `just check` before you open a pull request.
+CI runs `just ci` on every pull request. `just check` runs the same gate on your machine with lint autofixes. Agents follow the local-check rules in `AGENTS.md`.
 
 ## Evals
 
