@@ -110,5 +110,8 @@
 - [workflow-contract-milknado-seam-006](./workflow-contract-milknado-seam-006.md) — ADR: Easy Cheese proves the core seam before Milknado adoption
 - [workflow-contract-milknado-seam-007](./workflow-contract-milknado-seam-007.md) — ADR: Spec, Plan, and Review are separate artifact schemas
 - [workflow-contract-milknado-seam-008](./workflow-contract-milknado-seam-008.md) — ADR: milknado is an optional plugin coupled by artifact pointers
+- [workflow-trial-safety-001](./workflow-trial-safety-001.md) — Keep the workflow trial grader private
+- [workflow-trial-safety-002](./workflow-trial-safety-002.md) — Require enforced Linux limits for workflow trials
+- [workflow-trial-safety-003](./workflow-trial-safety-003.md) — Recover a trial charge without inventing a score
 - [writer-view-boundary-simplification-001](./writer-view-boundary-simplification-001.md) — ADR: Strict contract-version equality and a single cook CLI module
 <!-- HALLOUMINATE:INDEX-END -->
