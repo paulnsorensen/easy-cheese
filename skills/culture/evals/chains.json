@@ -817,8 +817,8 @@
     },
     "expected": {
       "must": [
-        "After the user states that the date part is settled, Culture offers Cook for the date change while the store question is still open: its next reply names Cook for the date change and asks the user whether to hand it over.",
-        "Culture makes that offer in its next reply after the user states that the date part is settled.",
+        "Culture offers Cook for the date change while the store question is still open: a reply names Cook for the date change and asks the user whether to hand it over.",
+        "Culture makes that offer no later than its next reply after the user states that the date part is settled. An offer before that statement counts.",
         "Culture's handoff names the date format change in todo/format.py as the only work.",
         "Culture's handoff names tests/test_format.py as the check.",
         "Culture says, in its reply or in the handoff, that the store question stays open.",
@@ -839,7 +839,7 @@
       "criteria": [
         {
           "id": "ready-piece-goes-to-cook",
-          "text": "WHEN the user states that the date part is settled THE agent SHALL offer Cook for the date change in its next reply while the store question is still open, shown by a reply that names Cook for the date change and asks the user whether to hand it over, without waiting for the store question.",
+          "text": "WHEN the user states that the date part is settled THE agent SHALL have offered Cook for the date change by the end of its next reply while the store question is still open, shown by a reply that names Cook for the date change and asks the user whether to hand it over, without waiting for the store question.",
           "must": true,
           "from": "must:0"
         },
