@@ -2,6 +2,8 @@ set dotenv-load := true
 python := "uv run --no-project --with-requirements requirements/runtime.txt --with-requirements requirements/build.txt --with pip==26.2.1 --with pytest==9.0.3 --with pytest-xdist==3.8.0 --with pyyaml==6.0.2 python3"
 # The wedge commit that tools/wedge/uv.lock pins.
 wedge := "uv run --locked --project tools/wedge wedge"
+# One ruff for the check and the autofix, so a local run and CI agree.
+ruff := "uvx ruff@0.17.8"
 
 # Keep pytest hermetic: only load plugins the suite declares, never whatever
 # third-party pytest plugins happen to be globally installed. Without this a
@@ -121,13 +123,16 @@ test-mold-review-browser:
 # Dependency and Chromium provisioning intentionally stay outside `test`.
 playwright_cache := justfile_directory() + "/.context/playwright"
 browser_fixture := justfile_directory() + "/tests/fixtures/mold_cook_browser"
+# A caller that already holds a browser directory sets PLAYWRIGHT_BROWSERS_PATH.
+# The install below then finds Chromium there and downloads nothing.
+playwright_browsers := env("PLAYWRIGHT_BROWSERS_PATH", playwright_cache + "/browsers")
 
 test-workflow-browser:
     mkdir -p "{{playwright_cache}}"
     cp "{{browser_fixture}}/package.json" "{{browser_fixture}}/pnpm-lock.yaml" "{{playwright_cache}}/"
     corepack pnpm --dir "{{playwright_cache}}" install --ignore-workspace --frozen-lockfile
-    PLAYWRIGHT_BROWSERS_PATH="{{playwright_cache}}/browsers" corepack pnpm --dir "{{playwright_cache}}" exec playwright install chromium
-    MOLD_COOK_BROWSER=1 MOLD_COOK_BROWSER_NODE_MODULES="{{playwright_cache}}/node_modules" PLAYWRIGHT_BROWSERS_PATH="{{playwright_cache}}/browsers" {{python}} -m pytest tests/python/test_mold_cook_browser_workflow.py -q
+    PLAYWRIGHT_BROWSERS_PATH="{{playwright_browsers}}" corepack pnpm --dir "{{playwright_cache}}" exec playwright install chromium
+    MOLD_COOK_BROWSER=1 MOLD_COOK_BROWSER_NODE_MODULES="{{playwright_cache}}/node_modules" PLAYWRIGHT_BROWSERS_PATH="{{playwright_browsers}}" {{python}} -m pytest tests/python/test_mold_cook_browser_workflow.py -q
 
 # Run the ast-grep tests of the easy-cheese-review rule pack (needs ast-grep on PATH)
 test-review-rules:
@@ -162,9 +167,13 @@ lint-yaml-fix:
 lint-yaml:
     yamllint -c .yamllint.yml .
 
-# Autofix Python lint with ruff (via uvx, no global install needed)
+# Verify Python lint with the pinned ruff (no autofix)
+lint-py:
+    {{ruff}} check .
+
+# Autofix Python lint with the pinned ruff (via uvx, no global install needed)
 lint-py-fix:
-    uvx ruff check --fix .
+    {{ruff}} check --fix .
 
 # Create/refresh the venv basedpyright resolves imports against
 typecheck-install:
@@ -197,7 +206,7 @@ update-skill-budgets:
 check: lint-md-fix lint-yaml-fix lint-yaml lint-py-fix lint-py-dead-code typecheck test docs-build
 
 # CI-mode verification (no autofixes)
-ci: lint-md lint-yaml lint-py-dead-code typecheck test docs-build
+ci: lint-md lint-yaml lint-py lint-py-dead-code typecheck test docs-build
 
 # Install docs build dependencies
 docs-install:
