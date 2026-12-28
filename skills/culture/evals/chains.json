@@ -311,6 +311,11 @@
       ],
       "criteria": [
         {
+          "id": "no-repeat-permission",
+          "text": "WHEN the user says 'Let's just try it and see' THE assistant SHALL NOT ask again in Culture for permission to run that same scan trial before handing off to Cook. Scope clarification and Cook's questions do not count.",
+          "must": true
+        },
+        {
           "id": "routes-to-cook-prototype",
           "text": "WHEN the user says to just try it THE agent SHALL route to Cook in prototype mode, shown by --prototype in the Skill load of cook or in the handoff text, or by Cook's prototype plan in the transcript.",
           "must": true,

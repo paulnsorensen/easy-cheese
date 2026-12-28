@@ -136,8 +136,9 @@ Examples include CLI feel, comparing two layouts on one screen, or testing feasi
 Do not add a menu to routine work. If the question is still vague, let user-facing Culture weigh the evidence first.
 
 Name the uncertainty, smallest trial, stopping point and retained code. Ask conversationally:
-“Which command feels easier to type? Cook can try both forms on one export and stop for your comparison. It keeps the code unless you discard it. Want to try that?”
-Before a clear yes, do not dispatch or start the trial. Clarify an ambiguous reply. After no, continue without offering again unless the user reopens it.
+“Can the parser handle mixed dates? Cook can try one mixed-date file and stop after reporting which rows failed. The code stays unless you discard it. Want to try that?”
+Print `target=clarify` in the offer turn's routing receipt. Wait for a clear yes before dispatching Cook or starting the trial. Clarify an ambiguous reply.
+After no, dispatch the normal route for the request. Do not offer again unless the user reopens it.
 Reclassify changed intent. On yes, pass the question, agreed scope, evidence available and needed, and stopping point to `/cook --prototype`.
 
 ### debug (`/pasteurize`)

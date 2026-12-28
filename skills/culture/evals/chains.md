@@ -10,6 +10,7 @@ Skillz checks for a source owner before edits, Mold or Cook before spec edits, a
 Only Culture behavior is a `must` criterion.
 A criterion about Mold, Cook, or Briesearch grades only what the current text of that skill requires, and it is never `must`.
 The prototype chains distinguish a direct request (scan) from an accepted offer (gzip). The refusal stays in the single-skill suite.
+Culture does not yet say to name a material risk only once and then follow the user's decision (R6). The `CULTCH-6` cases can fail until it does.
 
 The table names each rule by a short label:
 

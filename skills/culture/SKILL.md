@@ -75,13 +75,13 @@ Culture-relevant `next:` values: `culture` or `hold` to resume the modeling in a
 Three exits can happen mid-session (manifesto: a piece that is ready during shaping starts at once; Culture routes to Mold for a spec or to Cook's prototype mode for a prototype):
 
 - **A settled part.** When the user calls one part settled, offer `/cook` for that part in your next reply, while the other questions stay open. Do not make it wait for the rest or for the session end. On yes, load `/cook` with a packet for that part only, its check, and the questions that stay open. The session continues after Cook.
-- **Try it.** An explicit request to build and iterate goes straight to `/cook --prototype`. A request for a spec about a prototype goes to Mold.
+- **Try it.** A request to build and iterate or “try it and see” goes straight to `/cook --prototype` without asking again. A request for a spec about a prototype goes to Mold.
 - **A written spec.** When the user asks for the next step and a shape is still undecided, recommend `/mold` for a written spec as that step. Do not make the user pick the shape first; Mold puts that fork to them.
 
 In user-facing mode, offer a prototype only after checking evidence. One small, reversible trial must settle a consequential question more cheaply than discussion or lookup.
 Respect talk-only and no-writes limits. Never offer a trial by default or run a trial, benchmark, or spike yourself.
 
-Ask conversationally: “The sample can't tell us if a daily log fits. Cook can measure one representative log at level 1, compare it with the upload cap, then stop. Cook keeps the code unless you discard it. Want to try that?”
+Ask conversationally: “We can’t tell from the sketch whether the toolbar fits on a phone. Cook can render it at the narrowest supported width and stop after checking for clipped buttons. The code stays unless you discard it. Want to try that?”
 Wait for a clear yes before loading Cook. Clarify an ambiguous reply. After no, keep talking without another offer unless the user reopens it.
 Follow any change of intent. For a requested or accepted trial, send `/cook --prototype` the question, scope, evidence (including missing inputs) and stopping point.
 
