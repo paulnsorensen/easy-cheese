@@ -4,27 +4,41 @@ import hashlib
 import json
 import os
 import re
-import stat
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import stage_chain_suite
-from compare_workflows import Plan, array, count, label, mapping, read_json
+from compare_workflows import Plan, Row, array, count, label, mapping
 from stage_workflow_trial import fingerprint
+from workflow_trial.limits import MAX_RECORD_BYTES, MAX_SECONDS as MAX_SECONDS, bounded_read, bounded_tree, profile
 
 SOURCE = Path(__file__).resolve().parents[2]
 MAX_TOKENS = 100_000
-MAX_SECONDS = 1_200
 MAX_CENTS = 10_000 // 72
+PROTOCOL = 1
+
+
+def _record(path: Path) -> Row:
+    return mapping(cast(object, json.loads(bounded_read(path, MAX_RECORD_BYTES))))
 
 
 def plain(tree: Path) -> None:
-    if not tree.is_dir() or tree.is_symlink():
-        raise ValueError("expected plain directory")
-    for path in tree.rglob("*"):
-        info = path.lstat()
-        if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode) and info.st_nlink == 1):
-            raise ValueError("only plain directories and unlinked regular files are allowed")
+    bounded_tree(tree)
+
+
+def _command(value: object) -> tuple[str, ...]:
+    if not isinstance(value, list) or not value:
+        raise ValueError("expected a nonempty grading command")
+    args: list[str] = []
+    for arg in cast(list[object], value):
+        if not isinstance(arg, str) or "\0" in arg:
+            raise ValueError("expected literal grading command arguments")
+        _ = arg.encode()
+        args.append(arg)
+    if any(part in ("", ".", "..") for part in args[0].split("/")):
+        raise ValueError("expected a case-relative grading command")
+    return tuple(args)
 
 
 def save(path: Path, value: object) -> None:
@@ -38,13 +52,18 @@ class Case:
     path: Path
     request: str
     answers: list[tuple[str, str]]
+    command: tuple[str, ...]
 
     @classmethod
     def read(cls, private: Path, key: str, family: str) -> "Case":
         if not re.fullmatch("[a-zA-Z0-9_-]+", key):
             raise ValueError("expected opaque case identifier")
         path = private / "cases" / key
-        task = mapping(read_json(path / "task.json"))
+        task = _record(path / "task.json")
+        version = task.get("protocol")
+        if type(version) is not int or version != PROTOCOL:
+            raise ValueError("unsupported grading protocol; supply a new case and preflight")
+        command = _command(task.get("command"))
         _ = label(task.get("revision"))
         if task.get("family") != family or not (path / "check.py").is_file():
             raise ValueError("wrong family or missing hidden checker")
@@ -57,7 +76,10 @@ class Case:
             reserved = {"output", "trace", "tmp", "home"}
             if not any(tree.iterdir()) or any(p.name.startswith(".") or p.name in reserved for p in tree.iterdir()):
                 raise ValueError("empty snapshot or reserved top-level path")
-        return cls(path, label(task.get("request")), script)
+            executable = tree / command[0]
+            if not executable.is_file() or not os.access(executable, os.X_OK):
+                raise ValueError("grading command must identify an executable in both snapshots")
+        return cls(path, label(task.get("request")), script, command)
 
 
 @dataclass(frozen=True)
@@ -73,9 +95,9 @@ class Study:
         if root.is_relative_to(SOURCE) or root.stat().st_uid != os.getuid() or root.stat().st_mode & 0o077:
             raise ValueError("use an owner-only study directory outside the repository")
         private = root / "private"
-        plain(private)
-        plan = Plan.read(mapping(read_json(private / "plan.json")))
-        _ = mapping(read_json(private / "agents.json"))
+        bounded_tree(private, trusted_executable="claude")
+        plan = Plan.read(_record(private / "plan.json"))
+        _ = _record(private / "agents.json")
         cases = {k: Case.read(private, k, f) for k, f in plan.cases.items()}
         if len({fingerprint(c.path / "start") for c in cases.values()}) != len(cases):
             raise ValueError("duplicate starter snapshot")
@@ -84,6 +106,7 @@ class Study:
             if fingerprint(root / "trial" / arm / "skills") != expected:
                 raise ValueError(f"workflow changed: {arm}")
         digest = hashlib.sha256(fingerprint(private).encode())
+        digest.update(json.dumps(profile(), sort_keys=True).encode())
         for script in sorted(Path(__file__).parent.glob("*.py")) + [
             SOURCE / "scripts/run_workflow_trial.py", SOURCE / "scripts/compare_workflows.py",
         ]:
@@ -92,7 +115,7 @@ class Study:
 
     def surface(self, arm: str) -> list[Path]:
         skills = self.root / "trial" / arm / "skills"
-        contract = mapping(read_json(skills / "cheese/evals/autoimprove.json"))
+        contract = _record(skills / "cheese/evals/autoimprove.json")
         if contract != stage_chain_suite.staged_contract(SOURCE, "cheese"):
             raise ValueError("staged chain contract changed")
         names = [label(c) for c in array(mapping(contract["surface"])["companions"])]
@@ -108,7 +131,7 @@ class Study:
         if not binary.is_file() or not os.access(binary, os.X_OK):
             raise ValueError("missing pinned Claude executable")
         directory = self.root / "reservations"
-        record = mapping(read_json(directory / f"{number}.json"))
+        record = _record(directory / f"{number}.json")
         _ = label(record.get("billing"))
         if (record.get("study") != self.digest or count(record, "attempt") != number
                 or record.get("enforced") is not True or count(record, "tokens") != MAX_TOKENS

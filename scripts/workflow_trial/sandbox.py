@@ -7,46 +7,34 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from typing import cast
 
 from compare_workflows import Plan, Row, mapping
-from workflow_trial.cases import MAX_CENTS, MAX_SECONDS, Case, Study, plain
+from workflow_trial.cases import MAX_CENTS, Case, Study
+from workflow_trial.grading import BOX, ENV, hidden as hidden
+from workflow_trial.limits import (
+    GRADING_SECONDS, MANAGER_ENV, MAX_RECORD_BYTES, MAX_SECONDS, LimitError, StreamBudget, bounded_tree,
+    check_job_limits, job_id, run_bounded, scratch_dir, verify_host,
+)
 from workflow_trial.trace import measurements
-
-ENV = {"PATH": "/usr/bin:/bin", "HOME": "/home/trial", "LANG": "C.UTF-8"}
-BOX = [
-    "bwrap", "--unshare-all", "--die-with-parent", "--new-session",
-    "--ro-bind", "/usr", "/usr", "--ro-bind", "/bin", "/bin",
-    "--ro-bind", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
-    "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
-    "--dir", ENV["HOME"], "--chdir", "/work",
-]
-
-
-def hidden(case: Case, tree: Path) -> Row:
-    cmd = [
-        *BOX, "--ro-bind", str(tree), "/work", "--ro-bind", str(case.path / "check.py"), "/check.py",
-        "python3", "-I", "-B", "/check.py",
-    ]
-    result = subprocess.run(cmd, env=ENV, capture_output=True, stdin=subprocess.DEVNULL, timeout=20, check=False)
-    if result.returncode:
-        raise ValueError("isolated checker failed; verify bubblewrap, system Python and checker")
-    receipt = mapping(cast(object, json.loads(result.stdout)))
-    if type(receipt.get("passed")) is not bool:
-        raise ValueError("checker must emit an explicit boolean passed")
-    return receipt
 
 
 def checkout(start: Path, work: Path) -> None:
+    bounded_tree(start)
     _ = shutil.copytree(start, work)
     # No inherited hooks, credentials, config or remotes. Only operate on the trusted starter.
-    env = {**ENV, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+    env = {
+        **ENV, "HOME": str(work.parent / "home"), "TMPDIR": str(work.parent / "tmp"),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+    }
+    budget = StreamBudget()
     for args in (
         ["init", "-q", "-b", "main", "--template="], ["add", "-f", "."],
         ["-c", "user.name=Trial", "-c", "user.email=trial@example.invalid", "commit", "-qm", "starter"],
     ):
-        _ = subprocess.run(["git", *args], cwd=work, env=env, capture_output=True, check=True, timeout=20)
+        run_bounded(["/usr/bin/git", *args], cwd=work, env=env, timeout=GRADING_SECONDS, budget=budget).check_returncode()
     exclude = work / ".git/info/exclude"
     exclude.parent.mkdir(exist_ok=True)
     _ = exclude.write_text("/.claude/\n")
@@ -56,10 +44,9 @@ def command(study: Study, arm: str, scratch: Path, gateway: Path | None) -> list
     surface = scratch / "surface/skills"
     for skill in study.surface(arm):
         _ = shutil.copytree(skill, surface / skill.name, ignore=shutil.ignore_patterns("evals"))
-    home = scratch / "home"
-    home.mkdir()
     cmd = [
-        *BOX, "--bind", str(home), ENV["HOME"], "--bind", str(scratch / "work"), "/work",
+        *BOX, "--bind", str(scratch / "home"), ENV["HOME"], "--bind", str(scratch / "tmp"), "/tmp",
+        "--bind", str(scratch / "work"), "/work", "--chdir", "/work",
         "--ro-bind", str(surface.parent), "/work/.claude",
         "--ro-bind", str(study.root / "private/agents.json"), "/agents.json",
     ]
@@ -67,7 +54,7 @@ def command(study: Study, arm: str, scratch: Path, gateway: Path | None) -> list
         replay = study.root / "replay.py"
         if not replay.is_file() or replay.is_symlink():
             raise ValueError("supply a standalone replay.py for offline rehearsal")
-        cmd.extend(["--ro-bind", str(replay), "/replay.py", "python3", "-I", "/replay.py"])
+        cmd.extend(["--ro-bind", str(replay), "/replay.py", "--remount-ro", "/", "python3", "-I", "/replay.py"])
     else:
         # Only loopback exists. The gateway owns upstream authentication and hard quotas.
         cmd.extend([
@@ -75,7 +62,7 @@ def command(study: Study, arm: str, scratch: Path, gateway: Path | None) -> list
             "--ro-bind", str(gateway), "/gateway",
             "--setenv", "ANTHROPIC_BASE_URL", "http://127.0.0.1:8123",
             "--setenv", "ANTHROPIC_API_KEY", "local-gateway",
-            "sh", "-ec", 'socat TCP4-LISTEN:8123,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/gateway & exec /claude "$@"',
+            "--remount-ro", "/", "sh", "-ec", 'socat TCP4-LISTEN:8123,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/gateway & exec /claude "$@"',
             "trial",
         ])
     model, effort = study.plan.bindings["cheese"]
@@ -88,28 +75,43 @@ def command(study: Study, arm: str, scratch: Path, gateway: Path | None) -> list
     ]
 
 
-def dialogue(cmd: list[str], case: Case, session: str, trace: Path, plan: Plan) -> tuple[str, int]:
-    deadline = time.monotonic() + MAX_SECONDS
+def _interrupted(trace: Path, stdout: bytes) -> bytes:
+    lines, delimiter, partial = stdout.rpartition(b"\n")
+    if partial:
+        _ = (trace / "truncated").write_bytes(partial)
+    return lines + delimiter
+
+
+def dialogue(cmd: list[str], case: Case, session: str, trace: Path, plan: Plan, deadline: float) -> tuple[str, int]:
+    budget = StreamBudget()
     prompt = case.request
     with (trace / "events.jsonl").open("xb") as log, (trace / "stderr").open("xb") as errors:
         for index in range(len(case.answers) + 1):
-            _ = log.write(json.dumps({"type": "user", "message": {"content": prompt}}).encode() + b"\n")
+            record = json.dumps({"type": "user", "message": {"content": prompt}}).encode() + b"\n"
+            if len(record) > MAX_RECORD_BYTES:
+                raise LimitError("prompt record byte limit exceeded")
+            budget.consume(len(record))
+            _ = log.write(record)
             option = "--resume" if index else "--session-id"
-            try:
-                proc = subprocess.run(
-                    [*cmd, option, session], env=ENV, input=prompt.encode(), stdout=subprocess.PIPE, stderr=errors,
-                    timeout=deadline - time.monotonic(), check=False,
-                )
-            except subprocess.TimeoutExpired as error:
-                lines, _, partial = (error.stdout or b"").rpartition(b"\n")
-                _ = log.write(lines + b"\n")
-                if partial:
-                    _ = (trace / "truncated").write_bytes(partial)
+            left = deadline - time.monotonic()
+            if left <= 0:
                 return "timeout", index
-            _ = log.write(proc.stdout.rstrip(b"\n") + b"\n")
+            try:
+                proc = run_bounded([*cmd, option, session], env=ENV, input=prompt.encode(),
+                                   timeout=left, budget=budget, records=True)
+            except (subprocess.TimeoutExpired, LimitError) as error:
+                _ = log.write(_interrupted(trace, error.stdout or b""))
+                _ = errors.write(error.stderr or b"")
+                if isinstance(error, LimitError):
+                    raise
+                return "timeout", index
+            _ = log.write(proc.stdout)
+            _ = errors.write(proc.stderr)
             if proc.returncode or not proc.stdout.strip():
                 return "incomplete", index
-            result = mapping(cast(object, json.loads(proc.stdout.strip().split(b"\n")[-1])))
+            if not proc.stdout.endswith(b"\n"):
+                raise ValueError("incomplete final session record")
+            result = mapping(cast(object, json.loads(proc.stdout.strip().rsplit(b"\n", 1)[-1])))
             if result.get("type") != "result" or result.get("session_id") != session:
                 raise ValueError("missing matching session result")
             if result.get("permission_denials") != []:
@@ -127,30 +129,53 @@ def dialogue(cmd: list[str], case: Case, session: str, trace: Path, plan: Plan) 
     raise AssertionError("unreachable")
 
 
+def _dialogue_deadline() -> float:
+    result = run_bounded(
+        ["/usr/bin/systemctl", "--user", "show", "-p", "ExecMainStartTimestampMonotonic", "--value", "--", job_id()],
+        env=MANAGER_ENV, timeout=8,
+    )
+    if result.returncode or not result.stdout.strip().isdigit():
+        raise LimitError("cannot verify job start time")
+    start = int(result.stdout) / 1_000_000
+    if not 0 < start <= time.monotonic():
+        raise LimitError("cannot verify job start time")
+    # Keep time to retain bounded evidence, generate the diff, and grade before the job stops.
+    return start + MAX_SECONDS - 3 * GRADING_SECONDS
+
+
 def execute(study: Study, case: Case, arm: str, session: str, run: Path, gateway: Path | None) -> Row:
+    verify_host()
+    deadline = _dialogue_deadline()
     trace = run / "trace"
     trace.mkdir()
-    with tempfile.TemporaryDirectory(dir=run) as private:
-        scratch = Path(private)
+    with ExitStack() as cleanup:
+        scratch = Path(cleanup.enter_context(tempfile.TemporaryDirectory(dir=scratch_dir())))
+        _ = cleanup.callback(check_job_limits)
+        (scratch / "tmp").mkdir()
+        (scratch / "home").mkdir()
         work = scratch / "work"
         checkout(case.path / "start", work)
         cmd = command(study, arm, scratch, gateway)
         start = time.monotonic()
+        if start >= deadline:
+            raise LimitError("no job time left for agent execution")
         try:
-            status, decisions = dialogue(cmd, case, session, trace, study.plan)
+            status, decisions = dialogue(cmd, case, session, trace, study.plan, deadline)
             elapsed = time.monotonic() - start
         finally:
             # The PID namespace has exited. Never run Git in the modified checkout.
             stopped = sys.exception()
+            check_job_limits()
 
             def ignore(directory: str, names: list[str]) -> set[str]:
                 return {".git", ".claude", "__pycache__"}.intersection(names) if Path(directory) == work else set()
 
             try:
-                plain(work)
+                bounded_tree(work)
                 _ = shutil.copytree(work, run / "output", ignore=ignore)
             except (ValueError, OSError) as error:
                 if stopped is None:
                     raise
-                raise ValueError(f"{stopped}; could not preserve output: {error}") from error
-    return {"status": status, "decisions": decisions, "seconds": MAX_SECONDS if status == "timeout" else int(elapsed) + 1}
+                failure = LimitError if isinstance(stopped, LimitError) or isinstance(error, LimitError) else ValueError
+                raise failure(f"{stopped}; could not preserve output: {error}") from error
+    return {"status": status, "decisions": decisions, "seconds": int(elapsed) + 1}

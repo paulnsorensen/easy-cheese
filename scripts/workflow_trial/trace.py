@@ -8,11 +8,18 @@ from typing import cast
 
 from compare_workflows import Plan, Row, count, label, mapping
 from workflow_trial.cases import MAX_CENTS, MAX_TOKENS
+from workflow_trial.limits import bounded_lines
 
 
 def turn_usage(event: Row, models: set[str]) -> tuple[int, Decimal]:
     cost = event.get("total_cost_usd")
-    if isinstance(cost, bool) or not isinstance(cost, (int, float)) or not math.isfinite(cost) or cost < 0:
+    if isinstance(cost, bool) or not isinstance(cost, (int, float)) or cost < 0:
+        raise ValueError("invalid cost")
+    try:
+        finite = math.isfinite(cost)
+    except OverflowError as error:
+        raise ValueError("invalid cost") from error
+    if not finite:
         raise ValueError("invalid cost")
     usage = mapping(event.get("modelUsage"))
     if not usage.keys() <= models:
@@ -26,14 +33,14 @@ def turn_usage(event: Row, models: set[str]) -> tuple[int, Decimal]:
     return tokens, Decimal(str(cost))
 
 
-def measurements(trace: Path, session: str, plan: Plan, status: str) -> Row:
+def measurements(trace: Path, session: str, plan: Plan, status: str, *, enforce_reservation: bool = True) -> Row:
     versions: set[str] = set()
     contexts: dict[str, str] = {}
     turn_models: set[str] = set()
     allowed_models = {model for model, _ in plan.bindings.values()}
     dollars = Decimal(0)
     tokens = 0
-    for line in (trace / "events.jsonl").read_bytes().split(b"\n"):
+    for line in bounded_lines(trace / "events.jsonl"):
         if not line.strip():
             continue
         event = mapping(cast(object, json.loads(line)))
@@ -66,7 +73,7 @@ def measurements(trace: Path, session: str, plan: Plan, status: str) -> Row:
         raise ValueError("stop: missing router or unexpected model")
     if status in ("complete", "resume") and (turn_models or not tokens):
         raise ValueError("missing execution metadata or unaccounted model usage")
-    if tokens > MAX_TOKENS or dollars * 100 > MAX_CENTS:
+    if enforce_reservation and (tokens > MAX_TOKENS or dollars * 100 > MAX_CENTS):
         raise ValueError("stop: exceeded reservation")
     if status == "resume" and (tokens == MAX_TOKENS or dollars * 100 == MAX_CENTS):
         raise ValueError("stop: exhausted reservation")

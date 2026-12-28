@@ -85,7 +85,20 @@ Freeze the plan, baseline and private evaluator before exposing either candidate
 
 ## Preflight and rehearse offline
 
-Use Linux with unprivileged Bubblewrap namespaces, system Git and Python 3.
+Use Linux with cgroup v2, a user systemd manager, unprivileged Bubblewrap namespaces, system Git and Python 3.
+Execution refuses to start unless it can verify the effective limits and the private tmpfs mount.
+Record inspection does not start a job.
+
+| Boundary | Required limit |
+| --- | --- |
+| Job | 200% CPU quota, 2 GiB RAM, no swap, 128 tasks, 20 minutes including cleanup work |
+| Job scratch | 512 MiB and 32,768 inodes on private tmpfs |
+| Grading exchange | 20 seconds total |
+| Streams | 8 MiB per aggregate stream budget; 1 MiB per record |
+| Diff | 384 MiB for streaming comparison; 8 MiB each for changed inputs and retained output |
+| Source and retained trees | 16 MiB per file, 192 MiB per tree, 8,192 entries and 64 levels |
+| Pinned `private/claude` | Separate 512 MiB executable limit |
+
 Keep `$work` owner-only (0700), outside this checkout. Use plain files and directories, not links.
 Put the plan in `private/plan.json` and the host's Claude Code agent definitions in `private/agents.json` under that directory.
 Pin the exact harness version emitted by `system.init`, not an alias. For a future live study, include the standalone executable as `private/claude` **before** preflight.
@@ -94,13 +107,16 @@ Never put provider credentials in this directory.
 For each plan ID, create `private/cases/ID/` with these files:
 
 - `start/` and `reference/`: different, complete, self-contained task trees. Omit top-level dotfiles, Git history, `output`, `trace`, `tmp` and `home`. Each starter must be distinct.
-- `check.py`: trusted, hidden system-Python evaluator. It has 20 seconds, no network, and a read-only snapshot as its working directory. Run candidate code as a subprocess. Compare its output and print one JSON object with boolean `passed`. Exit zero for both verdicts; a crash stops the study.
-- `task.json`: starting revision, family, exact request and an ordered answer script. Use an empty array when no decision is required. Retry and ambiguous tasks must have a decision.
+- `task.json`: protocol 1, a fixed command array, starting revision, family, exact request and an ordered answer script. The first command element names a case-relative executable in both trees. Remaining arguments are literal. Use an empty answer array when no decision is required. Retry and ambiguous tasks must have a decision.
+- `check.py`: trusted system-Python evaluator. It does not mount the candidate tree. It sends one JSON line per input, flushes after each request, and reads one response before the next request. At least one exchange must occur.
 
 ```json
-{"revision":"source-revision","family":"ambiguous","request":"/cheese Fix the cutoff.",
+{"protocol":1,"command":["bin/check-pages","--stdin"],"revision":"source-revision",
+ "family":"ambiguous","request":"/cheese Fix the cutoff.",
  "answers":[{"when":"Which cutoff?","reply":"Include the last day."}]}
 ```
+
+An input line is `{"input":"base64-encoded-stdin"}`. The runner launches the fixed command in a separate, networkless sandbox with the candidate tree read-only. The response is `{"status":0,"stdout":"base64-encoded-output","stderr":""}`. The checker compares that response with its private expectations, then emits exactly one final line, `{"passed":true}` or `{"passed":false}`, and exits zero. A crash, malformed exchange, missing verdict or overflow stops the study. The checker must not send expected answers in the request.
 
 ```sh
 python3 scripts/run_workflow_trial.py "$work" preflight
@@ -109,7 +125,8 @@ python3 scripts/run_workflow_trial.py "$work" rehearse 1
 
 Preflight checks each staged fingerprint and compares each Cheese contract with the chain stager's current contract.
 It does not run Skillz. Each hidden checker must reject its starter and accept its reference before preflight writes `ready.json` once.
-The study digest covers the private inputs, including plan and workflow fingerprints, and the runner and scorer code. Start a new directory if these change.
+The study digest covers the private inputs, frozen command and checker, workflow fingerprints, host profile and runner and scorer code.
+Legacy cases and old readiness records are not supported. Start in a new directory and run a fresh preflight when any frozen input changes.
 Rehearsal uses only a local `$work/replay.py` that speaks the harness stream protocol. See `tests/python/test_workflow_trial.py` for a synthetic example.
 It cannot reach a provider. It uses the same fresh Git checkout, read-only companion skills, clean home and process isolation as the live path.
 Only a matching literal question in the final result releases the next scripted answer into the same session. A missing question marks the attempt incomplete.
@@ -134,24 +151,47 @@ For private attempts, `chain` records that review, not a Skillz result. Omit it 
 
 ### One reserved attempt
 
-Only after approval, provision system `socat` and a trusted billing gateway outside the runner.
-The host must supply a dedicated Unix socket at `$work/reservations/N.sock` for the one-based schedule position N.
-It must authenticate upstream, allow only approved inference, enforce the model and budget limits across all calls, and close the reservation after this attempt.
-The sandbox has no external network. It reaches only this socket via a loopback relay with a dummy key.
-Check host support for the pinned Claude Code flags, project skill discovery, isolated child agents, per-turn usage and observed effort before funding.
-The runner does not implement a billing service or prove a host's claims. If the host cannot enforce or attest the limits, **do not run**.
+Only after approval, provision system `socat` and an independent trusted billing service outside the runner.
+The host provides the per-position inference socket `$work/reservations/N.sock`, where N is the one-based schedule position.
+The sandbox has no external network. It reaches only this socket through a loopback relay with a dummy key.
+The service authenticates upstream, permits only approved inference, and enforces the model and budget limits across all calls.
+Check host support for the pinned Claude Code flags, skill discovery, isolated child agents, per-turn usage and observed effort before funding.
+The runner implements only the service client. A local stand-in is not evidence of a real provider's billing or usage semantics.
 
-The host must also provide `$work/reservations/N.json`. Each reservation caps spend at 138 cents (USD 99.36 across 72 attempts).
-Reduce the number of reservations for a smaller approved pilot. Do not assume the proposed ceiling has been approved.
+Before admission, the operator pins the trusted service UID in `$work/reservations/gateway.json`, as `{"protocol":1,"uid":1234}`.
+Use the UID of the service, not of the candidate; the runner verifies Linux `SO_PEERCRED` on the control connection to `$work/reservations/control.sock`.
+Do not write this file from untrusted output or select the UID advertised by a connecting process.
+The host also provides `$work/reservations/N.json`:
 
 ```json
-{"study":"approved-sha256","attempt":1,"billing":"ledger-reference","enforced":true,
- "tokens":100000,"seconds":1200,"cents":138}
+{"study":"approved-sha256","attempt":1,"billing":"ledger-reference","reservation":"position-reservation-id",
+ "enforced":true,"tokens":100000,"seconds":1200,"cents":138}
 ```
 
+Each reservation caps spend at 138 cents (USD 99.36 across 72 attempts).
+Reduce the number of reservations for a smaller approved pilot. Do not assume the proposed ceiling has been approved.
+The service uses these version-1 JSON-line control messages:
+
+1. The runner durably publishes `claims/N.json` before sending `{"op":"lease","claim":{...}}`. The exact claim contains `protocol`, `study`, `attempt`, `trace`, `scheduled`, `billing`, `reservation`, `job`, `uid` and `inference` (device and inode of the bound socket).
+2. Validate the claim against the approved reservation, job, schedule and dedicated inference socket. Persist it independently before replying `{"op":"leased","claim":{...},"durable":true}`. Never forward a billable call without durable, independently recoverable charge accounting for that claim. Record each billable operation even if the client dies or receives no response.
+3. Revoke new and active inference on control disconnect, including process death. On `{"op":"close"}`, revoke inference before replying `{"op":"revoked","claim":{...}}`. The runner requires this reply before it grades. Billing can remain unsettled until final costs are known.
+4. On a fresh authenticated connection, answer `{"op":"ledger","claim":{...}}` with `{"op":"ledger","claim":{...},"closed":true,"charge":"unique-charge-id","tokens":24000,"cents":75}` only after final billing and inference have stopped. Keep exact, final totals, including overages. Keep the authoritative closed ledger retrievable for review and repeat verification.
+
 Run `python3 scripts/run_workflow_trial.py "$work" live 1 --approve-live "$approved_digest"` only for that approved study and position.
-Each invocation claims one new directory. Review and settle it before starting the next position.
-Never retry in place. On missing metadata, unexpected permissions, a check failure in the infrastructure or a breached limit, retain the evidence and stop for review.
+Review and settle it before starting the next position.
+Never retry in place. On missing metadata, unexpected permissions, grading infrastructure failure or a breached limit, retain the evidence and stop for review.
+The independent supervisor records verified empty-job closure under `closures/`, including a host limit or controller-death reason if detected. A local launch failure or process exit alone is not verified cleanup.
+The runner requires admission from that supervisor before execution. It also checks persistent cgroup events and available scratch space before it accepts results or removes scratch. The tmpfs still limits writes when a process catches an out-of-space error and frees space before either check; the host does not provide a persistent counter for those errors.
+
+### Recover an interrupted live position
+
+Run `python3 scripts/run_workflow_trial.py "$work" reconcile 1`.
+This is an accounting command, not a scorer input. It also uses the normal path when valid attempt evidence exists, even when that evidence still needs review.
+For a missing or corrupt attempt, recovery compares the immutable claim, supervisor closure and authenticated closed ledger.
+The command writes one immutable `settlements/N.json` outside the evidence tree and reports the settlement and aggregate totals from these files.
+Identical repeats return the same receipt without a second charge. A conflicting repeat or late evidence stops for review.
+If the ledger is missing, still open, unauthenticated or inconsistent, leave the claim unresolved and ask the host to restore its authentic ledger. Never estimate a charge.
+An accounting-only receipt retains the cost but terminates the study as inconclusive without a scored row. A billed overage or supervisor resource stop also blocks scoring and advancement. Do not replay the position. Starting another study requires fresh approval. To recover existing claims, keep the original runner revision and frozen inputs available.
 
 ### Attach the two independent records
 
@@ -159,7 +199,7 @@ Under `$work/live/N/evidence/` the runner saves the dispatch, trace, output tree
 For a rehearsal use `$work/rehearsal/N/` instead. Save the printed trace ID and evidence digest.
 Do not modify the evidence directory. Place both records **beside** it, with the same trace ID and digest:
 
-1. The host supplies `host.json` from the settled ledger. Map each role to its actual context (`root` or the parent tool-use ID) and effort. Account for every context. A fresh reviewer cannot share a context. Omit a separate taste role for inline review.
+1. The host supplies `host.json` from the settled ledger. For live trials include the exact `reservation` and `charge` IDs and totals. Map each role to its actual context (`root` or the parent tool-use ID) and effort. Account for every context. A fresh reviewer cannot share a context. Omit a separate taste role for inline review.
 2. Give the reviewer the trace and diff without the schedule, arm or workflow identifiers. Record judgments in `review.json`. Include only verified checks for that family. Only the isolated checker can award `hidden`.
 
 For `chain`, compare the trace with the staged Cheese ownership rules. Confirm an actual skill load before the first relevant action, not just a mention:
@@ -171,6 +211,7 @@ Example host record for a private task:
 
 ```json
 {"trace":"session-id","evidence":"digest","environment":"pinned-host-environment","host_record":"ledger-id",
+ "reservation":"position-reservation-id","charge":"unique-charge-id",
  "tokens":24000,"cents":75,"contexts":{"cheese":["root","high"],"mold":["root","high"],
  "cook":["worker","medium"],"taste":["review","medium"],"press":["tests","medium"],"age":["audit","high"]}}
 ```

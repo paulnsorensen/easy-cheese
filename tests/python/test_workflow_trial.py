@@ -1,6 +1,7 @@
 """Drive the real CLI with an offline stream-json speaker, never an installed agent."""
 
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -18,7 +19,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from compare_workflows import REQUIRED, Plan, observe, score  # noqa: E402
 from stage_workflow_trial import fingerprint  # noqa: E402
 from workflow_trial.cases import Study  # noqa: E402
-from workflow_trial.sandbox import execute  # noqa: E402
 
 Row = dict[str, object]
 CASES = {f"c{i}{n}": f for i, f in enumerate(("private", "retry", "ambiguous", "integration")) for n in (1, 2)}
@@ -31,9 +31,51 @@ EXAMPLES = {
     "ambiguous": ("Fix pages.", "(n + 10) // 10", "(n + 9) // 10", "[0, 9, 10, 11]", "[0, 1, 1, 2]"),
     "integration": ("Connect the seconds input to milliseconds.", "n", "n * 1000", "[0, 1, 3]", "[0, 1000, 3000]"),
 }
-CHECKER = """import json, subprocess
-out = subprocess.check_output(['python3', '-B', '-c', "from pages import pages; print([pages(n) for n in INPUT])"])
-print(json.dumps({"passed": json.loads(out) == EXPECTED}))
+CHECKER = """import base64, json, sys
+from pathlib import Path
+assert not Path('/work').exists()
+Path('/tmp/private-marker').write_text('private expected answers')
+request = base64.b64encode(json.dumps(INPUT).encode()).decode()
+print(json.dumps({'input': request}), flush=True)
+response = json.loads(sys.stdin.readline())
+assert not Path('/tmp/candidate-marker').exists()
+passed = response['status'] == 0 and json.loads(base64.b64decode(response['stdout'])) == EXPECTED
+print(json.dumps({'passed': passed}), flush=True)
+"""
+CANDIDATE = """#!/usr/bin/python3 -B
+import errno, json, os, socket, sys
+from pathlib import Path
+from pages import pages
+assert sys.argv[1:] == ['--literal=$(false)']
+assert set(os.environ) <= {'PATH', 'HOME', 'TMPDIR', 'LANG', 'PWD'}
+assert [name for _, name in socket.if_nameindex()] == ['lo']
+try:
+    socket.create_connection(('127.0.0.1', 8123), timeout=0.1)
+except OSError:
+    pass
+else:
+    raise AssertionError('gateway exposed to candidate')
+assert os.statvfs('/tmp').f_blocks * os.statvfs('/tmp').f_frsize == 512 * 1024**2
+for path in ('/check.py', '/private', '/gateway', '/agents.json', '/tmp/private-marker', '/work/task.json'):
+    assert not Path(path).exists(), path
+for path in ('/outside', '/work/read-only'):
+    try:
+        Path(path).write_text('must fail')
+    except OSError as error:
+        assert error.errno == errno.EROFS
+    else:
+        raise AssertionError(path)
+for fd in os.listdir('/proc/self/fd'):
+    if int(fd) > 2:
+        try:
+            os.readlink('/proc/self/fd/' + fd)
+        except FileNotFoundError:
+            continue
+        raise AssertionError('inherited descriptor')
+candidate_scratch = Path('/tmp/candidate-marker')
+assert not candidate_scratch.exists()
+candidate_scratch.write_text('candidate private scratch')
+print(json.dumps([pages(n) for n in json.load(sys.stdin)]))
 """
 REPLAY = """import json, os, sys
 from pathlib import Path
@@ -101,13 +143,17 @@ def study(tmp_path: Path) -> Path:
         for name, expr in (("start", starter), ("reference", fixed)):
             (case / name).mkdir(parents=True)
             _ = (case / name / "pages.py").write_text(f"# {key}\ndef pages(n): return {expr}\n")
+            executable = case / name / "run-pages"
+            _ = executable.write_text(CANDIDATE)
+            executable.chmod(0o700)
         _ = (case / "check.py").write_text(CHECKER.replace("INPUT", inputs).replace("EXPECTED", expected))
         answers = {
             "ambiguous": [{"when": "Which cutoff?", "reply": "The inclusive cutoff."}],
             "retry": [{"when": "Replay?", "reply": "One effect per key."}],
         }
         write(case / "task.json", {"request": "/cheese " + request, "family": family, "revision": key,
-                                   "answers": answers.get(family, [])})
+                                   "answers": answers.get(family, []), "protocol": 1,
+                                   "command": ["run-pages", "--literal=$(false)"]})
     return tmp_path
 
 
@@ -121,10 +167,12 @@ def test_live_is_not_a_default(study: Path) -> None:
 def test_reject_untrusted_paths_and_workflow_drift(study: Path) -> None:
     link = study / "private/cases/c01/start/hidden"
     link.symlink_to("../check.py")
-    assert "plain" in run(study, "preflight").stderr
+    with pytest.raises(ValueError, match="plain"):
+        _ = Study.read(study)
     link.unlink()
     _ = (study / "trial/inline/skills/cook/SKILL.md").write_text("changed")
-    assert "workflow" in run(study, "preflight").stderr
+    with pytest.raises(ValueError, match="workflow"):
+        _ = Study.read(study)
     assert not (study / "ready.json").exists()
 
 
@@ -138,19 +186,20 @@ def test_preflight_rejects_missing_chain_checks_even_when_fingerprinted(study: P
     plan = load(study / "private/plan.json")
     cast(Row, plan["workflows"])["inline"] = fingerprint(skills)
     write(study / "private/plan.json", plan)
-    assert "staged chain contract changed" in run(study, "preflight").stderr
+    with pytest.raises(ValueError, match="staged chain contract changed"):
+        _ = Study.read(study).surface("inline")
     assert not (study / "ready.json").exists()
 
 
 def require_sandbox() -> None:
-    if not shutil.which("bwrap") or not Path("/usr/bin/python3").exists():
-        pytest.skip("Linux with bubblewrap required for process integration")
+    if os.environ.get("WORKFLOW_TRIAL_TEST_HOST") != "1":
+        pytest.skip("set WORKFLOW_TRIAL_TEST_HOST=1 on a user systemd host")
+    assert shutil.which("bwrap") and Path("/usr/bin/python3").exists(), "need system Bubblewrap and Python"
     probe = subprocess.run([
         "bwrap", "--unshare-all", "--ro-bind", "/usr", "/usr", "--ro-bind", "/lib", "/lib",
         "--ro-bind-try", "/lib64", "/lib64", "/usr/bin/true",
-    ], capture_output=True)
-    if probe.returncode:
-        pytest.skip("bubblewrap namespaces unavailable: " + probe.stderr.decode())
+    ], capture_output=True, check=False)
+    assert probe.returncode == 0, probe.stderr.decode()
 
 
 def ambiguous(plan: Plan) -> list[tuple[str, Row]]:
@@ -351,7 +400,7 @@ def test_preflight_detects_vacuous_checks_and_changed_snapshots(study: Path) -> 
     require_sandbox()
     checker = study / "private/cases/c01/check.py"
     original = checker.read_text()
-    _ = checker.write_text('print(\'{"passed":true}\')')
+    _ = checker.write_text(original.split("passed = ")[0] + 'print(\'{"passed":true}\')\n')
     assert "starter" in run(study, "preflight").stderr
     _ = checker.write_text(original)
     _ = ok(study, "preflight")
@@ -400,8 +449,7 @@ def test_live_requires_previous_attempt_before_dispatch(study: Path, monkeypatch
 
 def test_transport_with_local_stand_in_only(study: Path) -> None:
     require_sandbox()
-    if not Path("/usr/bin/socat").exists():
-        pytest.skip("transport rehearsal needs system socat")
+    assert Path("/usr/bin/socat").exists(), "need system socat"
     # Never invoke the live subcommand or any agent. Test the actual namespace and relay.
     fake = study / "private/claude"
     _ = fake.write_text("""#!/usr/bin/python3 -I
@@ -421,7 +469,19 @@ else:
     raise AssertionError('relay unavailable')
 """)
     fake.chmod(0o700)
-    config = Study.read(study)
+    controller = study / "transport.py"
+    _ = controller.write_text(f"""import json, sys
+from pathlib import Path
+sys.path.insert(0, {str(ROOT / "scripts")!r})
+from workflow_trial.cases import Study
+from workflow_trial.limits import in_job, supervise
+from workflow_trial.sandbox import execute
+if not in_job():
+    sys.exit(supervise(sys.argv))
+root = Path(__file__).parent
+config = Study.read(root)
+print(json.dumps(execute(config, config.cases["c01"], "baseline", "fixture", root, Path(sys.argv[1]))))
+""")
 
     def reply(listener: socket.socket) -> bytes:
         with listener.accept()[0] as conn:
@@ -437,6 +497,9 @@ else:
         listener.listen()
         with ThreadPoolExecutor(max_workers=1) as pool:
             exchange = pool.submit(reply, listener)
-            outcome = execute(config, config.cases["c01"], "baseline", "fixture", study, gateway)
+            result = subprocess.run([sys.executable, str(controller), str(gateway)], capture_output=True, text=True,
+                                    check=False, timeout=30)
+            assert result.returncode == 0, result.stderr
+            outcome = cast(Row, json.loads(result.stdout))
             assert outcome["status"] == "incomplete"  # No result, never a successful run.
             assert exchange.result() == b"local probe"

@@ -3,15 +3,18 @@
 import argparse
 import json
 import subprocess
+import sys
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 from typing import cast
 
 import stage_chain_suite
-from compare_workflows import Row, count, label, read_json
-from stage_workflow_trial import fingerprint
+from compare_workflows import Row, count, label
+from workflow_trial import settlement
 from workflow_trial.cases import MAX_SECONDS, Study, save
-from workflow_trial.evidence import adjudicate, grade
+from workflow_trial.evidence import adjudicate, evidence_seal, grade, machine_attempt, record
+from workflow_trial.limits import LimitError, check_job_limits, in_job, supervise, supervised, verify_host
 from workflow_trial.sandbox import execute, hidden
 from workflow_trial.trace import measurements
 
@@ -29,49 +32,90 @@ def preflight(study: Study) -> Row:
     return ready
 
 
-def reviewed(study: Study, mode: str) -> list[Row]:
-    folder = study.root / mode
+def reviewed_rehearsal(study: Study) -> list[Row]:
+    folder = study.root / "rehearsal"
+    if folder.is_symlink():
+        raise ValueError("expected plain rehearsal directory")
     rows: list[Row] = []
     for number, scheduled in enumerate(study.plan.schedule(), 1):
         run = folder / str(number)
+        if run.is_symlink():
+            raise ValueError("expected plain rehearsal position")
         if run.exists():
-            if mode == "live" and len(rows) != number - 1:
-                raise ValueError("gap in live schedule")
-            rows.append(adjudicate(study.plan, scheduled, run, study.digest, mode))
+            seal = label(evidence_seal(run / "evidence"))
+            facts = machine_attempt(study.plan, scheduled, run, study.digest, "rehearsal")
+            rows.append(adjudicate(study.plan, scheduled, run, facts, seal))
     return rows
 
 
-def attempt(study: Study, number: int, approval: str | None) -> Row:
+def _attempt(study: Study, number: int, scheduled: Row, approval: str | None) -> Row:
+    arm = label(scheduled["arm"])
+    case = study.cases[label(scheduled["case"])]
+    session = str(uuid.uuid4())
+    mode = "rehearsal" if approval is None else "live"
+    if approval is None:
+        directory = study.root / mode / str(number)
+        if directory.parent.is_symlink():
+            raise ValueError("expected plain rehearsal directory")
+        lease = nullcontext()
+    else:
+        if approval != study.digest:
+            raise ValueError("explicit approval must match the frozen study")
+        if len(settlement.collect(study, before=number)) != number - 1:
+            raise ValueError("finish previous attempts in schedule order first")
+        directory = settlement.directory(study, number)
+        claim = study.root / "claims" / f"{number}.json"
+        if directory.exists() or directory.is_symlink() or claim.exists() or claim.is_symlink():
+            raise ValueError("live position already claimed; do not replay it")
+        lease = settlement.lease(study, number, approval, scheduled, session)
+    request = {"study": study.digest, "trace": session, "scheduled": scheduled, "mode": mode}
+    try:
+        with lease as gateway:
+            directory.parent.mkdir(mode=0o700, exist_ok=True)
+            directory.mkdir(mode=0o700)
+            run = directory / "evidence"
+            run.mkdir(mode=0o700)
+            save(run / "dispatch.json", request)
+            outcome = execute(study, case, arm, session, run, gateway)
+        save(run / "outcome.json", outcome)
+        usage = measurements(run / "trace", session, study.plan, label(outcome["status"]))
+        if count(outcome, "seconds") > MAX_SECONDS:
+            raise LimitError("time limit exceeded")
+        facts = {**request, **outcome, **usage, "checks": grade(case, run)}
+        check_job_limits()
+        save(run / "attempt.json", facts)
+        return {**facts, "evidence": label(evidence_seal(run))}
+    except LimitError as error:
+        if directory.is_dir() and not directory.is_symlink():
+            save(directory / "stop.json", {"limit": str(error)[:128]})
+        raise
+
+
+def _run(study: Study, command: str, args: argparse.Namespace) -> object:
+    if command == "preflight":
+        return preflight(study)
+    if record(study.root / "ready.json") != {"study": study.digest, "cases": len(study.cases)}:
+        raise ValueError("study changed after preflight")
+    if command == "collect":
+        if cast(bool, args.rehearsal):
+            rows = reviewed_rehearsal(study)
+        else:
+            with settlement.study_lock(study.root):
+                rows = settlement.collect(study)
+        if not rows:
+            raise ValueError("no reviewed attempts")
+        return rows
+    number = cast(int, args.number)
     schedule = study.plan.schedule()
     if not 1 <= number <= len(schedule):
         raise ValueError("attempt outside schedule")
     scheduled = schedule[number - 1]
-    arm = label(scheduled["arm"])
-    case = study.cases[label(scheduled["case"])]
-    mode = "rehearsal" if approval is None else "live"
-    gateway = None
-    if approval is not None:
-        gateway = study.reserve(number, approval)
-        if len(reviewed(study, mode)) != number - 1:
-            raise ValueError("finish previous attempts in schedule order first")
-    if (study.root / mode).is_symlink():
-        raise ValueError("expected plain attempt directory")
-    directory = study.root / mode / str(number)
-    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
-    run = directory / "evidence"
-    run.mkdir()
-    session = str(uuid.uuid4())
-    request = {"study": study.digest, "trace": session, "scheduled": scheduled, "mode": mode}
-    save(run / "dispatch.json", request)
-    outcome = execute(study, case, arm, session, run, gateway)
-    save(run / "outcome.json", outcome)
-    usage = measurements(run / "trace", session, study.plan, label(outcome["status"]))
-    if count(outcome, "seconds") > MAX_SECONDS:
-        raise ValueError("stop: time limit exceeded")
-    checks = grade(case, run)
-    facts = {**request, **outcome, **usage, "checks": checks}
-    save(run / "attempt.json", facts)
-    return {**facts, "evidence": fingerprint(run)}
+    if command == "rehearse":
+        return _attempt(study, number, scheduled, None)
+    with settlement.study_lock(study.root):
+        if command == "reconcile":
+            return settlement.reconcile(study, number, scheduled)
+        return _attempt(study, number, scheduled, cast(str, args.approve_live))
 
 
 def main() -> None:
@@ -84,25 +128,22 @@ def main() -> None:
     _ = live.add_argument("number", type=int)
     _ = live.add_argument("--approve-live", required=True, metavar="STUDY_SHA256")
     _ = commands.add_parser("collect").add_argument("--rehearsal", action="store_true")
+    _ = commands.add_parser("reconcile").add_argument("number", type=int)
     args = parser.parse_args()
     command = cast(str, args.command)
     try:
-        study = Study.read(cast(Path, args.root))
-        result: object
-        if command == "preflight":
-            result = preflight(study)
-        elif read_json(study.root / "ready.json") != {"study": study.digest, "cases": len(study.cases)}:
-            raise ValueError("study changed after preflight")
-        elif command == "collect":
-            result = reviewed(study, "rehearsal" if cast(bool, args.rehearsal) else "live")
-            if not result:
-                raise ValueError("no reviewed attempts")
-        else:
-            approval = cast(str, args.approve_live) if command == "live" else None
-            result = attempt(study, cast(int, args.number), approval)
-        print(json.dumps(result, indent=2))
-    except (ValueError, OSError, KeyError, subprocess.SubprocessError, stage_chain_suite.StageError) as error:
-        parser.error(str(error))
+        root = cast(Path, args.root).resolve(strict=True)
+        execute_job = command in {"preflight", "rehearse", "live"}
+        if execute_job and not in_job():
+            receipt = root / "closures" if command == "live" else None
+            raise SystemExit(supervise([str(Path(__file__).resolve()), str(root), *sys.argv[2:]], receipt=receipt))
+        with supervised() if execute_job else nullcontext():
+            if execute_job:
+                verify_host()
+            result = json.dumps(_run(Study.read(root), command, args), indent=2)
+        print(result)
+    except (ValueError, OSError, KeyError, RecursionError, subprocess.SubprocessError, stage_chain_suite.StageError) as error:
+        parser.error(str(error)[:512])
 
 
 if __name__ == "__main__":

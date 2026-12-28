@@ -26,8 +26,9 @@ def fingerprint(tree: Path) -> str:
         digest.update(path.relative_to(tree).as_posix().encode() + b"\0")
         mode = path.lstat().st_mode
         digest.update((stat.S_IFMT(mode) | (mode & 0o111)).to_bytes(2))
-        if path.is_file():
-            digest.update(hashlib.sha256(path.read_bytes()).digest())
+        if stat.S_ISREG(mode):
+            with path.open("rb") as source:
+                digest.update(hashlib.file_digest(source, "sha256").digest())
     return digest.hexdigest()
 
 
