@@ -29,6 +29,15 @@ validators (`test_validate_skills.py`, `test_validate_wiki.py`,
 (`tests/fanout/bash/test_pr_plan_to_branches.bats`). The Mold review
 Playwright tests run alongside the foreground suites (`justfile`, `test`).
 
+The required job installs ripgrep and Graphviz, because some tests skip
+when a tool is missing. A skip does not fail the job, so the job sets
+`PYTEST_ADDOPTS=-rs` to print the reason for each skip in the log. The
+`test` recipe ignores `tests/python/test_mold_cook_browser_workflow.py`.
+The job runs it in a second step, `just test-workflow-browser`. The
+fixture of that test pins `@playwright/test`. An old pin can lack
+Chromium support for the Ubuntu release of the runner: 1.55.0 failed on
+Ubuntu 26.04 (`.github/workflows/validate.yml`, job `test`).
+
 The [overlap analyzer retirement](./adr/skill-overlap-ratchet-005.md) removes
 the Rust test leg. To look for repeated prose in local `skills/*/SKILL.md`
 files, run `python3 scripts/skill_prose_report.py .` from the checkout root.
