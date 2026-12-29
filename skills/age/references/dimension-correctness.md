@@ -5,7 +5,7 @@ Look for off-by-one errors, ordering errors, null/empty edge cases, silent failu
 | Base | Trigger |
 | --- | --- |
 | `blocker` | Assign `blocker` to data loss, data corruption, races in shared concurrent state, lost writes, or irreversible side effects on wrong input |
-| `high` | Assign `high` when code returns wrong data, misorders results, or fails silently without recovery |
+| `high` | Assign `high` when code returns wrong data, misorders results, or fails silently without recovery. Also assign `high` when code starts a promise or task and neither awaits it, hands it to an owner that awaits it, nor gives it an error handler: a failure is lost, and the caller continues, or reports success, before the work is done |
 | `medium` | Assign `medium` when a recoverable flow mishandles a rare null/empty input |
 | `low` | Assign `low` to cosmetic edge cases in well-bounded leaf code |
 
