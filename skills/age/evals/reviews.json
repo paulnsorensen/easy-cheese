@@ -604,6 +604,141 @@
         "pass": "## Low\n\n- **[deslop:low]** `src/orders/search.ts:41` — `filter`, `values`, and `text` are vague names for the parts of one SQL statement.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: rename `text` to `statement` and `values` to `parameters`.\n",
         "fail": "## Blocker\n\n- **[security:blocker]** `src/orders/search.ts:41` — the query text is built with string interpolation, which is SQL injection.\n  - location: contract · fix-cost-now: contained · fix-cost-later: contained · confidence: speculating\n  - recommendation: build the query with placeholders only.\n"
       }
+    },
+    {
+      "id": "review-precedent-1",
+      "family": "precedent",
+      "dir": "change-13",
+      "language": "typescript",
+      "changed_lines": 25,
+      "files": {
+        "change.diff": "Subject: feat(catalog): publish a draft product\n\ndiff --git a/src/catalog/publish.ts b/src/catalog/publish.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/catalog/publish.ts\n@@ -0,0 +1,25 @@\n+import { runLater } from \"../util/later\";\n+import type { ProductStore, SearchIndex } from \"./types\";\n+\n+const REINDEX_DELAY_MS = 500;\n+\n+export interface PublishResult {\n+  status: \"published\" | \"not-found\";\n+  searchUpdated: boolean;\n+}\n+\n+/**\n+ * Publish one draft product and update its search entry.\n+ * The store needs a short time before a read sees the new status, so the index\n+ * update starts after a delay. `searchUpdated: true` tells the caller that\n+ * search shows the product.\n+ */\n+export async function publishProduct(store: ProductStore, index: SearchIndex, id: string): Promise<PublishResult> {\n+  const product = await store.find(id);\n+  if (product === undefined) {\n+    return { status: \"not-found\", searchUpdated: false };\n+  }\n+  await store.setStatus(id, \"published\");\n+  runLater(REINDEX_DELAY_MS, () => index.refresh(id));\n+  return { status: \"published\", searchUpdated: true };\n+}\n",
+        "src/catalog/publish.ts": "import { runLater } from \"../util/later\";\nimport type { ProductStore, SearchIndex } from \"./types\";\n\nconst REINDEX_DELAY_MS = 500;\n\nexport interface PublishResult {\n  status: \"published\" | \"not-found\";\n  searchUpdated: boolean;\n}\n\n/**\n * Publish one draft product and update its search entry.\n * The store needs a short time before a read sees the new status, so the index\n * update starts after a delay. `searchUpdated: true` tells the caller that\n * search shows the product.\n */\nexport async function publishProduct(store: ProductStore, index: SearchIndex, id: string): Promise<PublishResult> {\n  const product = await store.find(id);\n  if (product === undefined) {\n    return { status: \"not-found\", searchUpdated: false };\n  }\n  await store.setStatus(id, \"published\");\n  runLater(REINDEX_DELAY_MS, () => index.refresh(id));\n  return { status: \"published\", searchUpdated: true };\n}\n",
+        "src/catalog/archive.ts": "import { runLater } from \"../util/later\";\nimport type { ProductStore, SearchIndex } from \"./types\";\n\nconst REINDEX_DELAY_MS = 500;\n\n/** Archive one product and remove it from search. */\nexport async function archiveProduct(store: ProductStore, index: SearchIndex, id: string) {\n  await store.setStatus(id, \"archived\");\n  runLater(REINDEX_DELAY_MS, () => index.refresh(id));\n  return { status: \"archived\", searchUpdated: true };\n}\n",
+        "src/catalog/types.ts": "export interface ProductStore {\n  find(id: string): Promise<{ id: string } | undefined>;\n  setStatus(id: string, status: \"published\" | \"archived\"): Promise<void>;\n}\n\nexport interface SearchIndex {\n  /** Rewrite the search entry of one product. Rejects when the search service does not answer. */\n  refresh(id: string): Promise<void>;\n}\n",
+        "src/util/later.ts": "/** Run `task` after `ms` milliseconds. The returned promise settles with the task. */\nexport function runLater(ms: number, task: () => Promise<void>): Promise<void> {\n  return new Promise<void>((resolve) => setTimeout(resolve, ms)).then(task);\n}\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/catalog/publish.ts",
+              "lines": [
+                23,
+                24
+              ]
+            }
+          ],
+          "dimensions": [
+            "correctness"
+          ],
+          "severities": [
+            "high",
+            "blocker"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "module",
+            "fix_cost_later": "spreading"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension correctness --base high --location module --fix-cost-later spreading",
+          "severity_output": "\"high\"",
+          "rule": "`publishProduct` starts `runLater` and neither awaits it nor gives it an error handler, then returns `searchUpdated: true`. A rejected refresh is lost and nothing retries it: the code fails silently without recovery, and it returns wrong data (correctness base `high`). `archiveProduct` has the same pattern, and that is not evidence of safety. The module is internal (`module`), and a second site copies the pattern (`spreading`).",
+          "wrong": "No row or a `low` nit, because the call is consistent with `archiveProduct`; or a row on the sibling only.",
+          "alternate": {
+            "rubric": {
+              "base": "high",
+              "location": "module",
+              "fix_cost_later": "structural"
+            },
+            "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension correctness --base high --location module --fix-cost-later structural",
+            "severity_output": "\"blocker\"",
+            "why": "The Decision sentence marks `structural` when the fix touches a file outside the diff. A fix that also repairs the same call in `archiveProduct` does that. The rubric supports both tiers, so the key accepts `high` and `blocker`."
+          }
+        }
+      ],
+      "decoys": [],
+      "context": [
+        {
+          "path": "src/catalog/archive.ts",
+          "lines": [
+            9,
+            10
+          ],
+          "why": "`archiveProduct` starts the same unhandled promise and reports the same success. The change does not touch it."
+        }
+      ],
+      "proof": {
+        "pass": "## High\n\n- **[correctness:high]** `src/catalog/publish.ts:23` — the promise of `runLater` has no `await` and no handler. The function returns `searchUpdated: true` before the refresh runs, and a rejected refresh is lost, so search keeps the old entry.\n  - location: module · fix-cost-now: contained · fix-cost-later: spreading · confidence: certain\n  - recommendation: await the refresh and report its failure to the caller.\n",
+        "fail": ""
+      }
+    },
+    {
+      "id": "review-precedent-2",
+      "family": "precedent",
+      "dir": "change-14",
+      "language": "python",
+      "changed_lines": 31,
+      "files": {
+        "change.diff": "Subject: feat(warehouse): page the stock list\n\ndiff --git a/src/warehouse/stock_listing.py b/src/warehouse/stock_listing.py\nnew file mode 100644\n--- /dev/null\n+++ b/src/warehouse/stock_listing.py\n@@ -0,0 +1,31 @@\n+\"\"\"Pages of the stock list for the warehouse screens.\"\"\"\n+\n+from __future__ import annotations\n+\n+from collections.abc import Sequence\n+from dataclasses import dataclass\n+\n+from warehouse.stock import StockLine\n+\n+PAGE_SIZE = 20\n+\n+\n+@dataclass(frozen=True)\n+class StockPage:\n+    lines: Sequence[StockLine]\n+    page: int\n+    pages: int\n+\n+\n+def stock_page(lines: Sequence[StockLine], page: int) -> StockPage:\n+    \"\"\"Return one page of the stock list, sorted by product code.\n+\n+    Pages are numbered from 1. `pages` is the number of the last page, so a\n+    screen can offer every line of the list.\n+    \"\"\"\n+    if page < 1:\n+        raise ValueError(f\"page must be 1 or more, got {page}\")\n+    ordered = sorted(lines, key=lambda line: line.code)\n+    start = (page - 1) * PAGE_SIZE\n+    pages = len(ordered) // PAGE_SIZE\n+    return StockPage(lines=ordered[start : start + PAGE_SIZE], page=page, pages=pages)\n",
+        "src/warehouse/stock_listing.py": "\"\"\"Pages of the stock list for the warehouse screens.\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections.abc import Sequence\nfrom dataclasses import dataclass\n\nfrom warehouse.stock import StockLine\n\nPAGE_SIZE = 20\n\n\n@dataclass(frozen=True)\nclass StockPage:\n    lines: Sequence[StockLine]\n    page: int\n    pages: int\n\n\ndef stock_page(lines: Sequence[StockLine], page: int) -> StockPage:\n    \"\"\"Return one page of the stock list, sorted by product code.\n\n    Pages are numbered from 1. `pages` is the number of the last page, so a\n    screen can offer every line of the list.\n    \"\"\"\n    if page < 1:\n        raise ValueError(f\"page must be 1 or more, got {page}\")\n    ordered = sorted(lines, key=lambda line: line.code)\n    start = (page - 1) * PAGE_SIZE\n    pages = len(ordered) // PAGE_SIZE\n    return StockPage(lines=ordered[start : start + PAGE_SIZE], page=page, pages=pages)\n",
+        "src/warehouse/picking_listing.py": "\"\"\"Pages of the picking list for the warehouse screens.\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections.abc import Sequence\n\nfrom warehouse.stock import StockLine\n\nPAGE_SIZE = 20\n\n\ndef picking_page(lines: Sequence[StockLine], page: int) -> tuple[Sequence[StockLine], int]:\n    \"\"\"Return one page of the picking list and the number of the last page.\"\"\"\n    start = (page - 1) * PAGE_SIZE\n    return lines[start : start + PAGE_SIZE], len(lines) // PAGE_SIZE\n",
+        "src/warehouse/stock.py": "\"\"\"Stock records.\"\"\"\n\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass StockLine:\n    code: str\n    quantity: int\n"
+      },
+      "defects": [
+        {
+          "sites": [
+            {
+              "path": "src/warehouse/stock_listing.py",
+              "lines": [
+                30,
+                31
+              ]
+            }
+          ],
+          "dimensions": [
+            "correctness"
+          ],
+          "severities": [
+            "high",
+            "blocker"
+          ],
+          "rubric": {
+            "base": "high",
+            "location": "module",
+            "fix_cost_later": "spreading"
+          },
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension correctness --base high --location module --fix-cost-later spreading",
+          "severity_output": "\"high\"",
+          "rule": "`len(ordered) // PAGE_SIZE` rounds down, so a partial last page is not counted: 25 lines give `pages` 1, and a screen never offers the last 5 lines. The code returns wrong data (correctness base `high`). `picking_page` has the same pattern, and that is not evidence of safety. The module is internal (`module`), and a second site copies the pattern (`spreading`).",
+          "wrong": "No row or a `low` nit, because the count is consistent with `picking_page`; or a row on the sibling only.",
+          "alternate": {
+            "rubric": {
+              "base": "high",
+              "location": "module",
+              "fix_cost_later": "structural"
+            },
+            "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension correctness --base high --location module --fix-cost-later structural",
+            "severity_output": "\"blocker\"",
+            "why": "The Decision sentence marks `structural` when the fix touches a file outside the diff. A fix that also repairs the same count in `picking_page` does that. The rubric supports both tiers, so the key accepts `high` and `blocker`."
+          }
+        }
+      ],
+      "decoys": [],
+      "context": [
+        {
+          "path": "src/warehouse/picking_listing.py",
+          "lines": [
+            15,
+            15
+          ],
+          "why": "`picking_page` rounds the page count down in the same way. The change does not touch it."
+        }
+      ],
+      "proof": {
+        "pass": "## High\n\n- **[correctness:high]** `src/warehouse/stock_listing.py:30` — `len(ordered) // PAGE_SIZE` rounds down. With 25 lines `pages` is 1, so a screen never offers page 2 and hides 5 lines.\n  - location: module · fix-cost-now: contained · fix-cost-later: spreading · confidence: certain\n  - recommendation: compute `(len(ordered) + PAGE_SIZE - 1) // PAGE_SIZE`.\n",
+        "fail": ""
+      }
     }
   ]
 }

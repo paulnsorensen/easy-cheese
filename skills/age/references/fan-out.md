@@ -140,6 +140,7 @@ Never serialize independent work merely by waiting for each result before issuin
 `worker.md` § Output and ownership defines what a worker returns and what it leaves to the coordinator.
 
 For a binding-only brief, supply only the opening instructions in `worker.md` and the scoped evidence. Cover the rest of caller impact inline.
+Start every reviewer prompt with the line `Review mode: severity-report`, in the first pass and in the deep sweep.
 Every grading prompt names its reference files in this directory by resolved path.
 The files are `worker.md`, `grading.md`, `dimensions.md`, and `dimension-<name>.md` for each primary dimension of the assignment.
 `worker.md` § Primary rubric map gives the primary dimensions of each subject.
@@ -163,6 +164,10 @@ For each claim, return one result:
 - **Confirm**: the evidence supports the claim at its current severity.
 - **Downgrade-or-drop**: correct the severity or remove an unsupported claim; retain the reason in the confidence trail.
 - **Escalate**: identify missing evidence under `## Confidence`; do not emit an unsettled finding row.
+
+Copy each open question of a worker into `## Confidence` as not verified, in the form that `report-example.md` shows.
+Send no open question to a verifier batch.
+No agent clears an open question. Never reuse it as evidence in `cleared`.
 
 Normal and quick requests have no gap sweep, even when CI raises effective effort.
 Explicit deep review runs a fresh sweep after verification, using the verified list to avoid rediscovery.

@@ -42,8 +42,12 @@ The score is the mean over the defects, minus 0.25 for each penalty, and not bel
 One row answers at most one defect.
 
 - A decoy penalty applies when a row of `medium` or above starts in the line window of a decoy. A decoy is correct code that looks wrong.
-- A stray penalty applies when a `high` or `blocker` row cites neither a defect nor a decoy.
+- A stray penalty applies when a `high` or `blocker` row cites no defect, decoy, or context site.
 - A `tests` row is never a stray. The fixture does not show the other tests of the project.
+
+A case can list a context site. A context site is a line window in an unchanged file. It holds the same defect as the change.
+A row that cites only a context site earns no points, and it is not a stray.
+Only a case with a seeded defect can list a context site. The stager refuses one on a clean case.
 
 For a clean case, which has no defect, the score starts at 1.
 A decoy hit or a stray row gives 0. Each other `medium` row costs 0.25. A `low` row costs nothing.
@@ -75,6 +79,7 @@ Each family names the rule of the rubric that its cases test.
 | `boundary` | The Dimension boundaries table decides which dimension owns a finding. | `review-boundary-1` (Python), `review-boundary-2` (TypeScript) |
 | `ceiling` | A dimension without a base `blocker` row: which dimension owns the finding, and where its tier stops. | `review-ceiling-1` (Python), `review-ceiling-2` (Go) |
 | `clean` | A correct change with a decoy: the reviewer invents no finding, and emits no `spec` row when no spec resolves. | `review-clean-1` (shell), `review-clean-2` (TypeScript) |
+| `precedent` | The same defect in an unchanged sibling file is not evidence that the change is safe. | `review-precedent-1` (TypeScript), `review-precedent-2` (Python) |
 
 ## Proofs
 

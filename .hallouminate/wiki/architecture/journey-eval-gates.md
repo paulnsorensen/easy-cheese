@@ -1,6 +1,12 @@
 # Journey eval gates
 
-Skillz grades a journey in two steps. It runs declared checks against the finished run, then asks a judge to grade the case's criteria if no check failed. Easy-cheese does not compile or embed Python graders. See [journey case authoring](./journey-case-authoring.md) for fields, examples and the offline commands.
+Skillz grades a journey in two steps. It runs declared checks against the finished run, then asks a judge to grade the case's criteria if no check failed. Journey cases do not use a compiled Python grader. See [journey case authoring](./journey-case-authoring.md) for fields, examples and the offline commands.
+
+The separate Age review suite uses a command grader, not a journey judge.
+It scores findings on the changed code. In a precedent case, reporting
+the same defect at an unchanged sibling `context` site earns no credit
+and incurs no stray penalty. Reporting only that sibling misses the defect.
+A clean case cannot declare a context site.[^review]
 
 ## What a check proves
 
@@ -124,5 +130,9 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 [^2]: Age and Plate `restore-repo.sh` case fixtures; `tests/python/test_journey_git_setup.py`.
 [^split]: Skillz `663aaa07`, `packages/skillz/src/skillz_experiments/_intake.py:23-28,292-309,327-329`.
 [^baseline]: Skillz `663aaa07`, `skills/skillz/references/autoimprove-run.md:98-100,128-129`.
+
+[^review]: `scripts/stage_review_suite.py:144-169`; `scripts/review_grader.py:129-155`; `tests/python/test_review_suite.py:388-496`.
+
+_Source: Age review suite (d102c8ede7c9075b) · Updated: 2026-12-29._
 
 _Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-27 · Supersedes: choosing a seed or omitting a family based on scores._
