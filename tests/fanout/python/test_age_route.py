@@ -122,7 +122,7 @@ class TestPublicContract:
             "dispatch_batches",
             "degraded_reason",
         } <= set(plan)
-        assert plan["policy_version"] == "age-review-plan.v3"
+        assert plan["policy_version"] == "age-review-plan.v4"
         assert plan["n"] == len(cast(list[object], plan["assignments"]))
 
     def test_reordering_canonicalizes_plan_and_digest(self) -> None:
@@ -344,6 +344,7 @@ class TestCapabilitiesAndVerification:
 
         missing_work = _route(is_subagent=True)
         missing_work["assignments"] = []
+        missing_work["inline_ids"] = []
         missing_work["n"] = 0
         missing_work["dispatch_batches"] = []
         with pytest.raises(ValueError, match="preserve every desired subject"):
@@ -358,7 +359,8 @@ class TestCapabilitiesAndVerification:
         plan = _route(can_fan_out=False, effort="normal", score=100)
         assert plan["degraded_reason"] == "agent fan-out unavailable"
         assert plan["desired_n"] == 5
-        assert plan["n"] == 1
+        assert plan["n"] == 0
+        assert plan["inline_ids"] == ["combined"]
         assert _assignment(plan, "combined")["subjects"] == list(age_route.SUBJECTS)
         verification = cast(dict[str, object], plan["verification"])
         assert verification["status"] == "unavailable"
@@ -668,7 +670,9 @@ class TestSmallBandPressR1:
         assert "security" not in general
         _ = age_route.check_execution(plan=plan, observations=None)
 
-    def test_folded_general_with_unknown_applicability_records_uncertainty(self) -> None:
+    def test_folded_general_with_unknown_applicability_records_uncertainty(
+        self,
+    ) -> None:
         plan = _route(effort="normal", score=20, applicability={"altitude": "unknown"})
         reasons = cast(list[str], _assignment(plan, "general")["reasons"])
         assert "protected-folded:small-band" in reasons
@@ -682,7 +686,8 @@ class TestSmallBandPressR1:
         )
         assert plan["effort"] == "normal"
         assert plan["surface_band"] == "small"
-        assert plan["n"] == 1
+        assert plan["n"] == 0
+        assert plan["inline_ids"] == ["general"]
         assert "protected-folded:small-band" in cast(list[str], plan["rationale"])
 
     def test_affinage_escalation_on_a_medium_surface_reserves_protected_subjects(
@@ -756,6 +761,153 @@ class TestSmallBandPressR1:
         plan["assignments"] = folded["assignments"]
         plan["n"] = folded["n"]
         plan["dispatch_batches"] = folded["dispatch_batches"]
+        plan["power"] = folded["power"]
         plan["subject_dispositions"] = folded["subject_dispositions"]
         with pytest.raises(ValueError, match="reserve 'conventions' independently"):
             _ = age_route.check_execution(plan=plan, observations=None)
+
+
+def _question(risk: str | None = None) -> dict[str, object]:
+    return {
+        "subject": "security" if risk else "caller-impact",
+        "kind": "judgment" if risk else "binding",
+        "risk": risk,
+        "question": "Does the caller still supply the required argument?",
+        "evidence": ["src/feature.py:20 calls api.send via **options"],
+        "inputs": {"src/feature.py": "a" * 64, "src/api.py": "b" * 64},
+    }
+
+
+def test_ci_wake_does_not_repeat_the_whole_review() -> None:
+    context = _context(
+        score=7073.5,
+        risks=[{"flag": "auth", "state": "yes", "evidence": ["approval grant"]}],
+    )
+    plan = age_route.route(context=context, entry="affinage", ci_class="failing")
+    assert plan["n"] == 1
+    assert plan["dispatch_batches"] == [["security"]]
+    assert cast(dict[str, object], plan["gap_sweep"])["required"] is False
+    assert all(
+        row["assigned"]
+        for row in cast(list[dict[str, object]], plan["subject_dispositions"])
+    )
+    for ids, consistent in [(["security"], True), (list(age_route.SUBJECTS), False)]:
+        result = age_route.check_execution(
+            plan=plan,
+            observations={"assignment_ids": ids, "one_message": True, "source": "host"},
+        )
+        assert result["consistent"] is consistent
+
+
+def test_focused_caller_does_not_downgrade_or_duplicate_risk_work() -> None:
+    context = _context(risks=[{"flag": "auth", "state": "yes", "evidence": ["grant"]}])
+    plan = age_route.route(context=context, checks=[_question(), _question("auth")])
+    assert plan["dispatch_batches"] == [["security", "caller-impact"]]
+    assert plan["power"] == {"security": "powerful", "caller-impact": "cheap"}
+    assert _assignment(plan, "caller-impact")["effort"] == "low"
+    assert _assignment(plan, "security")["effort"] == "high"
+    assert "general" in cast(list[str], plan["inline_ids"])
+
+
+def test_clean_evidence_reuses_only_the_matching_check_and_dependencies() -> None:
+    context = _context(risks=[{"flag": "auth", "state": "yes", "evidence": ["grant"]}])
+    check = _question("auth")
+    first = age_route.route(context=context, checks=[check])
+    key = cast(list[dict[str, object]], first["checks"])[0]["key"]
+    proof = [{"key": key, "evidence": "R1: reviewed both inputs, confirmed grant"}]
+    context["snapshot"] = "R2-docs-only"
+
+    def resume(*checks: dict[str, object]) -> dict[str, object]:
+        return age_route.route(
+            context=context, entry="affinage", checks=list(checks), cleared=proof
+        )
+
+    assert resume(check)["dispatch_batches"] == []
+    assert resume()["dispatch_batches"] == [["security"]]
+    second = dict(check, question="Does resume re-check the current grant?")
+    assert resume(check, second)["dispatch_batches"] == [["security"]]
+    cast(dict[str, str], check["inputs"])["src/api.py"] = "c" * 64
+    assert resume(check)["dispatch_batches"] == [["security"]]
+
+
+def test_cap_counts_prior_phases_and_prioritizes_independence() -> None:
+    context = _context(risks=[{"flag": "auth", "state": "yes", "evidence": ["grant"]}])
+    plan = age_route.route(
+        context=context, checks=[_question()], budget={"limit": 4, "spent": 3}
+    )
+    assert plan["dispatch_batches"] == [["security"]]
+    assert plan["remaining_workers"] == 0
+    assert plan["unmet_independence"] == ["caller-impact"]
+    assert cast(dict[str, object], plan["verification"])["status"] == "unavailable"
+    exhausted = age_route.route(context=context, budget={"limit": 4, "spent": 4})
+    assert exhausted["dispatch_batches"] == []
+    assert exhausted["unmet_independence"] == ["security"]
+    assert (
+        age_route.check_execution(plan=exhausted, observations=None)[
+            "planned_assignment_ids"
+        ]
+        == []
+    )
+    with pytest.raises(ValueError, match="spent"):
+        _ = age_route.route(context=context, budget={"limit": 4, "spent": -1})
+
+
+def test_invalid_or_unknown_evidence_cannot_clear_work() -> None:
+    with pytest.raises(ValueError, match="inputs"):
+        _ = age_route.route(context=_context(), checks=[dict(_question(), inputs={})])
+    with pytest.raises(ValueError, match="risk"):
+        _ = age_route.route(context=_context(), checks=[_question("auth")])
+    with pytest.raises(ValueError, match="evidence"):
+        _ = age_route.route(
+            context=_context(), cleared=[{"key": "a" * 64, "evidence": ""}]
+        )
+
+
+def test_other_risk_on_same_subject_still_requires_an_expert() -> None:
+    risks: list[dict[str, object]] = [
+        {"flag": "auth", "state": "yes", "evidence": ["grant"]},
+        {"flag": "tenant-isolation", "state": "yes", "evidence": ["cache key"]},
+    ]
+    context = _context(risks=risks)
+    check = _question("auth")
+    first = age_route.route(context=context, checks=[check])
+    key = cast(list[dict[str, object]], first["checks"])[0]["key"]
+    resumed = age_route.route(
+        context=context, checks=[check], cleared=[{"key": key, "evidence": "R1 grant"}]
+    )
+    assert resumed["dispatch_batches"] == [["security"]]
+
+
+def test_exhaustive_review_reports_every_unfunded_check() -> None:
+    context = _context(
+        effort="deep",
+        score=600,
+        risks=[{"flag": "auth", "state": "yes", "evidence": ["grant"]}],
+    )
+    plan = age_route.route(context=context, budget={"limit": 1, "spent": 0})
+    assert plan["dispatch_batches"] == [["security"]]
+    assert len(cast(list[str], plan["unmet_independence"])) == 10
+    assert cast(dict[str, object], plan["gap_sweep"])["status"] == "unavailable"
+
+
+def test_no_risk_threshold_creates_fresh_work_on_a_wake() -> None:
+    for score in (1, 59.5, 60, 250, 250.5):
+        context = _context(score=score)
+        plan = age_route.route(
+            context=context, entry="affinage", comments=10, ci_class="red"
+        )
+        assert plan["dispatch_batches"] == []
+        assert age_route.route(context=context)["dispatch_batches"] == [["general"]]
+
+
+def test_caller_with_a_contract_risk_cannot_be_downgraded() -> None:
+    context = _context(
+        risks=[
+            {"flag": "public-api-change", "state": "yes", "evidence": ["public API"]}
+        ]
+    )
+    plan = age_route.route(context=context, checks=[_question()])
+    assert plan["power"] == {"caller-impact": "powerful"}
+    plan["power"] = {"caller-impact": "cheap"}
+    with pytest.raises(ValueError, match="power"):
+        _ = age_route.check_execution(plan=plan, observations=None)

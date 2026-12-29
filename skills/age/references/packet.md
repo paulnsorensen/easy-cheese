@@ -4,7 +4,7 @@ The coordinator builds one packet at `.cheese/age/<slug>-packet.md` before the r
 Save the contextual request and returned plan beside it.
 Do not add a preliminary classifier or mandatory context agent.
 Reuse evidence gathered while identifying the review target.
-Every review rebuilds its packet; there is no persistent cross-run cache.
+Rebuild the packet on each review. Cached ast-grep rules are queries, not results.
 
 ## Components
 
@@ -14,13 +14,13 @@ Every review rebuilds its packet; there is no persistent cross-run cache.
 4. **Project-helper index** — Detect source roots from manifests or changed paths. Find task-relevant existing helpers such as sanitization, validation, escaping, retry, and logging mechanisms.
 5. **Instruction sources** — Include review-instructions output with source identities, scope, hashes, and line citations. Distinguish collected candidates from host-supplied active instructions. Report unresolved authority or unavailable sources explicitly.
 6. **Context and plan** — Include subject applicability, risk evidence, policy version, input digest, assignments, capability restrictions, and dispatch batches. A zero workload weight never removes a path from relevance analysis.
-7. **Rubrics and severity** — Name `worker.md`, `grading.md`, `dimensions.md`, and each primary `dimension-<name>.md` file in the packet and in each worker prompt. Do not copy rubric text into the packet.
+7. **Rubrics and severity** — Name `worker.md`, `grading.md`, `dimensions.md`, and each primary `dimension-<name>.md` file in the packet and in each grading prompt. Do not copy rubric text into the packet.
 8. **Output and ownership** — Name `worker.md` § Output and ownership and `dimensions.md` § Finding form. They carry the per-finding format, `also-relevant-to`, `invariants`, and the worker rules of the reconciliation contract below.
 
 ## Primary rubric map
 
 `worker.md` § Primary rubric map maps each subject to its primary dimensions.
-Use it to choose the rubric files that each worker prompt names.
+Use it to choose the rubric files for grading. A binding-only reader returns evidence without grading.
 
 ## Evidence views
 
@@ -30,7 +30,7 @@ Workers may inspect additional code when evidence requires it; target scopes are
 A security assignment names its trust boundary, not every test file in the repository.
 The altitude view includes the owning component and immediate consumers so it can evaluate solution placement.
 The reframe view includes the enclosing module and the abstractions it already provides so it can find a new model that deletes complexity.
-An optional explorer can resolve a genuinely unmapped area; it is not a fixed prerequisite for every review.
+Resolve unmapped areas inline unless the plan and remaining budget authorize a separate check.
 
 ## Output and reconciliation ownership
 
@@ -42,20 +42,21 @@ A shared line does not prove duplicate findings, and one defect can span several
 
 Write the request, plan, instruction-source output, and packet before capturing the review lock.
 Give workers read-only access.
-Do not mutate locked evidence or preserve it as a cross-run cache.
+Never mutate or reuse a locked packet. Carry only cited, dependency-checked results from a completed report into a new packet.
 If new observations require replanning, preserve the prior plan and record the changed context.
 A production-tree change requires a new review, not a refreshed lock that makes stale findings appear current.
 Leave transient artifact removal to normal `.cheese/` cleanup.
 
 ## Late evidence
 
-The report write can fail with `review evidence changed`. The error names each moved `.cheese/` file.
-This error means that the source tree still matches the lock. Only a new late packet for this slug may be added.
-Run `python3 skills/age/scripts/age.pyz review-lock --slug <slug> --refresh-evidence`. Then write the report again.
-The refresh captures one candidate snapshot and compares its source digest before replacing the lock.
-It refuses source changes and every change or deletion of previously locked evidence. Require a fresh review.
-Record an accepted late packet and its named path under `## Agent resolution` in the report.
-Every other lock failure stays final. Do not take a new lock to force the write.
+Check the rejected write against the original lock. Do not delete, move, restore or edit inputs to make the lock match. Never switch slugs or replace the lock to force a write.
+
+- **Source changed:** stop. Compare the affected finding with the current working tree, not just HEAD. Explain what is stale. A fresh review needs authorization.
+- **`review evidence changed`:** name the changed paths. Stop on any new non-packet file, edit or deletion. A dispatch receipt is not a packet, even if the same data exists elsewhere.
+- **Only a new `.cheese/age/<slug>-packet.md` for this slug:** run `python3 skills/age/scripts/age.pyz review-lock --slug <slug> --refresh-evidence`.
+  The helper checks the source digest and prior evidence again. Only on success, cite the accepted path under `## Agent resolution`, retain the findings and retry the gated writer.
+
+Stop on any other failure. A delivery mismatch alone does not justify dispatching the same work again.
 
 ## Evidence tools and fallbacks
 
