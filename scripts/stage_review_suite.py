@@ -158,7 +158,14 @@ def answer_key(suite: Json) -> Json:
             {field: decoy[field] for field in ("path", "lines", "dimensions", "floor") if field in decoy}
             for decoy in _objects(case.get("decoys", []), name)
         ]
-        cases[_text(case, "dir", name)] = {"defects": defects, "decoys": decoys}
+        context = [{"path": site["path"], "lines": site["lines"]} for site in _objects(case.get("context", []), name)]
+        if context and not defects:
+            # A context site holds the defect of the change. A clean case has none to share.
+            raise StageError(f"{name}: a context site needs a defect of the change")
+        entry: Json = {"defects": defects, "decoys": decoys}
+        if context:
+            entry["context"] = context
+        cases[_text(case, "dir", name)] = entry
     return {"weights": _object(suite.get("scoring"), "scoring"), "cases": cases}
 
 

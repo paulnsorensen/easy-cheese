@@ -131,6 +131,7 @@ def grade(case: dict[str, Any], weights: dict[str, float], text: str) -> dict[st
     rows = parse_rows(text)
     defects: list[dict[str, Any]] = case["defects"]
     decoys: list[dict[str, Any]] = case.get("decoys", [])
+    context: list[dict[str, Any]] = case.get("context", [])
     hits = sum(decoy_hit(rows, decoy) for decoy in decoys)
     # A `tests` row is never a stray: a fixture shows only the files that the change needs.
     strays = sum(
@@ -138,6 +139,7 @@ def grade(case: dict[str, Any], weights: dict[str, float], text: str) -> dict[st
         and row.dimension != "tests"
         and not any(on_defect(row, defect) for defect in defects)
         and not any("path" in decoy and on_decoy(row, decoy) for decoy in decoys)
+        and not any(in_site(row, site) for site in context)
         for row in rows
     )
     if defects:
