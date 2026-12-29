@@ -55,6 +55,8 @@ def test_planner_brief_examples_normalize_through_archive(tmp_path: Path) -> Non
     assert "kind" in rules["envelope"]
     assert "never state dependencies" in rules["ownership"]
     assert "path#symbol" in rules["names"]
+    assert "the same string" in rules["needs"]
+    assert "copy" in rules["needs"]
     examples = cast(dict[str, dict[str, object]], brief["examples"])
     for disposition in ("complete", "partial", "blocked"):
         writer = examples[disposition]

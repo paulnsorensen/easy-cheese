@@ -100,6 +100,55 @@ def test_symbols_come_from_the_revision_not_the_working_tree(tmp_path: Path) -> 
     assert set(read_symbols(repository, "HEAD~1", "a.py") or {}) == {"old"}
 
 
+_BLOCKS = """for item in ():
+    def in_for():
+        pass
+else:
+    def in_for_else():
+        pass
+
+while False:
+    in_while = 1
+else:
+    in_while_else = 1
+
+match 1:
+    case 1:
+        def in_match():
+            pass
+
+try:
+    pass
+except* ValueError:
+    in_except_group = 1
+
+
+class Box:
+    for item in ():
+        def method(self):
+            pass
+"""
+
+
+def test_python_symbols_include_definitions_inside_blocks(tmp_path: Path) -> None:
+    repository = _checkout(tmp_path / "repo", {"src/blocks.py": _BLOCKS})
+
+    symbols = read_symbols(repository, "HEAD", "src/blocks.py")
+
+    assert symbols is not None
+    assert set(symbols) == {
+        "in_for",
+        "in_for_else",
+        "in_while",
+        "in_while_else",
+        "in_match",
+        "in_except_group",
+        "Box",
+        "Box.method",
+    }
+    assert "def method" not in symbols["Box"]
+
+
 def test_markdown_symbols_are_headings_outside_code(tmp_path: Path) -> None:
     document = (
         "---\ntitle: x\n---\n# Top\ntext\n\n```sh\n# not a heading\n```\n"
@@ -151,7 +200,12 @@ def test_unreadable_and_absent_files(
         ("tests/helpers.py", False),
         ("packages/x/tests/data.json", False),
         ("src/test_app.py", False),
-        ("web/app.test.ts", False),
+        *(
+            (f"web/app.{kind}.{suffix}", False)
+            for kind in ("test", "spec")
+            for suffix in ("js", "jsx", "ts", "tsx", "mjs", "cjs")
+        ),
+        ("web/spec.tsx", True),
         ("uv.lock", False),
         ("web/package-lock.json", False),
         ("gen/schema.py", False),

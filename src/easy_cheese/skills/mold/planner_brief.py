@@ -78,7 +78,7 @@ def planner_brief(request: str) -> dict[str, object]:
             "names": "A name is path#symbol, or a whole file path. A symbol is a Python definition such as Class.method, or a Markdown heading. An import line is not a symbol. Name the whole file for any other language.",
             "writes": "List every name that the curd edits, each with state existing or new against the base code. Each name has one state.",
             "provides": "List each name that the curd creates or changes and another curd can need. At most one curd provides a name.",
-            "needs": "List each name that the curd reads and cannot finish without. Another curd must provide it, or the base code must have it. Needs must not form a loop.",
+            "needs": "List each name that the curd reads and cannot finish without. Another curd must provide it, or the base code must have it. A need makes a dependency only when it is the same string as a provides entry of another curd, so copy that string exactly. Needs must not form a loop.",
             "coverage": "Keep all required work. Do not merge curds or discard uncertainty to satisfy validation. Put planning rationale outside fields that forbid it.",
             "example": "Examples use curd key work and path src/example.py only as a shape. Replace them with the actual complete scope and names, and ensure invocation.curd_ids maps every returned key. Pass the checkout that holds the base code to normalize-planner as --base. For blocked output, pass null plan_id and empty curd_ids.",
         },

@@ -50,11 +50,11 @@ _KINDS: tuple[tuple[str, _Kind], ...] = (
     ("*_test.py", _Kind.TEST),
     ("conftest.py", _Kind.TEST),
     ("*_test.go", _Kind.TEST),
-    ("*.test.js", _Kind.TEST),
-    ("*.test.ts", _Kind.TEST),
-    ("*.test.tsx", _Kind.TEST),
-    ("*.spec.js", _Kind.TEST),
-    ("*.spec.ts", _Kind.TEST),
+    *(
+        (f"*.{kind}.{suffix}", _Kind.TEST)
+        for kind in ("test", "spec")
+        for suffix in ("js", "jsx", "ts", "tsx", "mjs", "cjs")
+    ),
     ("*.bats", _Kind.TEST),
     ("*.lock", _Kind.LOCKFILE),
     ("*.lockfile", _Kind.LOCKFILE),
@@ -237,7 +237,7 @@ def _collect(
 def _definitions(
     body: Sequence[ast.stmt],
 ) -> Iterator[tuple[ast.stmt, tuple[str, ...]]]:
-    """Yield each statement that defines names, also inside a conditional block."""
+    """Yield each statement that defines names, also inside a compound block."""
     for node in body:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
             yield node, (node.name,)
@@ -251,7 +251,11 @@ def _definitions(
             yield from _definitions([*node.body, *node.orelse])
         elif isinstance(node, ast.With):
             yield from _definitions(node.body)
-        elif isinstance(node, ast.Try):
+        elif isinstance(node, ast.For | ast.While):
+            yield from _definitions([*node.body, *node.orelse])
+        elif isinstance(node, ast.Match):
+            yield from _definitions([item for case in node.cases for item in case.body])
+        elif isinstance(node, ast.Try | ast.TryStar):
             handled = [item for handler in node.handlers for item in handler.body]
             yield from _definitions(
                 [*node.body, *handled, *node.orelse, *node.finalbody]

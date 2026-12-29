@@ -363,7 +363,8 @@ def _symbol_name(
         path in {"", ".", ".."}
         or path.startswith(("/", "../"))
         or path != posixpath.normpath(path)
-        or (separator and not symbol.strip())
+        or path != path.strip()
+        or (separator and (not symbol or symbol != symbol.strip()))
     ):
         raise ValueError(
             f"{attribute.name} must be a repository-relative path, or path#symbol"

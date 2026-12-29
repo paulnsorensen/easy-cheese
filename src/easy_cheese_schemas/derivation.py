@@ -79,7 +79,12 @@ def derive_order(
 ) -> DerivedOrder:
     """Derive dependencies and exclusions. Problems name curds by writer key."""
     paths = named_paths(curds)
-    missing = tuple(f"no base facts for {path!r}" for path in paths if path not in facts)
+    missing = tuple(
+        f"no base facts for {path!r}: the host must supply base facts "
+        + "for each file that the plan names"
+        for path in paths
+        if path not in facts
+    )
     if missing:
         return DerivedOrder({}, (), (), (), missing)
 
@@ -144,8 +149,6 @@ def _base_has(facts: Mapping[str, FileFacts], name: str) -> bool | None:
     """Whether the base code holds ``name``; ``None`` when that cannot be read."""
     path, symbol = split_name(name)
     file = facts[path]
-    if file.unchecked:
-        return None
     if not file.in_base:
         return False
     if symbol is None:

@@ -484,11 +484,28 @@ def test_writer_view_rejects_two_marks_for_one_written_name() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["/abs/a.py", "../a.py", "src//a.py", "./a.py", "src/a.py#", "#f"]
+    "name",
+    [
+        "/abs/a.py",
+        "../a.py",
+        "src//a.py",
+        "./a.py",
+        "src/a.py#",
+        "#f",
+        "src/a.py# load",
+        "src/a.py#load ",
+        " src/a.py",
+        "src/a.py ",
+        "src/a.py #load",
+    ],
 )
 def test_writer_view_rejects_a_name_that_is_not_a_repository_path(name: str) -> None:
     with pytest.raises(ValueError, match="repository-relative"):
         _ = SymbolWrite(name, SymbolState.NEW)
+    with pytest.raises(ValueError, match="repository-relative"):
+        _ = writer_curd("a", "src/a.py", provides=(name,))
+    with pytest.raises(ValueError, match="repository-relative"):
+        _ = writer_curd("a", "src/a.py", needs=(name,))
 
 
 def test_writer_view_rejects_duplicate_input_keys_before_materialization() -> None:
@@ -1044,17 +1061,64 @@ def test_every_order_problem_is_reported_in_one_error() -> None:
     assert "'src/b.py#here' as new" in message
 
 
-def test_different_symbols_of_one_existing_file_stay_free() -> None:
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [("First.run", "First.stop"), ("run", "run_all"), ("First", "FirstMate.run")],
+    ids=["sibling-methods", "name-prefix", "class-name-prefix"],
+)
+def test_different_symbols_of_one_existing_file_stay_free(
+    first: str, second: str
+) -> None:
     plan = derived(
         (
-            writer_curd("a", "src/a.py", writes=writes("src/a.py#First.run")),
-            writer_curd("b", "src/a.py", writes=writes("src/a.py#First.stop")),
+            writer_curd("a", "src/a.py", writes=writes(f"src/a.py#{first}")),
+            writer_curd("b", "src/a.py", writes=writes(f"src/a.py#{second}")),
         ),
-        base_file("src/a.py", "First", "First.run", "First.stop"),
+        base_file("src/a.py", first, second),
     )
 
     assert [curd.dependencies for curd in plan.curds] == [(), ()]
     assert plan.exclusions == ()
+
+
+@pytest.mark.parametrize(
+    ("curd", "problem"),
+    [
+        (
+            writer_curd("a", "src/typo.go", needs=("src/typo.go#Nope",)),
+            "needs 'src/typo.go#Nope', which no curd provides and the base lacks",
+        ),
+        (
+            writer_curd("a", "src/typo.go", writes=writes("src/typo.go#Nope")),
+            "'src/typo.go#Nope' as existing, but the base lacks it",
+        ),
+        (
+            writer_curd("a", "src/typo.go", writes=writes("src/typo.go")),
+            "'src/typo.go' as existing, but the base lacks it",
+        ),
+    ],
+    ids=["need", "existing-symbol", "existing-file"],
+)
+def test_an_absent_file_needs_no_parser_to_be_reported(
+    curd: SemanticCurdWriterView, problem: str
+) -> None:
+    with pytest.raises(PlannerMaterializationError, match=problem):
+        _ = derived((curd,), unreadable_file("src/typo.go", in_base=False))
+
+
+def test_a_new_mark_on_an_absent_unparsed_file_is_accepted() -> None:
+    plan = derived(
+        (
+            writer_curd(
+                "a",
+                "src/new.go",
+                writes=writes("src/new.go#Run", state=SymbolState.NEW),
+            ),
+        ),
+        unreadable_file("src/new.go", in_base=False),
+    )
+
+    assert plan.unchecked_files == ("src/new.go",)
 
 
 @pytest.mark.parametrize(
@@ -1162,7 +1226,10 @@ def test_files_that_are_not_source_code_give_no_order() -> None:
 
 
 def test_a_name_without_base_facts_is_rejected() -> None:
-    with pytest.raises(PlannerMaterializationError, match="no base facts"):
+    with pytest.raises(
+        PlannerMaterializationError,
+        match="no base facts for 'src/a.py': the host must supply base facts",
+    ):
         _ = derived((writer_curd("a", "src/a.py", needs=("src/a.py",)),))
 
 
