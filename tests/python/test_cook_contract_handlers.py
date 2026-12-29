@@ -27,6 +27,7 @@ DOCUMENT: dict[str, object] = {
                 "outcome": "Implement strict validation",
                 "scope": {"paths": ["src/runtime.py"]},
                 "outputs": ["Validated contract"],
+                "writes": [],
                 "criteria": [
                     {
                         "description": "Unknown fields reject",
@@ -42,7 +43,7 @@ INVOCATION: dict[str, object] = {
     "plan_id": "curdplan-cook-handler-1",
     "contract_version": {
         "schema_uri": CURD_PLAN_SCHEMA_URI,
-        "major": "1",
+        "major": "2",
         "minor": "0",
     },
 }

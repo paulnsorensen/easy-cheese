@@ -1,0 +1,196 @@
+"""The host reads the base code of a plan from a Git revision."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from easy_cheese.shared.source_facts import (
+    SourceFactsError,
+    collect_source_facts,
+    read_symbols,
+    require_checkout,
+)
+
+
+def _git(root: Path, *arguments: str) -> None:
+    _ = subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            *arguments,
+        ],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
+def _checkout(root: Path, files: dict[str, str]) -> str:
+    root.mkdir(exist_ok=True)
+    _git(root, "init", "-q")
+    for name, content in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _ = path.write_text(content, encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "base", "--allow-empty")
+    return str(root)
+
+
+_MODULE = '''import os
+from pathlib import Path as Alias
+
+LIMIT: int = 3
+first, second = 1, 2
+
+
+@decorator
+class Box:
+    """A box."""
+
+    size = 1
+
+    def open(self):
+        inner = 1
+        return inner
+
+
+if os:
+    def conditional():
+        pass
+'''
+
+
+def test_python_symbols_are_definitions_and_never_imports(tmp_path: Path) -> None:
+    repository = _checkout(tmp_path / "repo", {"src/box.py": _MODULE})
+
+    symbols = read_symbols(repository, "HEAD", "src/box.py")
+
+    assert symbols is not None
+    assert set(symbols) == {
+        "LIMIT",
+        "first",
+        "second",
+        "Box",
+        "Box.size",
+        "Box.open",
+        "conditional",
+    }
+    assert symbols["Box"].startswith("@decorator\nclass Box:")
+    assert "def open" not in symbols["Box"]
+    assert "return inner" in symbols["Box.open"]
+
+
+def test_symbols_come_from_the_revision_not_the_working_tree(tmp_path: Path) -> None:
+    repository = _checkout(tmp_path / "repo", {"a.py": "def old():\n    pass\n"})
+    _ = (tmp_path / "repo" / "a.py").write_text("def new():\n    pass\n")
+
+    assert set(read_symbols(repository, "HEAD", "a.py") or {}) == {"old"}
+
+    _git(tmp_path / "repo", "commit", "-qam", "change")
+    assert set(read_symbols(repository, "HEAD", "a.py") or {}) == {"new"}
+    assert set(read_symbols(repository, "HEAD~1", "a.py") or {}) == {"old"}
+
+
+def test_markdown_symbols_are_headings_outside_code(tmp_path: Path) -> None:
+    document = (
+        "---\ntitle: x\n---\n# Top\ntext\n\n```sh\n# not a heading\n```\n"
+        "## Second ##\nbody\n\nThird\n-----\nend\n"
+    )
+    repository = _checkout(tmp_path / "repo", {"notes.md": document})
+
+    symbols = read_symbols(repository, "HEAD", "notes.md")
+
+    assert symbols is not None
+    assert list(symbols) == ["Top", "Second", "Third"]
+    assert symbols["Second"] == "## Second ##\nbody\n"
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("broken.py", None),
+        ("main.go", None),
+        ("absent.go", None),
+        ("absent.py", {}),
+        ("pkg", None),
+    ],
+)
+def test_unreadable_and_absent_files(
+    tmp_path: Path, path: str, expected: dict[str, str] | None
+) -> None:
+    repository = _checkout(
+        tmp_path / "repo",
+        {
+            "broken.py": "def (:\n",
+            "main.go": "package main\n",
+            "pkg/a.py": "",
+        },
+    )
+
+    assert read_symbols(repository, "HEAD", path) == expected
+
+
+@pytest.mark.parametrize(
+    ("path", "source"),
+    [
+        ("src/app.py", True),
+        ("main.go", True),
+        ("Makefile", True),
+        ("requirements.txt", True),
+        ("README.md", False),
+        ("docs/guide.rst", False),
+        ("tests/helpers.py", False),
+        ("packages/x/tests/data.json", False),
+        ("src/test_app.py", False),
+        ("web/app.test.ts", False),
+        ("uv.lock", False),
+        ("web/package-lock.json", False),
+        ("gen/schema.py", False),
+    ],
+)
+def test_only_source_code_is_claimed(tmp_path: Path, path: str, source: bool) -> None:
+    repository = _checkout(
+        tmp_path / "repo", {".gitattributes": "gen/* linguist-generated=true\n"}
+    )
+
+    assert collect_source_facts(repository, [path])[path].source is source
+
+
+def test_facts_describe_the_base(tmp_path: Path) -> None:
+    repository = _checkout(tmp_path / "repo", {"src/a.py": "def one():\n    pass\n"})
+
+    facts = collect_source_facts(repository, ["src/a.py", "src/b.py", "src"])
+
+    assert facts["src/a.py"].in_base
+    assert facts["src/a.py"].symbols == frozenset({"one"})
+    assert not facts["src/b.py"].in_base
+    assert facts["src"].is_directory
+
+
+def test_a_base_that_cannot_be_read_is_refused(tmp_path: Path) -> None:
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    unborn = tmp_path / "unborn"
+    unborn.mkdir()
+    _git(unborn, "init", "-q")
+
+    for value, message in (
+        ("", "must not be empty"),
+        (str(tmp_path / "missing"), "not a directory"),
+        (str(plain), "not a Git checkout"),
+        (str(unborn), "has no commit"),
+    ):
+        with pytest.raises(SourceFactsError, match=message):
+            _ = require_checkout(value)
+    repository = _checkout(tmp_path / "repo", {})
+    with pytest.raises(SourceFactsError, match="is not a commit"):
+        _ = read_symbols(repository, "no-such-revision", "a.py")

@@ -21,6 +21,8 @@ ARCHIVE = ROOT / "skills/mold/scripts/mold.pyz"
 
 
 def _run(tmp_path: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    if args[0] == "normalize-planner":
+        args = (*args, "--base", str(ROOT))
     return subprocess.run(
         [sys.executable, str(ARCHIVE), *args],
         cwd=tmp_path,
@@ -51,7 +53,8 @@ def test_planner_brief_examples_normalize_through_archive(tmp_path: Path) -> Non
     assert brief["objective"] == request.objective
     rules = cast(dict[str, str], brief["rules"])
     assert "kind" in rules["envelope"]
-    assert "serial" in rules["ownership"].lower()
+    assert "never state dependencies" in rules["ownership"]
+    assert "path#symbol" in rules["names"]
     examples = cast(dict[str, dict[str, object]], brief["examples"])
     for disposition in ("complete", "partial", "blocked"):
         writer = examples[disposition]
@@ -112,7 +115,8 @@ def test_planner_brief_rejects_invalid_request(tmp_path: Path) -> None:
         ("complete_unresolved", "must not carry unresolved work"),
         ("objective_mismatch", "must match the planner request objective"),
         ("trailing_slash", "must be normalized"),
-        ("serial_overlap", "unresolved ownership"),
+        ("double_provider", "two providers"),
+        ("hand_dependency", "dependencies"),
         ("collection_shape", "scope.paths"),
         ("bare_payload", "planner writer envelope"),
         ("partial_shared", "uncertainty must concern omitted work only"),
@@ -149,12 +153,14 @@ def test_planner_brief_rejects_contract_faults_through_archive(
         plan["objective"] = "A paraphrased objective"
     elif fault == "trailing_slash":
         scope["paths"] = ["src/example.py/"]
-    elif fault == "serial_overlap":
+    elif fault == "double_provider":
         other = copy.deepcopy(curds[0])
         other["key"] = "other"
-        other["dependencies"] = ["work"]
+        other["criteria"] = [{"description": "Another result", "check": "Check it"}]
         curds.append(other)
         curd_ids["other"] = "negative-other"
+    elif fault == "hand_dependency":
+        curds[0]["dependencies"] = []
     elif fault == "collection_shape":
         scope["paths"] = "src/example.py"
     elif fault == "bare_payload":
@@ -179,6 +185,8 @@ def test_planner_brief_rejects_contract_faults_through_archive(
                 str(request_path),
                 "--invocation",
                 str(invocation_path),
+                "--base",
+                str(ROOT),
             )
         ) + " | tail -n 1; exit $?"
         filtered = subprocess.run(

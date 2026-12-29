@@ -111,7 +111,7 @@ def test_normalize_emits_canonical_json_for_clean_payload(
     assert value["objective"] == "Ship the approved behavior"
     assert cast(str, canonical["digest"]).startswith("sha256:")
     version = cast(dict[str, object], canonical["version"])
-    assert version["major"] == "1"
+    assert version["major"] == "2"
     # The reported digest must match the canonical digest of the returned value.
     assert canonical["digest"] == canonical_digest(value)
 
@@ -178,7 +178,7 @@ def test_validate_accepts_versioned_curd_plan_payload(
     captured = capsys.readouterr()
     assert exit_code == 0, captured.err
     plan_value = cast(dict[str, object], json.loads(captured.out)["value"])
-    assert cast(dict[str, object], plan_value["contract_version"])["major"] == "1"
+    assert cast(dict[str, object], plan_value["contract_version"])["major"] == "2"
     payload_path = tmp_path / "curd-plan.json"
     _ = payload_path.write_text(json.dumps(plan_value), encoding="utf-8")
 

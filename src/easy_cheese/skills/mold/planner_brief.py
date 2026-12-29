@@ -54,6 +54,9 @@ def planner_brief(request: str) -> dict[str, object]:
                 "key": "work",
                 "outcome": "Complete the requested work",
                 "scope": {"paths": ["src/example.py"]},
+                "writes": [{"name": "src/example.py#example", "state": "new"}],
+                "provides": ["src/example.py#example"],
+                "needs": [],
                 "outputs": ["The requested behavior"],
                 "criteria": [
                     {
@@ -71,9 +74,13 @@ def planner_brief(request: str) -> dict[str, object]:
             "envelope": "Return one AgentWriterView JSON object with kind=planner_result and payload=PlannerResultWriterView. Do not return a bare payload.",
             "objective": "Copy the request objective exactly into payload.plan.objective. Do not paraphrase or repair a returned objective.",
             "disposition": "Complete has a plan and no reason or unresolved_work. Partial has a plan and omitted_work uncertainty only, with no reason. Blocked has no plan, and names unresolved_work and reason.",
-            "ownership": "Normalize scope paths. Each path has one owner, even when curds run serially or depend on each other. Use non-overlapping scopes or explicit exclusions.",
+            "ownership": "Normalize scope paths. Curds may share a file or a scope path. Each curd states writes, provides, and needs; never state dependencies. The host derives the dependencies and the exclusions from them.",
+            "names": "A name is path#symbol, or a whole file path. A symbol is a Python definition such as Class.method, or a Markdown heading. An import line is not a symbol. Name the whole file for any other language.",
+            "writes": "List every name that the curd edits, each with state existing or new against the base code. Each name has one state.",
+            "provides": "List each name that the curd creates or changes and another curd can need. At most one curd provides a name.",
+            "needs": "List each name that the curd reads and cannot finish without. Another curd must provide it, or the base code must have it. Needs must not form a loop.",
             "coverage": "Keep all required work. Do not merge curds or discard uncertainty to satisfy validation. Put planning rationale outside fields that forbid it.",
-            "example": "Examples use curd key work and path src/example.py only as a shape. Replace them with the actual complete scope and ensure invocation.curd_ids maps every returned key. For blocked output, pass null plan_id and empty curd_ids to normalize-planner.",
+            "example": "Examples use curd key work and path src/example.py only as a shape. Replace them with the actual complete scope and names, and ensure invocation.curd_ids maps every returned key. Pass the checkout that holds the base code to normalize-planner as --base. For blocked output, pass null plan_id and empty curd_ids.",
         },
         "examples": {
             "complete": {"kind": "planner_result", "payload": {"disposition": "complete", "plan": plan}},

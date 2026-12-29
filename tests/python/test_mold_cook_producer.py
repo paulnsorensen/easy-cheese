@@ -89,6 +89,7 @@ def make_planner_result() -> PlannerResult:
                         paths=["src/core.py"]
                     ),
                     outputs=["A consumer-valid handoff"],
+                    writes=[],
                     criteria=[
                         cast(Callable[..., CriterionWriterView], CriterionWriterView)(
                             description="The handoff is consumer-valid",
@@ -102,6 +103,7 @@ def make_planner_result() -> PlannerResult:
     return normalize_planner_result(
         request,
         writer,
+        base_checkout=str(Path(__file__).resolve().parents[2]),
         plan_id="plan-1",
         curd_ids={"core": "curd-1"},
     )
