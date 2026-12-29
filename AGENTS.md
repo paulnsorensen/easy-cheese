@@ -9,7 +9,7 @@ Read both before you change a workflow, the role of a skill, or a contract betwe
 
 ## Local checks and CI
 
-CI is the full gate. The required `validate` workflow runs `just ci` on every pull request: Markdown and YAML lint, the dead-code check, the type check, the test suites, and the docs build. The same workflow runs `ruff check` in its `lint` job and the browser workflow test in a second step of the `test` job. Do not run `just ci`, `just check`, or `just test` locally unless the user asks for the full gate.
+CI is the full gate. The required `validate` workflow runs `just ci` on every pull request: Markdown, YAML, and Python lint, the dead-code check, the type check, the test suites, and the docs build. The same `test` job runs the tracked Mold asset check and the browser workflow test in separate steps. Do not run `just ci`, `just check`, or `just test` locally unless the user asks for the full gate.
 
 Run only the local check that matches the change:
 
@@ -25,7 +25,7 @@ For `/plate`, the quality gate is the local check above. Record its command and 
 ### Prerequisites
 
 - [`just`](https://github.com/casey/just) — recipe runner
-- [`uv`](https://github.com/astral-sh/uv) — `lint-py-fix` invokes `uvx ruff` (no global ruff install needed)
+- [`uv`](https://github.com/astral-sh/uv) — `lint-py` and `lint-py-fix` invoke a pinned `uvx ruff` (no global ruff install needed)
 - `yamllint`, `yamlfmt`, `markdownlint-cli2`, `bats` — see README for install hints
 
 ## Skills in this repo

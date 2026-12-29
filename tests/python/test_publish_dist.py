@@ -244,7 +244,8 @@ def test_validate_runs_the_publish_checks_before_merge() -> None:
     """A change that would fail the dist publish fails its pull request first."""
     runs = [str(s.get("run", "")) for s in _steps(VALIDATE, "test")]
     order = [
-        next(i for i, run in enumerate(runs) if "just wedge-build" in run),
+        # `just ci` builds the archives that the stage step copies.
+        next(i for i, run in enumerate(runs) if run.strip() == "just ci"),
         next(i for i, run in enumerate(runs) if "scripts/stage_release.py" in run),
         next(i for i, run in enumerate(runs) if "gh skill publish --dry-run" in run),
         next(i for i, run in enumerate(runs) if "--help" in run),

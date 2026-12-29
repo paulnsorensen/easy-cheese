@@ -15,7 +15,7 @@ check for a change (`AGENTS.md`, "Local checks and CI").
 |---|---|---|
 | markdown | `lint-md-fix` (autofix) | `lint-md` (check only) |
 | yaml | `lint-yaml-fix` + `lint-yaml` | `lint-yaml` |
-| python | `lint-py-fix` (`uvx ruff check --fix .`) | — |
+| python | `lint-py-fix` (`uvx ruff@<pin> check --fix .`) | `lint-py` (check only, same pin) |
 | tests | `test` | `test` |
 | docs | `docs-build` (`pnpm run docs:build` → Astro/Starlight) | `docs-build` |
 
@@ -37,6 +37,28 @@ The job runs it in a second step, `just test-workflow-browser`. The
 fixture of that test pins `@playwright/test`. An old pin can lack
 Chromium support for the Ubuntu release of the runner: 1.55.0 failed on
 Ubuntu 26.04 (`.github/workflows/validate.yml`, job `test`).
+
+The required job does each costly step one time:
+
+- **Archives.** `just ci` gates the runtime sources and builds the skill
+  archives. The publish checks (stage, `gh skill publish --dry-run`,
+  archive `--help`) run after the gate and stage those archives. Do not
+  add a `just wedge-build` step to the job.
+- **Chromium.** The job sets `PLAYWRIGHT_BROWSERS_PATH` for all steps.
+  `just test-workflow-browser` uses that directory when the variable is
+  set, and `.context/playwright/browsers` when it is not. Its install
+  downloads nothing while the fixture and `frontend/mold-review` pin the
+  same `@playwright/test`.
+- **Mold review suite.** Only `just ci` runs it. The job also runs
+  `just mold-review-assets-check`, which is a job step and not a part of
+  the `test` recipe, because it fails on uncommitted assets.
+
+Tool versions have one source each. The `justfile` pins ruff for
+`lint-py` and `lint-py-fix`. The `test` and `lint` jobs install the same
+`markdownlint-cli2` and `yamllint` versions and call `just lint-md` and
+`just lint-yaml`. An action that bundles its own linter adds a version
+that no pin controls. `tests/python/test_justfile_ci_contract.py` fails
+on a second build step, an unpinned ruff, or two linter versions.
 
 The [overlap analyzer retirement](./adr/skill-overlap-ratchet-005.md) removes
 the Rust test leg. To look for repeated prose in local `skills/*/SKILL.md`
@@ -130,7 +152,7 @@ Under `.github/workflows/`:
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, archive build, publish checks (stage, `gh skill publish --dry-run`, archive `--help`), the full gate (`just ci`) and the opt-in browser workflow test in the `test` job, fan-out bats, lint |
+| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, the Mold asset check, the full gate (`just ci`, which builds the archives), the opt-in browser workflow test, and the publish checks (stage, `gh skill publish --dry-run`, archive `--help`) in the `test` job; fan-out bats; type check; lint |
 | `publish-dist.yml` | push main, hourly schedule, dispatch | build archives from the `main` tip, append one full-tree commit to `dist` |
 | `retarget-dist-prs.yml` | PRs opened against `dist` | move the PR base to `main` |
 | `release.yml` | tag `v[0-9]*` | build archives, stage slim tree, force-push `release` branch, GitHub release |
@@ -143,7 +165,7 @@ Under `.github/workflows/`:
 
 ### Prerequisites
 
-`just`, `uv` (for `uvx ruff`), plus `yamllint`, `yamlfmt`,
+`just`, `uv` (for the pinned `uvx ruff`), plus `yamllint`, `yamlfmt`,
 `markdownlint-cli2`, and `bats` — see `README.md` for
 install hints (`AGENTS.md`, "Prerequisites").
 
