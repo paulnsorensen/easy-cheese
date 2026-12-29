@@ -74,6 +74,7 @@ from easy_cheese_schemas.contracts import (
     marked_contracts_in,
     writer_payload_types,
 )
+from easy_cheese_schemas.derivation import FileFacts, derive_order
 
 DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema"
 
@@ -123,13 +124,18 @@ def contract_registry() -> tuple[tuple[str, type], ...]:
     return _PACKAGE_CONTRACTS
 
 
+_CONTRACT_MAJORS = {"curd-plan": "2", "planner-result": "2"}
+"""Major versions of the contracts that are past ``1``."""
+
+
 def _registered_entry(slug: str, contract: type) -> _RegisteredContract:
     schema_uri = f"{SCHEMA_ROOT}/{slug}"
+    major = _CONTRACT_MAJORS.get(slug, "1")
     return _RegisteredContract(
         schema_uri=schema_uri,
         contract=contract,
         supported_version=(
-            ContractVersion(schema_uri=schema_uri, major="1", minor="0")
+            ContractVersion(schema_uri=schema_uri, major=major, minor="0")
             if "contract_version" in attrs.fields_dict(contract)
             else None
         ),
@@ -1004,6 +1010,17 @@ def _source_location(
     )
 
 
+def _source_facts(invocation: Mapping[str, object]) -> dict[str, FileFacts]:
+    facts: dict[str, FileFacts] = {}
+    for path, value in _host_mapping(invocation, "source_facts").items():
+        if not isinstance(value, FileFacts):
+            raise ContractValidationError(
+                f"invocation.source_facts.{path} must be FileFacts"
+            )
+        facts[path] = value
+    return facts
+
+
 def _normalize_plan(
     view: CurdPlanWriterView, invocation: Mapping[str, object]
 ) -> CurdPlan:
@@ -1025,15 +1042,13 @@ def _normalize_plan(
     curd_ids = {
         key: f"{plan_id}/curd/{index}" for index, key in enumerate(keys, start=1)
     }
+    order = derive_order(view.curds, curd_ids, _source_facts(invocation))
+    if order.problems:
+        raise ContractValidationError(
+            "the plan order cannot be derived: " + "; ".join(order.problems)
+        )
     curds: list[SemanticCurd] = []
     for writer_curd in view.curds:
-        try:
-            dependencies = tuple(curd_ids[key] for key in writer_curd.dependencies)
-        except KeyError as error:
-            raise ContractValidationError(
-                f"curd {writer_curd.key!r} references unknown dependency "
-                + f"{error.args[0]!r}"
-            ) from None
         inputs = _host_refs(
             writer_curd.input_keys,
             artifacts,
@@ -1066,9 +1081,12 @@ def _normalize_plan(
                 scope=writer_curd.scope,
                 inputs=inputs,
                 outputs=writer_curd.outputs,
-                dependencies=dependencies,
+                dependencies=order.dependencies[curd_id],
                 criteria=criteria,
                 lineage=lineage,
+                writes=writer_curd.writes,
+                provides=writer_curd.provides,
+                needs=writer_curd.needs,
             )
         )
 
@@ -1099,6 +1117,9 @@ def _normalize_plan(
         curds=tuple(curds),
         context=context,
         parent_plan_ref=parent,
+        dependency_reasons=order.dependency_reasons,
+        exclusions=order.exclusions,
+        unchecked_files=order.unchecked_files,
     )
 
 

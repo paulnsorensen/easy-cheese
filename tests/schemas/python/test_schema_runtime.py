@@ -91,14 +91,14 @@ def test_registered_contract_schema_uris_publishes_the_generated_catalog() -> No
 
 
 def version(
-    schema_uri: str = PLAN_SCHEMA, *, major: str = "1", minor: str = "0"
+    schema_uri: str = PLAN_SCHEMA, *, major: str = "2", minor: str = "0"
 ) -> ContractVersion:
     return ContractVersion(schema_uri=schema_uri, major=major, minor=minor)
 
 
 def raw_plan(
     *,
-    major: object = "1",
+    major: object = "2",
     minor: object = "0",
     digest_minor: str = "0",
 ) -> dict[str, object]:
@@ -135,8 +135,14 @@ def raw_plan(
     unsigned_first_curd = as_dict(as_list(unsigned["curds"])[0])
     as_dict(unsigned_first_curd["scope"])["excluded_paths"] = []
     as_dict(unsigned_first_curd["lineage"])["source_curd_ids"] = []
+    unsigned_first_curd["writes"] = []
+    unsigned_first_curd["provides"] = []
+    unsigned_first_curd["needs"] = []
     unsigned["context"] = None
     unsigned["parent_plan_ref"] = None
+    unsigned["dependency_reasons"] = []
+    unsigned["exclusions"] = []
+    unsigned["unchecked_files"] = []
     raw["digest"] = canonical_digest(unsigned)
     return raw
 
@@ -152,6 +158,7 @@ def writer_plan() -> dict[str, object]:
                     "outcome": "Implement strict validation",
                     "scope": {"paths": ["src/runtime.py"]},
                     "outputs": ["Validated contract"],
+                    "writes": [],
                     "criteria": [
                         {
                             "description": "Unknown fields reject",
@@ -362,7 +369,7 @@ def test_registered_schemas_are_deterministic_draft_2020_12() -> None:
         "type": "string",
     }
     assert as_dict(contract_version_properties["major"]) == {
-        "const": "1",
+        "const": "2",
         "type": "string",
     }
     assert as_dict(contract_version_properties["minor"]) == {
@@ -580,8 +587,9 @@ def test_validate_contract_rejects_unknown_fields_before_domain_execution() -> N
 @pytest.mark.parametrize(
     ("major", "minor", "message"),
     [
-        ("2", "0", "unsupported contract version 2.0 for .*; expected 1.0"),
-        ("1", "2", "unsupported contract version 1.2 for .*; expected 1.0"),
+        ("3", "0", "unsupported contract version 3.0 for .*; expected 2.0"),
+        ("1", "0", "unsupported contract version 1.0 for .*; expected 2.0"),
+        ("2", "2", "unsupported contract version 2.2 for .*; expected 2.0"),
     ],
 )
 def test_validate_contract_rejects_unsupported_versions(
@@ -619,7 +627,7 @@ def test_validate_contract_rejects_huge_future_minor_as_typed_error() -> None:
 
     with pytest.raises(
         ContractValidationError,
-        match=r"unsupported contract version 1\.9+ for .*; expected 1\.0",
+        match=r"unsupported contract version 2\.9+ for .*; expected 2\.0",
     ):
         _ = validate_contract(
             raw_plan(minor=huge_minor),
@@ -670,14 +678,14 @@ def test_generated_schema_and_runtime_agree_on_path_and_version_boundaries() -> 
         r"^(?!/)(?!\.{1,2}$)(?!.*(?:^|/)\.\.(?:/|$))[\s\S]+$"
     )
     assert as_dict(version_schema["schema_uri"])["const"] == PLAN_SCHEMA
-    assert as_dict(version_schema["major"])["const"] == "1"
+    assert as_dict(version_schema["major"])["const"] == "2"
     assert as_dict(version_schema["minor"])["const"] == "0"
 
     valid = raw_plan()
     invalid_path = raw_plan()
     invalid_path_curd = as_dict(as_list(invalid_path["curds"])[0])
     as_dict(invalid_path_curd["scope"])["paths"] = ["src/../secrets"]
-    invalid_major = raw_plan(major="2")
+    invalid_major = raw_plan(major="1")
 
     assert _runtime_accepts(valid)
     assert not _runtime_accepts(invalid_path)
@@ -702,7 +710,7 @@ def test_nested_contract_version_schema_is_exact_for_each_enclosing_model() -> N
     assert (
         as_dict(version_schema["major"])["const"]
         == as_dict(nested_schema["major"])["const"]
-        == "1"
+        == "2"
     )
     assert (
         as_dict(version_schema["minor"])["const"]

@@ -8,18 +8,18 @@
       "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
       "supported_version": {
         "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-        "major": "1",
+        "major": "2",
         "minor": "0"
       },
       "input": {
         "contract_version": {
           "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-          "major": "1",
+          "major": "2",
           "minor": "0"
         },
         "plan_id": "plan-conformance",
         "revision": 1,
-        "digest": "sha256:c239ddb3c5af90e1c3ff0086eb6c63500a670df7d2c39b0d044bef5d0b3ffb3e",
+        "digest": "sha256:144ce1badcec65b6c6fe8c0f9dc03fcf6c3640f4c821c774dc2ac369fd57ecde",
         "objective": "Prove the shared contract",
         "curds": [
           {
@@ -69,13 +69,13 @@
       "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
       "supported_version": {
         "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-        "major": "1",
+        "major": "2",
         "minor": "0"
       },
       "input": {
         "contract_version": {
           "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-          "major": "1",
+          "major": "2",
           "minor": "0"
         },
         "plan_id": "plan-conformance",
@@ -122,13 +122,13 @@
       "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
       "supported_version": {
         "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-        "major": "1",
+        "major": "2",
         "minor": "0"
       },
       "input": {
         "contract_version": {
           "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-          "major": "2",
+          "major": "3",
           "minor": "0"
         },
         "plan_id": "plan-major",
@@ -165,7 +165,7 @@
       "expected": {
         "status": "reject",
         "error_type": "ContractValidationError",
-        "message": "unsupported contract version 2.0 for https://schemas.easy-cheese.dev/curd-plan; expected 1.0"
+        "message": "unsupported contract version 3.0 for https://schemas.easy-cheese.dev/curd-plan; expected 2.0"
       }
     },
     {
@@ -174,13 +174,13 @@
       "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
       "supported_version": {
         "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-        "major": "1",
+        "major": "2",
         "minor": "0"
       },
       "input": {
         "contract_version": {
           "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-          "major": "1",
+          "major": "2",
           "minor": "1"
         },
         "plan_id": "plan-minor",
@@ -217,7 +217,7 @@
       "expected": {
         "status": "reject",
         "error_type": "ContractValidationError",
-        "message": "unsupported contract version 1.1 for https://schemas.easy-cheese.dev/curd-plan; expected 1.0"
+        "message": "unsupported contract version 2.1 for https://schemas.easy-cheese.dev/curd-plan; expected 2.0"
       }
     },
     {
@@ -226,13 +226,13 @@
       "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
       "supported_version": {
         "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-        "major": "1",
+        "major": "2",
         "minor": "0"
       },
       "input": {
         "contract_version": {
           "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-          "major": "1",
+          "major": "2",
           "minor": "0"
         },
         "plan_id": "plan-invariant",
@@ -301,7 +301,8 @@
                       "description": "Runtime behavior passes",
                       "check": "pytest tests/test_runtime.py"
                     }
-                  ]
+                  ],
+                  "writes": []
                 }
               ]
             },
@@ -320,12 +321,12 @@
           "versions": {
             "https://schemas.easy-cheese.dev/planner-result": {
               "schema_uri": "https://schemas.easy-cheese.dev/planner-result",
-              "major": "1",
+              "major": "2",
               "minor": "0"
             },
             "https://schemas.easy-cheese.dev/curd-plan": {
               "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-              "major": "1",
+              "major": "2",
               "minor": "0"
             }
           },
@@ -389,7 +390,7 @@
         "host_invocation": {
           "contract_version": {
             "schema_uri": "https://schemas.easy-cheese.dev/planner-result",
-            "major": "1",
+            "major": "2",
             "minor": "0"
           },
           "request_id": "request-blocked",

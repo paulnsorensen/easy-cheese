@@ -50,7 +50,7 @@ wheels = [
 
 [[package]]
 name = "easy-cheese-schemas"
-version = "4.0.1"
+version = "5.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "attrs" },

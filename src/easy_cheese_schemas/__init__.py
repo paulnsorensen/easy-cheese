@@ -83,12 +83,14 @@ from easy_cheese_schemas.contracts import (  # wheypoint continuity types
     CriterionResultWriterView,
     CriterionWriterView,
     CurdDisposition,
+    CurdExclusion,
     CurdPlan,
     CurdPlanWriterView,
     CurdResult,
     CurdResultWriterView,
     RemediationCureWriterView,
     DeliverableWriterView,
+    DependencyReason,
     DiagnosisCause,
     DiagnosisCauseWriterView,
     DiagnosisDisposition,
@@ -154,6 +156,8 @@ from easy_cheese_schemas.contracts import (  # wheypoint continuity types
     SourceLocation,
     SourceLocationWriterView,
     SourcePlanRef,
+    SymbolState,
+    SymbolWrite,
     TransitionAction,
     UncertaintyScope,
     WheypointDelta,
@@ -168,6 +172,7 @@ from easy_cheese_schemas.contracts import (  # wheypoint continuity types
     WriterViewKind,
     derive_curd_disposition,
 )
+from easy_cheese_schemas.derivation import FileFacts, named_paths
 from easy_cheese_schemas.mold_cook import (
     MOLD_COOK_CONTRACTS,
     CookExecutionHold,
@@ -232,7 +237,7 @@ from easy_cheese_schemas.schema_runtime import (
     validate_curd_plan,
 )
 
-__version__ = "4.0.1"
+__version__ = "5.0.0"
 
 __all__ = [
     "AcceptedArtifact",
@@ -270,6 +275,7 @@ __all__ = [
     "CriterionResultWriterView",
     "CriterionWriterView",
     "CurdDisposition",
+    "CurdExclusion",
     "CurdPlan",
     "CurdPlanWriterView",
     "CurdRecord",
@@ -282,6 +288,7 @@ __all__ = [
     "FORK_TASTE_VERDICT_SCHEMA_URI",
     "DecomposedCurd",
     "DeliverableWriterView",
+    "DependencyReason",
     "DiagnosisCause",
     "DiagnosisCauseWriterView",
     "DiagnosisDisposition",
@@ -301,6 +308,7 @@ __all__ = [
     "EntryTransition",
     "EvidenceKind",
     "EvidenceRef",
+    "FileFacts",
     "FixCostNow",
     "GateFailure",
     "HANDBACK_STATUSES",
@@ -397,6 +405,8 @@ __all__ = [
     "SourceLocationWriterView",
     "SourcePlanRef",
     "StatusError",
+    "SymbolState",
+    "SymbolWrite",
     "Topology",
     "TransitionAction",
     "UncertaintyScope",
@@ -426,6 +436,7 @@ __all__ = [
     "load",
     "load_conformance_fixture",
     "materialize_planner_result",
+    "named_paths",
     "normalize_agent_output",
     "normalize_agent_value",
     "parse_mapping",

@@ -351,6 +351,9 @@ def test_curd_plan_signed_digest_covers_every_field_but_the_digest() -> None:
             "curds": signed.curds,
             "context": signed.context,
             "parent_plan_ref": signed.parent_plan_ref,
+            "dependency_reasons": signed.dependency_reasons,
+            "exclusions": signed.exclusions,
+            "unchecked_files": signed.unchecked_files,
         }
     )
     revised = CurdPlan.signed(
@@ -1054,6 +1057,7 @@ def test_agent_writer_view_cannot_supply_host_owned_plan_fields() -> None:
                             check="uv run pytest tests/test_contracts.py",
                         )
                     ],
+                    writes=[],
                 )
             ],
         ),
@@ -1107,7 +1111,9 @@ def test_writer_views_expose_only_agent_authored_fields() -> None:
         "outputs",
         "criteria",
         "input_keys",
-        "dependencies",
+        "writes",
+        "provides",
+        "needs",
     }
     assert set(attrs.fields_dict(ReviewFindingWriterView)) == {
         "severity",
