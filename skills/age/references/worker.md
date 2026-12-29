@@ -1,9 +1,13 @@
 # Dispatched reviewer
 
 Read this file when the router assigned you a subject, or another agent dispatched you with a review brief.
-Read `grading.md`, `dimensions.md`, and the rubric file of each dimension that you grade in the same read call.
+For a binding-only brief, follow the next paragraph and stop. Otherwise read `grading.md`, `dimensions.md`, and each applicable rubric in one call.
 Do not load the `/age` skill body.
 The coordinator owns the flow, reconciliation, the canonical report, and the handoff.
+
+For a binding-only brief, check only the named callers against the changed signature.
+Return the receiver, arguments, source locations and unknown dynamic keys. Never infer a safe binding from missing data.
+The coordinator resolves ambiguity and grades the evidence. Do not grade, edit, broaden the review or dispatch more workers.
 
 ## Subject procedures
 

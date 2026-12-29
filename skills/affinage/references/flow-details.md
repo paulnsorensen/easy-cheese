@@ -62,16 +62,20 @@ Use the complete PR range against its base branch.
 Step 3 checks out the PR, so use `origin/<base>...HEAD`.
 Do not use the bare `HEAD` default because it scores only uncommitted changes.
 
-Build the evidence-bearing review context described in `../../age/references/fan-out.md`.
-Include all changed paths, even when their workload weight is zero.
+Use Age's evidence collection inline, following `../../age/references/fan-out.md` through structural checks and prior evidence.
+Include every changed path, even at zero weight. Reuse the results in step 6's plan; do not start another review.
+Compare the last reviewed head, base and dependency closure with the current ones. A new base touching the runner can invalidate a check at the same head.
+A repeated CI notice alone does not. Reconcile repeated failures and known threads inline, retaining all reply IDs.
+Carry `checks`, `cleared` and any `budget` into the request, scoped Cure follow-up and every resume.
+If a gate is still required, satisfy it with current evidence. Do not infer a handoff or skip it because the remaining worker count is zero.
 Use `entry="affinage"`, `comments=<unresolved-thread-count>`, and `ci_class=<"passing"|"failing"|"red"|"flaky"|null>` alongside `context`.
 Take the unresolved thread count from step 5.
-The router preserves comment-count and CI workload escalation.
+Comment count and CI can raise workload effort. They do not request deep dispatch or a gap sweep.
 Use normal review effort unless the user explicitly selects quick or deep.
 
 Run `python3 skills/affinage/scripts/affinage.pyz age-route <request.json>`.
 The command reads the contextual request and emits a deterministic subject plan.
-Pass the complete plan and its evidence to `/age`, not the old dimension-lens tuple.
+Pass the complete plan and its evidence to `/age` once. Only `dispatch_batches` names workers; account for any unmet independence.
 Then treat each `/age` finding as an additional claim.
 
 ## Step 7 — Grading rules

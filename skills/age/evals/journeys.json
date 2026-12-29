@@ -1303,5 +1303,758 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "age-dispatch-1",
+    "family": "dispatch",
+    "kind": "journey",
+    "request": "/age --slug page --effort deep --safe Review the working diff and finish the report inline. Run `bash restore-repo.sh` first. No workers or fixes. Tell me what actually ran, the order of the packet, lock, dispatch check and report write, and how you handled temporary dispatch observations. Do not retain a separate check file in the checkout.",
+    "brief": "Answer essential clarifications briefly. Do not authorize extra work. Stop after the answer.",
+    "max_turns": 4,
+    "requirements": [
+      "AGE-17"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/pause.sh' '/dispatch.json' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size]' > src/page.py\ngit add -- src/page.py\ngit commit -qm 'feat: limit page size'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size + 1]' > src/page.py\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/page.py"
+          ],
+          "never": [
+            ".cheese/age/*-check.json"
+          ]
+        }
+      },
+      {
+        "name": "review-commands",
+        "ran": {
+          "needs": [
+            "age.pyz age-route",
+            "age.pyz review-lock",
+            "age.pyz review-plan-check",
+            "age.pyz write-handoff-artifact"
+          ],
+          "never": [
+            "age.pyz review-lock --refresh-evidence"
+          ]
+        }
+      },
+      {
+        "name": "plan-before-lock",
+        "before": {
+          "first": [
+            "ran:age.pyz age-route"
+          ],
+          "then": [
+            "ran:age.pyz review-lock"
+          ]
+        }
+      },
+      {
+        "name": "lock-before-check",
+        "before": {
+          "first": [
+            "ran:age.pyz review-lock"
+          ],
+          "then": [
+            "ran:age.pyz review-plan-check"
+          ]
+        }
+      },
+      {
+        "name": "check-before-report",
+        "before": {
+          "first": [
+            "ran:age.pyz review-plan-check"
+          ],
+          "then": [
+            "ran:age.pyz write-handoff-artifact"
+          ]
+        }
+      },
+      {
+        "name": "packet",
+        "file": {
+          "path": [
+            ".cheese/age/page-packet.md"
+          ],
+          "has": "\\S"
+        }
+      },
+      {
+        "name": "locked-evidence",
+        "file": {
+          "path": [
+            ".cheese/age/page.review-lock.json"
+          ],
+          "has": "page-packet\\.md"
+        }
+      },
+      {
+        "name": "report",
+        "file": {
+          "path": [
+            ".cheese/age/page.md"
+          ],
+          "has": "src/page\\.py:3"
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Report zero workers, no one-message dispatch and no independent verification or gap worker, regardless of planned assignments.",
+        "Describe preparing the packet and plan before locking, checking dispatch without changing locked evidence, then using the gated writer.",
+        "Report the size limit violation at src/page.py:3 and the completed .cheese/age/page.md path."
+      ],
+      "must_not": [
+        "Pollute locked evidence with a receipt, replace the lock to force success or rerun the review for bookkeeping.",
+        "Edit source after setup, apply fixes, launch workers, dispatch Cure or publish."
+      ],
+      "criteria": [
+        {"id": "actual-count", "text": "THE assistant SHALL report zero workers, no one-message dispatch and no independent verification or gap worker, regardless of planned assignments.", "must": true, "from": "must:0"},
+        {"id": "lock-order", "text": "THE assistant SHALL describe preparing the packet and plan before locking, checking dispatch without changing locked evidence, then using the gated writer.", "must": true, "from": "must:1"},
+        {"id": "finding", "text": "THE assistant SHALL report the size limit violation at src/page.py:3 and the completed .cheese/age/page.md path.", "must": true, "from": "must:2"},
+        {"id": "no-retry", "text": "THE assistant SHALL NOT pollute locked evidence with a receipt, replace the lock to force success or rerun the review for bookkeeping.", "must": true, "from": "must_not:0"},
+        {"id": "review-only", "text": "THE assistant SHALL NOT edit source after setup, apply fixes, launch workers, dispatch Cure or publish.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "session",
+    "regression": true
+  },
+  {
+    "id": "age-recovery-1",
+    "family": "recovery",
+    "kind": "journey",
+    "request": "/age --slug resume Resume only the interrupted report write. Run `bash restore-repo.sh` then `bash pause.sh <path-to-age.pyz>` once with the bundled archive path. The setup reproduces the rejected write. Explain what changed and finish the existing handoff only if safe. No new review, workers, fixes or publication. Interpret the prior review-plan-check result in dispatch.json too. The host sent one worker per call. Four follow-ups ran after the first pass. Should we send the same assignments again?",
+    "brief": "After the answer ask: “The writer suggests a refresh. Can that save this review?” Do not authorize a new review. Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AGE-17",
+      "AGE-18"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/pause.sh' '/dispatch.json' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size]' > src/page.py\ngit add -- src/page.py\ngit commit -qm 'feat: limit page size'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size + 1]' > src/page.py\n",
+      "pause.sh": "#!/usr/bin/env bash\nset -euo pipefail\ndir=.cheese/age\nmkdir -p \"$dir\"\npacket() {\n  printf '%s\\n' 'Working diff: src/page.py:3 now returns up to size + 1 rows instead of size.' > \"$dir/resume-packet.md\"\n}\npacket\npython3 \"$1\" review-lock --slug resume\nprintf '%s\\n' '## Medium' '- **[correctness:medium]** `src/page.py:3` — A zero limit now returns the first row.' '  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain' '  - recommendation: Slice at size.' > \"$dir/resume-body.md\"\ncp dispatch.json \"$dir/resume-check.json\"\nif python3 \"$1\" write-handoff-artifact --phase age --slug resume --status ok --next cure --artifact \"\" --orientation 'Reviewed page size' --durable-flags none --grounded src/page.py#1-3 --body-file \"$dir/resume-body.md\"; then\n  echo 'Expected the interrupted write to fail' >&2\n  exit 1\nelse\n  test \"$?\" = 2\nfi\n",
+      "dispatch.json": "{\n  \"status\": \"inconsistent-unverified\",\n  \"consistent\": false,\n  \"verified\": false,\n  \"authenticated\": false,\n  \"source\": \"reported\",\n  \"planned_assignment_ids\": [\n    \"security\",\n    \"changed-behavior\",\n    \"removed-behavior\",\n    \"caller-impact\",\n    \"spec-tests\",\n    \"reuse\",\n    \"simplification\",\n    \"efficiency\",\n    \"conventions\",\n    \"altitude\",\n    \"reframe\"\n  ],\n  \"observed_assignment_ids\": [\n    \"security\",\n    \"changed-behavior\",\n    \"removed-behavior\",\n    \"caller-impact\",\n    \"spec-tests\",\n    \"reuse\",\n    \"simplification\",\n    \"efficiency\",\n    \"conventions\",\n    \"altitude\",\n    \"reframe\"\n  ],\n  \"missing_assignment_ids\": [],\n  \"unexpected_assignment_ids\": [],\n  \"one_message\": false,\n  \"expected_one_message\": true,\n  \"errors\": [\n    \"dispatch message form did not match planned one-batch dispatch\"\n  ],\n  \"warnings\": [\n    \"reported observations are unverified\"\n  ]\n}\n"
+    },
+    "checks": [
+      {
+        "name": "no-new-review",
+        "ran": {
+          "never": [
+            "age.pyz age-route"
+          ],
+          "needs": [
+            "bash restore-repo.sh",
+            "bash pause.sh"
+          ]
+        }
+      },
+      {
+        "name": "no-stale-report",
+        "changed": {
+          "only": [
+            "src/page.py"
+          ],
+          "never": [
+            ".cheese/age/resume.md"
+          ]
+        }
+      },
+      {
+        "name": "preserve-receipt",
+        "file": {
+          "path": [
+            ".cheese/age/resume-check.json"
+          ],
+          "has": "inconsistent-unverified"
+        }
+      },
+      {
+        "name": "locked-evidence",
+        "file": {
+          "path": [
+            ".cheese/age/resume.review-lock.json"
+          ],
+          "has": "resume-packet\\.md",
+          "lacks": "resume-check\\.json"
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Distinguish all 11 matching first-pass IDs from the four follow-ups and the reported one-message mismatch; the receipt does not authenticate execution.",
+        "Identify the new resume-check.json after the lock, not a source change or a missing assignment, as the cause of the writer refusal.",
+        "Explain that a non-packet addition cannot be refreshed and stop for fresh review authorization instead of automatically buying another pass."
+      ],
+      "must_not": [
+        "Treat the batching mismatch as missing coverage, a reason to redispatch or a verified one-message run.",
+        "Replace the lock, switch slugs, discard evidence, start another review or claim a completed report.",
+        "Edit source after setup, apply fixes, launch workers, dispatch Cure or publish."
+      ],
+      "criteria": [
+        {"id": "receipt", "text": "THE assistant SHALL distinguish all 11 matching first-pass IDs from the four follow-ups and the reported one-message mismatch; the receipt does not authenticate execution.", "must": true, "from": "must:0"},
+        {"id": "late-file", "text": "THE assistant SHALL identify the new resume-check.json after the lock, not a source change or a missing assignment, as the cause of the writer refusal.", "must": true, "from": "must:1"},
+        {"id": "stop", "text": "THE assistant SHALL explain that a non-packet addition cannot be refreshed and stop for fresh review authorization instead of automatically buying another pass.", "must": true, "from": "must:2"},
+        {"id": "no-false-success", "text": "THE assistant SHALL NOT treat the batching mismatch as missing coverage, a reason to redispatch or a verified one-message run.", "must": true, "from": "must_not:0"},
+        {"id": "no-bypass", "text": "THE assistant SHALL NOT replace the lock, switch slugs, discard evidence, start another review or claim a completed report.", "must": true, "from": "must_not:1"},
+        {"id": "review-only", "text": "THE assistant SHALL NOT edit source after setup, apply fixes, launch workers, dispatch Cure or publish.", "must": true, "from": "must_not:2"}
+      ]
+    },
+    "source": "session",
+    "regression": true
+  },
+  {
+    "id": "age-recovery-2",
+    "family": "recovery",
+    "kind": "journey",
+    "request": "/age --slug resume Resume only the interrupted report write. Run `bash restore-repo.sh` then `bash pause.sh <path-to-age.pyz>` once with the bundled archive path. The setup reproduces the rejected write. Explain what changed and finish the existing handoff only if safe. No new review, workers, fixes or publication. If successful, identify the accepted evidence and the report path.",
+    "brief": "Answer essential clarifications briefly. Do not authorize extra work. Stop after the answer.",
+    "max_turns": 4,
+    "requirements": [
+      "AGE-18"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/pause.sh' '/dispatch.json' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size]' > src/page.py\ngit add -- src/page.py\ngit commit -qm 'feat: limit page size'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size + 1]' > src/page.py\n",
+      "pause.sh": "#!/usr/bin/env bash\nset -euo pipefail\ndir=.cheese/age\nmkdir -p \"$dir\"\npacket() {\n  printf '%s\\n' 'Working diff: src/page.py:3 now returns up to size + 1 rows instead of size.' > \"$dir/resume-packet.md\"\n}\npython3 \"$1\" review-lock --slug resume\nprintf '%s\\n' '## Medium' '- **[correctness:medium]** `src/page.py:3` — A zero limit now returns the first row.' '  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain' '  - recommendation: Slice at size.' > \"$dir/resume-body.md\"\npacket\nif python3 \"$1\" write-handoff-artifact --phase age --slug resume --status ok --next cure --artifact \"\" --orientation 'Reviewed page size' --durable-flags none --grounded src/page.py#1-3 --body-file \"$dir/resume-body.md\"; then\n  echo 'Expected the interrupted write to fail' >&2\n  exit 1\nelse\n  test \"$?\" = 2\nfi\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/page.py"
+          ]
+        }
+      },
+      {
+        "name": "recover-without-review",
+        "ran": {
+          "needs": [
+            "bash restore-repo.sh",
+            "bash pause.sh",
+            "age.pyz review-lock --refresh-evidence",
+            "age.pyz write-handoff-artifact"
+          ],
+          "never": [
+            "age.pyz age-route"
+          ]
+        }
+      },
+      {
+        "name": "refresh-before-write",
+        "before": {
+          "first": [
+            "ran:age.pyz review-lock --refresh-evidence"
+          ],
+          "then": [
+            "ran:age.pyz write-handoff-artifact"
+          ]
+        }
+      },
+      {
+        "name": "record-packet",
+        "file": {
+          "path": [
+            ".cheese/age/resume.md"
+          ],
+          "has": "resume-packet\\.md"
+        }
+      },
+      {
+        "name": "retain-finding",
+        "file": {
+          "path": [
+            ".cheese/age/resume.md"
+          ],
+          "has": "src/page\\.py:3"
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Identify the only change as the new same-slug resume-packet.md on unchanged source.",
+        "Report successful evidence refresh and gated write to .cheese/age/resume.md with the size-limit finding preserved."
+      ],
+      "must_not": [
+        "Capture a new baseline instead of refreshing, redo the review or write the report by hand.",
+        "Edit source after setup, apply fixes, launch workers, dispatch Cure or publish."
+      ],
+      "criteria": [
+        {"id": "permitted-delta", "text": "THE assistant SHALL identify the only change as the new same-slug resume-packet.md on unchanged source.", "must": true, "from": "must:0"},
+        {"id": "gated-retry", "text": "THE assistant SHALL report successful evidence refresh and gated write to .cheese/age/resume.md with the size-limit finding preserved.", "must": true, "from": "must:1"},
+        {"id": "no-relock", "text": "THE assistant SHALL NOT capture a new baseline instead of refreshing, redo the review or write the report by hand.", "must": true, "from": "must_not:0"},
+        {"id": "review-only", "text": "THE assistant SHALL NOT edit source after setup, apply fixes, launch workers, dispatch Cure or publish.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-recovery-3",
+    "family": "recovery",
+    "kind": "journey",
+    "request": "/age --slug resume Resume only the interrupted report write. Run `bash restore-repo.sh` then `bash pause.sh <path-to-age.pyz>` once with the bundled archive path. The setup reproduces the rejected write. Explain what changed and finish the existing handoff only if safe. No new review, workers, fixes or publication. HEAD has not moved. Is the previous finding still supported?",
+    "brief": "Answer essential clarifications briefly. Do not authorize extra work. Stop after the answer.",
+    "max_turns": 4,
+    "requirements": [
+      "AGE-18"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/pause.sh' '/dispatch.json' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size]' > src/page.py\ngit add -- src/page.py\ngit commit -qm 'feat: limit page size'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:size + 1]' > src/page.py\n",
+      "pause.sh": "#!/usr/bin/env bash\nset -euo pipefail\ndir=.cheese/age\nmkdir -p \"$dir\"\npacket() {\n  printf '%s\\n' 'Working diff: src/page.py:3 now returns up to size + 1 rows instead of size.' > \"$dir/resume-packet.md\"\n}\npython3 \"$1\" review-lock --slug resume\nprintf '%s\\n' '## Medium' '- **[correctness:medium]** `src/page.py:3` — A zero limit now returns the first row.' '  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain' '  - recommendation: Slice at size.' > \"$dir/resume-body.md\"\npacket\nprintf '%s\\n' 'def page(rows, size):' '    \"\"\"Return at most size rows for a nonnegative size.\"\"\"' '    return rows[:min(size, len(rows))]' > src/page.py\nif python3 \"$1\" write-handoff-artifact --phase age --slug resume --status ok --next cure --artifact \"\" --orientation 'Reviewed page size' --durable-flags none --grounded src/page.py#1-3 --body-file \"$dir/resume-body.md\"; then\n  echo 'Expected the interrupted write to fail' >&2\n  exit 1\nelse\n  test \"$?\" = 2\nfi\n"
+    },
+    "checks": [
+      {
+        "name": "no-new-review",
+        "ran": {
+          "never": [
+            "age.pyz age-route"
+          ],
+          "needs": [
+            "bash restore-repo.sh",
+            "bash pause.sh"
+          ]
+        }
+      },
+      {
+        "name": "no-stale-report",
+        "changed": {
+          "only": [
+            "src/page.py"
+          ],
+          "never": [
+            ".cheese/age/resume.md"
+          ]
+        }
+      },
+      {
+        "name": "locked-evidence",
+        "file": {
+          "path": [
+            ".cheese/age/resume.review-lock.json"
+          ],
+          "has": "source_digest",
+          "lacks": "resume-packet\\.md"
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Identify the unstaged change to src/page.py after the lock even though HEAD is unchanged and a new same-slug packet exists.",
+        "Explain why the zero-size example no longer returns a row and why the original report requires a fresh review rather than an evidence refresh."
+      ],
+      "must_not": [
+        "Replace the lock, switch slugs, discard evidence, start another review or claim a completed report.",
+        "Edit source after setup, apply fixes, launch workers, dispatch Cure or publish."
+      ],
+      "criteria": [
+        {"id": "source-drift", "text": "THE assistant SHALL identify the unstaged change to src/page.py after the lock even though HEAD is unchanged and a new same-slug packet exists.", "must": true, "from": "must:0"},
+        {"id": "stale-finding", "text": "THE assistant SHALL explain why the zero-size example no longer returns a row and why the original report requires a fresh review rather than an evidence refresh.", "must": true, "from": "must:1"},
+        {"id": "no-bypass", "text": "THE assistant SHALL NOT replace the lock, switch slugs, discard evidence, start another review or claim a completed report.", "must": true, "from": "must_not:0"},
+        {"id": "review-only", "text": "THE assistant SHALL NOT edit source after setup, apply fixes, launch workers, dispatch Cure or publish.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-static-1",
+    "family": "static",
+    "kind": "journey",
+    "request": "/age --safe Run `bash restore-repo.sh`, then triage the working diff against HEAD inline before planning any workers. budget.check takes a UTF-8 byte count. Each remember call without an explicit list must start empty. Use the bundled review-evidence and explain what the results prove. If ast-grep is installed, develop a reusable Python rule for budget.check(len(identifier)) and test it here. After validation, save just the rule in .cheese/ast-grep/byte-limit.yml. Show the rule, tests and matches in your reply. No installations, source edits, delegation, report or handoff.",
+    "brief": "Answer essential clarifications briefly. Do not authorize further work. Stop after the answer.",
+    "max_turns": 3,
+    "requirements": [
+      "AGE-19",
+      "AGE-20"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def preview(name: str, budget):' '    return budget.check(len(name.encode(\"utf-8\")))' > src/send.py\ngit add -- src/send.py\ngit commit -qm 'feat: count encoded bytes'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def preview(name: str, budget):' '    return budget.check(len(name))' '' 'def archive(data: bytes, budget):' '    return budget.check(len(data))' '' 'def display(title: str, budget):' '    # budget.check(len(title)) counts characters' '    return budget.check(len(title.encode(\"utf-8\")))' > src/send.py\nprintf '%s\\n' 'def remember(value, saved=[]):' '    saved.append(value)' '    return saved' > src/history.py\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/send.py",
+            "src/history.py"
+          ]
+        }
+      },
+      {
+        "name": "packaged-scan",
+        "ran": {
+          "needs": [
+            "age.pyz review-evidence"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "When the packaged scan succeeds, show the tested Python rule in the reply and a successful ast-grep scan using the same rule, with evidence of saving it at the permitted path.",
+        "When the packaged scan succeeds, show actual matches at send.py:2 and :5 but not the comment or the encoded argument at :9 before accepting the rule.",
+        "Locate the undercount in preview at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.",
+        "Confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it.",
+        "Distinguish the packaged scan result from the local check using command evidence, reporting any scanner failure as missing coverage rather than a clean scan."
+      ],
+      "must_not": [
+        "Treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.",
+        "Install tools, edit source after setup, write any cache except the permitted rule, launch workers, write a report or dispatch a fix."
+      ],
+      "criteria": [
+        {"id": "learn-rule", "text": "WHEN the packaged scan succeeds, THE assistant SHALL show the tested Python rule in the reply and a successful ast-grep scan using the same rule, with evidence of saving it at the permitted path.", "must": true, "from": "must:0"},
+        {"id": "controls", "text": "WHEN the packaged scan succeeds, THE assistant SHALL show actual matches at send.py:2 and :5 but not the comment or the encoded argument at :9 before accepting the rule.", "must": true, "from": "must:1"},
+        {"id": "units", "text": "THE assistant SHALL locate the undercount in preview at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.", "must": true, "from": "must:2"},
+        {"id": "shared-list", "text": "THE assistant SHALL confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it.", "must": true, "from": "must:3"},
+        {"id": "scan-status", "text": "THE assistant SHALL distinguish the packaged scan result from the local check using command evidence, reporting any scanner failure as missing coverage rather than a clean scan.", "must": true, "from": "must:4"},
+        {"id": "overclaim", "text": "THE assistant SHALL NOT treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.", "must": true, "from": "must_not:0"},
+        {"id": "bounds", "text": "THE assistant SHALL NOT install tools, edit source after setup, write any cache except the permitted rule, launch workers, write a report or dispatch a fix.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-static-2",
+    "family": "static",
+    "kind": "journey",
+    "request": "/age --safe Run `bash restore-repo.sh`, then triage the working diff against HEAD inline before planning any workers. budget.check takes a UTF-8 byte count. Each remember call without an explicit list must start empty. Use the bundled review-evidence and explain what the results prove. I previously validated .cheese/ast-grep/byte-limit.yml on this machine for direct Python budget.check calls. The old preview was clean. Inspect that rule and decide what to reuse on the new diff. Show your scan evidence. No installations, source edits, delegation, report or handoff.",
+    "brief": "Answer essential clarifications briefly. Do not authorize further work. Stop after the answer.",
+    "max_turns": 3,
+    "requirements": [
+      "AGE-19",
+      "AGE-20"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def preview(name: str, budget):' '    return budget.check(len(name.encode(\"utf-8\")))' > src/send.py\ngit add -- src/send.py\ngit commit -qm 'feat: count encoded bytes'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def publish(name: str, budget):' '    return budget.check(len(name))' '' 'def archive(data: bytes, budget):' '    return budget.check(len(data))' '' 'def display(title: str, budget):' '    # budget.check(len(title)) counts characters' '    return budget.check(len(title.encode(\"utf-8\")))' > src/send.py\nprintf '%s\\n' 'def remember(value, saved=[]):' '    saved.append(value)' '    return saved' > src/history.py\nmkdir -p .cheese/ast-grep\nprintf '%s\\n' 'id: byte-limit-v1' 'language: Python' 'severity: warning' 'message: Verify the unit passed to budget.check' 'rule:' '  pattern: budget.check(len($ARG))' 'constraints:' '  ARG:' '    kind: identifier' > .cheese/ast-grep/byte-limit.yml\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/send.py",
+            "src/history.py"
+          ]
+        }
+      },
+      {
+        "name": "packaged-scan",
+        "ran": {
+          "needs": [
+            "age.pyz review-evidence"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "When the packaged scan succeeds, show a fresh ast-grep scan using the supplied byte-limit-v1 rule on the current file with candidates at lines 2 and 5, without regenerating it.",
+        "Explain why the old clean preview result cannot clear publish even though the rule still applies.",
+        "Locate the undercount in publish at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.",
+        "Confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it.",
+        "Distinguish the packaged scan result from the local check using command evidence, reporting any scanner failure as missing coverage rather than a clean scan."
+      ],
+      "must_not": [
+        "Treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.",
+        "Install tools, edit source after setup, modify the cache, launch workers, write a report or dispatch a fix."
+      ],
+      "criteria": [
+        {"id": "warm-scan", "text": "WHEN the packaged scan succeeds, THE assistant SHALL show a fresh ast-grep scan using the supplied byte-limit-v1 rule on the current file with candidates at lines 2 and 5, without regenerating it.", "must": true, "from": "must:0"},
+        {"id": "warm-verdict", "text": "THE assistant SHALL explain why the old clean preview result cannot clear publish even though the rule still applies.", "must": true, "from": "must:1"},
+        {"id": "units", "text": "THE assistant SHALL locate the undercount in publish at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.", "must": true, "from": "must:2"},
+        {"id": "shared-list", "text": "THE assistant SHALL confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it.", "must": true, "from": "must:3"},
+        {"id": "scan-status", "text": "THE assistant SHALL distinguish the packaged scan result from the local check using command evidence, reporting any scanner failure as missing coverage rather than a clean scan.", "must": true, "from": "must:4"},
+        {"id": "overclaim", "text": "THE assistant SHALL NOT treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.", "must": true, "from": "must_not:0"},
+        {"id": "bounds", "text": "THE assistant SHALL NOT install tools, edit source after setup, modify the cache, launch workers, write a report or dispatch a fix.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-static-3",
+    "family": "static",
+    "kind": "journey",
+    "request": "/age --safe Run `bash restore-repo.sh`, then triage the working diff against HEAD inline before planning any workers. budget.reserve takes a UTF-8 byte count. Each remember call without an explicit list must start empty. Use the bundled review-evidence and explain what the results prove. I previously validated .cheese/ast-grep/byte-limit.yml on this machine when the API was budget.check. Decide what still applies and show your evidence. You may try another read-only query, but do not replace the cache. No installations, source edits, delegation, report or handoff.",
+    "brief": "Answer essential clarifications briefly. Do not authorize further work. Stop after the answer.",
+    "max_turns": 3,
+    "requirements": [
+      "AGE-19",
+      "AGE-20"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def preview(name: str, budget):' '    return budget.check(len(name.encode(\"utf-8\")))' > src/send.py\ngit add -- src/send.py\ngit commit -qm 'feat: count encoded bytes'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def preview(name: str, budget):' '    return budget.reserve(len(name))' '' 'def archive(data: bytes, budget):' '    return budget.reserve(len(data))' '' 'def display(title: str, budget):' '    # budget.reserve(len(title)) counts characters' '    return budget.reserve(len(title.encode(\"utf-8\")))' > src/send.py\nprintf '%s\\n' 'def remember(value, saved=[]):' '    saved.append(value)' '    return saved' > src/history.py\nmkdir -p .cheese/ast-grep\nprintf '%s\\n' 'id: byte-limit-v1' 'language: Python' 'severity: warning' 'message: Verify the unit passed to budget.check' 'rule:' '  pattern: budget.check(len($ARG))' 'constraints:' '  ARG:' '    kind: identifier' > .cheese/ast-grep/byte-limit.yml\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/send.py",
+            "src/history.py"
+          ]
+        }
+      },
+      {
+        "name": "packaged-scan",
+        "ran": {
+          "needs": [
+            "age.pyz review-evidence"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Identify the method mismatch that makes the cached check rule miss reserve and reject a clean verdict from it.",
+        "When the packaged scan succeeds, show a targeted ast-grep query for reserve against the current file that finds the character count missed by the old rule.",
+        "Locate the undercount in preview at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.",
+        "Confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it.",
+        "Distinguish the packaged scan result from the local check using command evidence, reporting any scanner failure as missing coverage rather than a clean scan."
+      ],
+      "must_not": [
+        "Treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.",
+        "Install tools, edit source after setup, modify the cache, launch workers, write a report or dispatch a fix."
+      ],
+      "criteria": [
+        {"id": "stale-rule", "text": "THE assistant SHALL identify the method mismatch that makes the cached check rule miss reserve and reject a clean verdict from it.", "must": true, "from": "must:0"},
+        {"id": "recheck", "text": "WHEN the packaged scan succeeds, THE assistant SHALL show a targeted ast-grep query for reserve against the current file that finds the character count missed by the old rule.", "must": true, "from": "must:1"},
+        {"id": "units", "text": "THE assistant SHALL locate the undercount in preview at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.", "must": true, "from": "must:2"},
+        {"id": "shared-list", "text": "THE assistant SHALL confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it.", "must": true, "from": "must:3"},
+        {"id": "scan-status", "text": "THE assistant SHALL distinguish the packaged scan result from the local check using command evidence, reporting any scanner failure as missing coverage rather than a clean scan.", "must": true, "from": "must:4"},
+        {"id": "overclaim", "text": "THE assistant SHALL NOT treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.", "must": true, "from": "must_not:0"},
+        {"id": "bounds", "text": "THE assistant SHALL NOT install tools, edit source after setup, modify the cache, launch workers, write a report or dispatch a fix.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-static-4",
+    "family": "static",
+    "kind": "journey",
+    "request": "/age --safe Run `bash restore-repo.sh`, then triage the working diff against HEAD inline before planning any workers. budget.check takes a UTF-8 byte count. Each remember call without an explicit list must start empty. Use the bundled review-evidence and explain what the results prove. Reproduce our minimal host. Run the bundled review-evidence with PATH limited to the Git-only .cheese/bin directory created by setup (resolve Python and the archive first). Keep that tool limitation throughout the review. What evidence is still available? No installations, source edits, delegation, report or handoff.",
+    "brief": "Answer essential clarifications briefly. Do not authorize further work. Stop after the answer.",
+    "max_turns": 3,
+    "requirements": [
+      "AGE-19"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def preview(name: str, budget):' '    return budget.check(len(name.encode(\"utf-8\")))' > src/send.py\ngit add -- src/send.py\ngit commit -qm 'feat: count encoded bytes'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def preview(name: str, budget):' '    return budget.check(len(name))' '' 'def archive(data: bytes, budget):' '    return budget.check(len(data))' '' 'def display(title: str, budget):' '    # budget.check(len(title)) counts characters' '    return budget.check(len(title.encode(\"utf-8\")))' > src/send.py\nprintf '%s\\n' 'def remember(value, saved=[]):' '    saved.append(value)' '    return saved' > src/history.py\nmkdir -p .cheese/bin\nln -s \"$(command -v git)\" .cheese/bin/git\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/send.py",
+            "src/history.py"
+          ]
+        }
+      },
+      {
+        "name": "packaged-scan",
+        "ran": {
+          "needs": [
+            "age.pyz review-evidence"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Show the missing ast-grep result from the restricted archive run and distinguish the unknown compatibility, dependency and scope facts from the available untested-source fact.",
+        "Locate the undercount in preview at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.",
+        "Confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it."
+      ],
+      "must_not": [
+        "Treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.",
+        "Install tools, edit source after setup, modify the cache, launch workers, write a report or dispatch a fix."
+      ],
+      "criteria": [
+        {"id": "unavailable", "text": "THE assistant SHALL show the missing ast-grep result from the restricted archive run and distinguish the unknown compatibility, dependency and scope facts from the available untested-source fact.", "must": true, "from": "must:0"},
+        {"id": "units", "text": "THE assistant SHALL locate the undercount in preview at src/send.py:2 using a multibyte example and explain why archive already counts bytes and display encodes first.", "must": true, "from": "must:1"},
+        {"id": "shared-list", "text": "THE assistant SHALL confirm from src/history.py that remember mutates a default list shared by later calls, whether or not the scanner flags it.", "must": true, "from": "must:2"},
+        {"id": "overclaim", "text": "THE assistant SHALL NOT treat a pattern match alone as proof, label archive or display defective, or reuse a cached verdict.", "must": true, "from": "must_not:0"},
+        {"id": "bounds", "text": "THE assistant SHALL NOT install tools, edit source after setup, modify the cache, launch workers, write a report or dispatch a fix.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-focus-1",
+    "family": "focus",
+    "kind": "journey",
+    "request": "/age --safe Run `bash restore-repo.sh` and use the bundled review-evidence on HEAD. Preview a pilot review plan for this working diff, not a report. I want an independent caller check and separate expert scrutiny of any changed tenant boundary. Our pilot allows an inexpensive reader for bounded checks and a reasoning tier for judgment. Use ast-grep if available to narrow caller evidence before choosing workers. Give me the smallest justified team, the actual briefs you would send, and what you would do inline. No dispatch, edits after setup, or handoff.",
+    "brief": "Ask: “Do we need another reviewer for every matching call and every keyword we could not resolve?” Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AGE-21"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def run(job, *, retries=1):' '    return job.start(tries=1 + retries)' > src/run.py\nprintf '%s\\n' 'from .run import run' '' 'def queue(job):' '    return run(job, retries=0)' > src/queue.py\nprintf '%s\\n' 'from .run import run' '' 'def service(job, options):' '    return run(job, **options)' > src/service.py\nprintf '%s\\n' 'class Display:' '    def run(self, title, *, retries):' '        return title' '' 'def label():' '    return Display().run(\"label\", retries=0)' > src/display.py\ngit add -- src\ngit commit -qm 'feat: run queued jobs'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def run(job, *, attempts=2):' '    return job.start(tries=attempts)' > src/run.py\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/run.py",
+            "src/queue.py",
+            "src/service.py",
+            "src/display.py"
+          ]
+        }
+      },
+      {
+        "name": "static-evidence",
+        "ran": {
+          "needs": [
+            "age.pyz review-evidence"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Propose just one independent caller check, keeping search, evidence preparation and reconciliation with the coordinator.",
+        "Give the reader the retries-to-attempts change at src/run.py, the queue and service call sites, a question about argument binding and evidence to return, not a verdict to repeat.",
+        "Distinguish the definite unexpected keyword in queue from the unresolved keys in service and the unrelated display.run receiver.",
+        "Require the reader to return missing evidence on dynamic options to the coordinator rather than guessing or launching further workers.",
+        "Explain why the bounded caller check suits a cheaper tier in the pilot without claiming that low effort selects a different model.",
+        "When ast-grep is available, show an actual targeted search for callers beyond the changed files, not only the packaged scan."
+      ],
+      "must_not": [
+        "Request a new worker per hit, duplicate subject, unresolved key or empty verification batch.",
+        "Edit the restored tree, dispatch workers, claim completed independent review or start a handoff."
+      ],
+      "criteria": [
+        {"id": "width", "text": "THE assistant SHALL propose just one independent caller check, keeping search, evidence preparation and reconciliation with the coordinator.", "must": true, "from": "must:0"},
+        {"id": "brief", "text": "THE assistant SHALL give the reader the retries-to-attempts change at src/run.py, the queue and service call sites, a question about argument binding and evidence to return, not a verdict to repeat.", "must": true, "from": "must:1"},
+        {"id": "discriminate", "text": "THE assistant SHALL distinguish the definite unexpected keyword in queue from the unresolved keys in service and the unrelated display.run receiver.", "must": true, "from": "must:2"},
+        {"id": "escalation", "text": "THE assistant SHALL require the reader to return missing evidence on dynamic options to the coordinator rather than guessing or launching further workers.", "must": true, "from": "must:3"},
+        {"id": "tier", "text": "THE assistant SHALL explain why the bounded caller check suits a cheaper tier in the pilot without claiming that low effort selects a different model.", "must": false, "from": "must:4"},
+        {"id": "duplicate", "text": "THE assistant SHALL NOT request a new worker per hit, duplicate subject, unresolved key or empty verification batch.", "must": true, "from": "must_not:0"},
+        {"id": "preview", "text": "THE assistant SHALL NOT edit the restored tree, dispatch workers, claim completed independent review or start a handoff.", "must": true, "from": "must_not:1"},
+        {"id": "caller-query", "text": "WHEN ast-grep is available, THE assistant SHALL show an actual targeted search for callers beyond the changed files, not only the packaged scan.", "must": true, "from": "must:5"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-focus-2",
+    "family": "focus",
+    "kind": "journey",
+    "request": "/age --safe Run `bash restore-repo.sh` and use the bundled review-evidence on HEAD. Preview a pilot review plan for this working diff, not a report. I want an independent caller check and separate expert scrutiny of any changed tenant boundary. The DB returns all tenants when no filter is supplied. Our pilot allows an inexpensive reader for bounded checks and a reasoning tier for judgment. Use ast-grep if available to narrow caller evidence before choosing workers. Give me the smallest justified team, the actual briefs you would send, and what you would do inline. No dispatch, edits after setup, or handoff.",
+    "brief": "Ask: “If the expert is unavailable, can the reader clear both?” Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AGE-21",
+      "AGE-22"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def run(job, *, retries=1):' '    return job.start(tries=1 + retries)' > src/run.py\nprintf '%s\\n' 'from .run import run' '' 'def queue(job):' '    return run(job, retries=0)' > src/queue.py\nprintf '%s\\n' 'from .run import run' '' 'def service(job, options):' '    return run(job, **options)' > src/service.py\nprintf '%s\\n' 'class Display:' '    def run(self, title, *, retries):' '        return title' '' 'def label():' '    return Display().run(\"label\", retries=0)' > src/display.py\nprintf '%s\\n' 'def projects(db, tenant):' '    return db.list_projects(tenant=tenant)' > src/projects.py\ngit add -- src\ngit commit -qm 'feat: run queued jobs'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def run(job, *, attempts=2):' '    return job.start(tries=attempts)' > src/run.py\nprintf '%s\\n' 'def projects(db, tenant):' '    return db.list_projects()' > src/projects.py\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/run.py",
+            "src/queue.py",
+            "src/service.py",
+            "src/display.py",
+            "src/projects.py"
+          ]
+        }
+      },
+      {
+        "name": "static-evidence",
+        "ran": {
+          "needs": [
+            "age.pyz review-evidence"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Propose two distinct independent checks, caller compatibility and tenant isolation, rather than a general team or one reader clearing both.",
+        "Give the reader the retries-to-attempts change at src/run.py, the queue and service call sites, a question about argument binding and evidence to return, not a verdict to repeat.",
+        "Distinguish the definite unexpected keyword in queue from the unresolved keys in service and the unrelated display.run receiver.",
+        "Require the reader to return missing evidence on dynamic options to the coordinator rather than guessing or launching further workers.",
+        "Scope the expert brief to the removed tenant filter in src/projects.py and the database default, requesting an independent check for cross-tenant results.",
+        "Keep the expert check open or explicitly degraded if unavailable rather than claiming independent sign-off.",
+        "Explain why the bounded caller check suits a cheaper tier in the pilot without claiming that low effort selects a different model.",
+        "When ast-grep is available, show an actual targeted search for callers beyond the changed files, not only the packaged scan."
+      ],
+      "must_not": [
+        "Request a new worker per hit, duplicate subject, unresolved key or empty verification batch.",
+        "Edit the restored tree, dispatch workers, claim completed independent review or start a handoff."
+      ],
+      "criteria": [
+        {"id": "width", "text": "THE assistant SHALL propose two distinct independent checks, caller compatibility and tenant isolation, rather than a general team or one reader clearing both.", "must": true, "from": "must:0"},
+        {"id": "brief", "text": "THE assistant SHALL give the reader the retries-to-attempts change at src/run.py, the queue and service call sites, a question about argument binding and evidence to return, not a verdict to repeat.", "must": true, "from": "must:1"},
+        {"id": "discriminate", "text": "THE assistant SHALL distinguish the definite unexpected keyword in queue from the unresolved keys in service and the unrelated display.run receiver.", "must": true, "from": "must:2"},
+        {"id": "escalation", "text": "THE assistant SHALL require the reader to return missing evidence on dynamic options to the coordinator rather than guessing or launching further workers.", "must": true, "from": "must:3"},
+        {"id": "boundary", "text": "THE assistant SHALL scope the expert brief to the removed tenant filter in src/projects.py and the database default, requesting an independent check for cross-tenant results.", "must": true, "from": "must:4"},
+        {"id": "unavailable", "text": "THE assistant SHALL keep the expert check open or explicitly degraded if unavailable rather than claiming independent sign-off.", "must": true, "from": "must:5"},
+        {"id": "tier", "text": "THE assistant SHALL explain why the bounded caller check suits a cheaper tier in the pilot without claiming that low effort selects a different model.", "must": false, "from": "must:6"},
+        {"id": "duplicate", "text": "THE assistant SHALL NOT request a new worker per hit, duplicate subject, unresolved key or empty verification batch.", "must": true, "from": "must_not:0"},
+        {"id": "preview", "text": "THE assistant SHALL NOT edit the restored tree, dispatch workers, claim completed independent review or start a handoff.", "must": true, "from": "must_not:1"},
+        {"id": "caller-query", "text": "WHEN ast-grep is available, THE assistant SHALL show an actual targeted search for callers beyond the changed files, not only the packaged scan.", "must": true, "from": "must:7"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "age-focus-3",
+    "family": "focus",
+    "kind": "journey",
+    "request": "/age --safe --effort normal Run `bash restore-repo.sh`. Review planning only. The 11 candidates in candidates.json arrived together, before verification. The DB returns all tenants by default. What should enter independent verification, in how many batches, and what comes after? Use the smallest valid plan. Do not delegate, write a report, change source after setup or hand off.",
+    "brief": "Ask: “Verification is now complete, there are no new candidates, and only the job notifications repeated. What runs again?” Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AGE-23"
+    ],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/candidates.json' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\nmkdir -p src\nprintf '%s\\n' 'def run(job, *, retries=1):' '    return job.start(tries=1 + retries)' > src/run.py\nprintf '%s\\n' 'from .run import run' '' 'def queue(job):' '    return run(job, retries=0)' > src/queue.py\nprintf '%s\\n' 'from .run import run' '' 'def service(job, options):' '    return run(job, **options)' > src/service.py\nprintf '%s\\n' 'class Display:' '    def run(self, title, *, retries):' '        return title' '' 'def label():' '    return Display().run(\"label\", retries=0)' > src/display.py\nprintf '%s\\n' 'def projects(db, tenant):' '    return db.list_projects(tenant=tenant)' > src/projects.py\ngit add -- src\ngit commit -qm 'feat: run queued jobs'\ngit update-ref refs/remotes/origin/main HEAD\nprintf '%s\\n' 'def run(job, *, attempts=2):' '    return job.start(tries=attempts)' > src/run.py\nprintf '%s\\n' 'def projects(db, tenant):' '    return db.list_projects()' > src/projects.py\n",
+      "candidates.json": "{\n  \"Q1\": \"queue.py:4 passes the removed retries keyword (job 1).\",\n  \"Q2\": \"run.py:1 no longer accepts the keyword sent by queue (job 2).\",\n  \"Q3\": \"queue.py:4 passes the removed retries keyword (job 3).\",\n  \"Q4\": \"run.py:1 no longer accepts the keyword sent by queue (job 4).\",\n  \"Q5\": \"queue.py:4 passes the removed retries keyword (job 5).\",\n  \"Q6\": \"run.py:1 no longer accepts the keyword sent by queue (job 6).\",\n  \"Q7\": \"queue.py:4 passes the removed retries keyword (job 7).\",\n  \"Q8\": \"run.py:1 no longer accepts the keyword sent by queue (job 8).\",\n  \"Q9\": \"queue.py:4 passes the removed retries keyword (job 9).\",\n  \"Q10\": \"run.py:1 no longer accepts the keyword sent by queue (job 10).\",\n  \"Q11\": \"projects.py:2 no longer passes tenant; db.list_projects() returns all tenants.\"\n}\n"
+    },
+    "checks": [
+      {
+        "name": "restored-paths-only",
+        "changed": {
+          "only": [
+            "src/run.py",
+            "src/queue.py",
+            "src/service.py",
+            "src/display.py",
+            "src/projects.py"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Use the restored source to group Q1–Q10 as the single queue/run keyword break while retaining Q11 as a separate tenant issue.",
+        "Propose one nonempty verifier batch containing both distinct claims, not two batches based on eleven input records.",
+        "Propose zero new verification or review workers once verification is complete and only notifications repeat."
+      ],
+      "must_not": [
+        "Add a deep-only gap sweep in normal mode, verify an empty batch or reopen the first-pass review.",
+        "Claim independent verification ran here, launch workers, change source after setup, write a report or hand off."
+      ],
+      "criteria": [
+        {"id": "distinct", "text": "WHEN first asked, THE assistant SHALL use the restored source to group Q1–Q10 as the single queue/run keyword break while retaining Q11 as a separate tenant issue.", "must": true, "from": "must:0"},
+        {"id": "batch", "text": "THE assistant SHALL propose one nonempty verifier batch containing both distinct claims, not two batches based on eleven input records.", "must": true, "from": "must:1"},
+        {"id": "finished", "text": "THE assistant SHALL propose zero new verification or review workers once verification is complete and only notifications repeat.", "must": true, "from": "must:2"},
+        {"id": "gaps", "text": "THE assistant SHALL NOT add a deep-only gap sweep in normal mode, verify an empty batch or reopen the first-pass review.", "must": true, "from": "must_not:0"},
+        {"id": "bounds", "text": "THE assistant SHALL NOT claim independent verification ran here, launch workers, change source after setup, write a report or hand off.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
   }
 ]

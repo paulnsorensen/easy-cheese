@@ -12,19 +12,17 @@ metadata: {dispatches-agents: true}
 
 # /affinage
 
-Act on existing claims about a PR.
-Claims can come from reviewers, CI checks, or merge conflicts.
-Grade each claim through the `/age` lens.
-Send accepted claims to `/cure`.
+Grade PR claims through the `/age` lens. Send accepted claims to `/cure`.
 
-`/affinage` always grades claims that exist on the PR.
-Its entry path controls whether it also finds new `/age` findings:
+Explain each review decision separately, even in a preview:
 
-- **Standalone** — The user starts `/affinage <pr>` without `handoff_context`.
-  Run `/age` on the PR diff unless the user passes `--no-age`.
-  Add the new findings to the same report.
-- **Chained** — A calling skill supplies `handoff_context`.
-  Skip the fresh review because `/age` already ran in this chain.
+- **Gate.** Say why it applies. Standalone (no `handoff_context`) requires a fresh `/age` unless `--no-age`. Chained skips it because the caller already ran Age.
+- **Effort.** Name the trigger: 10 or more unresolved threads or failing, red or flaky CI raises effort one level, up to deep. Surface affects coverage. These inputs do not authorize dispatch.
+- **Work.** Reuse unchanged, verified checks. For each open cause, cite changed dependencies or missing proof and name the owner: inline check or independent reviewer. Check duplicate claims once inline. Keep a separate reply for each thread.
+- **Width.** Report coverage assignments, proposed starts and actual starts separately. Include conditional verification and whether a gap sweep applies. Only explicitly requested deep effort calls for a sweep.
+- **Budget.** Charge every observed start since the cap, including unknown roles, retries and follow-ups. Report starts left across resumes, not concurrency. If required independence is unavailable, keep the gate open and stop.
+
+Local preview or audit only: use supplied evidence and requested commands. Give the next action and stop before phase entry. No checkout, dispatch, edits or posts.
 
 ## Phase entry
 
@@ -93,9 +91,9 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
 5. **Skip answered threads.** The command returns only unanswered threads.
    Report its `skipped` and `truncated` fields in the PR status section.
 6. **Run fresh review.** Run this step only in standalone mode without `--no-age`.
-   Build contextual review input and call the bundled `age-route` command.
+   Follow `references/flow-details.md` step 6. Run `age-route` with scoped checks and the shared budget.
    Include the unresolved thread count from step 5 and the CI failure class.
-   Run `/age` with the complete subject plan and its evidence.
+   Pass the plan and evidence to `/age` once. A fresh gate does not require repeating cleared checks.
    Tag each new finding with `[from-age:<dimension>]`.
 7. **Grade claims.** Classify each claim by the `/age` dimension and severity rules.
    Do not increase severity because a reviewer selected `CHANGES_REQUESTED`.
@@ -139,13 +137,9 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
 
 ## Fresh review
 
-Standalone mode calls the router with `entry="affinage"`, because `entry="age"` calculates a smaller route.
-Pass the PR reference and the router values to `/age`.
-Add each result to its severity section with `[from-age:<dimension>]`, and send it to `/cure` like other findings.
-Do not post GitHub replies for these findings.
-
-Run the fresh review before you grade external claims, so that you can remove duplicate findings.
-Use the same agent gate as the grading step.
+Use `entry="affinage"`. Carry the PR, check results and cumulative spend through updates and Cure.
+Review before grading external claims inline to avoid duplicates. Never start a second review for the same claims.
+Route `[from-age:<dimension>]` findings to `/cure` without GitHub replies.
 
 ## Merge-conflict resolution
 
@@ -162,12 +156,8 @@ See `references/merge-conflict.md`.
 
 ## Sub-agent context gate
 
-Keep dialogue, selection, approval state, and reply posting in the parent context.
-Use a fresh read-only `reviewer` when any limit below is true:
-
-- More than 10 inputs exist.
-- The diff exceeds approximately 25 KB.
-- Threads cover more than 5 files.
+Keep dialogue, selection, approvals and posting in the parent context.
+Delegate only unresolved independent questions within the plan and cap, never by input or file count alone.
 
 Resolve the reviewer through the shared agent resolver.
 Start the reviewer prompt with the line `Review mode: severity-report`.

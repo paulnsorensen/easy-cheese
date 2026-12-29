@@ -1,7 +1,8 @@
 # Age fan-out router
 
-The implemented `/age` router is a contextual planner, not the old
-dimension-lens scorer. `src/easy_cheese/shared/fanout/age_route.py::route()`
+The Age fan-out router separates review coverage from worker starts. Age and
+Affinage can keep assignments inline and reuse a clean review check without
+skipping changed callers. `src/easy_cheese/shared/fanout/age_route.py::route()`
 validates a canonical context record and emits a versioned plan with
 assignments, subject dispositions, rationale, workload effort, verification
 work, and capability-degradation details. This is a clean break: the current
@@ -36,7 +37,7 @@ The `/age` report has seventeen finding dimensions, the values of
 severity, location, and fix-cost rules, and `dimensions.md` keeps the `/age`
 commands and the finding form. The four 4.0.0 rubrics are
 `dimension-tests.md`, `dimension-compat.md`, `dimension-scope.md`, and
-`dimension-dependencies.md`. A dispatched worker reads `worker.md`, `grading.md`,
+`dimension-dependencies.md`. A grading worker reads `worker.md`, `grading.md`,
 `dimensions.md`, and the rubric files of its assignment, not the `/age` body. A subject may emit several
 dimensions, and different subjects may surface one underlying defect; the
 coordinator reconciles those overlaps.
@@ -135,16 +136,12 @@ remove paths from context, or replace semantic risk evidence:
 | `normal` | 1 | up to 2 | up to 5 |
 | `deep` | up to 3 | up to 5 | full relevant subject separation |
 
-These are allowances, not quotas. Quick mode combines ordinary work with the
-protected subjects instead of reserving them independently. Under policy
-`age-review-plan.v3`, normal effort on a small surface (score below 60) also
-folds `conventions`, `altitude`, and `reframe` into the general reviewer. The
-plan still assigns all three, even one marked not applicable, and records
-`protected-folded:small-band`. Normal effort on a medium or large surface,
-and deep effort at every size, reserve a separate reviewer for each protected
-subject. A mandatory risk specialist is a protected addition and
-may exceed the ordinary allowance; the plan records that reason and gives the
-risk assignment high worker effort.
+These are coverage allowances, not worker counts. Quick reviews fold protected
+work into ordinary work. Normal reviews below 60 fold `conventions`, `altitude`
+and `reframe` into the general assignment and record `protected-folded:small-band`.
+Normal reviews at 60 or above and all deep reviews give each protected subject
+a separate assignment. Risk and focused checks can exceed the ordinary
+allowance, never an explicit worker cap.[^dispatch]
 
 Risk flags map to procedures. Authentication, secrets, crypto, and tenant
 isolation require `security`; payments, ledgers, irreversible effects,
@@ -155,11 +152,10 @@ changes require `caller-impact`; weak integration coverage requires
 require `efficiency`. Unknown risk remains visible as uncertainty and keeps
 the affected general assignment cautious.
 
-Optional specialists are extracted in this priority order:
-`security`, `caller-impact`, `removed-behavior`, `spec-tests`, `efficiency`,
-`reuse`, `simplification`. Outside full separation,
-`changed-behavior` stays in the general assignment rather than becoming an
-optional specialist. Deep reviews of a large surface and every `overall`
+After extracting risks and focused checks, assign any remaining optional
+slots in this order: `security`, `caller-impact`, `removed-behavior`,
+`spec-tests`, `efficiency`, `reuse`, `simplification`.
+Deep reviews of a large surface and every `overall`
 review use full relevant-subject separation. Overall scope assigns every
 subject, while diff scope uses evidence-backed applicability.
 
@@ -179,28 +175,47 @@ other normal or deep diff plan.
 
 ## Dispatch, verification, and degradation
 
-The plan records desired assignments before host restrictions and actual
-assignments after them. If the invocation is a sub-agent or the host cannot
-fan out, independent assignments collapse into one combined assignment with a
-`degraded_reason`; the plan retains `desired_assignments` and
-`desired_n`. It must never claim that protected subjects received independent
-review when the host could not provide it.
+In `age-review-plan.v4`, `dispatch_batches` and `inline_ids` partition the
+assignments. `n` counts planned first-pass starts, not completed work. A CI
+failure can raise effort without buying another reader. Only explicit deep
+or overall requests dispatch the whole separation plan. Only a request for
+deep effort adds a gap sweep.[^dispatch]
 
-The plan records dispatch batches and candidate verification batches. The
-coordinator reconciles findings by underlying defect, not only by file and
-line. Quick and normal reviews have no gap sweep. Deep review runs a fresh
-gap sweep after verification and verifies any new candidates.
-Persist the complete route output at `.cheese/age/<slug>-plan.json`. The
-resolution record carries the plan path, policy version, input digest, planned
-assignments, and observed dispatch. Keep observed dispatch separate from the
-planner's desired assignments.
+For other diffs, group planned checks by subject. Give unresolved risks
+priority. Only a mechanical caller binding check without risk can use the
+cheap tier. With no question list and no specialist needed, standalone Age
+defaults to a general reader when available; Affinage keeps triage inline.
+A sub-agent or a host without fan-out keeps combined coverage inline. Report
+`unmet_independence` rather than claiming independent review.[^dispatch]
 
-`review-plan-check` compares reported assignment IDs and one-message/batch
-shape with the plan. It is a consistency check, not an authentication
-mechanism: `verified` and `authenticated` remain false even for a
-host-reported observation. A null observation is `unobserved`; a reported
-observation remains unverified. Mismatches require reconciliation or an
-explicitly incomplete review, never a success claim.
+### When can Affinage reuse a clean review check?
+
+Cite a completed clean check in `cleared`. Recompute `checks` with current
+source, callers, dependencies and contract hashes. The key also binds the
+question, policy, targets, risk and evidence. Silence or missing dependencies
+do not count. The router matches keys; the coordinator must verify the
+evidence and input set. Reuse a tested ast-grep rule, not old scan results.[^reuse]
+
+### Which reviewer prompts need the severity-report mode?
+
+Start first-pass and deep-sweep reviewer prompts with `Review mode: severity-report`.
+A binding-only reader supplies evidence, not a grade. A reviewer who cannot
+show safety or name a failure or design cost returns an open question.
+Report its location and missing evidence as not verified under `## Confidence`.
+Do not send it to verification or reuse it as a clean check. A concrete
+failure remains a finding even when a sibling file has the same defect.[^questions]
+
+### What happens after the plan?
+
+Carry `budget.limit` and actual `spent` across phases and resumes. Reserve
+before each start, including verification and gap work. Concurrency only
+limits a batch. Merge duplicate claims before requesting independent checks.
+Save the request, plan, instructions and packet **before** `review-lock`.
+After the lock succeeds, dispatch, then pipe the plan and actual observations
+to `review-plan-check` before the report writer. No separate receipt: adding
+one changes locked evidence. The check cannot authenticate events. Record a
+message mismatch without repeating work. Stop on source drift or changed
+non-packet evidence. Refresh only for a newly added packet for this slug.[^lock]
 
 ## Runtime and CLI
 
@@ -237,6 +252,16 @@ arguments before constructing the command.
   workload-estimate decision, not the current Age subject policy.
 - [../fanout-engine-entities.md](../fanout-engine-entities.md) — related
   fan-out entities and validation boundaries.
+
+[^dispatch]: `src/easy_cheese/shared/fanout/age_route.py:634-707,742-807,864-889`.
+[^reuse]: `src/easy_cheese/shared/fanout/age_route.py:443-502`; `skills/age/references/fan-out.md` § Questions and prior evidence.
+[^lock]: `skills/age/SKILL.md:101-138`; `skills/age/references/packet.md:41-58`; `skills/age/references/fan-out.md` § Output and dispatch observations.
+
+[^questions]: `skills/age/references/fan-out.md:142-148,168-170`; `skills/age/references/worker.md:8-10,63-68`; `skills/age/references/grading.md:105`.
+
+_Source: Age reviewer evidence rules (e8c02c1c4e6af382) · Updated: 2026-12-29._
+
+_Source: `age-review-plan.v4` (ea4f861a1c671df3) · Updated: 2026-12-29 · Supersedes: v3 dispatch by assignment count._
 
 _Source: `src/easy_cheese/shared/fanout/age_route.py`,
 `src/easy_cheese/shared/fanout/review_surface.py`,
