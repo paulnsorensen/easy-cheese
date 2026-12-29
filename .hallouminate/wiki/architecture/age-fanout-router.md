@@ -181,7 +181,7 @@ failure can raise effort without buying another reader. Only explicit deep
 or overall requests dispatch the whole separation plan. Only a request for
 deep effort adds a gap sweep.[^dispatch]
 
-For other diffs, group open questions by subject. Give unresolved risks
+For other diffs, group planned checks by subject. Give unresolved risks
 priority. Only a mechanical caller binding check without risk can use the
 cheap tier. With no question list and no specialist needed, standalone Age
 defaults to a general reader when available; Affinage keeps triage inline.
@@ -195,6 +195,15 @@ source, callers, dependencies and contract hashes. The key also binds the
 question, policy, targets, risk and evidence. Silence or missing dependencies
 do not count. The router matches keys; the coordinator must verify the
 evidence and input set. Reuse a tested ast-grep rule, not old scan results.[^reuse]
+
+### Which reviewer prompts need the severity-report mode?
+
+Start first-pass and deep-sweep reviewer prompts with `Review mode: severity-report`.
+A binding-only reader supplies evidence, not a grade. A reviewer who cannot
+show safety or name a failure or design cost returns an open question.
+Report its location and missing evidence as not verified under `## Confidence`.
+Do not send it to verification or reuse it as a clean check. A concrete
+failure remains a finding even when a sibling file has the same defect.[^questions]
 
 ### What happens after the plan?
 
@@ -247,6 +256,10 @@ arguments before constructing the command.
 [^dispatch]: `src/easy_cheese/shared/fanout/age_route.py:634-707,742-807,864-889`.
 [^reuse]: `src/easy_cheese/shared/fanout/age_route.py:443-502`; `skills/age/references/fan-out.md` § Questions and prior evidence.
 [^lock]: `skills/age/SKILL.md:101-138`; `skills/age/references/packet.md:41-58`; `skills/age/references/fan-out.md` § Output and dispatch observations.
+
+[^questions]: `skills/age/references/fan-out.md:142-148,168-170`; `skills/age/references/worker.md:8-10,63-68`; `skills/age/references/grading.md:105`.
+
+_Source: Age reviewer evidence rules (e8c02c1c4e6af382) · Updated: 2026-12-29._
 
 _Source: `age-review-plan.v4` (ea4f861a1c671df3) · Updated: 2026-12-29 · Supersedes: v3 dispatch by assignment count._
 

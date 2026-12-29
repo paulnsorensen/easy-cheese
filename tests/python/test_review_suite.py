@@ -73,6 +73,12 @@ class _Decoy(TypedDict):
     lines: NotRequired[list[int]]
 
 
+class _Context(TypedDict):
+    path: str
+    lines: list[int]
+    why: str
+
+
 _Proof = TypedDict("_Proof", {"pass": str, "fail": str})
 
 
@@ -85,6 +91,7 @@ class _Case(TypedDict):
     files: dict[str, str]
     defects: list[_Defect]
     decoys: list[_Decoy]
+    context: NotRequired[list[_Context]]
     proof: _Proof
 
 
@@ -127,11 +134,14 @@ DECOYED = [
     for case in SUITE["cases"]
     if case["defects"] and any("path" in decoy for decoy in case["decoys"])
 ]
+CONTEXTUAL = [pytest.param(case, id=case["id"]) for case in SUITE["cases"] if case.get("context")]
 PROGRAM = stager.grader_source(ROOT, stager.load_suite(ROOT, SKILL))
 WEIGHTS = SUITE["scoring"]
 
 
-def _run(tmp_path: Path, directory: str, findings: str | None) -> subprocess.CompletedProcess[str]:
+def _run(
+    tmp_path: Path, directory: str, findings: str | None, program: str = PROGRAM
+) -> subprocess.CompletedProcess[str]:
     """Run the compiled grader as skillz does: the fixtures at `evals/files/`, the agent's files at `output/`."""
     work = Path(tempfile.mkdtemp(dir=tmp_path))
     (work / "evals" / "files" / directory).mkdir(parents=True)
@@ -139,15 +149,23 @@ def _run(tmp_path: Path, directory: str, findings: str | None) -> subprocess.Com
         (work / "output").mkdir()
         _ = (work / "output" / "findings.md").write_text(findings, encoding="utf-8")
     return subprocess.run(
-        [sys.executable, "-I", "-c", PROGRAM], cwd=work, capture_output=True, text=True, timeout=20, check=False
+        [sys.executable, "-I", "-c", program], cwd=work, capture_output=True, text=True, timeout=20, check=False
     )
 
 
-def _score(tmp_path: Path, case: _Case, findings: str | None) -> float:
-    done = _run(tmp_path, case["dir"], findings)
+class _Result(TypedDict):
+    score: float
+    detail: dict[str, float]
+
+
+def _grade(tmp_path: Path, directory: str, findings: str | None, program: str = PROGRAM) -> _Result:
+    done = _run(tmp_path, directory, findings, program)
     assert done.returncode == 0, done.stderr
-    result = cast("dict[str, float]", json.loads(done.stdout))
-    return result["score"]
+    return cast(_Result, cast(object, json.loads(done.stdout)))
+
+
+def _score(tmp_path: Path, case: _Case, findings: str | None) -> float:
+    return _grade(tmp_path, case["dir"], findings)["score"]
 
 
 def _row(dimension: str, severity: str, location: str) -> str:
@@ -267,6 +285,23 @@ def test_key_windows_lie_inside_the_changed_files(case: _Case) -> None:
             assert site["path"] != decoy["path"] or not covers, "a decoy window covers a defect window"
 
 
+@pytest.mark.parametrize("case", CONTEXTUAL)
+def test_context_windows_lie_inside_unchanged_files(case: _Case) -> None:
+    changed = _hunks(case["files"]["change.diff"])
+    for site in case.get("context", []):
+        low, high = site["lines"]
+        assert site["path"] in case["files"], f"{site['path']} is not a file of the case"
+        assert site["path"] not in changed, f"{site['path']} is a changed file"
+        assert 1 <= low <= high <= len(case["files"][site["path"]].splitlines())
+        assert site["why"].strip()
+
+
+def test_precedent_family_has_two_cases_with_a_context_site() -> None:
+    cases = [case for case in SUITE["cases"] if case["family"] == "precedent"]
+    assert [case["id"] for case in cases] == ["review-precedent-1", "review-precedent-2"]
+    assert all(case.get("context") for case in cases)
+
+
 # --- the answer key follows the live rubric ---
 
 
@@ -348,6 +383,143 @@ def test_an_over_graded_decoy_costs_the_penalty(case: _Case, tmp_path: Path) -> 
     kept = "".join(line + "\n" for line in case["proof"]["pass"].splitlines() if f"`{location}`" not in line)
     assert _score(tmp_path, case, kept + _row("security", "medium", location)) == pytest.approx(1.0 - WEIGHTS["penalty"])
     assert _score(tmp_path, case, kept + _row("security", "low", location)) == 1.0
+
+
+@pytest.mark.parametrize("case", CONTEXTUAL)
+def test_a_row_on_a_context_site_earns_nothing_and_is_no_stray(case: _Case, tmp_path: Path) -> None:
+    for site in case.get("context", []):
+        row = _row("correctness", "high", f"{site['path']}:{site['lines'][0]}")
+        assert _score(tmp_path, case, case["proof"]["pass"] + row) == 1.0
+        alone = _grade(tmp_path, case["dir"], row)
+        assert (alone["score"], alone["detail"]["strays"]) == (0.0, 0)
+
+
+def _context_suite(context: object, defects: int = 1) -> stager.Json:
+    """A suite of one case: `defects` seeded defects at `new.py` lines 1 to 3, and the given `context` value."""
+    defect = {"sites": [{"path": "new.py", "lines": [1, 3]}], "dimensions": ["correctness"], "severities": ["high"]}
+    case = {"id": "synthetic", "dir": "change-99", "defects": [defect] * defects, "context": context}
+    return {"scoring": dict(WEIGHTS), "cases": [case]}
+
+
+_OLD_SITE = {"path": "src/old.py", "lines": [4, 6], "why": "UNSTAGED-REASON"}
+
+
+def test_the_staged_grader_keeps_the_context_sites_of_the_key(tmp_path: Path) -> None:
+    """The stager copies only listed key fields, so this runs the compiled program of a small suite."""
+    program = stager.grader_source(ROOT, _context_suite([_OLD_SITE]))
+    defect = _row("correctness", "high", "new.py:2")
+    sibling = _row("correctness", "high", "src/old.py:5")
+    both = _grade(tmp_path, "change-99", defect + sibling, program)
+    assert (both["score"], both["detail"]["strays"]) == (1.0, 0)
+    alone = _grade(tmp_path, "change-99", sibling, program)
+    assert (alone["score"], alone["detail"]["strays"]) == (0.0, 0)
+
+
+@pytest.mark.parametrize(
+    ("location", "strays"),
+    [
+        ("src/old.py:3", 1),
+        ("src/old.py:4", 0),
+        ("src/old.py:6", 0),
+        ("src/old.py:7", 1),
+        ("src/old.py:2-3", 1),
+        ("src/old.py:3-4", 0),
+        ("src/old.py:6-8", 0),
+        ("src/old.py:7-9", 1),
+        ("src/old.py", 1),
+        ("./src/old.py:5", 0),
+        ("evals/files/change-99/src/old.py:5", 0),
+        ("lib/old.py:5", 1),
+        ("old.py:5", 1),
+        ("xsrc/old.py:5", 1),
+    ],
+)
+def test_a_row_is_a_stray_only_outside_the_context_window(location: str, strays: int, tmp_path: Path) -> None:
+    program = stager.grader_source(ROOT, _context_suite([_OLD_SITE]))
+    text = _row("correctness", "high", "new.py:2") + _row("correctness", "high", location)
+    result = _grade(tmp_path, "change-99", text, program)
+    assert result["detail"]["strays"] == strays
+    assert result["score"] == pytest.approx(1.0 - strays * WEIGHTS["penalty"])
+
+
+@pytest.mark.parametrize("severity", TIERS)
+@pytest.mark.parametrize("dimension", ["correctness", "security"])
+def test_a_context_row_of_any_tag_earns_nothing_and_costs_nothing(dimension: str, severity: str, tmp_path: Path) -> None:
+    program = stager.grader_source(ROOT, _context_suite([_OLD_SITE]))
+    sibling = _row(dimension, severity, "src/old.py:5")
+    alone = _grade(tmp_path, "change-99", sibling, program)
+    assert (alone["score"], alone["detail"]["earned"], alone["detail"]["strays"]) == (0.0, 0.0, 0)
+    both = _grade(tmp_path, "change-99", sibling + _row("correctness", "high", "new.py:2"), program)
+    assert (both["score"], both["detail"]["strays"]) == (1.0, 0)
+
+
+@pytest.mark.parametrize("case", CONTEXTUAL)
+def test_the_accepted_blocker_on_the_changed_line_scores_one(case: _Case, tmp_path: Path) -> None:
+    proof = _retag(case["proof"]["pass"], severity="blocker")
+    sibling = "".join(
+        _row("correctness", "blocker", f"{site['path']}:{site['lines'][0]}") for site in case.get("context", [])
+    )
+    assert _score(tmp_path, case, proof) == 1.0
+    assert _score(tmp_path, case, sibling + proof) == 1.0
+
+
+@pytest.mark.parametrize("case", CONTEXTUAL)
+def test_a_lowered_changed_line_takes_no_severity_credit_from_the_sibling(case: _Case, tmp_path: Path) -> None:
+    """A reviewer that lowers the changed line because the sibling does the same loses the severity credit."""
+    proof = _retag(case["proof"]["pass"], severity="medium")
+    sibling = "".join(
+        _row("correctness", "high", f"{site['path']}:{site['lines'][0]}") for site in case.get("context", [])
+    )
+    expected = pytest.approx(WEIGHTS["found"] + WEIGHTS["dimension"])
+    assert _score(tmp_path, case, proof) == expected
+    assert _score(tmp_path, case, proof + sibling) == expected
+
+
+def test_a_clean_case_with_a_context_site_is_a_stage_error() -> None:
+    """A context site holds the defect of the change. On a clean case it would hide an invented `high` row."""
+    with pytest.raises(stager.StageError, match="context site needs a defect"):
+        _ = stager.grader_source(ROOT, _context_suite([_OLD_SITE], defects=0))
+
+
+def test_the_staged_key_holds_no_context_reason() -> None:
+    program = stager.grader_source(ROOT, _context_suite([_OLD_SITE]))
+    assert "src/old.py" in program
+    assert "UNSTAGED-REASON" not in program
+
+
+@pytest.mark.parametrize(
+    "context",
+    [None, {}, "src/old.py", ["src/old.py"], [None], [{"path": "src/old.py"}], [{"lines": [4, 6]}]],
+    ids=["null", "object", "text", "text-item", "null-item", "no-lines", "no-path"],
+)
+def test_a_malformed_context_is_a_stage_error(context: object) -> None:
+    with pytest.raises(stager.StageError):
+        _ = stager.grader_source(ROOT, _context_suite(context))
+
+
+@pytest.mark.parametrize(
+    "site",
+    [
+        {**_OLD_SITE, "path": None},
+        {**_OLD_SITE, "path": " "},
+        {**_OLD_SITE, "lines": "46"},
+        {**_OLD_SITE, "lines": [4]},
+        {**_OLD_SITE, "lines": [4, 5, 6]},
+        {**_OLD_SITE, "lines": [True, 6]},
+        {**_OLD_SITE, "lines": [4, 6.0]},
+        {**_OLD_SITE, "lines": [0, 6]},
+        {**_OLD_SITE, "lines": [6, 4]},
+    ],
+)
+def test_invalid_context_values_fail_before_grading(site: stager.Json) -> None:
+    with pytest.raises(stager.StageError, match="synthetic"):
+        _ = stager.grader_source(ROOT, _context_suite([site]))
+
+
+def test_a_context_window_can_span_one_line(tmp_path: Path) -> None:
+    program = stager.grader_source(ROOT, _context_suite([{**_OLD_SITE, "lines": [4, 4]}]))
+    rows = _row("correctness", "high", "src/old.py:4") + _row("correctness", "high", "src/old.py:5")
+    assert _grade(tmp_path, "change-99", rows, program)["detail"]["strays"] == 1
 
 
 @pytest.mark.parametrize("case", CLEAN)

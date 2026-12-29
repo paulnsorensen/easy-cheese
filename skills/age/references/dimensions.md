@@ -33,7 +33,8 @@ Every finding carries these fields:
 Use `certain` for direct evidence from a diff/code read or command output.
 Use `speculating` for an inference from an indirect signal.
 Do not ship a `don't know` grading as a finding row.
-Gather the missing evidence or drop the claim.
+Gather the missing evidence. If you can name a failure scenario or a concrete design cost, keep the finding row with `confidence: speculating` when the evidence is indirect.
+Use an open question only when you cannot establish safety and can name neither a failure scenario nor a concrete design cost.
 Reserve `don't know` for the report-level `## Confidence` line.
 
 ## Finding form

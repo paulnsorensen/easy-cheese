@@ -61,6 +61,11 @@ A review brief without a subject is a combined assignment over every dimension.
 Emit full finding rows in the finding form of `dimensions.md`.
 Add `also-relevant-to: [<dimension>, ...]` where another rubric may apply.
 Pass every candidate with a nameable failure scenario or concrete design cost through; the verifier filters.
+Do not state that a changed behavior is clean unless you can show the evidence.
+If you cannot show that it is safe, and you can name neither a failure scenario nor a concrete design cost, add an `Open questions` list after the finding rows, with one item per question.
+Give each item its `path:line` and the missing evidence.
+A candidate with a nameable failure scenario or a concrete design cost stays a finding row, with `confidence: speculating` when needed. An open question never replaces it.
+An open question is not a finding row. Do not use the finding form for it.
 Do not spawn reviewers, deduplicate, or reconcile results or severity.
 Do not apply fixes, edit production files, or write the canonical report.
 A rubric's pointer to `dimension-boundaries.md` names the table of boundary tiebreakers.

@@ -102,6 +102,8 @@ A deterministic fact or an ast-grep hit can support a finding in any dimension. 
 
 For every changed behavior, inspect the enclosing function or method and one caller and callee before grading it clean. Check the language/runtime pitfalls that apply to the file, including evaluation order, nullability, ownership or borrowing, async cancellation, exception propagation, and coercion. Follow wrapper, proxy, adapter, and generated-code paths to the real boundary; a wrapper that drops a guard, changes a return shape, or swallows an exception is part of the changed behavior. Preserve telemetry review: a caught failure still needs the project's structured log, metric, or trace unless the path is intentionally interactive.
 
+The same pattern in other code is not evidence that the changed code is safe. Grade the changed code on its own failure scenario. An older site with the same defect is a second instance of the defect, not a precedent.
+
 ### Removed behavior and dropped invariants
 
 For every line the diff deletes or replaces, name the behavior or invariant it enforced, then search the replacement code and its callers for where that invariant is re-established. Treat removed guards, validations, error paths, cleanup, tests covering a real case, and telemetry as candidates until the replacement provides equivalent protection. A missing re-establishment is a finding in the dimension that owns the lost protection, or in `correctness` when no other dimension owns it; a named requirement that is no longer met also receives a `spec` finding.

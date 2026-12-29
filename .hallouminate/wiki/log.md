@@ -235,3 +235,6 @@
 - 2026-12-28 · wedge-bump-651df090 · merged · architecture/pyz-bundling-pipeline.md, architecture/skill-python-bundle-doctrine.md, architecture/bundle-command-dispatch.md · Wedge archives run from the ZIP and extract nothing; the `bytecode` setting, its size and startup numbers, the open decision in #1045, and the `uv` pin in `tools/wedge` are recorded.
 
 - 2026-12-29 · ea4f861a1c671df3 · merged · architecture/age-fanout-router.md · age-review-plan.v4 separates review coverage from budgeted worker starts and reuses only completed clean checks with matching inputs.
+
+- 2026-12-29 · e8c02c1c4e6af382 · merged · architecture/age-fanout-router.md · Distinguish grading prompts from binding checks. Report open questions without treating them as verified or reusable.
+- 2026-12-29 · d102c8ede7c9075b · merged · architecture/journey-eval-gates.md · Distinguish the Age review command grader from journey judging. A sibling context site cannot earn credit for the changed code.
