@@ -53,11 +53,14 @@ def test_a_worker_lists_what_it_cannot_show_to_be_safe() -> None:
         assert phrase in output, phrase
 
 
-def test_an_unproven_claim_becomes_an_open_question_not_a_dropped_claim() -> None:
-    text = _text("dimensions.md")
+def test_missing_evidence_does_not_demote_a_concrete_finding() -> None:
+    fields = _section("dimensions.md", "## Per-finding fields")
 
-    assert "drop the claim" not in text
-    assert "open question" in _section("dimensions.md", "## Per-finding fields")
+    assert "drop the claim" not in _text("dimensions.md")
+    assert "keep the finding row" in fields
+    assert "`confidence: speculating`" in fields
+    assert "open question only" in fields
+    assert "neither a failure scenario nor a concrete design cost" in fields
 
 
 def test_each_reviewer_prompt_starts_with_the_review_mode() -> None:
@@ -88,6 +91,7 @@ def test_the_example_shows_an_open_question_that_is_not_a_finding() -> None:
     # The worked report and the skeleton each have a `## Confidence` block.
     blocks = cast(list[str], re.findall(r"^## Confidence\n(.*?)^## Next step", report, re.MULTILINE | re.DOTALL))
     assert len(blocks) == 2
+    assert "Which implementation of `auditLog`" in blocks[0]
     for block in blocks:
         assert re.search(r"^- not verified: `[^`]+:[^`]+` — \S", block, re.MULTILINE), block
     assert len(parse_findings_report(report)) == 7

@@ -63,7 +63,7 @@ Do not pass a collapsed summary to `findings recommend` or the handoff writer.
 
 ## Confidence
 <`certain` | `speculating` | `don't know`> — <one-line justification including which evidence sources were unavailable>
-- not verified: `src/api/admin/users.ts:71` — Can the audit write fail without a log entry? The source of `auditLog` was not available.
+- not verified: `src/api/admin/users.ts:71` — Which implementation of `auditLog` does this route use? The deployment configuration was not available.
 
 ## Next step
 <when press was skipped, lead with>: Hardening was skipped for this diff — re-run `/cook` or `/press <slug>`, or continue reviewing as-is.

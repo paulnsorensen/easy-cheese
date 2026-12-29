@@ -497,6 +497,31 @@ def test_a_malformed_context_is_a_stage_error(context: object) -> None:
         _ = stager.grader_source(ROOT, _context_suite(context))
 
 
+@pytest.mark.parametrize(
+    "site",
+    [
+        {**_OLD_SITE, "path": None},
+        {**_OLD_SITE, "path": " "},
+        {**_OLD_SITE, "lines": "46"},
+        {**_OLD_SITE, "lines": [4]},
+        {**_OLD_SITE, "lines": [4, 5, 6]},
+        {**_OLD_SITE, "lines": [True, 6]},
+        {**_OLD_SITE, "lines": [4, 6.0]},
+        {**_OLD_SITE, "lines": [0, 6]},
+        {**_OLD_SITE, "lines": [6, 4]},
+    ],
+)
+def test_invalid_context_values_fail_before_grading(site: stager.Json) -> None:
+    with pytest.raises(stager.StageError, match="synthetic"):
+        _ = stager.grader_source(ROOT, _context_suite([site]))
+
+
+def test_a_context_window_can_span_one_line(tmp_path: Path) -> None:
+    program = stager.grader_source(ROOT, _context_suite([{**_OLD_SITE, "lines": [4, 4]}]))
+    rows = _row("correctness", "high", "src/old.py:4") + _row("correctness", "high", "src/old.py:5")
+    assert _grade(tmp_path, "change-99", rows, program)["detail"]["strays"] == 1
+
+
 @pytest.mark.parametrize("case", CLEAN)
 def test_a_clean_change_rejects_invented_findings(case: _Case, tmp_path: Path) -> None:
     assert _score(tmp_path, case, "No findings.\n") == 1.0

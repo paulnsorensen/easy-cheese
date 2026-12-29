@@ -158,7 +158,7 @@ def answer_key(suite: Json) -> Json:
             {field: decoy[field] for field in ("path", "lines", "dimensions", "floor") if field in decoy}
             for decoy in _objects(case.get("decoys", []), name)
         ]
-        context = [{"path": site["path"], "lines": site["lines"]} for site in _objects(case.get("context", []), name)]
+        context = [_context_site(site, name) for site in _objects(case.get("context", []), name)]
         if context and not defects:
             # A context site holds the defect of the change. A clean case has none to share.
             raise StageError(f"{name}: a context site needs a defect of the change")
@@ -167,6 +167,20 @@ def answer_key(suite: Json) -> Json:
             entry["context"] = context
         cases[_text(case, "dir", name)] = entry
     return {"weights": _object(suite.get("scoring"), "scoring"), "cases": cases}
+
+
+def _context_site(site: Json, name: str) -> Json:
+    path = _text(site, "path", name)
+    if not path.strip():
+        raise StageError(f"{name}: context path must not be blank")
+    lines = site.get("lines")
+    bounds = cast("list[object]", lines) if isinstance(lines, list) else []
+    if len(bounds) != 2:
+        raise StageError(f"{name}: context lines for {path} must be a pair")
+    first, last = bounds
+    if type(first) is not int or type(last) is not int or not 0 < first <= last:
+        raise StageError(f"{name}: context lines for {path} must be ordered positive integers")
+    return {"path": path, "lines": bounds}
 
 
 def grader_source(root: Path, suite: Json) -> str:
