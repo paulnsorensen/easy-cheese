@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import subprocess
 import sys
 from collections.abc import Callable
+from itertools import combinations
 from pathlib import Path
 from typing import cast
 
 import pytest
+from easy_cheese.shared.source_facts import collect_source_facts
 from easy_cheese.skills.mold.producer import (
     FinalizationError,
     normalize_planner_result,
@@ -22,8 +25,11 @@ from easy_cheese_schemas.contracts import (
     PlannerRequestKind,
     PlannerResultWriterView,
     SemanticCurdWriterView,
+    SymbolState,
+    SymbolWrite,
     canonical_bytes,
 )
+from easy_cheese_schemas.derivation import derive_order
 from easy_cheese_schemas.planner import materialize_planner_result
 from easy_cheese_schemas.schema_runtime import supported_version_for
 
@@ -286,3 +292,182 @@ def test_archive_refuses_a_base_that_is_not_a_checkout(
 
     assert result.returncode == 2
     assert message in result.stderr
+
+
+def test_archive_reports_each_separate_loop(tmp_path: Path) -> None:
+    result = _normalize_through_archive(
+        tmp_path,
+        [
+            _curd(key, provides=[f"{key}.py"], needs=[f"{other}.py"])
+            for key, other in (("a", "b"), ("b", "a"), ("c", "d"), ("d", "c"))
+        ],
+    )
+
+    assert result.returncode == 2
+    assert "a -> b -> a" in result.stderr or "b -> a -> b" in result.stderr
+    assert "c -> d -> c" in result.stderr or "d -> c -> d" in result.stderr
+
+
+# What the oracle knows about the fixture below, written by hand from AD-5.
+_POOL_FILES = {
+    ".gitattributes": "gen/* linguist-generated\n"
+    + "gen/kept.py -linguist-generated\n"
+    + "gen/off.py linguist-generated=false\n",
+    "src/app.py": "class Box:\n    def open(self):\n        pass\n\n"
+    + "    def shut(self):\n        pass\n\n\n"
+    + "class Boxer:\n    pass\n\n\ndef load():\n    pass\n\n\n"
+    + "def load_all():\n    pass\n",
+    "src/main.go": "package main\n",
+    "docs/guide.md": "# Guide\n",
+    "tests/test_app.py": "def test_load():\n    pass\n",
+    "uv.lock": "\n",
+    "gen/api.py": "def call():\n    pass\n",
+    "gen/kept.py": "def call():\n    pass\n",
+    "gen/off.py": "def call():\n    pass\n",
+}
+_BASE_NAMES = (
+    "src/app.py",
+    "src/app.py#Box",
+    "src/app.py#Box.open",
+    "src/app.py#Box.shut",
+    "src/app.py#Boxer",
+    "src/app.py#load",
+    "src/app.py#load_all",
+    "src/main.go",
+    "docs/guide.md",
+    "docs/guide.md#Guide",
+    "tests/test_app.py#test_load",
+    "uv.lock",
+    "gen/api.py#call",
+    "gen/kept.py#call",
+    "gen/off.py#call",
+)
+_ABSENT_NAMES = ("src/new.py", "src/new.py#one", "src/new.py#two")
+# A symbol in an unparsed file is accepted whether or not the file holds it.
+_UNPARSED_NAMES = ("src/main.go#A", "src/main.go#B")
+_NOT_SOURCE = {"docs/guide.md", "tests/test_app.py", "uv.lock", "gen/api.py"}
+_CLAIMED_WHOLE = {"src/new.py", "src/main.go"}
+
+
+def _oracle_claim(first: str, second: str) -> str | None:
+    path, _, symbol = first.partition("#")
+    other_path, _, other = second.partition("#")
+    if path != other_path or path in _NOT_SOURCE:
+        return None
+    if path in _CLAIMED_WHOLE or not symbol or not other:
+        return path
+    parts, other_parts = symbol.split("."), other.split(".")
+    shared = min(len(parts), len(other_parts))
+    if parts[:shared] != other_parts[:shared]:
+        return None
+    return f"{path}#{'.'.join(parts[:shared])}"
+
+
+def _random_plan(
+    generator: random.Random,
+) -> tuple[SemanticCurdWriterView, ...]:
+    keys = [f"c{index}" for index in range(generator.randint(2, 8))]
+    names = _BASE_NAMES + _ABSENT_NAMES + _UNPARSED_NAMES
+    provided: dict[str, list[str]] = {key: [] for key in keys}
+    for name in generator.sample(names, generator.randint(0, 6)):
+        provided[generator.choice(keys)].append(name)
+    offered = [name for held in provided.values() for name in held]
+    curds: list[SemanticCurdWriterView] = []
+    for key in keys:
+        needs = set(generator.sample(offered, min(len(offered), 1)))
+        if generator.random() < 0.2:
+            needs.add(generator.choice(names))
+        curds.append(
+            cast(Callable[..., SemanticCurdWriterView], SemanticCurdWriterView)(
+                key=key,
+                outcome=key,
+                scope=cast(Callable[..., BoundedScope], BoundedScope)(paths=["src"]),
+                outputs=[key],
+                criteria=[
+                    cast(Callable[..., CriterionWriterView], CriterionWriterView)(
+                        description=key, check=key
+                    )
+                ],
+                writes=[
+                    SymbolWrite(
+                        name,
+                        SymbolState.NEW
+                        if name in _ABSENT_NAMES
+                        else SymbolState.EXISTING,
+                    )
+                    for name in generator.sample(names, generator.randint(0, 3))
+                ],
+                provides=provided[key],
+                needs=sorted(needs),
+            )
+        )
+    return tuple(curds)
+
+
+def _has_loop(edges: dict[str, set[str]]) -> bool:
+    reach = {key: set(needed) for key, needed in edges.items()}
+    for middle in reach:
+        for key in reach:
+            if middle in reach[key]:
+                reach[key] |= reach[middle]
+    return any(key in reached for key, reached in reach.items())
+
+
+def test_many_curds_get_the_order_an_independent_oracle_expects(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "pool"
+    for name, content in _POOL_FILES.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _ = path.write_text(content, encoding="utf-8")
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid"]
+    for arguments in (
+        ["init", "-q"],
+        ["add", "-A"],
+        [*identity, "-c", "commit.gpgsign=false", "commit", "-qm", "base"],
+    ):
+        _ = subprocess.run(["git", *arguments], cwd=root, check=True)
+    facts = collect_source_facts(
+        str(root),
+        {
+            name.partition("#")[0]
+            for name in _BASE_NAMES + _ABSENT_NAMES + _UNPARSED_NAMES
+        },
+    )
+
+    generator = random.Random(20261229)
+    accepted = rejected = 0
+    for _ in range(600):
+        curds = _random_plan(generator)
+        order = derive_order(curds, {curd.key: curd.key for curd in curds}, facts)
+
+        owner = {name: curd.key for curd in curds for name in curd.provides}
+        needed = {
+            curd.key: {owner[n] for n in curd.needs if n in owner} - {curd.key}
+            for curd in curds
+        }
+        unmet = any(
+            need in _ABSENT_NAMES and need not in owner
+            for curd in curds
+            for need in curd.needs
+        )
+        if unmet or _has_loop(needed):
+            rejected += 1
+            assert order.problems, curds
+            continue
+        accepted += 1
+        assert order.problems == (), curds
+        assert {k: set(v) for k, v in order.dependencies.items()} == needed, curds
+        assert {
+            (item.curd_id, item.other_curd_id, item.name) for item in order.exclusions
+        } == {
+            (first.key, second.key, claim)
+            for first, second in combinations(curds, 2)
+            for one in first.writes
+            for other in second.writes
+            if (claim := _oracle_claim(one.name, other.name)) is not None
+        }, curds
+
+    assert accepted > 100
+    assert rejected > 100

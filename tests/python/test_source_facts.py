@@ -89,6 +89,27 @@ def test_python_symbols_are_definitions_and_never_imports(tmp_path: Path) -> Non
     assert "return inner" in symbols["Box.open"]
 
 
+def test_every_definition_of_a_repeated_name_stays_in_its_symbol(
+    tmp_path: Path,
+) -> None:
+    module = (
+        "class Box:\n"
+        "    @property\n    def size(self):\n        return 1\n\n"
+        "    @size.setter\n    def size(self, value):\n        pass\n\n\n"
+        "if fast:\n    def run():\n        return 'fast'\n"
+        "else:\n    def run():\n        return 'slow'\n"
+    )
+    repository = _checkout(tmp_path / "repo", {"box.py": module})
+
+    symbols = read_symbols(repository, "HEAD", "box.py")
+
+    assert symbols is not None
+    assert "return 1" in symbols["Box.size"]
+    assert "@size.setter" in symbols["Box.size"]
+    assert "'fast'" in symbols["run"]
+    assert "'slow'" in symbols["run"]
+
+
 def test_symbols_come_from_the_revision_not_the_working_tree(tmp_path: Path) -> None:
     repository = _checkout(tmp_path / "repo", {"a.py": "def old():\n    pass\n"})
     _ = (tmp_path / "repo" / "a.py").write_text("def new():\n    pass\n")
