@@ -111,22 +111,45 @@ jobs:
       - name: Install frontend workspace
         run: pnpm install --frozen-lockfile
 
+      # One browser directory for the job. The Mold review suite and
+      # `just test-workflow-browser` pin the same Playwright, so the recipe
+      # finds this Chromium and downloads no second copy.
+      - name: Share one Playwright browser directory
+        run: echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/ms-playwright" >> "$GITHUB_ENV"
+
       # `just test` runs the Mold review Playwright suite beside the pytest suites.
       - name: Install Playwright Chromium
         run: pnpm --dir frontend/mold-review exec playwright install --with-deps chromium
 
+      # The `lint` job installs the same version.
       - name: Install markdownlint-cli2
         run: npm install --global --ignore-scripts --no-audit --no-fund markdownlint-cli2@0.25.0
 
-      - name: Gate the checked-in runtime
-        run: python3 scripts/runtime_gates.py
+      # The tracked assets must equal a fresh build; a dependency bump that
+      # changes the bundle fails here until someone commits the rebuild.
+      - name: Check the tracked Mold assets match a fresh build
+        run: just mold-review-assets-check
 
-      # Main tracks no archives; build them before any suite executes one.
-      - name: Build skill archives
-        run: just wedge-build
+      # `just ci` is the gate of the `justfile`: Markdown, YAML, and Python
+      # lint, dead code, types, the test suites, and the docs build. Run it
+      # whole, so a suite added to the `test` recipe runs here with no workflow
+      # edit. Its `test` recipe gates the runtime sources and builds the skill
+      # archives, so no other step of the job builds them. The next step runs
+      # the browser workflow test. `-rs` prints the reason for each skipped
+      # test, so a missing tool shows in the log.
+      - name: Run the full gate
+        env:
+          PYTEST_ADDOPTS: -rs
+        run: just ci
+
+      # The `test` recipe ignores this file. The recipe installs its own
+      # Playwright package and uses the browser directory of the job.
+      - name: Run the browser workflow test
+        run: just test-workflow-browser
 
       # Run the publish dist checks before merge, so a merged change cannot
-      # stall every later dist publish.
+      # stall every later dist publish. Main tracks no archives; these steps
+      # stage the archives that `just ci` built.
       - name: Stage shippable tree
         run: python3 scripts/stage_release.py --out "$RUNNER_TEMP/dist"
 
@@ -156,91 +179,12 @@ jobs:
             python3 "$archive" --help > /dev/null
           done
 
-      # `just ci` is the gate of the `justfile`: Markdown and YAML lint, dead
-      # code, types, the test suites, and the docs build. Run it whole, so a
-      # suite added to the `test` recipe runs here with no workflow edit.
-      # `ruff check` runs in the `lint` job. The next step runs the browser
-      # workflow test. `-rs` prints the reason for each skipped test, so a
-      # missing tool shows in the log.
-      - name: Run the full gate
-        env:
-          PYTEST_ADDOPTS: -rs
-        run: just ci
-
-      # The `test` recipe ignores this file; it provisions its own browser.
-      - name: Run the browser workflow test
-        run: just test-workflow-browser
-
       # `just ci` runs the Mold review Playwright suite.
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-gate-playwright-report
-          path: |
-            frontend/mold-review/playwright-report
-            frontend/mold-review/test-results
-          retention-days: 5
-          if-no-files-found: warn
-
-  mold-review:
-    name: test mold-review playwright
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.12.5"
-          python-version: "3.12"
-
-      # PyPI install: no GitHub API call, so the repo-wide GITHUB_TOKEN
-      # budget (1,000 requests/hour) is not spent on every job.
-      - name: Set up just
-        run: |
-          uv tool install rust-just==1.58.0
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          run_install: false
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "22"
-          cache: pnpm
-
-      # pnpm-workspace.yaml sits at the repo root, so one root install
-      # covers frontend/mold-review.
-      - name: Install frontend workspace
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Playwright Chromium
-        run: pnpm --dir frontend/mold-review exec playwright install --with-deps chromium
-
-      # The tracked assets must equal a fresh build; a dependency bump that
-      # changes the bundle fails here until someone commits the rebuild.
-      - name: Check the tracked Mold assets match a fresh build
-        run: just mold-review-assets-check
-
-      # `just test-mold-review` builds the Mold assets and the skill archives
-      # (the specs spawn skills/mold/scripts/mold.pyz) before the suite runs.
-      - name: Run mold-review Playwright suite
-        run: just test-mold-review
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mold-review-playwright-report
           path: |
             frontend/mold-review/playwright-report
             frontend/mold-review/test-results
@@ -315,31 +259,29 @@ jobs:
         run: |
           uv tool install rust-just==1.58.0
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: markdownlint
-        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          globs: |
-            skills/**/*.md
-            .agents/**/*.md
-            *.md
+          node-version: "22"
+
+      # The same versions as the `test` job, which lints through `just ci`.
+      # An action that bundles its own linter would add a second version.
+      - name: Install markdownlint-cli2 and yamllint
+        run: |
+          npm install --global --ignore-scripts --no-audit --no-fund markdownlint-cli2@0.25.0
+          uv tool install yamllint==1.38.0
+
+      - name: markdownlint
+        run: just lint-md
 
       - name: yamllint
-        uses: ibiqlik/action-yamllint@2576378a8e339169678f9939646ee3ee325e845c # v3.1.1
-        with:
-          file_or_dir: .
-          config_file: .yamllint.yml
-          format: github
+        run: just lint-yaml
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      - name: Install ruff
-        run: pip install --no-cache-dir ruff
-
+      # The recipe pins ruff, so a new ruff release cannot fail this job.
       - name: ruff check
-        run: ruff check .
+        run: just lint-py
+
       - name: vulture dead-code gate
         run: just lint-py-dead-code
 

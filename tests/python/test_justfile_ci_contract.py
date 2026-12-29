@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -121,19 +123,22 @@ def test_docs_workflow_matches_the_package_build_command() -> None:
     assert "refs/heads/main" in cast(str, deploy["if"])
 
 
-def test_validate_workflow_builds_archives_before_suites() -> None:
-    """validate.yml builds archives before executing them; main tracks none."""
+def test_validate_workflow_builds_archives_once_and_stages_them() -> None:
+    """`just ci` builds the archives; the job stages those, with no second build."""
     workflow_path = ROOT / ".github" / "workflows" / "validate.yml"
     workflow_text = workflow_path.read_text(encoding="utf-8")
     workflow = cast(dict[str, object], yaml.safe_load(workflow_text))
     jobs = cast(dict[str, object], workflow["jobs"])
     steps = cast(list[dict[str, object]], cast(dict[str, object], jobs["test"])["steps"])
     runs = [cast(str, step["run"]) for step in steps if "run" in step]
-    gates = next(i for i, run in enumerate(runs) if "scripts/runtime_gates.py" in run)
-    freshness = next(i for i, run in enumerate(runs) if "just wedge-build" in run)
     suites = [i for i, run in enumerate(runs) if run.strip() == "just ci"]
     assert suites
-    assert gates < freshness < min(suites)
+    # Main tracks no archives, so staging needs the ones that the gate built.
+    staging = next(i for i, run in enumerate(runs) if "scripts/stage_release.py" in run)
+    assert max(suites) < staging
+    # The test recipe gates the runtime sources and builds the archives.
+    repeats = [run for run in runs if "wedge-build" in run or "runtime_gates.py" in run]
+    assert not repeats, repeats
     assert workflow_text.count("\non:") == 1
     assert "pull_request:" in workflow_text
     assert "merge_group:" in workflow_text
@@ -160,9 +165,15 @@ def test_validate_workflow_runs_the_full_gate() -> None:
     steps = cast(list[dict[str, object]], job["steps"])
     runs = [str(step.get("run", "")) for step in steps]
     # The test recipe ignores the browser workflow file, so the job runs it too.
-    # `-rs` only prints skip reasons; any other pytest option could drop tests.
+    # The asset check fails on uncommitted assets, so it is a job step and not
+    # a part of the recipe. `-rs` only prints skip reasons; any other pytest
+    # option could drop tests.
     gate_env: dict[str, object] = {"just ci": {"PYTEST_ADDOPTS": "-rs"}}
-    for command in ("just ci", "just test-workflow-browser"):
+    for command in (
+        "just mold-review-assets-check",
+        "just ci",
+        "just test-workflow-browser",
+    ):
         gate_steps = [step for step in steps if str(step.get("run", "")).strip() == command]
         assert len(gate_steps) == 1, runs
         assert "if" not in gate_steps[0]
@@ -195,6 +206,7 @@ def test_ci_recipe_keeps_every_gate_recipe() -> None:
     assert {cast(str, dependency["recipe"]) for dependency in deps} == {
         "lint-md",
         "lint-yaml",
+        "lint-py",
         "lint-py-dead-code",
         "typecheck",
         "test",
@@ -319,3 +331,129 @@ def test_ci_jobs_pin_tools() -> None:
         assert "extractions/setup-just" not in uses
         runs = [cast(str, step["run"]) for step in steps if "run" in step]
         assert any("uv tool install rust-just==1.58.0" in run for run in runs)
+
+
+def _validate_job_steps() -> dict[str, list[dict[str, object]]]:
+    """Return the steps of each job of validate.yml."""
+    jobs = cast(
+        dict[str, dict[str, object]],
+        yaml.safe_load(
+            (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
+        )["jobs"],
+    )
+    return {
+        name: cast(list[dict[str, object]], job.get("steps", []))
+        for name, job in jobs.items()
+    }
+
+
+def _runs(steps: list[dict[str, object]]) -> list[str]:
+    return [cast(str, step["run"]) for step in steps if "run" in step]
+
+
+def test_python_lint_uses_one_pinned_ruff() -> None:
+    """The check and the autofix share one ruff pin, and CI runs no other ruff."""
+    lines = (ROOT / "justfile").read_text(encoding="utf-8").splitlines()
+    pins = [line for line in lines if line.startswith("ruff := ")]
+    assert len(pins) == 1
+    assert re.fullmatch(r'ruff := "uvx ruff@\d+\.\d+\.\d+"', pins[0]), pins
+    assert "    {{ruff}} check ." in lines
+    assert "    {{ruff}} check --fix ." in lines
+    # Every other line that names ruff would run an unpinned version.
+    assert sum("ruff" in line for line in lines if not line.startswith("#")) == 3
+
+    jobs = _validate_job_steps()
+    assert "just lint-py" in [run.strip() for run in _runs(jobs["lint"])]
+    for name, steps in jobs.items():
+        assert not [run for run in _runs(steps) if "ruff" in run], name
+
+
+def test_lint_and_test_jobs_install_the_same_linter_versions() -> None:
+    """Both jobs lint Markdown and YAML, so each linter has one version in CI."""
+    jobs = _validate_job_steps()
+    for pattern in (r"markdownlint-cli2@(\S+)", r"yamllint==(\S+)"):
+        versions = {
+            name: set(re.findall(pattern, "\n".join(_runs(jobs[name]))))
+            for name in ("test", "lint")
+        }
+        assert len(versions["test"]) == 1, versions
+        assert versions["lint"] == versions["test"], versions
+    lint_runs = [run.strip() for run in _runs(jobs["lint"])]
+    assert "just lint-md" in lint_runs
+    assert "just lint-yaml" in lint_runs
+    # An action that bundles its own linter adds a version that no pin controls.
+    for name, steps in jobs.items():
+        bundled = [
+            cast(str, step["uses"])
+            for step in steps
+            if re.search(r"markdownlint|yamllint", cast(str, step.get("uses", "")))
+        ]
+        assert not bundled, (name, bundled)
+
+
+def test_only_the_required_job_runs_the_mold_review_suite() -> None:
+    """`just ci` runs the Mold review suite, so a second job would repeat it."""
+    jobs = _validate_job_steps()
+    for name, steps in jobs.items():
+        lines = [line.split() for run in _runs(steps) for line in run.splitlines()]
+        assert not [line for line in lines if any("test-mold-review" in w for w in line)], name
+        # The aggregate recipes run the suite too.
+        aggregates = [
+            line for line in lines if line[:1] == ["just"] and line[1:2] in (["ci"], ["check"], ["test"])
+        ]
+        assert len(aggregates) == (1 if name == "test" else 0), (name, aggregates)
+    owners = [
+        name
+        for name, steps in jobs.items()
+        if any(run.strip() == "just mold-review-assets-check" for run in _runs(steps))
+    ]
+    assert owners == ["test"]
+
+
+def test_browser_recipe_and_mold_review_pin_the_same_playwright() -> None:
+    """Each Playwright version has its own Chromium, so two pins download two."""
+    pins = {
+        path: cast(
+            dict[str, dict[str, str]],
+            json.loads((ROOT / path / "package.json").read_text(encoding="utf-8")),
+        )["devDependencies"]["@playwright/test"]
+        for path in ("frontend/mold-review", "tests/fixtures/mold_cook_browser")
+    }
+    # An exact version, so equal pins resolve to equal versions.
+    assert all(re.fullmatch(r"\d+\.\d+\.\d+", pin) for pin in pins.values()), pins
+    assert len(set(pins.values())) == 1, pins
+
+
+@needs_just
+def test_browser_recipe_uses_the_browser_directory_of_its_caller() -> None:
+    """The job names one browser directory, and the recipe reads it as a value."""
+    runs = _runs(_validate_job_steps()["test"])
+    shared = next(
+        i
+        for i, run in enumerate(runs)
+        if "PLAYWRIGHT_BROWSERS_PATH=" in run and "$GITHUB_ENV" in run
+    )
+    installs = [i for i, run in enumerate(runs) if "playwright install" in run]
+    # The job itself installs Chromium once; the recipe finds that copy.
+    assert len(installs) == 1
+    assert shared < installs[0]
+
+    hostile = "$(touch browser-path-ran-as-code)"
+    result = subprocess.run(
+        ["just", "--dry-run", "test-workflow-browser"],
+        cwd=ROOT,
+        env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": hostile},
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    recipe = result.stdout + result.stderr
+    # The shell expands the variable. A just interpolation would put the value
+    # into the recipe text, where the shell runs it as code.
+    assert hostile not in recipe
+    fallback = re.findall(
+        r'PLAYWRIGHT_BROWSERS_PATH="\$\{PLAYWRIGHT_BROWSERS_PATH:-[^"$}]*/\.context/playwright/browsers\}"',
+        recipe,
+    )
+    assert len(fallback) == 2, recipe

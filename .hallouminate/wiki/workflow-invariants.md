@@ -188,7 +188,7 @@ explicit wiring branch.
 
 The required `validate` workflow runs `just ci` on every pull request and
 merge-queue run (`.github/workflows/validate.yml`, job `test`). `just ci`
-runs markdown and YAML lint, the dead-code check, the type check, skill-
+runs markdown, YAML, and Python lint, the dead-code check, the type check, skill-
 and wiki-frontmatter validation, the python + bash + JS test suites, and
 the Astro/Starlight docs build (`pnpm run docs:build`). A contract test
 fails when the job stops calling `just ci`, or when a suite directory is
