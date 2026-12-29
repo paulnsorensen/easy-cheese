@@ -63,6 +63,7 @@ Do not pass a collapsed summary to `findings recommend` or the handoff writer.
 
 ## Confidence
 <`certain` | `speculating` | `don't know`> — <one-line justification including which evidence sources were unavailable>
+- not verified: `src/api/admin/users.ts:71` — Can the audit write fail without a log entry? The source of `auditLog` was not available.
 
 ## Next step
 <when press was skipped, lead with>: Hardening was skipped for this diff — re-run `/cook` or `/press <slug>`, or continue reviewing as-is.
@@ -132,6 +133,8 @@ A sub-agent adds `verifier: skipped (sub-agent)` on its own line.
 ## Confidence
 <`certain` | `speculating` | `don't know`> — <one line on the evidence, including each unavailable source>
 <one bullet per escalated claim that the verifier could not settle, with the missing evidence>
+<one bullet per open question of a worker, in this form; omit when no worker returned one>
+- not verified: `<path>:<line>` — <the open question and the missing evidence>
 
 ## Next step
 <when press was skipped, lead with>: Hardening was skipped for this diff. Re-run `/cook` or `/press <slug>`, or continue the review.

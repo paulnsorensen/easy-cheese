@@ -33,7 +33,7 @@ Every finding carries these fields:
 Use `certain` for direct evidence from a diff/code read or command output.
 Use `speculating` for an inference from an indirect signal.
 Do not ship a `don't know` grading as a finding row.
-Gather the missing evidence or drop the claim.
+Gather the missing evidence, or list the claim as an open question (`worker.md` § Output and ownership).
 Reserve `don't know` for the report-level `## Confidence` line.
 
 ## Finding form
