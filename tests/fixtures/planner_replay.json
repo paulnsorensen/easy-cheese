@@ -1,0 +1,344 @@
+{
+  "base": "ff7509bcef7824ded7e117a82104b15f649e977f",
+  "instructions": "Two independent planning cases from the same initial Python source snapshot. Each row is one acceptance criterion. Predict existing top-level functions or classes to edit in production, not tests. No new definitions. The catalogue lists all top-level symbols in the Wheypoint modules plus relevant schema names. Do not infer that any particular file must change. Optional search hints are noisy. For each row, nominate at most five different IDs from the catalogue. Omit guesses that would not need changes. An empty list is allowed. Return one JSON array of eleven arrays of integers in AC order, no prose. Do NOT use any other evidence or access any files besides this packet.\n",
+  "questions": [
+    "AC-1 WHEN a checkpoint replaces `notes` THE SYSTEM SHALL set `notes_revision_number` to the new `revision_number`, and WHEN a checkpoint adds or transitions a decision THE SYSTEM SHALL set `decisions_revision_number` to the new `revision_number`.",
+    "AC-2 WHEN a projection renders a record whose `decisions_revision_number` is greater than its `notes_revision_number`, or whose decisions are stamped and notes are not, THE SYSTEM SHALL print one marker line at the top of `## Notes` that names both revision numbers.",
+    "AC-3 WHEN a record without the new stamps loads THE SYSTEM SHALL render no marker and keep its canonical bytes and digests identical to the #776 goldens.",
+    "AC-4 WHEN `checkpoint --supersede <old> --by <new> --rationale <why>` runs THE SYSTEM SHALL commit a `supersede` transition that sets `superseded_by` on `<old>`, and WHEN `--by` is omitted and the same checkpoint adds exactly one entry of the same kind THE SYSTEM SHALL use that entry as the successor.",
+    "AC-5 WHEN `--supersede` has no resolvable successor THE SYSTEM SHALL refuse with `flag-pairing` and write nothing.",
+    "AC-6 WHEN a projection renders a record with superseded entries THE SYSTEM SHALL omit them from their kind sections and list each as `- <id> -> <successor id>` under `## Superseded`, before `## Identifiers`.",
+    "AC-7 WHEN `checkpoint --question <q> --owner <who> --when <trigger>` runs THE SYSTEM SHALL store `owner` and `when` on that question, and WHEN the `--owner` or `--when` count is non-zero and differs from the `--question` count THE SYSTEM SHALL refuse with `flag-pairing`.",
+    "AC-8 WHEN a projection renders open questions THE SYSTEM SHALL group them under one subheading per owner, put unowned questions under `unassigned`, and print each `when` trigger after its summary.",
+    "AC-9 WHEN `list --owner <who>` runs THE SYSTEM SHALL return only records with an active question whose owner matches case-insensitively.",
+    "AC-10 WHEN `checkpoint --operator-directive <d> --quote <q>` runs THE SYSTEM SHALL store a directive with `scope: operator`, and a plain `--directive` SHALL store `scope: work`.",
+    "AC-11 WHEN a projection renders operator-scope directives THE SYSTEM SHALL list them under `## Operator preferences`, separate from `## Directives`."
+  ],
+  "catalogue": [
+    "src/easy_cheese/cli/wheypoint/__init__.py 1:_ok 2:build_app 3:main",
+    "src/easy_cheese/cli/wheypoint/checkpoint.py 4:enum_values 5:IntentFlags 6:read_notes_file 7:_PendingMirror 8:note_dir_for 9:read_payload 10:read_intent 11:_read_overlaid 12:_link_count 13:_positional_work_id 14:open_store 15:run_checkpoint 16:commit_intent 17:carry_coverage 18:_held_covers 19:_normalized 20:request_identity_for 21:refusal_for 22:_promote 23:mirror_finalizer 24:MirrorError 25:_read_pending 26:_write_pending 27:_drop_uncommitted_pending 28:_clear_pending 29:_resume_mirror 30:_warnings_for 31:result_payload",
+    "src/easy_cheese/cli/wheypoint/fork.py 32:_corpus_root 33:_next_move 34:run_fork",
+    "src/easy_cheese/cli/wheypoint/queries.py 35:project_key 36:_iso_date 37:_positive_int 38:run_show 39:run_resolve 40:run_validate 41:run_schema 42:_iso 43:hit_item 44:_tsv_lines 45:run_list 46:run_log 47:run_turns",
+    "src/easy_cheese/shared/wheypoint/canonical.py 48:CanonicalJsonError 49:_check 50:canonical_bytes 51:digest_bytes 52:digest_text 53:digest_value",
+    "src/easy_cheese/shared/wheypoint/checkpoint.py 54:_utc_now 55:IntentError 56:BaseRevisionRequiredError 57:_string_fields 58:secret_fields 59:secret_field 60:task_command_problems 61:commit_only_fields 62:_next_action_problems 63:delta_problems 64:build_delta 65:_parent 66:_next_action 67:check_move_artifact 68:_provenance",
+    "src/easy_cheese/shared/wheypoint/commit.py 69:CommitError 70:StaleParentError 71:GenesisConflictError 72:CommitResult 73:PendingRevision 74:commit 75:_refuse_over_existing_history 76:_find_replay 77:_replayed 78:resume_revision 79:_finalize 80:_check_lineage 81:ancestry 82:_entry_id 83:_revision_id 84:_proposed_entries 85:_additions 86:revision_id_for 87:_existing_entries 88:_digest_root 89:_merge_artifact_links 90:_record_target 91:_unpinned_record 92:_link_key 93:_removal_key 94:_transitioned 95:_apply 96:_with_edges 97:_genesis 98:_merge_edges 99:_title 100:_finish 101:_draft_record 102:_replaced",
+    "src/easy_cheese/shared/wheypoint/discovery.py 103:_mirror_key 104:_hide_mirrors 105:_link_matcher 106:_links_to 107:_entry_matches 108:_apply_filters 109:discover 110:suggestions",
+    "src/easy_cheese/shared/wheypoint/discovery_notes.py 111:CheeseDirScan 112:_project_scope_roots 113:_machine_scope_roots 114:_walk_notes 115:_walk_cheese_artifacts 116:_rg_files 117:_Walker 118:_find_paths 119:_find_notes 120:_outermost_cheese_dir 121:find_cheese_dirs 122:_cached_project_key 123:_headline 124:_note_candidate 125:discover",
+    "src/easy_cheese/shared/wheypoint/discovery_stores.py 126:normalized 127:work_key 128:_store_candidate 129:_with_edges_in 130:discover",
+    "src/easy_cheese/shared/wheypoint/discovery_types.py 131:Hit 132:DiscoveryResult 133:Candidate",
+    "src/easy_cheese/shared/wheypoint/edges.py 134:EdgeError 135:MergedEdges 136:edge_key 137:merge_edges",
+    "src/easy_cheese/shared/wheypoint/fork.py 138:ForkError 139:fork 140:_links 141:_normalized",
+    "src/easy_cheese/shared/wheypoint/grounded.py 142:GroundedEntryError 143:parse_grounded_entry 144:GroundedPathIssue 145:resolve_within 146:validate_grounded",
+    "src/easy_cheese/shared/wheypoint/intent_flags.py 147:IntentFlagError 148:overlay 149:_check_pairing 150:_questions 151:_transitions 152:_links 153:_extend",
+    "src/easy_cheese/shared/wheypoint/legacy.py 154:LegacyLookupError 155:LegacyOutcome 156:LegacyNote 157:LegacyHandoffSlug 158:LegacyDecodeError 159:_parse_legacy_status 160:_unwrap_legacy_note 161:_parse_legacy_header 162:parse_legacy_note 163:WorktreeScan 164:LegacyLookup 165:_run_git 166:parse_worktree_list 167:worktree_roots 168:repository_chain 169:find_legacy_note",
+    "src/easy_cheese/shared/wheypoint/lint_types.py 170:LintCode 171:gates_continuation 172:LintFinding",
+    "src/easy_cheese/shared/wheypoint/milknado_bridge.py 173:GateMapping 174:BridgeState 175:is_present 176:bind 177:payload 178:_is_milknado",
+    "src/easy_cheese/shared/wheypoint/phase_commit.py 179:PhaseCommitRefusal 180:ArtifactOrphaned 181:CommitOutcome 182:_warn 183:_orphan 184:_is_identifier 185:_is_timestamp 186:_is_single_line 187:_env_value 188:_session_provenance_from_environment 189:_base_revision_id 190:_require_read_base 191:_require_genesis_grounding 192:_relative_artifact 193:_phase_links 194:_build_delta 195:_require_kebab_work_id 196:_refuse_unbindable_intent 197:_commit_written 198:commit_phase_revision",
+    "src/easy_cheese/shared/wheypoint/projection.py 199:ProjectionParseError 200:projection_digest_of_text 201:gated_reason 202:status_field 203:escape 204:unescape 205:_field_text 206:_entry_line 207:_body 208:_tasks 209:render 210:build_projection 211:_keyed 212:_meta_start 213:_identifiers_start 214:_preamble 215:_body_start 216:_section 217:_gating_entry_ids 218:_require_fields 219:_parse_tasks 220:parse",
+    "src/easy_cheese/shared/wheypoint/records.py 221:RecordError 222:_serialize 223:_Factory 224:_added_after_compat 225:_is_declared_default 226:_omit_post_compat_defaults 227:unstructure 228:structure 229:_plain_entry 230:_entry_list 231:_kept_edges 232:normalize_stored 233:structure_stored 234:canonical_payload 235:record_digest 236:revision_digest 237:_hashed_raw 238:stored_record_digest 239:stored_revision_digest 240:request_fingerprint 241:entries 242:find_entry 243:validate_transitions 244:effective_ref 245:CoverageFailure 246:CoverageReport 247:coverage_report 248:_pin_failure",
+    "src/easy_cheese/shared/wheypoint/recovery.py 249:RecoveryError 250:RecoveryResult 251:_relative_parts 252:_opened_fd 253:_parent_directory 254:_read_existing 255:_write_at 256:_unlink_at 257:_artifact_lock 258:_publish 259:_rollback 260:_record_references_artifact 261:_artifact_digest 262:_same_intent 263:persist_checkpoint",
+    "src/easy_cheese/shared/wheypoint/ref_grammar.py 264:Scheme 265:ParsedRef 266:is_pinnable 267:parse_ref 268:normalize_ref 269:_parse_wheypoint 270:_render 271:_segment 272:_contained",
+    "src/easy_cheese/shared/wheypoint/refs.py 273:ResolvedRef 274:resolve_ref 275:digest_ref 276:digester 277:pin_record 278:_required 279:_file 280:_record",
+    "src/easy_cheese/shared/wheypoint/resolve.py 281:ResolutionOutcome 282:ResolutionSource 283:Resolution 284:_is_path_ref 285:_corpus_address 286:_git_project_key 287:_is_git_checkout 288:resolve 289:_is_legacy_path_ref 290:_Checks 291:_corpus_locations 292:_resolve_path 293:_raw_slug 294:_slug_matches 295:_resolve_slug 296:_resolve_phase_artifact 297:_validate 298:_future_error 299:_gate 300:_WorkReport 301:_read_projection 302:_projection_mismatch 303:_check_work 304:_git_warnings_once 305:_run_git_ok 306:_git_object_exists_in 307:_artifact_digest_in 308:_git_findings 309:_artifact_link_findings 310:_grounded_path_findings 311:_parent_tokens 312:_parent_resolves 313:_unresolved_parents 314:_legacy_artifact_gate 315:resolve_legacy",
+    "src/easy_cheese/shared/wheypoint/resolve_cli.py 316:findings_payload 317:maybe_payload 318:resolve_payload 319:raise_if_error 320:resolve 321:build_app 322:main",
+    "src/easy_cheese/shared/wheypoint/storage.py 323:StorageError 324:SchemaVersionFutureError 325:future_stamp_detail 326:RevisionFile 327:StoredReceipt 328:RevisionScan 329:RecoveryReport 330:ReceiptSurvey 331:file_digest 332:_lock 333:_fsync_dir 334:write_atomic 335:WorkStore 336:_unclaimed_projections 337:_record_problems 338:_parse_json 339:_refuse_future_stamp 340:_stamped_version",
+    "src/easy_cheese/shared/wheypoint/transcript.py 341:projects_dir 342:_turn_text 343:user_turns",
+    "src/easy_cheese/skills/wheypoint/commands.py 344:_checkpoint 345:_validate 346:_schema 347:_resolve 348:_show 349:_list 350:_log 351:_turns 352:_fork 353:_handoff 354:main",
+    "src/easy_cheese_schemas/contracts.py 355:_HasUncertaintyScope 356:EvidenceKind 357:PlannerRequestKind 358:UncertaintyScope 359:ReviewKind 360:WriterViewKind 361:ArtifactRef 362:BoundedScope 363:BoundedContext 364:RemediationScopeKind 365:RemediationScopeKey 366:BoundedContextWriterView 367:WheypointStatus 368:EntryKind 369:EntryState 370:TransitionAction 371:EdgeKind 372:WorktreeStrategy 373:ProtectedEntry 374:ProposedEntry 375:EntryTransition 376:ArtifactLink 377:WorkEdge 378:WorkEdgeKey 379:CompactionRecord 380:WheypointRecord 381:WheypointDelta 382:WheypointRevision 383:WheypointProjection 384:CheckpointIntent"
+  ],
+  "hints": {
+    "model": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "imports": [
+      [384, 382, 6, 15],
+      [380, 382, 383, 6],
+      [380],
+      [368, 375, 74, 371, 384],
+      [],
+      [380, 371, 368, 383],
+      [384, 14, 15],
+      [383, 14],
+      [],
+      [384, 377, 14, 378, 15],
+      [383]
+    ],
+    "graph": [
+      [344, 102, 15],
+      [200, 210],
+      [50],
+      [344, 15],
+      [292, 295],
+      [213, 200],
+      [150, 344],
+      [200, 210],
+      [349],
+      [344],
+      [200]
+    ],
+    "ckb": [
+      [],
+      [200, 210],
+      [50],
+      [],
+      [],
+      [200],
+      [],
+      [200, 210],
+      [],
+      [],
+      [200, 210]
+    ],
+    "both": [
+      [344, 102, 15],
+      [200, 210],
+      [50],
+      [344, 15],
+      [292, 295],
+      [213, 200],
+      [150, 344],
+      [200, 210],
+      [349],
+      [344],
+      [200, 210]
+    ]
+  },
+  "answers": {
+    "model": [
+      [
+        [380, 95, 97, 101],
+        [207],
+        [380, 224, 207],
+        [2, 5, 151, 148, 95],
+        [149, 151, 243, 95, 21],
+        [207],
+        [2, 5, 149, 150, 374],
+        [207, 206],
+        [2, 45, 109, 108, 107],
+        [2, 5, 148, 374, 373],
+        [207]
+      ],
+      [
+        [380, 95, 97, 101],
+        [207],
+        [380, 224],
+        [2, 5, 149, 151, 94],
+        [149, 151],
+        [207],
+        [2, 149, 150, 373, 374],
+        [207, 206],
+        [2, 45, 107, 108, 109],
+        [2, 5, 148, 373, 374],
+        [207]
+      ]
+    ],
+    "imports": [
+      [
+        [380, 95, 97],
+        [209, 207],
+        [380, 224, 209],
+        [5, 15, 148, 151, 95],
+        [149, 151, 95],
+        [209],
+        [5, 15, 149, 150, 374],
+        [209, 206],
+        [45, 109, 108, 107],
+        [5, 15, 148, 149, 374],
+        [209]
+      ],
+      [
+        [380, 95, 97],
+        [207],
+        [380],
+        [5, 148, 151, 94, 95],
+        [149, 151, 95],
+        [207],
+        [5, 149, 150, 373, 374],
+        [207, 206],
+        [45, 109, 108, 107],
+        [5, 148, 149, 373, 374],
+        [207]
+      ]
+    ],
+    "graph": [
+      [
+        [380, 95, 97, 101],
+        [207],
+        [380, 224],
+        [344, 5, 148, 151, 95],
+        [149, 151],
+        [207],
+        [344, 5, 149, 150, 374],
+        [207, 206],
+        [349, 45, 109, 108, 107],
+        [344, 5, 148, 374, 373],
+        [207]
+      ],
+      [
+        [380, 102, 97, 95],
+        [207, 210],
+        [224, 380],
+        [344, 5, 148, 151, 149],
+        [149, 151, 148],
+        [207, 209],
+        [344, 5, 149, 150, 374],
+        [207, 206, 210],
+        [349, 45, 109, 108, 107],
+        [344, 5, 148, 374, 373],
+        [207, 210]
+      ]
+    ],
+    "ckb": [
+      [
+        [380, 95, 97, 101],
+        [207],
+        [380, 224, 226],
+        [5, 148, 149, 151, 344],
+        [149, 151],
+        [207],
+        [5, 149, 150, 373, 374],
+        [207, 206],
+        [349, 45, 109, 108, 107],
+        [5, 148, 344, 373, 374],
+        [207]
+      ],
+      [
+        [380, 95, 97, 101, 102],
+        [207],
+        [380, 224, 226, 207],
+        [5, 148, 149, 151, 2],
+        [149, 151],
+        [207],
+        [5, 149, 150, 373, 374],
+        [207, 206],
+        [2, 45, 107, 108, 109],
+        [5, 148, 149, 373, 374],
+        [207]
+      ]
+    ],
+    "both": [
+      [
+        [380, 95, 97, 101, 102],
+        [207],
+        [380, 224, 226],
+        [344, 5, 151, 94, 95],
+        [149, 151, 95, 21],
+        [207],
+        [344, 5, 150, 373, 374],
+        [207, 206],
+        [349, 45, 109, 108, 107],
+        [344, 5, 148, 373, 374],
+        [207]
+      ],
+      [
+        [380, 102, 97, 101],
+        [207, 210],
+        [380, 226],
+        [344, 5, 151, 64, 94],
+        [151, 149, 15],
+        [207],
+        [344, 5, 149, 150, 374],
+        [207, 206],
+        [349, 45, 109, 108, 107],
+        [344, 5, 148, 374, 373],
+        [207]
+      ]
+    ]
+  },
+  "facts": {
+    "provides": {
+      "1": [
+        "field:notes_revision_number",
+        "field:decisions_revision_number"
+      ],
+      "4": [
+        "flag:checkpoint --supersede",
+        "field:superseded_by",
+        "behavior:resolve an explicit or sole same-kind successor and commit the supersede transition"
+      ],
+      "7": [
+        "field:question.owner",
+        "field:question.when"
+      ],
+      "10": [
+        "field:directive.scope"
+      ]
+    },
+    "needs": {
+      "2": [
+        "field:notes_revision_number",
+        "field:decisions_revision_number"
+      ],
+      "3": [
+        "field:notes_revision_number",
+        "field:decisions_revision_number"
+      ],
+      "5": [
+        "flag:checkpoint --supersede",
+        "behavior:resolve an explicit or sole same-kind successor and commit the supersede transition"
+      ],
+      "6": [
+        "field:superseded_by"
+      ],
+      "8": [
+        "field:question.owner",
+        "field:question.when"
+      ],
+      "9": [
+        "field:question.owner"
+      ],
+      "11": [
+        "field:directive.scope"
+      ]
+    },
+    "atomic": [
+      [1, 3],
+      [4, 5]
+    ]
+  },
+  "current": {
+    "edits": [
+      [380, 95, 97, 101],
+      [207],
+      [380],
+      [2, 5, 148, 151, 94],
+      [149, 151],
+      [207],
+      [5, 149, 150, 373, 374],
+      [206, 207],
+      [2, 45, 107, 108, 109],
+      [2, 5, 148, 373, 374],
+      [207]
+    ],
+    "curds": [
+      [1, 3, 4, 5, 7, 9, 10],
+      [2, 6, 8, 11]
+    ],
+    "edges": [
+      [1, 2]
+    ]
+  },
+  "labels": [
+    [380, 97, 101],
+    [207],
+    [380],
+    [2, 5, 148, 149, 82, 95, 243],
+    [148],
+    [207],
+    [2, 5, 373, 374, 85, 148, 149, 150],
+    [206, 207],
+    [2, 45, 108, 109, 128, 133],
+    [2, 5, 373, 374, 85, 148, 149],
+    [207]
+  ]
+}
