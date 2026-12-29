@@ -233,3 +233,5 @@
 - 2026-12-27 · c45b79bca5fe703d · skipped-near-duplicate · architecture/journey-eval-gates.md · The checks and criteria sections already explain what offline checks cannot prove.
 - 2026-12-28 · pr-1035-review · corrected · architecture/journey-case-authoring.md · A chain criterion can contain `SHALL` only once, even inside backticks. Each chain case ID in the `Cases` column needs backticks.
 - 2026-12-28 · wedge-bump-651df090 · merged · architecture/pyz-bundling-pipeline.md, architecture/skill-python-bundle-doctrine.md, architecture/bundle-command-dispatch.md · Wedge archives run from the ZIP and extract nothing; the `bytecode` setting, its size and startup numbers, the open decision in #1045, and the `uv` pin in `tools/wedge` are recorded.
+
+- 2026-12-29 · ea4f861a1c671df3 · merged · architecture/age-fanout-router.md · age-review-plan.v4 separates review coverage from budgeted worker starts and reuses only completed clean checks with matching inputs.

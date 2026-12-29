@@ -13,10 +13,20 @@ metadata: {dispatches-agents: true}
 
 # /age
 
-Review a diff or scoped path before merging or after `/press`. Use this skill whenever the user wants evidence-backed observations rather than an approval verdict.
+## Choose the starting point
 
-When a dispatch gives you an assignment or a review brief and does not ask for `/age`, skip this flow.
-Read `references/worker.md` and return finding rows instead.
+Read references directly by resolved path, once per needed section. Keep batches small enough to avoid truncation.
+For a limited request, do only the requested setup and the matching step below. Read only the named sections, not the full workflow. Stop before phase entry.
+
+- **Worker assignment, not an invocation of `/age`:** follow `references/worker.md`. Return evidence or finding rows.
+- **Plan only:** for a proposal, use [Advisory preview](references/fan-out.md#advisory-preview). Only run the router if the user asks for its plan.
+  No packet, lock, dispatch, report or handoff.
+- **Retry a report write only:** use the existing lock and writer failure. Follow `references/packet.md` § Late evidence.
+  Preserve every input, even a duplicate receipt. Do not restart planning or dispatch.
+
+For a new review, run the commands below in order, even for inline work.
+Run each step as a separate, direct `python3` call with the resolved archive path written out. No aliases, wrappers or command variables. Confirm success before continuing.
+Do not probe later commands (even with `--help`) or batch them with setup. A dispatch check needs a locked plan and actual observations.
 
 ## Phase entry
 
@@ -90,13 +100,10 @@ This workflow omits the git-history/precedent dimension.
 
 1. Identify the diff, scope, and relevant specification or issue.
    Read `references/fan-out.md` for the context checklist and deterministic planning contract.
-   Collect instruction sources, build context, and run `scripts/age.pyz age-route` through its bundle path.
-   Use the assignments, effort, dispatch batches, and capability restrictions.
    Read [scope interrogation](references/scope-interrogation.md) before collecting evidence. Ask the user only when missing intent changes a recommendation.
-   The lock covers the packet, because the packet is review evidence.
-   Then run `python3 skills/age/scripts/age.pyz review-lock --slug <slug>` to lock the production tree.
-   Use the resolved slug from `## Inputs`.
-   Step 5 rejects the report when a production file changes.
+   Run static checks and prepare questions once. Use the supplied Affinage plan or run `python3 skills/age/scripts/age.pyz age-route <request.json>`.
+   Finish writing the request, plan, instructions and packet. Then run `python3 skills/age/scripts/age.pyz review-lock --slug <slug>`.
+   Only after the lock succeeds, dispatch `dispatch_batches` within the remaining user budget. Cover `inline_ids` yourself.
 2. Gather evidence from the diff, touched files, tests, and callers/imports.
    Resolve the upstream report with `python3 skills/age/scripts/age.pyz artifact-path --phase press --slug <slug>`.
    Validate its preamble with `python3 skills/age/scripts/age.pyz read-handoff-slug --phase press --slug <slug>`.
@@ -119,6 +126,9 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
    Group findings by severity (`## Blocker → ## High → ## Medium → ## Low`).
    Order findings by file within each severity group.
    Follow `references/fan-out.md` for verification and the deep-only gap sweep before writing.
+   Now pipe the saved plan and actual first-pass observations as JSON to `python3 skills/age/scripts/age.pyz review-plan-check`.
+   Use `{"plan": <full plan>, "observations": null}` if unobserved. Keep the result in memory, never in a separate receipt.
+   Reconcile mismatches or report incomplete coverage before step 5.
 5. Write all rows without preamble to `.cheese/age/<slug>-body.md`, even without `--full`.
    First or caller-owned: `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
    Age re-review: `findings recheck` with matching pick first. See `references/handoff-detail.md` § Re-review for both.
@@ -157,7 +167,7 @@ Follow the [handback contract](../cheese/references/handback-contract.md).
 Keep every row. Set `next:` before filtering.
 Set `durable_flags:` to `none` by default, as in cook's gate.
 When the plan or host restricts coverage, record the actual restriction in `durable_flags` and `## Confidence`, not a size-only warning.
-Record dispatch metadata and run `scripts/age.pyz review-plan-check` before writing, per `references/fan-out.md`.
+Record step 4's dispatch check in the report only, per `references/fan-out.md`.
 
 Print `Age report: .cheese/age/<slug>.md`.
 When `press: skipped` is set, print the following warning:
@@ -213,7 +223,8 @@ Resolve every subject worker and fresh-context review through [`../cheese/refere
 | Work | Preferred types | Permissions/isolation | Minimum power | Effort | Fallback |
 | --- | --- | --- | --- | --- | --- |
 | Review a diff or assigned subjects | reviewer | read-only, fresh-context | powerful | high | compatible reviewer, then general |
+| Check bounded caller argument binding only | explorer | read-only, fresh-context | cheap | low | compatible reader, then inline |
 
-Pass each assignment's `effort` (`low`, `medium`, or `high`) to its worker, not the plan's `quick`, `normal`, or `deep` review mode.
+Use the plan's `power` floor and assignment `effort` separately. A low effort does not select a cheaper model.
 
 The report body carries the shared `agent_resolution` block under `## Agent resolution`.

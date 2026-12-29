@@ -30,7 +30,7 @@ __all__ = [
     "route",
 ]
 
-POLICY_VERSION = "age-review-plan.v3"
+POLICY_VERSION = "age-review-plan.v4"
 
 # Review subjects are the independent procedures the coordinator can assign.
 # Keep this order stable for canonical plan output.
@@ -433,12 +433,93 @@ def _chunk(ids: list[str], limit: int | None) -> list[list[str]]:
     return [ids[index : index + limit] for index in range(0, len(ids), limit)]
 
 
+def _sha256(value: object, field: str) -> str:
+    digest = require_str(value, field)
+    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+        raise ValueError(f"{field} must be a lowercase SHA-256 digest")
+    return digest
+
+
+def _review_checks(
+    checks: object,
+    cleared: object,
+    by_subject: dict[str, dict[str, object]],
+    risks: list[dict[str, object]],
+) -> list[dict[str, object]]:
+    """Match reviewed invariants, not whole subjects or the previous PR head."""
+    proofs: dict[str, str] = {}
+    for raw in require_list(cleared, "cleared"):
+        proof = _mapping(raw, "cleared[]")
+        _exact(proof, ("key", "evidence"), "cleared[]")
+        key = _sha256(proof["key"], "cleared.key")
+        if key in proofs:
+            raise ValueError("duplicate cleared.key")
+        proofs[key] = require_str(proof["evidence"], "cleared.evidence")
+
+    active = {row["flag"]: row for row in risks if row["state"] == "yes"}
+    result: dict[str, dict[str, object]] = {}
+    for raw in require_list(checks, "checks"):
+        check = _mapping(raw, "checks[]")
+        _exact(
+            check,
+            ("subject", "kind", "question", "risk", "inputs", "evidence"),
+            "checks[]",
+        )
+        subject = _choice(check["subject"], "checks.subject", SUBJECTS)
+        row = by_subject[subject]
+        if row["applicability"] != "yes":
+            raise ValueError("checks.subject must be applicable")
+        risk = check["risk"]
+        if risk is not None:
+            risk = require_str(risk, "checks.risk")
+            if risk not in active or RISK_MAPPINGS[risk] != subject:
+                raise ValueError("checks.risk must map to this subject and be active")
+        kind = _choice(check["kind"], "checks.kind", ("binding", "judgment"))
+        if kind == "binding" and (subject != "caller-impact" or risk is not None):
+            raise ValueError("binding requires a non-risk caller-impact check")
+        inputs = {
+            require_relative_path(path, "checks.inputs path"): _sha256(
+                value, "checks.inputs"
+            )
+            for path, value in _mapping(check["inputs"], "checks.inputs").items()
+        }
+        if not inputs:
+            raise ValueError(
+                "checks.inputs must include the checked source and dependencies"
+            )
+        brief: dict[str, object] = {
+            "subject": subject,
+            "kind": kind,
+            "question": require_str(check["question"], "checks.question"),
+            "risk": risk,
+            "inputs": inputs,
+            "evidence": _evidence(check["evidence"], "checks.evidence", required=True),
+        }
+        identity = [POLICY_VERSION, brief, row["targets"], active.get(risk)]
+        key = hashlib.sha256(_canonical_json(identity).encode()).hexdigest()
+        result[key] = {**brief, "key": key, "cleared_by": proofs.get(key)}
+    return [result[key] for key in sorted(result)]
+
+
+def _available_workers(budget: object) -> int | None:
+    if budget is None:
+        return None
+    row = _mapping(budget, "budget")
+    _exact(row, ("limit", "spent"), "budget")
+    limit = _nonnegative_int(row["limit"], "budget.limit")
+    spent = _nonnegative_int(row["spent"], "budget.spent")
+    return max(0, limit - spent)
+
+
 def route(
     *,
     context: dict[str, object],
     entry: str = "age",
     comments: int | None = None,
     ci_class: str | None = None,
+    checks: list[dict[str, object]] | None = None,
+    cleared: list[dict[str, object]] | None = None,
+    budget: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Validate contextual input and return a deterministic review plan.
 
@@ -473,6 +554,24 @@ def route(
     risk_by_subject = _risk_by_subject(risks, "yes")
     unknown_risk_by_subject = _risk_by_subject(risks, "unknown")
     risk_subjects = {subject for subject in relevant if risk_by_subject[subject]}
+    available = _available_workers(budget)
+    briefs = _review_checks(
+        [] if checks is None else checks,
+        [] if cleared is None else cleared,
+        by_subject,
+        risks,
+    )
+    normalized.update(checks=None if checks is None else briefs, budget=budget)
+    focused = {cast(str, row["subject"]) for row in briefs}
+    cheap_subjects = {
+        subject
+        for subject in focused
+        if subject not in risk_subjects
+        and not unknown_risk_by_subject[subject]
+        and all(row["kind"] == "binding" for row in briefs if row["subject"] == subject)
+        and scope == "diff"
+        and normalized["effort"] != "deep"
+    }
     worker_effort = _WORKER_EFFORT[effective_effort]
     risk_effort = "high"
     ordinary_limit, band = _ordinary_limit(effective_effort, score)
@@ -542,8 +641,13 @@ def route(
             # Keep one general owner whenever ordinary work remains.  The
             # allowance counts general + optional specialists; risk specialists
             # are protected additions and do not consume that allowance.
-            optional_budget = max((ordinary_limit or 1) - 1, 0)
-            extracted_optional = optional[:optional_budget]
+            extracted_optional = [s for s in ordinary if s in focused - risk_subjects]
+            optional_budget = max(
+                (ordinary_limit or 1) - 1 - len(extracted_optional), 0
+            )
+            extracted_optional.extend(
+                [s for s in optional if s not in focused][:optional_budget]
+            )
             general_subjects = [
                 subject
                 for subject in ordinary
@@ -587,8 +691,8 @@ def route(
                     subject,
                     [subject],
                     _targets_for([subject], by_subject),
-                    worker_effort,
-                    ["optional-specialist"],
+                    "low" if subject in cheap_subjects else worker_effort,
+                    ["focused-check" if subject in focused else "optional-specialist"],
                 )
             )
         for subject in protected:
@@ -635,11 +739,44 @@ def route(
     else:
         actual = desired
 
+    # Coverage is exhaustive. Only distinct open questions buy fresh context.
     actual_ids = [cast(str, assignment["id"]) for assignment in actual]
+    exhaustive = scope == "overall" or normalized["effort"] == "deep"
+    if exhaustive:
+        wanted = [cast(str, assignment["id"]) for assignment in desired]
+        if available is not None and available < len(wanted):
+            wanted.sort(key=lambda subject: subject not in risk_subjects)
+    else:
+        covered_flags = {row["risk"] for row in briefs}
+        needed = {
+            RISK_MAPPINGS[cast(str, row["flag"])]
+            for row in risks
+            if row["state"] == "yes" and row["flag"] not in covered_flags
+        }
+        needed.update(
+            cast(str, row["subject"]) for row in briefs if row["cleared_by"] is None
+        )
+        wanted = [s for s in SUBJECTS if s in needed and s in risk_subjects]
+        wanted.extend(s for s in SUBJECTS if s in needed and s not in risk_subjects)
+        if (
+            entry == "age"
+            and checks is None
+            and not wanted
+            and any(row["id"] == "general" for row in desired)
+        ):
+            wanted.append("general")
+
+    workers = [] if degraded_reason else wanted[:available]
+    remaining = None if available is None else available - len(workers)
     dispatch_batches = _chunk(
-        actual_ids, cast(int | None, normalized["concurrency_limit"])
+        workers, cast(int | None, normalized["concurrency_limit"])
     )
-    verifier_available = not degraded_reasons
+    power = {
+        worker: "cheap" if worker in cheap_subjects else "powerful"
+        for worker in workers
+    }
+    verifier_available = not degraded_reasons and remaining != 0
+    unavailable = degraded_reason or "cumulative worker limit"
     candidate_batches: list[list[str]] = []
     verification_status = (
         "planned"
@@ -654,9 +791,9 @@ def route(
         "candidate_batches": candidate_batches,
     }
     if not verifier_available:
-        verification["reason"] = degraded_reason
+        verification["reason"] = unavailable
 
-    gap_required = effective_effort == "deep" and bool(actual)
+    gap_required = normalized["effort"] == "deep" and bool(actual)
     gap_sweep: dict[str, object] = {
         "required": gap_required,
         "after": "verification",
@@ -669,7 +806,7 @@ def route(
         ),
     }
     if gap_required and not verifier_available:
-        gap_sweep["reason"] = degraded_reason
+        gap_sweep["reason"] = unavailable
 
     rationale = [
         f"scope:{scope}",
@@ -728,7 +865,13 @@ def route(
         "policy_version": POLICY_VERSION,
         "scope": scope,
         "input_digest": _digest(normalized, entry, comments, ci_class),
-        "n": len(actual),
+        "n": len(workers),
+        "inline_ids": [item for item in actual_ids if item not in workers],
+        "unmet_independence": wanted[len(workers) :],
+        "power": power,
+        "remaining_workers": remaining,
+        "checks": briefs,
+        "requested_effort": normalized["effort"],
         "effort": effective_effort,
         "surface_band": band,
         "assignments": actual,
@@ -739,9 +882,7 @@ def route(
         "dispatch_batches": dispatch_batches,
         "degraded_reason": degraded_reason,
     }
-    # These fields make capability degradation explicit: ``assignments`` is
-    # what can be dispatched, while ``desired_assignments`` is the policy plan
-    # before a host restriction collapses independent work.
+    # Combined coverage is inline, never an observed dispatch.
     if degraded_reason is not None:
         plan["desired_n"] = len(desired)
         plan["desired_assignments"] = desired
@@ -859,8 +1000,9 @@ def _validate_plan(plan: object) -> list[str]:
         mapping.get("assignments"), "plan.assignments"
     )
     n = require_int(mapping.get("n"), "plan.n")
-    if n != len(ids):
-        raise ValueError(f"plan.n={n} does not match {len(ids)} assignments")
+    inline = _normalize_observed_ids(mapping.get("inline_ids"))
+    if any(item not in ids for item in inline):
+        raise ValueError("plan.inline_ids must name assignments")
 
     batches = require_list(mapping.get("dispatch_batches"), "plan.dispatch_batches")
     flattened: list[str] = []
@@ -877,17 +1019,39 @@ def _validate_plan(plan: object) -> list[str]:
                 )
             batch_ids.append(item_id)
         flattened.extend(batch_ids)
-    if flattened != ids:
-        raise ValueError(
-            "plan.dispatch_batches must contain each assignment id exactly in plan order"
-        )
+    if n != len(flattened) or sorted(flattened + inline) != sorted(ids):
+        raise ValueError("dispatch_batches and inline_ids must partition assignments")
+    power = _mapping(mapping.get("power"), "plan.power")
+    if set(power) != set(flattened):
+        raise ValueError("plan.power must match dispatched assignments")
+    for worker, tier in power.items():
+        if tier == "powerful":
+            continue
+        checks = [
+            _mapping(check, "plan.checks[]")
+            for check in require_list(mapping.get("checks"), "plan.checks")
+        ]
+        bounded = [row for row in checks if row.get("subject") == worker]
+        if (
+            tier != "cheap"
+            or worker != "caller-impact"
+            or not bounded
+            or any(row.get("kind") != "binding" for row in bounded)
+            or any(
+                str(reason).startswith(("risk:", "risk-unknown:"))
+                for row in cast(list[dict[str, object]], mapping["assignments"])
+                if row["id"] == worker
+                for reason in cast(list[str], row["reasons"])
+            )
+        ):
+            raise ValueError("invalid reviewer power")
 
     degraded_value = mapping.get("degraded_reason")
     degraded = degraded_value is not None
     if degraded:
         _ = require_str(degraded_value, "plan.degraded_reason")
-        if ids and ids != ["combined"]:
-            raise ValueError("degraded plans must dispatch one combined assignment")
+        if flattened or (ids and ids != ["combined"]):
+            raise ValueError("degraded plans must keep combined coverage inline")
         desired_ids, desired_assignments, desired_owner = _validate_assignment_rows(
             mapping.get("desired_assignments"), "plan.desired_assignments"
         )
@@ -922,7 +1086,7 @@ def _validate_plan(plan: object) -> list[str]:
                 raise ValueError(
                     f"{effort} plans must reserve {protected!r} independently"
                 )
-    return ids
+    return flattened
 
 
 def _normalize_observed_ids(value: object) -> list[str]:

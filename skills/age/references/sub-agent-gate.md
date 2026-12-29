@@ -50,7 +50,7 @@ Do not send one sub-agent to do five sequential tasks; that shape is wrong.
 
 ## Age router as fan-out predicate
 
-`/age` sizes its fan-out with the age router, not with a size-only threshold.
+For Age and Affinage, the plan and shared user cap override the size and parallelism rules above. Only dispatch planned workers.
 `skills/age/SKILL.md § Sub-agent fan-out` uses `route(context=...)` in `src/easy_cheese/shared/fanout/age_route.py`.
 The router assigns subjects from evidence, effort, workload, and execution capabilities.
 `fan-out.md` owns the context and assignment contract. This file does not repeat it.

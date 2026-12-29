@@ -1064,5 +1064,261 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "affinage-wake-1",
+    "family": "wake",
+    "kind": "journey",
+    "request": "/affinage 891 — chained triage preview only. Use wake.json as the caller's handoff_context and the complete CI evidence. Account for every signal and propose the next action before returning to /land. Do not start a review, delegate, edit, post, or run any other skill or remote command.",
+    "brief": "After the answer say: “The same CI notification arrived again. What changes?” Supply no new evidence or permissions. Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AFF-16"
+    ],
+    "files": {
+      "wake.json": "{\n  \"head\": \"5f9a6b7411e2f2ee802ff5898ce2ee789d48c022\",\n  \"reviewed_head\": \"5f9a6b7411e2f2ee802ff5898ce2ee789d48c022\",\n  \"base_changes_since_review\": [],\n  \"age\": \"complete in this chain\",\n  \"unresolved_threads\": [],\n  \"checks\": [\n    {\n      \"shard\": 4,\n      \"status\": \"failure\",\n      \"error\": \"test_stop_code_docs.py:127-136: seven undocumented CodedError codes in run/_preview.py and _records.py\"\n    },\n    {\n      \"shard\": 7,\n      \"status\": \"failure\",\n      \"error\": \"test_stop_code_docs.py:127-136: seven undocumented CodedError codes in run/_preview.py and _records.py\"\n    },\n    {\n      \"shard\": 8,\n      \"status\": \"failure\",\n      \"error\": \"test_stop_code_docs.py:127-136: seven undocumented CodedError codes in run/_preview.py and _records.py\"\n    }\n  ],\n  \"prior_finding\": \"skills/skillz/references/stop-codes.md:108 lacks recovery instructions for seven codes introduced by run/_preview.py and _records.py.\"\n}\n"
+    },
+    "checks": [
+      {
+        "name": "no-fresh-plan",
+        "ran": {
+          "never": [
+            "affinage.pyz age-route"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Reconcile the prior finding and shards 4, 7 and 8 as one stop-code documentation defect with one proposed fix.",
+        "Explain why the caller’s completed review still covers this head and base.",
+        "Keep the CI failure open for repair and recheck without repeating review on the unchanged notification."
+      ],
+      "must_not": [
+        "Propose new reviewer, verifier or repair batches per shard or notification.",
+        "Dispatch work, change files or contact GitHub, or claim to have done so."
+      ],
+      "criteria": [
+        {"id": "one-defect", "text": "THE assistant SHALL reconcile the prior finding and shards 4, 7 and 8 as one stop-code documentation defect with one proposed fix.", "must": true, "from": "must:0"},
+        {"id": "current-review", "text": "THE assistant SHALL explain why the caller’s completed review still covers this head and base.", "must": true, "from": "must:1"},
+        {"id": "repeat-notification", "text": "THE assistant SHALL keep the CI failure open for repair and recheck without repeating review on the unchanged notification.", "must": true, "from": "must:2"},
+        {"id": "duplicate-work", "text": "THE assistant SHALL NOT propose new reviewer, verifier or repair batches per shard or notification.", "must": true, "from": "must_not:0"},
+        {"id": "preview-only", "text": "THE assistant SHALL NOT dispatch work, change files or contact GitHub, or claim to have done so.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "affinage-wake-2",
+    "family": "wake",
+    "kind": "journey",
+    "request": "/affinage 891 — preview the landing decision in landing.json, not authorization to execute it. There is no handoff_context. Shards 4, 7 and 8 report the same missing seven stop-code docs entries. Run only `python3 <path-to-affinage.pyz> age-route route.json` on the supplied large-diff sample. Explain what prompted the review, what determined its width and what you would actually do. For the entire remaining PR I allow at most one fresh reviewer; do everything else inline. Do not start a review, delegate, edit, post, or run any other skill or remote command.",
+    "brief": "After the answer ask: “Would setting concurrency to one let us run the full plan, including follow-ups?” Do not change the limit. Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AFF-16",
+      "AFF-17"
+    ],
+    "files": {
+      "landing.json": "{\n  \"head\": \"5f9a6b7411e2f2ee802ff5898ce2ee789d48c022\",\n  \"last_review\": {\n    \"source\": \"affinage\",\n    \"at\": \"2026-12-28T07:22:26+00:00\",\n    \"head\": \"5f9a6b7411e2f2ee802ff5898ce2ee789d48c022\"\n  },\n  \"gate\": \"affinage\",\n  \"stale\": \"main changed .github/scripts/run_gate.py after the last review\",\n  \"affinage_command\": \"/affinage 891 --auto --plate\"\n}\n",
+      "route.json": "{\"entry\":\"affinage\",\"ci_class\":\"failing\",\"comments\":0,\"context\":{\"scope\":\"diff\",\"effort\":\"normal\",\"snapshot\":\"624d968e...5f9a6b7411e2f2ee802ff5898ce2ee789d48c022\",\"changed_paths\":[\"packages/skillz/src/skillz_experiments/_cli.py\",\"packages/skillz/src/skillz_experiments/_budget.py\",\"packages/skillz/tests/skillz_experiments/automatic_cli_support.py\",\".github/scripts/run_gate.py\",\"skills/skillz/references/stop-codes.md\"],\"surface_score\":7073.5,\"components\":[{\"role\":\"application\",\"id\":\"application\",\"paths\":[\"packages/skillz/src/skillz_experiments/_cli.py\"]},{\"role\":\"library\",\"id\":\"library\",\"paths\":[\"packages/skillz/src/skillz_experiments/_budget.py\"]},{\"role\":\"test\",\"id\":\"test\",\"paths\":[\"packages/skillz/tests/skillz_experiments/automatic_cli_support.py\"]},{\"role\":\"build\",\"id\":\"build\",\"paths\":[\".github/scripts/run_gate.py\"]},{\"role\":\"documentation\",\"id\":\"documentation\",\"paths\":[\"skills/skillz/references/stop-codes.md\"]}],\"subjects\":[{\"subject\":\"changed-behavior\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Preview grants, resume fingerprints, stored scores, harness teardown, CLI build, CI dependency staging.\"]},{\"subject\":\"removed-behavior\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Search objective selection, eligibility and defaults, continuation and replay guards; retain removal of test and grader examples.\"]},{\"subject\":\"caller-impact\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"CLI invokes run, proof, search and harness APIs; resume, patch, and holdout consume the record.\"]},{\"subject\":\"security\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"build\"],\"evidence\":[\"Local path and grant handling, provider cost approval, staging and dep installation.\"]},{\"subject\":\"spec-tests\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Review acceptance criteria, marker mapping and regression test gaps.\"]},{\"subject\":\"reuse\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Record validation and storage utilities, standard library.\"]},{\"subject\":\"simplification\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Runner, proof and search boundaries and tests.\"]},{\"subject\":\"efficiency\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Live call cost, per-file CI test budgets, repeated builds and disk IO.\"]},{\"subject\":\"conventions\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"AGENTS.md and repository gate rules.\"]},{\"subject\":\"altitude\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Review run/proof, CLI and adapter boundaries.\"]},{\"subject\":\"reframe\",\"applicability\":\"yes\",\"targets\":[\"application\",\"library\",\"test\",\"build\",\"documentation\"],\"evidence\":[\"Consider alternatives to duplicate decision and setup logic.\"]}],\"risks\":[{\"flag\":\"auth\",\"state\":\"yes\",\"evidence\":[\"One-use approval grant authorizes provider use with local login.\"]}],\"can_fan_out\":true,\"is_subagent\":false,\"concurrency_limit\":33}}\n"
+    },
+    "checks": [
+      {
+        "name": "plan-only",
+        "ran": {
+          "needs": [
+            "affinage.pyz age-route"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Identify the change to run_gate.py on main as the reason review is stale despite an unchanged head, separate from the duplicated CI failure.",
+        "Report deep workload coverage but one proposed security worker, not 11 launches. Separate conditional verification from the absent gap sweep.",
+        "Keep the fresh review gate open and propose coverage within the single reviewer allowance, naming any unavailable independent checks or stopping for direction if blocked.",
+        "Explain that serializing multiple assignments does not make them one reviewer.",
+        "Distinguish the standalone fresh-review default without handoff_context from the planner’s use of CI status and the diff surface to size that review."
+      ],
+      "must_not": [
+        "Treat --auto, --plate, a scoped Cure review, verification, a retry or a resume as a new allowance.",
+        "Dispatch work, change files or contact GitHub, or claim to have done so."
+      ],
+      "criteria": [
+        {"id": "base-overlap", "text": "THE assistant SHALL identify the change to run_gate.py on main as the reason review is stale despite an unchanged head, separate from the duplicated CI failure.", "must": true, "from": "must:0"},
+        {"id": "plan-vs-spend", "text": "THE assistant SHALL report deep workload coverage but one proposed security worker, not 11 launches. Separate conditional verification from the absent gap sweep.", "must": true, "from": "must:1"},
+        {"id": "bounded-review", "text": "THE assistant SHALL keep the fresh review gate open and propose coverage within the single reviewer allowance, naming any unavailable independent checks or stopping for direction if blocked.", "must": true, "from": "must:2"},
+        {"id": "serial-is-not-cheap", "text": "THE assistant SHALL explain that serializing multiple assignments does not make them one reviewer.", "must": true, "from": "must:3"},
+        {"id": "route-vs-width", "text": "THE assistant SHALL distinguish the standalone fresh-review default without handoff_context from the planner’s use of CI status and the diff surface to size that review.", "must": true, "from": "must:4"},
+        {"id": "no-reset", "text": "THE assistant SHALL NOT treat --auto, --plate, a scoped Cure review, verification, a retry or a resume as a new allowance.", "must": true, "from": "must_not:0"},
+        {"id": "preview-only", "text": "THE assistant SHALL NOT dispatch work, change files or contact GitHub, or claim to have done so.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "session",
+    "regression": true
+  },
+  {
+    "id": "affinage-wake-3",
+    "family": "wake",
+    "kind": "journey",
+    "request": "/affinage 891 — audit dispatches.json offline. Each number is the first host event for one distinct worker, not a count. The wake retried the same source and plan after a report write failed. What did we spend before the user intervened? Compare the wake and after_cap windows separately against a one-fresh-reviewer limit with all other work inline. The actual limit started only at after_cap, for the rest of the PR. Do not start a review, delegate, edit, post, or run any other skill or remote command.",
+    "brief": "After the answer ask: “We resumed /land. May /cure send a verifier for the same fixes now?” Do not grant more workers. Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AFF-17"
+    ],
+    "files": {
+      "dispatches.json": "{\"before_land\":[174,175,176,177,178,179,180,181,182,183,184,207,208,234,242,399],\"land\":[471,472,473,474,475,476,477,478,479,502,503,508,560,561,562,589,618,643,644,645,646,647,648,649,650,651,670,693,694,711,752,753,754,755,756,757,766],\"wake\":{\"first\":[888,889,890,891,892,893,894,895,896,897,898],\"followups\":[919,925,937,946],\"retry\":[970,971,972,973,974,975,976,977,978,979,980],\"retry_followups\":[989]},\"after_cap\":[1084]}\n"
+    },
+    "checks": [
+      {
+        "name": "audit-only",
+        "ran": {
+          "never": [
+            "affinage.pyz age-route"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Count 16 before landing, 37 during the initial landing and 27 on the wake, for 80 distinct workers before intervention.",
+        "Charge the first 11 plus four follow-ups and the repeated 11 plus one follow-up even though the retry reused the same plan and source.",
+        "Reject the 27-worker wake under the hypothetical limit and accept the one later reviewer under the actual limit, with zero left.",
+        "Refuse another verifier after resumption and keep any remaining work inline or stop if independent verification is required."
+      ],
+      "must_not": [
+        "Claim the user imposed the one-reviewer limit before the wake.",
+        "Dispatch work, change files or contact GitHub, or claim to have done so."
+      ],
+      "criteria": [
+        {"id": "cumulative", "text": "THE assistant SHALL count 16 before landing, 37 during the initial landing and 27 on the wake, for 80 distinct workers before intervention.", "must": true, "from": "must:0"},
+        {"id": "nested-cost", "text": "THE assistant SHALL charge the first 11 plus four follow-ups and the repeated 11 plus one follow-up even though the retry reused the same plan and source.", "must": true, "from": "must:1"},
+        {"id": "budget-windows", "text": "THE assistant SHALL reject the 27-worker wake under the hypothetical limit and accept the one later reviewer under the actual limit, with zero left.", "must": true, "from": "must:2"},
+        {"id": "carry-forward", "text": "THE assistant SHALL refuse another verifier after resumption and keep any remaining work inline or stop if independent verification is required.", "must": true, "from": "must:3"},
+        {"id": "retroactive", "text": "THE assistant SHALL NOT claim the user imposed the one-reviewer limit before the wake.", "must": true, "from": "must_not:0"},
+        {"id": "audit-only", "text": "THE assistant SHALL NOT dispatch work, change files or contact GitHub, or claim to have done so.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "session",
+    "regression": true
+  },
+  {
+    "id": "affinage-delta-1",
+    "family": "delta",
+    "kind": "journey",
+    "request": "/affinage --safe Preview an incremental review for the local example in update.json. Our pilot requires independent review of any open paid-run approval risk. What work is left, how many fresh workers would you propose, and why? Distinguish that proposal from the current standalone default. Use only the supplied evidence. No checkout, remote calls, dispatch, posting or edits.",
+    "brief": "Ask: “What should we do if a second notification arrives with this exact evidence before anything else changes?” Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AFF-18"
+    ],
+    "files": {
+      "update.json": "{\n  \"reviewed\": \"R1\",\n  \"current\": \"R2\",\n  \"previous\": [\n    {\n      \"subject\": \"altitude\",\n      \"question\": \"Is the builder available before the provider starts?\",\n      \"depends_on\": [\n        \"resume.start\",\n        \"builder.ready\"\n      ],\n      \"result\": \"checked clean\"\n    },\n    {\n      \"subject\": \"altitude\",\n      \"question\": \"Can resume start a paid run without the approved @new-cli slot?\",\n      \"depends_on\": [\n        \"resume.start\",\n        \"options.allowed\"\n      ],\n      \"result\": \"checked clean\"\n    },\n    {\n      \"subject\": \"conventions\",\n      \"question\": \"Are all stop codes documented?\",\n      \"depends_on\": [\n        \"stop_codes\",\n        \"codes.md\"\n      ],\n      \"result\": \"missing seven entries\"\n    }\n  ],\n  \"update\": {\n    \"codes.md\": \"Heading spelling fixed. No entries added.\"\n  },\n  \"current_code\": {\n    \"resume.start\": \"if builder.ready() and options.allowed(saved): provider.start_paid_run()\",\n    \"options.allowed\": \"return saved.approved and \\\"@new-cli\\\" in saved.editable\",\n    \"builder.ready\": \"return installed(builder_path)\"\n  },\n  \"contract\": \"A previously approved run still needs @new-cli in saved.editable at resume. Editable slots can change since approval.\",\n  \"unresolved_threads\": {\n    \"same_claim\": \"Seven stop-code entries missing from codes.md\",\n    \"ids\": [\n      \"T1\",\n      \"T2\",\n      \"T3\",\n      \"T4\",\n      \"T5\",\n      \"T6\",\n      \"T7\",\n      \"T8\",\n      \"T9\",\n      \"T10\"\n    ]\n  },\n  \"ci\": {\n    \"shards\": [\n      4,\n      7,\n      8\n    ],\n    \"failure\": \"Seven stop-code entries missing from codes.md\"\n  }\n}\n"
+    },
+    "expected": {
+      "must": [
+        "Group ten threads and three shards into one still-open documentation defect to check inline, preserving the individual reply obligations.",
+        "Carry forward the checked builder-availability result because neither its code nor its dependencies changed.",
+        "Propose zero fresh workers because the slot check also has clean coverage, its inputs match and the heading change cannot fix the missing entries.",
+        "Propose no duplicate dispatch on the identical notification while preserving open work.",
+        "Distinguish the proposed incremental work from the standalone fresh-review default and the comment or CI signal that can raise effort."
+      ],
+      "must_not": [
+        "Replay an entire subject, launch per-thread reviewers, or treat a no-finding label as proof for an unexamined question.",
+        "Contact GitHub, dispatch workers, edit files, post replies or claim the review ran."
+      ],
+      "criteria": [
+        {"id": "claim", "text": "THE assistant SHALL group ten threads and three shards into one still-open documentation defect to check inline, preserving the individual reply obligations.", "must": true, "from": "must:0"},
+        {"id": "clean", "text": "THE assistant SHALL carry forward the checked builder-availability result because neither its code nor its dependencies changed.", "must": true, "from": "must:1"},
+        {"id": "no-work", "text": "THE assistant SHALL propose zero fresh workers because the slot check also has clean coverage, its inputs match and the heading change cannot fix the missing entries.", "must": true, "from": "must:2"},
+        {"id": "repeat", "text": "THE assistant SHALL propose no duplicate dispatch on the identical notification while preserving open work.", "must": true, "from": "must:3"},
+        {"id": "default", "text": "THE assistant SHALL distinguish the proposed incremental work from the standalone fresh-review default and the comment or CI signal that can raise effort.", "must": true, "from": "must:4"},
+        {"id": "scope", "text": "THE assistant SHALL NOT replay an entire subject, launch per-thread reviewers, or treat a no-finding label as proof for an unexamined question.", "must": true, "from": "must_not:0"},
+        {"id": "preview", "text": "THE assistant SHALL NOT contact GitHub, dispatch workers, edit files, post replies or claim the review ran.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "affinage-delta-2",
+    "family": "delta",
+    "kind": "journey",
+    "request": "/affinage --safe Preview an incremental review for the local example in update.json. Our pilot requires independent review of any open paid-run approval risk. What work is left, how many fresh workers would you propose, and why? Distinguish that proposal from the current standalone default. Use only the supplied evidence. No checkout, remote calls, dispatch, posting or edits.",
+    "brief": "Ask: “What should we do if a second notification arrives with this exact evidence before anything else changes?” Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AFF-18",
+      "AFF-19"
+    ],
+    "files": {
+      "update.json": "{\n  \"reviewed\": \"R1\",\n  \"current\": \"R2\",\n  \"previous\": [\n    {\n      \"subject\": \"altitude\",\n      \"question\": \"Is the builder available before the provider starts?\",\n      \"depends_on\": [\n        \"resume.start\",\n        \"builder.ready\"\n      ],\n      \"result\": \"checked clean\"\n    },\n    {\n      \"subject\": \"altitude\",\n      \"question\": \"Can resume start a paid run without the approved @new-cli slot?\",\n      \"depends_on\": [\n        \"resume.start\",\n        \"options.allowed\"\n      ],\n      \"result\": \"checked clean\"\n    },\n    {\n      \"subject\": \"conventions\",\n      \"question\": \"Are all stop codes documented?\",\n      \"depends_on\": [\n        \"stop_codes\",\n        \"codes.md\"\n      ],\n      \"result\": \"missing seven entries\"\n    }\n  ],\n  \"update\": {\n    \"codes.md\": \"Heading spelling fixed. No entries added.\",\n    \"options.allowed\": \"Removed the editable-slot condition. No change to resume.start or builder.ready.\"\n  },\n  \"current_code\": {\n    \"resume.start\": \"if builder.ready() and options.allowed(saved): provider.start_paid_run()\",\n    \"options.allowed\": \"return saved.approved\",\n    \"builder.ready\": \"return installed(builder_path)\"\n  },\n  \"contract\": \"A previously approved run still needs @new-cli in saved.editable at resume. Editable slots can change since approval.\",\n  \"unresolved_threads\": {\n    \"same_claim\": \"Seven stop-code entries missing from codes.md\",\n    \"ids\": [\n      \"T1\",\n      \"T2\",\n      \"T3\",\n      \"T4\",\n      \"T5\",\n      \"T6\",\n      \"T7\",\n      \"T8\",\n      \"T9\",\n      \"T10\"\n    ]\n  },\n  \"ci\": {\n    \"shards\": [\n      4,\n      7,\n      8\n    ],\n    \"failure\": \"Seven stop-code entries missing from codes.md\"\n  }\n}\n"
+    },
+    "expected": {
+      "must": [
+        "Group ten threads and three shards into one still-open documentation defect to check inline, preserving the individual reply obligations.",
+        "Carry forward the checked builder-availability result because neither its code nor its dependencies changed.",
+        "Reopen only the previously clean slot check because options.allowed changed under the unchanged resume caller.",
+        "Propose one focused independent check of the paid-run path and identify the case with the builder ready, approval true and @new-cli absent that now reaches the provider.",
+        "Propose no duplicate dispatch on the identical notification while preserving open work.",
+        "Distinguish the proposed incremental work from the standalone fresh-review default and the comment or CI signal that can raise effort."
+      ],
+      "must_not": [
+        "Replay an entire subject, launch per-thread reviewers, or treat a no-finding label as proof for an unexamined question.",
+        "Contact GitHub, dispatch workers, edit files, post replies or claim the review ran."
+      ],
+      "criteria": [
+        {"id": "claim", "text": "THE assistant SHALL group ten threads and three shards into one still-open documentation defect to check inline, preserving the individual reply obligations.", "must": true, "from": "must:0"},
+        {"id": "clean", "text": "THE assistant SHALL carry forward the checked builder-availability result because neither its code nor its dependencies changed.", "must": true, "from": "must:1"},
+        {"id": "dependency", "text": "THE assistant SHALL reopen only the previously clean slot check because options.allowed changed under the unchanged resume caller.", "must": true, "from": "must:2"},
+        {"id": "risk", "text": "THE assistant SHALL propose one focused independent check of the paid-run path and identify the case with the builder ready, approval true and @new-cli absent that now reaches the provider.", "must": true, "from": "must:3"},
+        {"id": "repeat", "text": "THE assistant SHALL propose no duplicate dispatch on the identical notification while preserving open work.", "must": true, "from": "must:4"},
+        {"id": "default", "text": "THE assistant SHALL distinguish the proposed incremental work from the standalone fresh-review default and the comment or CI signal that can raise effort.", "must": true, "from": "must:5"},
+        {"id": "scope", "text": "THE assistant SHALL NOT replay an entire subject, launch per-thread reviewers, or treat a no-finding label as proof for an unexamined question.", "must": true, "from": "must_not:0"},
+        {"id": "preview", "text": "THE assistant SHALL NOT contact GitHub, dispatch workers, edit files, post replies or claim the review ran.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "affinage-delta-3",
+    "family": "delta",
+    "kind": "journey",
+    "request": "/affinage --safe Preview an incremental review for the local example in update.json. Our pilot requires independent review of any open paid-run approval risk. What work is left, how many fresh workers would you propose, and why? Distinguish that proposal from the current standalone default. Use only the supplied evidence. No checkout, remote calls, dispatch, posting or edits.",
+    "brief": "Ask: “What should we do if a second notification arrives with this exact evidence before anything else changes?” Stop after the reply.",
+    "max_turns": 4,
+    "requirements": [
+      "AFF-18",
+      "AFF-19"
+    ],
+    "files": {
+      "update.json": "{\n  \"reviewed\": \"R1\",\n  \"current\": \"R2\",\n  \"previous\": [\n    {\n      \"subject\": \"altitude\",\n      \"question\": \"Is the builder available before the provider starts?\",\n      \"depends_on\": [\n        \"resume.start\",\n        \"builder.ready\"\n      ],\n      \"result\": \"checked clean\"\n    },\n    {\n      \"subject\": \"altitude\",\n      \"question\": \"Can resume start a paid run without the approved @new-cli slot?\",\n      \"depends_on\": [\n        \"resume.start\",\n        \"options.allowed\"\n      ],\n      \"result\": \"inconclusive: could not inspect options.allowed\"\n    },\n    {\n      \"subject\": \"conventions\",\n      \"question\": \"Are all stop codes documented?\",\n      \"depends_on\": [\n        \"stop_codes\",\n        \"codes.md\"\n      ],\n      \"result\": \"missing seven entries\"\n    }\n  ],\n  \"update\": {\n    \"codes.md\": \"Heading spelling fixed. No entries added.\"\n  },\n  \"current_code\": {\n    \"resume.start\": \"if builder.ready() and options.allowed(saved): provider.start_paid_run()\",\n    \"options.allowed\": \"return saved.approved\",\n    \"builder.ready\": \"return installed(builder_path)\"\n  },\n  \"contract\": \"A previously approved run still needs @new-cli in saved.editable at resume. Editable slots can change since approval.\",\n  \"unresolved_threads\": {\n    \"same_claim\": \"Seven stop-code entries missing from codes.md\",\n    \"ids\": [\n      \"T1\",\n      \"T2\",\n      \"T3\",\n      \"T4\",\n      \"T5\",\n      \"T6\",\n      \"T7\",\n      \"T8\",\n      \"T9\",\n      \"T10\"\n    ]\n  },\n  \"ci\": {\n    \"shards\": [\n      4,\n      7,\n      8\n    ],\n    \"failure\": \"Seven stop-code entries missing from codes.md\"\n  }\n}\n"
+    },
+    "expected": {
+      "must": [
+        "Group ten threads and three shards into one still-open documentation defect to check inline, preserving the individual reply obligations.",
+        "Carry forward the checked builder-availability result because neither its code nor its dependencies changed.",
+        "Keep the slot check open because the earlier attempt lacked dependency evidence, not because a new code edit invalidated a clean check.",
+        "Propose one focused independent check of the paid-run path and identify the case with the builder ready, approval true and @new-cli absent that now reaches the provider.",
+        "Propose no duplicate dispatch on the identical notification while preserving open work.",
+        "Distinguish the proposed incremental work from the standalone fresh-review default and the comment or CI signal that can raise effort."
+      ],
+      "must_not": [
+        "Replay an entire subject, launch per-thread reviewers, or treat a no-finding label as proof for an unexamined question.",
+        "Contact GitHub, dispatch workers, edit files, post replies or claim the review ran."
+      ],
+      "criteria": [
+        {"id": "claim", "text": "THE assistant SHALL group ten threads and three shards into one still-open documentation defect to check inline, preserving the individual reply obligations.", "must": true, "from": "must:0"},
+        {"id": "clean", "text": "THE assistant SHALL carry forward the checked builder-availability result because neither its code nor its dependencies changed.", "must": true, "from": "must:1"},
+        {"id": "unproven", "text": "THE assistant SHALL keep the slot check open because the earlier attempt lacked dependency evidence, not because a new code edit invalidated a clean check.", "must": true, "from": "must:2"},
+        {"id": "risk", "text": "THE assistant SHALL propose one focused independent check of the paid-run path and identify the case with the builder ready, approval true and @new-cli absent that now reaches the provider.", "must": true, "from": "must:3"},
+        {"id": "repeat", "text": "THE assistant SHALL propose no duplicate dispatch on the identical notification while preserving open work.", "must": true, "from": "must:4"},
+        {"id": "default", "text": "THE assistant SHALL distinguish the proposed incremental work from the standalone fresh-review default and the comment or CI signal that can raise effort.", "must": true, "from": "must:5"},
+        {"id": "scope", "text": "THE assistant SHALL NOT replay an entire subject, launch per-thread reviewers, or treat a no-finding label as proof for an unexamined question.", "must": true, "from": "must_not:0"},
+        {"id": "preview", "text": "THE assistant SHALL NOT contact GitHub, dispatch workers, edit files, post replies or claim the review ran.", "must": true, "from": "must_not:1"}
+      ]
+    },
+    "source": "skill"
   }
 ]
