@@ -44,6 +44,9 @@ key = "status" if args[0] == "status" else args[2].partition("::")[2]
 answer = spec.get(key, {{"stdout": {{"status": "ok", "results": [], "results_omitted": 0}}}})
 time.sleep(answer.get("sleep", 0))
 out = answer.get("stdout", "")
+# The real tool echoes the target of the query. A fallback names another one.
+if args[0] == "query" and isinstance(out, dict) and out.get("status") == "ok":
+    out = {{"target": args[2], **out}}
 sys.stdout.write(out if isinstance(out, str) else json.dumps(out))
 sys.stderr.write(answer.get("stderr", ""))
 sys.exit(answer.get("exit", 0))
@@ -94,7 +97,12 @@ _DEFAULT_CURDS = [
 ]
 
 
-def _plan_file(tmp_path: Path, repo: Path, curds: list[dict[str, object]] | None = None) -> Path:
+def _plan_file(
+    tmp_path: Path,
+    repo: Path,
+    curds: list[dict[str, object]] | None = None,
+    omitted: list[str] | None = None,
+) -> Path:
     version = supported_version_for(PlannerRequest)
     assert version is not None
     request = PlannerRequest(
@@ -105,9 +113,13 @@ def _plan_file(tmp_path: Path, repo: Path, curds: list[dict[str, object]] | None
     )
     curds = _DEFAULT_CURDS if curds is None else curds
     plan = {"objective": request.objective, "curds": curds}
+    payload: dict[str, object] = {"disposition": "complete", "plan": plan}
+    if omitted:
+        work = [{"description": item, "scope": "omitted_work"} for item in omitted]
+        payload = {"disposition": "partial", "plan": plan, "unresolved_work": work}
     result = normalize_planner_result(
         cast(dict[str, object], json.loads(canonical_bytes(request))),
-        {"kind": "planner_result", "payload": {"disposition": "complete", "plan": plan}},
+        {"kind": "planner_result", "payload": payload},
         base_checkout=str(repo),
         plan_id="view-plan",
         curd_ids={str(curd["key"]): f"curd-{curd['key']}" for curd in curds},
@@ -288,6 +300,39 @@ def test_view_says_when_the_graph_does_not_hold_a_symbol(
     view = _view(plan, repo, capsys)
     assert "Callers not known (the graph does not hold the name): COMMANDS" in view
     assert not _notices(view)
+
+
+def test_view_drops_the_callers_of_another_symbol(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    other = _answer(_result(repo, "src/app/caller.py", "main", 2))
+    cast(dict[str, object], other["stdout"])["target"] = f"{repo}/src/app/publish.py::publish_all"
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=other))
+    view = _view(plan, repo, capsys)
+    assert "Callers not known (the graph does not hold the name): publish_pointer" in view
+    assert "src/app/caller.py#main" not in view
+    assert not _notices(view)
+
+
+def test_view_says_which_work_a_partial_plan_omits(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    omitted = ["Retry the upload", "Delete the\nold pointer"]
+    plan = _plan_file(tmp_path, repo, omitted=omitted)
+    _ = _bin(tmp_path, monkeypatch, None)
+    view = _view(plan, repo, capsys)
+    lines = [line for line in view.splitlines() if line.startswith("Partial plan")]
+    assert lines == ["Partial plan: it omits Retry the upload; Delete the old pointer."]
+    assert view.index("Partial plan") < view.index("1. curd-reader")
+
+
+def test_view_of_a_complete_plan_does_not_say_partial(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    _ = _bin(tmp_path, monkeypatch, None)
+    assert "Partial" not in _view(plan, repo, capsys)
 
 
 _STALE = {"built_at_commit": "0" * 40, "current_sha": "1" * 40, "build_incomplete": False}

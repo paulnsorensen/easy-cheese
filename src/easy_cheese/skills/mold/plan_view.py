@@ -114,12 +114,14 @@ def _caller_lines(plan: CurdPlan, root: Path, short: _Short) -> list[str]:
     return lines
 
 
-def render(plan: CurdPlan, root: Path) -> str:
+def render(plan: CurdPlan, root: Path, omitted: tuple[str, ...] = ()) -> str:
     short = _short_names(plan)
     unchecked = ", ".join(_line(path) for path in plan.unchecked_files)
+    work = "; ".join(_line(item).rstrip(".") for item in omitted)
     return "\n".join(
         [
             f"Plan {plan.plan_id}: {_line(plan.objective)}",
+            *([f"Partial plan: it omits {work}."] if work else []),
             "",
             *_curd_lines(plan, short),
             "",
@@ -149,7 +151,11 @@ def _plan_view(planner_result: str, *, base: str) -> None:
             raise FinalizationError(
                 f"the planner result has no plan ({result.disposition.value}): {reason}"
             )
-        view = render(result.plan, require_checkout(base).resolve())
+        view = render(
+            result.plan,
+            require_checkout(base).resolve(),
+            tuple(item.description for item in result.unresolved_work),
+        )
     except (FinalizationError, OSError, TypeError, ValueError) as exc:
         raise fromargs.CliError(str(exc), exit_code=2) from exc
     print(view)

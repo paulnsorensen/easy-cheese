@@ -78,10 +78,12 @@ def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerLi
         target = f"{root}/{path}::{symbol}"
         answer = _run(program, deadline, "query", "callers_of", target, "--repo", str(root))
         status = answer.get("status")
-        if status in ("not_found", "ambiguous"):
-            unknown.append(name)
-        elif status == "ok":
+        # With no node for the target, the tool searches by keyword and can
+        # answer for one other node. Only the requested target counts.
+        if status == "ok" and answer.get("target") == target:
             symbols.append(_symbol_callers(name, answer, root, written))
+        elif status in ("ok", "not_found", "ambiguous"):
+            unknown.append(name)
         else:
             raise _unreadable()
     return CallerList(tuple(symbols), tuple(unknown))
