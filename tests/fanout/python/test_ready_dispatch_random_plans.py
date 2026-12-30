@@ -16,6 +16,7 @@ from pathlib import Path
 import attrs
 import pytest
 
+from easy_cheese.shared.fanout.merge_guard import WriteConflict
 from easy_cheese.shared.fanout.run_fan import RunEvent, RunEventKind, RunHistory, run_fan
 from easy_cheese.shared.fanout.scheduler import next_ready
 from easy_cheese_schemas import CurdDisposition, CurdPlan, CurdResult, SemanticCurd
@@ -44,7 +45,7 @@ class _Model:
     passed: set[str] = attrs.field(factory=set)
     merged: set[str] = attrs.field(factory=set)
     dead: set[str] = attrs.field(factory=set)
-    held: dict[str, str] = attrs.field(factory=dict)
+    held: dict[str, set[str]] = attrs.field(factory=dict)
     revealed: set[tuple[str, str]] = attrs.field(factory=set)
     refusals: dict[str, int] = attrs.field(factory=dict)
 
@@ -60,7 +61,7 @@ class _Model:
             name not in active | self.merged | self.dead
             and self.needs[name] <= self.merged
             and not any(self.conflicts(name, other) for other in active)
-            and (name not in self.held or self.held[name] in self.merged | self.dead)
+            and self.held.get(name, set()) <= self.merged | self.dead
         )
 
     def startable(self) -> set[str]:
@@ -75,12 +76,12 @@ class _Model:
             if name in needs and other not in self.dead:
                 self.kill(other)
 
-    def refuse(self, name: str, other: str | None, symbol: str) -> None:
+    def refuse(self, name: str, shared: Mapping[str, str]) -> None:
+        """Send a curd back. ``shared`` maps each other curd to the shared symbol."""
         self.passed.remove(name)
         self.refusals[name] = self.refusals.get(name, 0) + 1
-        _ = self.held.pop(name, None)
-        if other is not None:
-            self.held[name] = other
+        self.held[name] = set(shared)
+        for other, symbol in shared.items():
             self.revealed |= {(name, symbol), (other, symbol)}
         if self.refusals[name] == LAST_REFUSAL:
             self.kill(name)
@@ -184,12 +185,14 @@ class _Run:
             return RunEvent(RunEventKind.MERGE, name)
         # Only a curd that runs, waits to merge, or is merged can cause a refusal.
         met = sorted((self.model.cooking | self.model.passed | self.model.merged) - {name})
-        other = rng.choice([None, *met])
-        symbol = f"src/u{rng.randrange(4)}.py#f"
-        self.model.refuse(name, other, symbol)
+        others = rng.sample(met, rng.randint(0, min(3, len(met))))
+        shared = {other: f"src/u{rng.randrange(4)}.py#f" for other in others}
+        self.model.refuse(name, shared)
         return RunEvent(
-            RunEventKind.REWORK, name, other_curd_id=other, reason="refused",
-            names=() if other is None else (symbol,),
+            RunEventKind.REWORK, name, reason="refused",
+            other_curd_id=others[0] if others else None,
+            names=tuple(dict.fromkeys(shared.values())),
+            conflicts=tuple(WriteConflict(other, symbol) for other, symbol in shared.items()),
         )
 
 
@@ -253,7 +256,7 @@ def test_the_choice_does_not_depend_on_the_order_of_the_run_state(seed: int) -> 
     names = [curd.curd_id for curd in run.plan.curds]
     states = {name: rng.choice(("none", "none", "running", "passed", "merged")) for name in names}
     writes = {name: (f"src/x{rng.randint(0, 2)}.py#f",) for name in names if rng.random() < 0.3}
-    held = {name: rng.choice(names) for name in names if rng.random() < 0.2}
+    held = {name: rng.sample(names, rng.randint(1, len(names))) for name in names if rng.random() < 0.2}
 
     def choose() -> object:
         order = rng.sample(names, len(names))

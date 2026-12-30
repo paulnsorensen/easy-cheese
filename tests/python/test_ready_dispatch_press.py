@@ -7,14 +7,18 @@ same code of another curd without notice. Events order the threads.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import threading
 from collections.abc import Mapping
 from pathlib import Path
 from typing import cast, override
 
+import attrs
 import pytest
 
+from easy_cheese.shared import worktree
+from easy_cheese.shared.fanout import remediation_store, run_fan
 from easy_cheese.shared.fanout.acceptance_types import (
     AcceptanceCheckResult,
     PressRequest,
@@ -269,10 +273,8 @@ def _change_line(checkout: Path, line: int, value: str) -> None:
         _git(checkout, "commit", "-am", f"change line {line}")
 
 
-def test_a_merge_that_raises_after_it_landed_hides_no_shared_code(tmp_path: Path) -> None:
-    """A running sibling saves a new checkpoint, so the resume must still see the merge."""
-    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
-    # Git merges a change of line 1 and a change of line 10 without a conflict.
+def _add_long(host: _Host) -> None:
+    """Commit a function so long that Git merges changes of far lines without a conflict."""
     lines = [f"    line{index} = {index}" for index in range(12)]
     (host.repo / "src").mkdir()
     _ = (host.repo / "src" / "long.py").write_text(
@@ -280,6 +282,12 @@ def test_a_merge_that_raises_after_it_landed_hides_no_shared_code(tmp_path: Path
     )
     _git(host.repo, "add", "src/long.py")
     _git(host.repo, "commit", "-m", "add long")
+
+
+def test_a_merge_that_raises_after_it_landed_hides_no_shared_code(tmp_path: Path) -> None:
+    """A running sibling saves a new checkpoint, so the resume must still see the merge."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    _add_long(host)
     right_opened, left_landed = threading.Event(), threading.Event()
 
     class Failing(_Worktrees):
@@ -312,3 +320,156 @@ def test_a_merge_that_raises_after_it_landed_hides_no_shared_code(tmp_path: Path
         return
     assert [event.names for event in result.reworks] == [("src/long.py#long",)]
     assert host.checkouts.integrated.count("left") == 1
+
+
+@attrs.define
+class _Kill:
+    """End the run after one named step. Then no thread writes or merges again."""
+
+    after: str | None
+    entries: list[tuple[str, str]] = attrs.field(factory=list)
+    dead: bool = False
+    changed: threading.Condition = attrs.field(factory=threading.Condition)
+
+    def done(self, step: str) -> None:
+        with self.changed:
+            self.dead = self.dead or step == self.after
+            self.changed.notify_all()
+            if self.dead:
+                raise _HostCrash
+
+    def save(self, path: Path, content: bytes) -> None:
+        with self.changed:
+            self.done("")
+            atomic_write(path, content)
+            if path.name != f"{path_component(RUN_ID)}.json":
+                return
+            payload = cast("dict[str, object]", json.loads(content))
+            events = cast("list[dict[str, str]]", payload["events"])
+            entries = [(item["kind"], item["curd_id"]) for item in events]
+            is_new, self.entries = entries != self.entries, entries
+            if "merging" in payload:
+                self.done(f"plan merge {cast('dict[str, str]', payload['merging'])['curd_id']}")
+            self.done(" ".join(entries[-1]) if is_new else "result")
+
+    def wait_for(self, kind: str, *curd_ids: str) -> None:
+        with self.changed:
+            assert self.changed.wait_for(
+                lambda: self.dead or all((kind, name) in self.entries for name in curd_ids), TIMEOUT
+            )
+            self.done("")
+
+
+@attrs.define
+class _KilledWorktrees(_Worktrees):
+    kill: _Kill = attrs.field(kw_only=True)
+    checked: set[str] = attrs.field(factory=set)
+
+    @override
+    def open(self, curd: SemanticCurd) -> Path:
+        self.kill.done("")
+        path = _Worktrees.open(self, curd)
+        self.kill.done(f"open {curd.curd_id}")
+        return path
+
+    @override
+    def restart(self, curd: SemanticCurd) -> Path:
+        self.kill.done("")
+        if self.path(curd.curd_id).exists():
+            worktree.teardown(
+                f".claude/worktrees/agent-{curd.curd_id}", f"worktree-agent-{curd.curd_id}",
+                repo=str(self.repo),
+            )
+        self.kill.done(f"teardown {curd.curd_id}")
+        path = _Worktrees.open(self, curd)
+        self.kill.done(f"restart {curd.curd_id}")
+        return path
+
+    @override
+    def combine(self, curd: SemanticCurd, checkout: Path) -> None:
+        self.kill.done("")
+        _Worktrees.combine(self, curd, checkout)
+        self.kill.done(f"combine {curd.curd_id}")
+
+    @override
+    def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+        self.kill.done("")
+        if curd.curd_id == "side":
+            assert _tree(checkout) in self.checked, "side merges code that no check saw"
+        _Worktrees.integrate(self, curd, checkout)
+        self.kill.done(f"integrate {curd.curd_id}")
+
+
+def _tree(checkout: Path) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD^{tree}"],
+        cwd=checkout, check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
+
+def _run_until(host: _Host, monkeypatch: pytest.MonkeyPatch, step: str | None) -> str | None:
+    """Run or resume until ``step``. ``right`` shares code with ``left``; ``side`` does not.
+
+    Both start before ``left`` merges, so ``right`` is refused and ``side`` is
+    combined with ``left`` and checked. The journal, which a resume keeps, orders
+    the curds, so a resumed run has the same order.
+    """
+    kill = _Kill(step, host.events() if (host.root / "execution").exists() else [])
+    host.checkouts = checkouts = _KilledWorktrees(host.repo, kill=kill)
+
+    def writer(context: Mapping[str, object]) -> CurdResultWriterView:
+        name, checkout = _curd_id(context), _checkout(context)
+        if name == "left":
+            kill.wait_for("start", "right", "side")
+        else:
+            kill.wait_for("merge", "left")
+        function = "two" if name == "side" else "one"
+        source = (checkout / "src" / "shared.py").read_text(encoding="utf-8")
+        if f"def {function}():\n    return '{name}'" not in source:
+            _set_function(checkout, function, name)
+        return _writer(context)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        kill.done("")
+        if scope.scope_id == "side":
+            checkouts.checked.add(_tree(checkouts.path("side")))
+        kill.done(f"check {scope.scope_id}")
+        return _passing_acceptance(host.evidence)(scope, round_number)
+
+    with monkeypatch.context() as patch:
+        for module in (fan_execute, remediation_store, run_fan):
+            patch.setattr(module, "atomic_write", kill.save)
+        return host.run(writer, acceptance=acceptance).fan_next_step
+
+
+@pytest.mark.parametrize("step", [
+    "start right", "plan merge left", "integrate left", "merge left", "teardown right", "check side",
+])
+def test_a_resume_after_a_kill_loses_and_repeats_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"), _curd("side"))
+    host.add_shared("one", "two")
+    with pytest.raises(_HostCrash):
+        _ = _run_until(host, monkeypatch, step)
+
+    if step.startswith("integrate"):
+        # The merge landed, but no record says so. The message names the way back.
+        name = step.removeprefix("integrate ")
+        with pytest.raises(ContractValidationError, match=f"merge of {name} did not finish") as stop:
+            _ = _run_until(host, monkeypatch, None)
+        commit = re.search(r"to commit (\w+)", str(stop.value))
+        assert commit is not None
+        _git(host.repo, "reset", "--hard", commit[1])
+
+    assert _run_until(host, monkeypatch, None) == "done"
+    ends = [event for event in host.events() if event[0] != "start"]
+    assert sorted(ends) == [
+        ("merge", "left"), ("merge", "right"), ("merge", "side"), ("rework", "right"),
+    ]
+    assert host.shared() == {"one": "right", "two": "side"}
+    log = subprocess.run(
+        ["git", "log", "--no-merges", "--format=%s", "main"],
+        cwd=host.repo, check=True, capture_output=True, text=True,
+    ).stdout.splitlines()
+    assert sorted(log) == ["add shared", "base", "change one", "change one", "change two"]
