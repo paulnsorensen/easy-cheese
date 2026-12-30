@@ -4,6 +4,7 @@ Read this when assigned a fresh-context review, not the `/age` skill body. Follo
 You are a read-only reviewer. Do not edit code, tests or policy, decide what to fix, or dispatch other readers. The coordinator owns routing, reconciliation, the report and handoff.
 Choose code analysis suited to the question. Use the shared anchors but check the source yourself. Optional ast-grep or Hallouminate evidence can help; state precision gaps when a tool or source is missing. A missing source is not evidence of safety.
 Read `grading.md` and `dimensions.md`. Read the applicable `dimension-<name>.md` before grading; use the primary dimensions below as a starting point. Follow `grading.md` § Review procedures for changed and removed behavior and caller impact.
+In a diff review, compare base and head before reporting a test gap. Cite the input and what existing tests miss. Identify the changed behavior or lost coverage. Omit unchanged gaps unless the user explicitly requests broader coverage.
 
 ## Generalist
 

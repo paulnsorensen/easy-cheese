@@ -20,13 +20,13 @@ Read only needed sections by resolved path. Stop before phase entry for:
 
 ## Discipline
 
-After any requested setup, go straight to **Phase entry** for every new review. Never answer from inspection alone, even for tiny, read-only or inline reviews.
+After setup, go straight to **Phase entry**, then [Flow step 1](#flow) for every new review. Never answer from inspection alone, even inline.
 
-Replace `skills/age/` with this `SKILL.md`'s directory to run `scripts/age.pyz`. Use separate direct `python3` calls with the resolved path. No aliases, wrappers or command variables. Confirm each step before the next. Never batch with setup or probe ahead, even with `--help`.
+Resolve `skills/age/` to this skill's directory. Run and confirm `python3` commands individually. No aliases, wrappers, command variables, setup batching or probing ahead (even `--help`).
 
-- Before grading: choose questions, run `age-route` or reuse the owning Affinage plan, then run `review-lock`.
+- Before grading: run `age-route` or reuse the owning Affinage plan, then `review-lock`.
 - Before reconciliation: run `review-plan-check` even for zero or unknown starts.
-- If blocked, name the failed step and report incomplete review.
+- Before answering, verify the locked plan and execution check. Resume the first missing step. If blocked, name it and report incomplete review.
 
 ## Phase entry
 
@@ -104,7 +104,7 @@ Print the warning at handoff.
 If no cook artifact exists either, omit the marker and continue.
 If `.cheese/glossary/<slug>.md` exists, read it as naming context; cite a written rule or concrete harm before grading drift.
 3. Cover every applicable subject and classify supported findings under the current dimensions.
-   Check evidence inline. Keep worker questions separate from findings.
+   Check evidence inline. Separate questions from findings. In diffs, omit unchanged test gaps unless the user requests broader coverage.
    Check decision records. Cite a still-applicable accepted trade-off as context, not a finding. Do not reopen it.
    Do not raise a finding for a gate failure that matches the recorded `baseline:` block; report only new or changed failures.
    See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md).
