@@ -9,6 +9,38 @@ work, and capability-degradation details. This is a clean break: the current
 plan has subjects, not `lenses`, and does not restore the historical
 `{n, lenses, effort, overrides_hit, rationale}` API.
 
+## Adaptive review candidate (v5)
+
+Treat the rules below this section as the v4 baseline or earlier history, not
+as instructions for a v5 run. In v5 the parent must show that **every hunk**
+is inert to omit the independent generalist on a normal diff. A file extension
+or surface score cannot prove this. A spelling fix can qualify; a Markdown
+change to an agent's grants does not. With one start, keep the generalist and
+report unmet specialist independence. Give each material question a reader,
+group overlapping questions, and allow one expansion against the same budget.
+
+Three boundaries matter when implementing this policy:
+
+- The first-pass packet, request and plan stay locked. Reserve the canonical
+  packet path for expansion and refresh evidence on the **same** slug. A second
+  slug under `.cheese` changes the first lock's inventory.
+- Capture `plan_digest` at launch for each round. Require it on every non-null
+  observation, even for zero starts. Never fill it from the current plan on
+  resume: two snapshots can both assign `generalist`. A missing or mismatched
+  digest invalidates the record. Null means unobserved.[^launch]
+- A consequential dispute after expansion stays visible at its original
+  severity. Require evidence and preserve it through recheck, report copies and
+  selection. A floor or lock cannot make that row eligible. Old `deslop` rows
+  remain readable, but new reports use the other sixteen dimensions.
+
+Keep v4 deployed until a matched comparison measures real launches, detection,
+reconciliation, false positives and total cost. A valid plan and consistent
+observations do not prove a worker started.
+
+_Source: candidate `age-review-plan.v5`, `skills/age/references/fan-out.md`,
+`src/easy_cheese/skills/age/review_lock.py`, `skills/age/evals/reviews.md` ·
+Updated: 2026-12-29 · Does not supersede the deployed policy._
+
 ## Semantic boundary
 
 The coordinator interprets source evidence. It identifies the review scope,
@@ -159,7 +191,6 @@ Deep reviews of a large surface and every `overall`
 review use full relevant-subject separation. Overall scope assigns every
 subject, while diff scope uses evidence-backed applicability.
 
-
 ### Why v3 folds protected subjects on a small surface
 
 Manifesto tenets 7 and 11 say each split must earn its place and small work
@@ -275,3 +306,5 @@ _Source: policy `age-review-plan.v3` (`src/easy_cheese/shared/fanout/age_route.p
 _Source: easy-cheese-schemas 4.0.0 review vocabulary (curd `ec-schema-v4` of spec `affineur-ast-grep-evidence`, ingest hash 4ff8c4581c96fd93) · Updated: 2026-11-15 · Supersedes: the twelve-dimension list and the `critical` severity word_
 
 _Source: deployment reference correction for [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729) · Updated: 2026-09-28 · Supersedes: extensionless launcher references from the initial Wedge proposal._
+
+[^launch]: src/easy_cheese/shared/fanout/age_route.py:780-795; skills/age/references/fan-out.md:94.

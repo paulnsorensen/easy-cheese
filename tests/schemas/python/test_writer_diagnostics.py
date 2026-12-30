@@ -99,6 +99,22 @@ def test_writer_kind_selects_relevant_payload_error(
             "at least one finding",
         ),
         (
+            "review_result",
+            {
+                "disposition": "findings",
+                "findings": [
+                    {
+                        "dimension": "deslop",
+                        "severity": "low",
+                        "summary": "Ambiguous name",
+                        "evidence_keys": ["source-1"],
+                        "fix_cost_now": "contained",
+                    }
+                ],
+            },
+            "$.payload.findings[0].dimension must be one of",
+        ),
+        (
             "diagnosis_result",
             {
                 "disposition": "invalid",

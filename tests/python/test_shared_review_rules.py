@@ -89,6 +89,7 @@ def test_one_rule_edit_reaches_the_skill_and_the_built_wheel(tmp_path: Path) -> 
     assert rules == {
         name: (references / name).read_text(encoding="utf-8") for name in _shared_names(references)
     }
+    assert not {name for name in rules if "deslop" in name}
 
 
 def test_a_checkout_without_the_rules_fails_loudly() -> None:

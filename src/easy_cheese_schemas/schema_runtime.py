@@ -1157,6 +1157,7 @@ def _normalize_finding(
         evidence=refs,
         fix_cost_now=item.fix_cost_now,
         location=_source_location(item.location, first.artifact.artifact_id),
+        dispute_reason=item.dispute_reason,
     )
 
 

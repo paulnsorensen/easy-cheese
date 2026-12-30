@@ -604,20 +604,33 @@ class TestResume:
         assert receipt.stop_reason is not None
         assert "outcome unknown" in receipt.stop_reason
 
-    def test_completed_cure_intent_replays_without_redispatch(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    @pytest.mark.parametrize("disputed", [False, True])
+    def test_completed_cure_intent_replays_without_redispatch(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, disputed: bool
+    ) -> None:
         plan = _plan(_curd("a"))
         scope = _curd_scope("run-1", plan, "a")
         state = initial_state(scope, state_id="a-state")
-        review_ref = _evidence().artifact
-        state, _ = remediation.decide_review(
-            state, _findings_review_with_summaries("defect-1", "defect-2"), review_ref
-        )
+        review = _findings_review_with_summaries("defect-1", "defect-2")
+        held_keys: tuple[str, ...] = ()
+        if disputed:
+            held = attrs.evolve(
+                review.findings[1], severity=ReviewSeverity.HIGH, dispute_reason="Needs a decision."
+            )
+            review = attrs.evolve(review, findings=(review.findings[0], held))
+            held_keys = (remediation.finding_key(held),)
+        state, _ = remediation.decide_review(state, review, _evidence().artifact)
         path = scope_state_path(tmp_path, scope)
         _ = publish_state(tmp_path, path, state)
-        cure_calls: list[int] = []
+        cure_calls: list[tuple[int, tuple[str, ...]]] = []
+        review_calls: list[int] = []
+
+        def age(_scope: RemediationScopeKey, review_round: int) -> ReviewResult:
+            review_calls.append(review_round)
+            return _clean_review()
 
         def cure(event: RemediationEventContext) -> CureDispatchOutcome:
-            cure_calls.append(event.round_number)
+            cure_calls.append((event.round_number, event.locked_selection))
             observation = attrs.evolve(
                 _apply_all(event.scope, event.locked_selection, event.round_number),
                 applied_finding_keys=event.locked_selection[:1],
@@ -625,31 +638,35 @@ class TestResume:
             )
             return CureDispatchOutcome(observation=observation, request_digest=DIGEST)
 
-        context = attrs.evolve(
-            _context(tmp_path, lambda _scope, _round: _clean_review()), cure=cure
-        )
+        context = attrs.evolve(_context(tmp_path, age), cure=cure)
         original_publish = run_fan_module.publish_state  # pyright: ignore[reportPrivateLocalImportUsage]
-        failed = False
 
         def fail_cure_publish(
             root: Path, target: Path, next_state: RemediationState
         ) -> RemediationState:
-            nonlocal failed
-            if not failed and next_state.cursor is RemediationCursor.AWAITING_REVIEW:
-                failed = True
+            if next_state.receipts and next_state.receipts[0].cure_result_ref is not None:
                 raise StateStoreError("simulated crash before state publication")
             return original_publish(root, target, next_state)
 
         monkeypatch.setattr(run_fan_module, "publish_state", fail_cure_publish)
         with pytest.raises(StateStoreError, match="simulated crash"):
             _ = _drive_scope(scope, "a-state", context)
-        assert cure_calls == [1]
+        assert load_state(tmp_path, path).cursor is RemediationCursor.AWAITING_CURE
 
         monkeypatch.setattr(run_fan_module, "publish_state", original_publish)
         final = _drive_scope(scope, "a-state", context)
-        assert final.disposition is RemediationDisposition.CLEAN
-        assert len(final.receipts[0].applied_finding_keys) == 1
-        assert cure_calls == [1]
+        receipt = final.receipts[0]
+        assert receipt.applied_finding_keys == state.locked_selection[:1]
+        assert receipt.disputed_finding_keys == held_keys
+        assert cure_calls == [(1, state.locked_selection)]
+        if disputed:
+            assert state.locked_selection == (remediation.finding_key(review.findings[0]),)
+            assert final.disposition is RemediationDisposition.BLOCKED
+            assert receipt.stop_reason == "Disputed findings require a user decision."
+            assert review_calls == []
+        else:
+            assert final.disposition is RemediationDisposition.CLEAN
+            assert review_calls == [2]
 
     def test_cleanup_failure_does_not_poison_the_next_cure_round(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -915,7 +932,7 @@ class TestPostmergeAcceptanceCheck:
         assert hasattr(run_fan_module, "PressDispatcher")
         assert not hasattr(run_fan_module, "PressGateResult")
         assert "press" in FanContext.__annotations__
-        assert get_args(run_fan_module.NextStep) == ("done", "mold")
+        assert get_args(run_fan_module.NextStep) == ("done", "hold", "mold")
 
     def test_acceptance_check_precedes_postmerge_age_and_skips_curds(self, tmp_path: Path) -> None:
         plan = _plan(_curd("a"))

@@ -8,6 +8,7 @@ Each severity bullet uses the shared finding grammar.
 The bullet holds one `[<dimension>:<severity>]` tag, then the location in backticks, then the summary.
 `/cure` parses that grammar with `findings`.
 Put the provenance tag on an indented `source:` line under the bullet.
+Copy the exact two-space-indented `- dispute: <nonempty reason>` subline under a disputed finding. Keep its severity, evidence and recommendation visible.
 The `## Needs-investigation` and `## Reviewer-rejected` sections do not use this grammar.
 `/cure` does not parse those two sections.
 
@@ -37,19 +38,21 @@ The `## Needs-investigation` and `## Reviewer-rejected` sections do not use this
   - source: from-check:build
   - location: contract · fix-cost-now: contained · fix-cost-later: structural · confidence: certain
   - recommendation: Narrow `token` before use. The build cannot pass until this compiles.
+
+## High
 - **[efficiency:high]** `src/api/users.ts:88` — The fresh review found a user fetch in each loop iteration on the hot path.
   - source: from-age:efficiency
   - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: speculating
   - recommendation: Move the fetch before the loop.
-
-## High
+  - evidence: `src/api/users.ts:88` calls `fetchUser(id)` from inside the loop rather than once for the batch.
+  - dispute: Readers disagree on whether the cache prevents per-item I/O. Hold until the production cache path is confirmed.
 ... (use the same format)
 
 ## Medium
 ... (use the same format)
 
 ## Low
-- **[deslop:low]** `src/utils/format.ts:18` — The name `data` does not state what the value holds.
+- **[conventions:low]** `src/utils/format.ts:18` — `data` violates the project's rule to name collections by their contents.
   - source: from-comment:<id> · author: copilot
   - location: class · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
   - recommendation: Rename `data` to `lineItems`. Send this cheap fix to `/cure`.
@@ -77,7 +80,7 @@ The `## Needs-investigation` and `## Reviewer-rejected` sections do not use this
 <certain | speculating | don't know> — <one reason for the confidence>
 
 ## Next step
-Send the recommended findings to `/cure`.
+Send the eligible recommended findings to `/cure`. Report held findings without selecting them.
 Hold prepared replies for the reply approval gate.
 Post directly only in `--auto` mode.
 Post replies only after terminal `/plate` publishes the fixes.

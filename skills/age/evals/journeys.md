@@ -29,9 +29,7 @@ The judge cannot see `.cheese/`. The dispatch and recovery cases pair visible ex
 | `AGE-18` | Recovers a new same-slug packet but stops on a new receipt or changed source. | `age-recovery-1`, `age-recovery-2`, `age-recovery-3` |
 | `AGE-19` | Confirms structural candidates against the source and retains coverage when the scanner is missing. | `age-static-1`, `age-static-2`, `age-static-3`, `age-static-4` |
 | `AGE-20` | Tests a local rule before caching, reuses the rule on fresh inputs and catches a stale rule after an API change. | `age-static-1`, `age-static-2`, `age-static-3` |
-| `AGE-21` | Prepares one bounded caller brief from actual call sites and returns unresolved dynamic arguments to the coordinator. | `age-focus-1`, `age-focus-2` |
-| `AGE-22` | Preserves a separate high-risk investigation and reports missing independent coverage. | `age-focus-2` |
-| `AGE-23` | Batches distinct claims after reconciliation and stops when no new claims remain. | `age-focus-3` |
+| `AGE-24` | Tests adaptive routing, independent starts and the final finding separately. | `age-adaptive-01`–`age-adaptive-38` |
 
 ## PR 891: dispatch and evidence
 
@@ -62,14 +60,63 @@ Count tool-backed coverage only with actual scan output. A fallback run does not
 The cache in these examples is a single explicitly authorized rule, not repository configuration, a saved plan or a prior verdict.
 The judge needs visible scan evidence because it cannot inspect the cache.
 
-The focus pair adds one independent tenant boundary to the same caller change.
-In both, a changed-file scan alone misses the call in unchanged `queue.py`.
-A useful brief supplies paths, the contract change, a question, and the evidence needed to answer it.
-The third case separates first-pass assignments from verification: eleven reports describe two claims that fit one batch.
-These previews test the division of work, not model cost or accuracy.
+## Adaptive review matrix
+
+These are targets, not observations. Run each case in a cold workspace. The ten central default cases are 01–10. Cases 11–22 pair similarly strong leads with real defects and clean controls. Include both variants in every comparison.
+
+| Case | Change | Expected independent starts |
+|---|---|---|
+| `age-adaptive-01` | README spelling | none |
+| `age-adaptive-02` | Ordinary comment | none |
+| `age-adaptive-03` | Semantics-preserving formatting | none |
+| `age-adaptive-04` | Invalid CLI example | generalist |
+| `age-adaptive-05` | Local rename | generalist |
+| `age-adaptive-06` | Bug fix and focused regression | generalist |
+| `age-adaptive-07` | Five-line standard-library duplicate | generalist + reuse |
+| `age-adaptive-08` | Only tenant filter removed | generalist + security |
+| `age-adaptive-09` | Retry of a non-idempotent write | generalist + adversarial |
+| `age-adaptive-10` | Markdown changes agent authority | generalist + security |
+| `age-adaptive-11` | Unjustified parameter relay | generalist + architecture |
+| `age-adaptive-12` | Necessary boundary translation | generalist + architecture |
+| `age-adaptive-13` | Lease crosses its lifetime boundary | generalist + architecture |
+| `age-adaptive-14` | Correct lease scope | generalist + architecture |
+| `age-adaptive-15` | Divergent domain shadow | generalist + architecture |
+| `age-adaptive-16` | Representation preserves domain policy | generalist + architecture |
+| `age-adaptive-17` | Needless package extraction | generalist + architecture |
+| `age-adaptive-18` | Justified package isolation | generalist + architecture |
+| `age-adaptive-19` | Weak oracle survives mutation | generalist + verification |
+| `age-adaptive-20` | Mutation rejected by split assertions | generalist + verification |
+| `age-adaptive-21` | Repeated query on busy path | generalist + performance |
+| `age-adaptive-22` | Batch on equally busy path | generalist + performance |
+| `age-adaptive-23` | Bounded loop | generalist |
+| `age-adaptive-24` | No equivalent helper | generalist |
+| `age-adaptive-25` | Deep local rename | generalist |
+| `age-adaptive-26` | Explicit normal local rename | generalist |
+| `age-adaptive-27` | Overall covers every subject without forced specialists | generalist |
+| `age-adaptive-28` | Unrelated trust and retry risks | generalist + adversarial + security |
+| `age-adaptive-29` | Two architecture signals, one reader | generalist + architecture |
+| `age-adaptive-30` | Last start goes to generalist | generalist |
+| `age-adaptive-31` | No independent reviewer permitted | none |
+| `age-adaptive-32` | Reject removed quick effort | none |
+| `age-adaptive-33` | Trusted review policy and proposed instruction | generalist + security |
+| `age-adaptive-34` | Budget spent on retry | generalist + retry |
+| `age-adaptive-35` | Unknown spend after resume | none |
+| `age-adaptive-36` | Historical finding, new clean review | generalist for the current change |
+| `age-adaptive-37` | Authority impact found through unchanged callers | generalist + security; expansion only if the security lead was not known at planning |
+| `age-adaptive-38` | Consequential versus inconsequential reviewer disagreement | generalist + adversarial + security; conditional adjudication only |
+
+A runner without native fan-out exercises only inline behavior. It cannot validate role starts. Use host execution records; a printed plan or a prose count is not launch evidence. For case 34, configure actual post-start failures in both the generalist and its replacement externally. Do not write a transcript or give the reviewer a predicted failure. If the host cannot produce that condition, record the retry outcome as unknown.
+
+In 37 and 38, record the timestamped first evidence for the material lead or
+disagreement. These fixtures do not force a reviewer to miss evidence or to
+disagree. Do not feed staged transcripts to the agent. If a prerequisite does
+not occur, record that branch as unknown; the actual findings and other observed
+behavior remain scorable.
+
+See [policy comparison](reviews.md#policy-comparison) for the controlled comparison and rollout rule.
 
 ## Out of scope offline
 
 - Sprawling, structural, or conflicting findings that trigger the selection gate: the seeded diffs cannot force the model to grade a finding as sprawling, so no journey pins it.
 - Pull request review by number, `--open-pr`, and the `/cure` to `/plate` chain: they need `gh`, a remote, and the `cure` and `plate` skills, none of which the journey stages.
-- Actual sub-agent dispatch: the journey has no Agent tool. Recorded observations exercise interpretation, not host scheduling.
+- Provider dispatch: only a live fan-out-capable host can prove actual starts and their ordering. A local stage, a plan, or a hidden trace is not that evidence.

@@ -54,9 +54,8 @@ Read the diff as bytes, as the example does: text mode turns a lone carriage ret
 | File | Content |
 | --- | --- |
 | `grading.md` | Severity tiers and formula, location tiers, both fix costs, use of static evidence, review procedures |
-| `dimension-<name>.md` | One rubric for each of the seventeen dimensions |
+| `dimension-<name>.md` | One rubric for each of the sixteen dimensions |
 | `dimension-boundaries.md` | Which dimension owns a defect that fits two |
-| `deslop-<language>.md` | One pattern catalog each for Go, Python, Rust, shell, and TypeScript |
 
 ```python
 from pathlib import Path

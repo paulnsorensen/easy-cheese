@@ -123,7 +123,7 @@ def _require_acceptance_baseline(value: AcceptanceCheckResult) -> AcceptanceChec
     return value
 
 
-NextStep = Literal["done", "mold"]
+NextStep = Literal["done", "hold", "mold"]
 POSTMERGE_SCOPE_ID = "postmerge"
 
 
@@ -876,7 +876,7 @@ def _remediate_curd(
 
 
 def _seed_resumed_scopes(fan: _FanRun) -> None:
-    """Give every recorded PASSED curd a terminal state before scheduling."""
+    """Resume accepted results and keep terminal disputed curds on hold."""
     known = {curd.curd_id for curd in fan.plan.curds}
     unknown = sorted(set(fan.recorded) - known)
     if unknown:
@@ -884,9 +884,7 @@ def _seed_resumed_scopes(fan: _FanRun) -> None:
     root = fan.context.artifact_directory
     for curd in fan.plan.curds:
         result = fan.recorded.get(curd.curd_id)
-        if result is None:
-            continue
-        if result.disposition is CurdDisposition.PASSED:
+        if result is not None and result.disposition is CurdDisposition.PASSED:
             progress = _replay_press_rounds(fan.context, curd)
             if curd.curd_id not in fan.context.press_exempt and not progress.settled:
                 _finish_curd(fan, curd, result, progress)
@@ -895,9 +893,23 @@ def _seed_resumed_scopes(fan: _FanRun) -> None:
             if final is not result:
                 fan.record(curd.curd_id, final)
             continue
-        path = scope_state_path(root, _curd_scope(fan.context.run_id, fan.plan, curd.curd_id))
-        if path.exists():
-            fan.note_scope_state(load_state(root, path))
+        if result is None and fan.selected is not None and curd.curd_id not in fan.selected:
+            continue
+        scope = _curd_scope(fan.context.run_id, fan.plan, curd.curd_id)
+        path = scope_state_path(root, scope)
+        if not path.exists():
+            continue
+        state = load_state(root, path)
+        if result is None:
+            if state.cursor is not RemediationCursor.TERMINAL or not (
+                state.receipts and state.receipts[-1].disputed_finding_keys
+            ):
+                continue
+            if state.scope != scope:
+                raise StateStoreError(f"resumed scope {state.scope} does not match current plan scope {scope}")
+            reason = _stop_reason(state) or "Disputed findings require a user decision."
+            fan.record(curd.curd_id, _blocked_result(fan.plan, curd, reason=reason, unresolved=(reason,)))
+        fan.note_scope_state(state)
 
 
 def run_fan(
@@ -1295,8 +1307,13 @@ def _run_fan_locked(
         key for key, state in scope_states.items()
         if state.disposition is RemediationDisposition.STALLED
     )
-    next_step = _next_step(all_passed, postmerge_state, remediation_scopes)
-    stop_evidence_refs = _load_stop_evidence_refs(context)
+    held_reviews = tuple(
+        state.receipts[-1].review_ref
+        for state in scope_states.values()
+        if state.receipts and state.receipts[-1].disputed_finding_keys
+    )
+    next_step = "hold" if held_reviews else _next_step(all_passed, postmerge_state, remediation_scopes)
+    stop_evidence_refs = (*_load_stop_evidence_refs(context), *held_reviews)
     remediation_request_ref = None
     if next_step == "mold":
         remediation_request_ref = _build_remediation_request(

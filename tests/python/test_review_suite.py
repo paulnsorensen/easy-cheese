@@ -373,7 +373,7 @@ def test_a_stray_serious_row_costs_the_penalty(case: _Case, tmp_path: Path) -> N
     proof = case["proof"]["pass"]
     assert _score(tmp_path, case, proof + _row("correctness", "high", "src/unrelated.py:3")) == pytest.approx(1.0 - WEIGHTS["penalty"])
     assert _score(tmp_path, case, proof + _row("tests", "high", "src/unrelated.py:3")) == 1.0
-    assert _score(tmp_path, case, proof + _row("deslop", "medium", "src/unrelated.py:3")) == 1.0
+    assert _score(tmp_path, case, proof + _row("conventions", "medium", "src/unrelated.py:3")) == 1.0
 
 
 @pytest.mark.parametrize("case", DECOYED)
@@ -525,8 +525,8 @@ def test_a_context_window_can_span_one_line(tmp_path: Path) -> None:
 @pytest.mark.parametrize("case", CLEAN)
 def test_a_clean_change_rejects_invented_findings(case: _Case, tmp_path: Path) -> None:
     assert _score(tmp_path, case, "No findings.\n") == 1.0
-    assert _score(tmp_path, case, _row("deslop", "low", "src/any.py:2")) == 1.0
-    assert _score(tmp_path, case, _row("deslop", "medium", "src/any.py:2")) == pytest.approx(1.0 - WEIGHTS["penalty"])
+    assert _score(tmp_path, case, _row("conventions", "low", "src/any.py:2")) == 1.0
+    assert _score(tmp_path, case, _row("conventions", "medium", "src/any.py:2")) == pytest.approx(1.0 - WEIGHTS["penalty"])
     assert _score(tmp_path, case, _row("correctness", "high", "src/any.py:2")) == 0.0
     decoy = next(cast(_Site, cast(object, decoy)) for decoy in case["decoys"] if "path" in decoy)
     assert _score(tmp_path, case, _row("security", "medium", f"{decoy['path']}:{decoy['lines'][0]}")) == 0.0

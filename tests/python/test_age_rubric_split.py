@@ -18,7 +18,7 @@ REFERENCES = AGE / "references"
 
 MAX_WHOLE_READ_BYTES = 16 * 1024
 BOUNDARIES = "dimension-boundaries.md"
-DIMENSION_COUNT = 17
+DIMENSION_COUNT = 16
 
 _SENSITIVITY_ROW = re.compile(r"^\|\s*(?P<dimension>[a-z]+)\s*\|\s*(?:yes|no)\s*\|", re.MULTILINE)
 _RUBRIC_MENTION = re.compile(r"references/dimension-(?P<dimension>[a-z]+)\.md")

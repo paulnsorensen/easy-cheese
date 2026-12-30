@@ -113,16 +113,14 @@ class TestComputeSeverity:
             is severity.Severity.MEDIUM
         )
 
-    def test_contract_does_not_bump_deslop(self, severity: _SeverityModule) -> None:
-        assert (
-            severity.compute_severity(
+    def test_retired_dimension_cannot_be_graded(self, severity: _SeverityModule) -> None:
+        with pytest.raises(severity.RubricError, match="unknown dimension 'deslop'"):
+            _ = severity.compute_severity(
                 dimension="deslop",
                 base="medium",
                 location="contract",
                 fix_cost_later="contained",
             )
-            is severity.Severity.MEDIUM
-        )
 
     def test_contract_does_not_bump_assertions(self, severity: _SeverityModule) -> None:
         assert (

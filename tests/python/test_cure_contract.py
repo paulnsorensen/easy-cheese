@@ -173,7 +173,8 @@ class TestDownstreamDispatch:
         auto = _read("references/auto-mode.md")
         assert "Cook, Age, or Affinage runs `/plate`. Cure never does." in auto
         assert "Copy `publisher` from the incoming `handoff_context`." in auto
-        assert "Otherwise report `no findings meet <floor>; <n> remain`." in auto
+        assert "write a no-fix report with `next: done` and return without scoped Age" in auto
+        assert "list unresolved holds separately" in auto
 
     def test_write_back_reference_states_the_plate_order(self) -> None:
         writeback = _read("references/post-pr-writeback.md")

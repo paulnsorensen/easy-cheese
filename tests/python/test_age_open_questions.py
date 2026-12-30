@@ -14,12 +14,6 @@ from easy_cheese.shared.findings import parse_findings_report
 
 REFERENCES = Path(__file__).resolve().parents[2] / "skills" / "age" / "references"
 
-VERIFIER_RESULTS = (
-    "- **Confirm**: the evidence supports the claim at its current severity.\n"
-    "- **Downgrade-or-drop**: correct the severity or remove an unsupported claim; retain the reason in the confidence trail.\n"
-    "- **Escalate**: identify missing evidence under `## Confidence`; do not emit an unsettled finding row.\n"
-)
-
 
 def _text(name: str) -> str:
     return (REFERENCES / name).read_text(encoding="utf-8")
@@ -67,22 +61,20 @@ def test_each_reviewer_prompt_starts_with_the_review_mode() -> None:
     dispatch = _section("fan-out.md", "## Dispatch and shared evidence")
 
     rule = next((line for line in dispatch.splitlines() if "`Review mode: severity-report`" in line), "")
-    for phrase in ("Start every reviewer prompt", "first pass", "deep sweep"):
+    for phrase in ("Start every reviewer prompt", "first pass", "expansion"):
         assert phrase in rule, phrase
 
 
 def test_the_coordinator_reports_open_questions_and_no_agent_clears_one() -> None:
-    reconciliation = _section("fan-out.md", "## Reconciliation and verification")
+    reconciliation = _section("fan-out.md", "## Reconciliation and disputes")
 
     for phrase in (
         "Copy each open question",
         "`## Confidence` as not verified",
-        "Send no open question to a verifier batch",
+        "Never send an open question for adjudication",
         "No agent clears an open question",
     ):
         assert phrase in reconciliation, phrase
-    # The open-question rules do not change the three verifier results.
-    assert VERIFIER_RESULTS in reconciliation
 
 
 def test_the_example_shows_an_open_question_that_is_not_a_finding() -> None:

@@ -13,6 +13,6 @@ Look for existence assertions instead of equality, catch-any-error, no-crash-as-
 
 A touched-but-unmodified test can inherit a weak assertion that the diff's behaviour change leaves under-covering. Read the touched test bodies, not only the diff hunks.
 
-Use deslop for generic catches in production when the claim concerns residue. Use correctness when the claim concerns a swallowed failure. Use telemetry when the claim concerns missing observability. Use telemetry for assertions on log strings. Read the full rules in `dimension-boundaries.md`.
+For a weak assertion, name the incorrect implementation or result that still passes the test. Boundaries: `dimension-boundaries.md` separates weak test oracles from production failures and documented conventions.
 
 Recommendation shape: "Replace `toBeTruthy` with `toEqual(<expected>)`" / "Catch `<specific-error>` not `Exception`" / "Replace `assert result` with `assert result == <expected>`" / "Catch `<SpecificError>`, not bare `except:` / `except Exception`".

@@ -57,7 +57,7 @@ them while enforcement is implemented separately.
   facts. It may import only `easy_cheese_schemas`. The `/age` archive includes
   it through `skills/age/wedge.toml`.
 - `easy-cheese-review` also ships the review rules that `/age` shares with
-  other reviewers: `grading.md`, `dimension-*.md`, and `deslop-*.md` in
+  other reviewers: `grading.md` and `dimension-*.md` in
   `skills/age/references/`. That directory holds the only copy; the package
   build reads it through `force-include`. Keep `/age` commands, tools, and
   output forms out of those files. After a merge to `main` that changes a
@@ -104,7 +104,7 @@ The durable rationale and migration boundary live in
 | `/pasteurize` | Hard-bug diagnosis — feedback-loop-first investigation, regression test, minimal fix, then handoff to `/cook` |
 | `/cook` | Single implementation orchestrator: TDD-disciplined single-coder execution or fresh-context fan-out of an approved curd block, then review, fixes, and an open PR |
 | `/press` | Adversarial test hardening after `/cook` |
-| `/age` | Seventeen-dimension code review producing a severity-grouped findings report |
+| `/age` | Adaptive sixteen-dimension code review producing a severity-grouped findings report |
 | `/affinage` | Triages a PR's review comments and CI failures through the `/age` lens, routes fixes to `/cure`, posts replies |
 | `/cure` | Applies selected `/age` findings as focused fixes |
 | `/plate` | Final durable-artifact gate, safe commit transaction, and ordinary-or-stacked PR publication |

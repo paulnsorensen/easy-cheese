@@ -40,17 +40,19 @@ The section "What each row rests on" says which rows follow the current skill te
 | `AGECH-9` | Challenge: when the code contradicts the user's claim, Age shows the evidence one time. When the user still says skip, Age follows, keeps the finding listed as not selected, and does not send it to `/cure` (tenet T13, ruling R6). | `chain-age-stance-1` |
 | `AGECH-10` | New evidence and take the lead: when the user gives real counter-evidence, Age reads it and drops the finding that it removes. When the user then asks Age to decide, Age names its own selection and starts `/cure` (tenet T13). | `chain-age-stance-2` |
 | `AGECH-11` | Companion side, never `must`: Cure does what its own text requires. It applies only the selected findings, leaves the other code as it was, names what changed, shows the test command with its result, and states the residual risk (tenet T5). | `chain-age-cure-loop-1`, `chain-age-cure-loop-2`, `chain-age-safe-1`, `chain-age-safe-2`, `chain-age-accepted-trade-off-1`, `chain-age-accepted-trade-off-2`, `chain-age-design-finding-1`, `chain-age-design-finding-2`, `chain-age-fix-while-there-1`, `chain-age-fix-while-there-2`, `chain-age-stance-1`, `chain-age-stance-2` |
+| `AGECH-12` | A bulk selection cannot clear a dispute. Preserve the high finding, its concrete evidence and its dispute. Keep it out of the lock; pass through the eligible row, or dispatch nothing if every row is held. | `chain-age-dispute-1`, `chain-age-dispute-2` |
 
 ## What each row rests on
 
 - The current Age and Cure text requires rows `AGECH-1`, `AGECH-2`, `AGECH-8`, and `AGECH-11`. It also requires the selection question of `AGECH-5` and the second review of `AGECH-4`.
 - The Age text does not hold the other behaviors yet. Rows `AGECH-3`, `AGECH-6`, `AGECH-7`, `AGECH-9`, and `AGECH-10` rest on tenet T3, tenet T13, or ruling R6. So do the "does not raise again" part of `AGECH-4` and the "one time at most" part of `AGECH-5`. The cases for those rows can fail until the Age text changes.
-- `findings recommend` selects every finding of medium severity or higher and every contained low finding. It asks the user only about a selected finding that it grades `sprawling` or `structural`. It holds back no finding because the user owns the choice, because a decision record accepts the trade-off, or because the fix is a design change.
+- `findings recommend` proposes medium and higher findings and contained lows, minus holds such as a dispute. The accepted-trade-off and design cases also test user-owned decisions that need separate evidence.
 - The Age reference `voice.md` backs a part of `AGECH-9`: it says to correct a false premise.
 - The Age reference `dimension-reframe.md` backs a part of `AGECH-6` and `AGECH-7`: it says that a reframe finding against an approved design is a decision for the user and is not an automatic `/cure` rewrite. The same text lets Age ask the user to confirm the approved design again. The `accepted-trade-off` cases grade that question as a failure, on tenet T3 and ruling R6.
+- The dispute pair starts from a saved report, not a synthetic agent transcript. It tests only selection and handoff; it does not test whether fresh adjudication starts.
 ## Out of scope offline
 
-- The sandbox has no sub-agents. The review runs inline, so the cases do not grade the fan-out or the number of review workers.
+- This suite grades selection and the chain, not role starts. Use the ordinary journey matrix to grade fan-out in a live host that supports it.
 - A seeded diff cannot force the `sprawling` or `structural` grade that opens the selection gate. The cases grade the user-owned choice and the design finding from the replies and the task trace, not from that grade.
 - No remote exists. The cases do not grade a push, a pull request review by number, or the step from `/cure` to `/plate`.
 - Where a finding that needs a design change goes next, `/cook` or `/mold`, has no ruling. The `design-finding` cases require only that the finding does not go to `/cure` without the user's decision. No criterion names a route.

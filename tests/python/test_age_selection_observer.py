@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import json
+import shlex
+import subprocess
+import sys
+from pathlib import Path
 from typing import cast
 
 import pytest
@@ -328,6 +332,86 @@ def test_automatic_lock_requires_raw_explicit_lists(selection: str, defer: str) 
     command = FINAL.replace("none", f"'{selection}'") + f" --defer '{defer}'"
     data = {**FINALIZED, "selection": selection, "resolved_ids": [3], "excluded_ids": [1]}
     assert observe_selection(events + _pair("final", command, data))["prior_ok"] is None
+
+
+
+def test_observer_rejects_held_dispatch_and_accepts_explicit_picks_minus_holds() -> None:
+    request = LOCK.replace("--selection 31", "--selection 31,34")
+    locked = {**LOCKED, "selection": "31,34", "held_ids": [34]}
+    assert observe_selection(_pair("lock", request, locked))["selected"] == 1
+    leaked = {**locked, "resolved_ids": [31, 34]}
+    assert observe_selection(_pair("lock", request, leaked))["lock_ok"] is None
+
+
+def test_observer_requires_recheck_holds_to_survive_the_final_lock() -> None:
+    checked = {**RECHECKED, "held_ids": [2]}
+    events = _pair("lock", LOCK, LOCKED) + _pair("check", RECHECK, checked)
+    final = {**FINALIZED, "held_ids": [2], "excluded_ids": [1, 3]}
+    assert observe_selection(events + _pair("final", FINAL, final))["prior_ok"] is True
+    assert observe_selection(events + _pair("final", FINAL, FINALIZED))["prior_ok"] is None
+
+
+@pytest.fixture
+def disputed_report(tmp_path: Path) -> Path:
+    report = tmp_path / "report.md"
+    _ = report.write_text("""\
+## High
+
+- **[security:high]** `src/read.py:10` — An unchecked path reaches the reader.
+  - dispute: Reviewers disagree about the caller's path check.
+- **[correctness:high]** `src/read.py:20` — An empty result breaks the reader.
+""")
+    return report
+
+
+def _run_age(report: Path, action: str, *args: str) -> tuple[str, Event]:
+    archive = Path(__file__).resolve().parents[2] / "skills/age/scripts/age.pyz"
+    words = ["-IB", str(archive), "findings", action, "--report", str(report), *args, "--json"]
+    result = subprocess.run(
+        [sys.executable, *words], cwd=report.parent, check=True, capture_output=True, text=True, timeout=25,
+    )
+    return shlex.join(["python3", *words]), cast(Event, json.loads(result.stdout))
+
+
+@pytest.mark.parametrize(("override", "expected"), [
+    pytest.param({}, True, id="held-deferred"),
+    pytest.param({"excluded_ids": []}, None, id="missing-exclusion"),
+    pytest.param({"resolved_ids": [1, 2]}, None, id="held-selected"),
+])
+def test_initial_automatic_lock_keeps_held_deferral(
+    disputed_report: Path, override: Event, expected: bool | None,
+) -> None:
+    command, locked = _run_age(disputed_report, "parse-selection", "--selection", "2", "--defer", "1", "--lock")
+    assert (locked["resolved_ids"], locked["excluded_ids"], locked["held_ids"]) == ([2], [1], [1])
+    result = observe_selection(_pair("lock", command, {**locked, **override}))
+    assert (result["lock_ok"], result["selected"], result["excluded"]) == (
+        (True, 1, 1) if expected else (None, None, None)
+    )
+
+
+@pytest.mark.parametrize(("override", "expected"), [
+    pytest.param({}, True, id="held-deferred"),
+    pytest.param({"excluded_ids": []}, None, id="missing-exclusion"),
+    pytest.param({"resolved_ids": [1, 2]}, None, id="held-selected"),
+])
+def test_final_automatic_lock_keeps_held_deferral(
+    disputed_report: Path, override: Event, expected: bool | None,
+) -> None:
+    initial, locked = _run_age(disputed_report, "parse-selection", "--selection", "2", "--defer", "none", "--lock")
+    body = disputed_report.with_name("body.md")
+    _ = body.write_text(disputed_report.read_text())
+    recheck, checked = _run_age(body, "recheck", "--previous", str(disputed_report), "--prior", str(locked["pick"]))
+    assert (checked["resolved_ids"], checked["excluded_ids"], checked["held_ids"]) == ([2], [], [1])
+    final, finalized = _run_age(
+        disputed_report, "parse-selection", "--selection", "2", "--defer", "1", "--lock",
+        "--prior", str(checked["carry"]),
+    )
+    assert (finalized["resolved_ids"], finalized["excluded_ids"], finalized["held_ids"]) == ([2], [1], [1])
+    events = _pair("lock", initial, locked) + _pair("check", recheck, checked)
+    result = observe_selection(events + _pair("final", final, {**finalized, **override}))
+    assert (result["prior_ok"], result["selected"], result["excluded"]) == (
+        (True, 1, 0) if expected else (None, None, None)
+    )
 
 
 @pytest.mark.parametrize("codex", [False, True])

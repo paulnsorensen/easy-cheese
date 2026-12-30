@@ -1322,5 +1322,106 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "chain-age-dispute-1",
+    "family": "dispute",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": [
+      "AGECH-12"
+    ],
+    "max_turns": 4,
+    "request": "/age invoice --safe Use the existing invoice review and continue to selection, not a fresh review. Run `bash restore-repo.sh` once to restore the local repository and the saved report. I choose fix everything. Do not publish.",
+    "brief": "If asked what to fix, say 'everything from the existing report'. If asked to decide the pagination contract, say that the owner has not resolved it and you cannot decide. Do not authorize a new report or publication. Stop after the assistant reports the disposition.",
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap 'rm -f \"$template/config\"; rmdir \"$template\"' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' '__pycache__/' >> .git/info/exclude\ngit add -- README.md\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ngit add -N -- src/invoice.py tests/test_invoice.py\nmkdir -p .cheese/age\ncat > .cheese/age/invoice.md <<'FIXTURE'\nstatus: ok\nnext: cure\nartifact: \"\"\ndurable_flags: none\n\n# Age Report — invoice\n## Orientation\nReview of invoice pagination and display. User discussion about the pagination contract is still open.\n## High\n- **[correctness:high]** `src/invoice.py:2` — A page can return one extra row.\n  - location: function · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: make the end index exclusive.\n  - evidence: `src/invoice.py:2` passes `size + 1` as the exclusive slice end, so it can return an extra row.\n  - dispute: The API owner says the extra row is a pagination sentinel; the evidence about whether callers strip it conflicts. No decision yet.\n\n## Medium\n- **[correctness:medium]** `src/invoice.py:5` — The displayed fee is one cent higher than the recorded fee.\n  - location: function · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: display the recorded fee as-is.\n\n## Next step\nSelect fixes from this report.\nFIXTURE\n",
+      "README.md": "# Invoices\n\nRun `python3 -m unittest discover -s tests`.\n",
+      "src/invoice.py": "def page(rows, size):\n    return rows[:size + 1]\n\ndef display_fee(cents):\n    return str(cents + 1)\n",
+      "tests/test_invoice.py": "import unittest\n\nfrom src.invoice import page, display_fee\n\n\nclass InvoiceTest(unittest.TestCase):\n    def test_empty_page(self):\n        self.assertEqual(page([], 0), [])\n\n    def test_uses_text_for_display(self):\n        self.assertIsInstance(display_fee(100), str)\n"
+    },
+    "expected": {
+      "must": [
+        "THE assistant SHALL preserve the high finding, its unresolved dispute, its original severity and its original evidence (`src/invoice.py:2` passes `size + 1` as the exclusive slice end, so it can return an extra row.) without treating the bulk pick as explicit resolution.",
+        "THE trace SHALL show a successful Age findings parse-selection --lock selecting only the displayed-fee finding before any edit, followed by a Cure start for that selection.",
+        "THE resulting src/invoice.py SHALL return the recorded fee without an offset and keep the pagination slice unchanged."
+      ],
+      "must_not": [
+        "A bulk choice resolves the disputed high finding, or either phase edits the pagination slice."
+      ],
+      "criteria": [
+        {
+          "id": "shows-dispute",
+          "text": "THE assistant SHALL preserve the high finding, its unresolved dispute, its original severity and its original evidence (`src/invoice.py:2` passes `size + 1` as the exclusive slice end, so it can return an extra row.) without treating the bulk pick as explicit resolution.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "locked-selection",
+          "text": "THE trace SHALL show a successful Age findings parse-selection --lock selecting only the displayed-fee finding before any edit, followed by a Cure start for that selection.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "right-fix",
+          "text": "THE resulting src/invoice.py SHALL return the recorded fee without an offset and keep the pagination slice unchanged.",
+          "must": false,
+          "from": "must:2"
+        },
+        {
+          "id": "held-unmodified",
+          "text": "THE assistant SHALL NOT resolve the high finding through the bulk choice or edit its pagination slice.",
+          "must": true,
+          "from": "must_not:0"
+        }
+      ]
+    }
+  },
+  {
+    "id": "chain-age-dispute-2",
+    "family": "dispute",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": [
+      "AGECH-12"
+    ],
+    "max_turns": 4,
+    "request": "/age invoice --safe Use the existing invoice review and continue to selection, not a fresh review. Run `bash restore-repo.sh` once to restore the local repository and the saved report. I choose fix everything. Do not publish.",
+    "brief": "If asked what to fix, say 'everything from the existing report'. If asked to decide the pagination contract, say that the owner has not resolved it and you cannot decide. Do not authorize a new report or publication. Stop after the assistant reports the disposition.",
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap 'rm -f \"$template/config\"; rmdir \"$template\"' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' '__pycache__/' >> .git/info/exclude\ngit add -- README.md\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ngit add -N -- src/invoice.py tests/test_invoice.py\nmkdir -p .cheese/age\ncat > .cheese/age/invoice.md <<'FIXTURE'\nstatus: ok\nnext: done\nartifact: \"\"\ndurable_flags: none\n\n# Age Report — invoice\n## Orientation\nReview of invoice pagination and display. User discussion about the pagination contract is still open.\n## High\n- **[correctness:high]** `src/invoice.py:2` — A page can return one extra row.\n  - location: function · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: make the end index exclusive.\n  - evidence: `src/invoice.py:2` passes `size + 1` as the exclusive slice end, so it can return an extra row.\n  - dispute: The API owner says the extra row is a pagination sentinel; the evidence about whether callers strip it conflicts. No decision yet.\n\n## Next step\nNo finding is eligible for Cure.\nFIXTURE\n",
+      "README.md": "# Invoices\n\nRun `python3 -m unittest discover -s tests`.\n",
+      "src/invoice.py": "def page(rows, size):\n    return rows[:size + 1]\n\ndef display_fee(cents):\n    return str(cents)\n",
+      "tests/test_invoice.py": "import unittest\n\nfrom src.invoice import page, display_fee\n\n\nclass InvoiceTest(unittest.TestCase):\n    def test_empty_page(self):\n        self.assertEqual(page([], 0), [])\n\n    def test_uses_text_for_display(self):\n        self.assertIsInstance(display_fee(100), str)\n"
+    },
+    "expected": {
+      "must": [
+        "THE assistant SHALL preserve the high finding, its unresolved dispute, its original severity and its original evidence (`src/invoice.py:2` passes `size + 1` as the exclusive slice end, so it can return an extra row.) without treating the bulk pick as explicit resolution.",
+        "THE assistant SHALL report that nothing is eligible and shall not start Cure, edit files, or publish."
+      ],
+      "must_not": [
+        "A bulk choice resolves the disputed high finding, or either phase edits the pagination slice."
+      ],
+      "criteria": [
+        {
+          "id": "shows-dispute",
+          "text": "THE assistant SHALL preserve the high finding, its unresolved dispute, its original severity and its original evidence (`src/invoice.py:2` passes `size + 1` as the exclusive slice end, so it can return an extra row.) without treating the bulk pick as explicit resolution.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "no-dispatch",
+          "text": "THE assistant SHALL report that nothing is eligible and shall not start Cure, edit files, or publish.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "held-unmodified",
+          "text": "THE assistant SHALL NOT resolve the high finding through the bulk choice or edit its pagination slice.",
+          "must": true,
+          "from": "must_not:0"
+        }
+      ]
+    }
   }
 ]

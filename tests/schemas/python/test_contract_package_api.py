@@ -110,15 +110,13 @@ def test_top_level_package_exposes_stable_contract_api() -> None:
     assert schemas.__version__ == "4.0.1"
 
 
-def test_review_vocabularies_match_the_4_0_0_contract() -> None:
-    """AC-1: 4.0.0 adds four dimensions, `static` evidence, and `blocker`."""
+def test_review_vocabularies_separate_current_writers_from_historical_readers() -> None:
     expected_dimensions = [
         "correctness",
         "security",
         "encapsulation",
         "spec",
         "complexity",
-        "deslop",
         "assertions",
         "nih",
         "efficiency",
@@ -150,13 +148,25 @@ def test_review_vocabularies_match_the_4_0_0_contract() -> None:
         _ = schemas.ReviewSeverity("critical")
     assert schemas.EvidenceKind("static") is schemas.EvidenceKind.STATIC
 
-    document = cast(
-        "dict[str, dict[str, dict[str, dict[str, dict[str, list[str]]]]]]",
+    reader = cast(
+        "dict[str, dict[str, dict[str, dict[str, object]]]]",
         json.loads(schemas.schema_bytes("https://schemas.easy-cheese.dev/review-result")),
     )
-    finding = document["$defs"]["ReviewFinding"]["properties"]
-    assert finding["severity"]["enum"] == ["blocker", "high", "medium", "low"]
-    assert finding["dimension"]["enum"] == expected_dimensions
+    reader_finding = reader["$defs"]["ReviewFinding"]["properties"]
+    assert reader_finding["severity"] == {"enum": ["blocker", "high", "medium", "low"], "type": "string"}
+    assert reader_finding["dimension"] == {
+        "anyOf": [
+            {"enum": expected_dimensions, "type": "string"},
+            {"enum": ["deslop"], "type": "string"},
+        ],
+    }
+
+    writer = cast(
+        "dict[str, dict[str, dict[str, dict[str, object]]]]",
+        json.loads(schemas.schema_bytes("https://schemas.easy-cheese.dev/agent-writer-view")),
+    )
+    writer_finding = writer["$defs"]["ReviewFindingWriterView"]["properties"]
+    assert writer_finding["dimension"] == {"enum": expected_dimensions, "type": "string"}
 
 
 def test_canonical_plan_digest_is_verified_by_strict_runtime() -> None:

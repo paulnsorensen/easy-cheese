@@ -17,6 +17,7 @@ from typing import NotRequired, TypedDict, cast
 
 import pytest
 
+from easy_cheese.shared.findings import parse_findings_report, recommend
 from scripts import stage_chain_suite as stager
 from tests.python import test_journey_evals as journeys
 
@@ -210,10 +211,28 @@ def test_stage_leaves_a_named_family_out_of_the_run_target(tmp_path: Path) -> No
     journeys.test_journey_holdout_can_fill(staged)
 
 
+@pytest.mark.parametrize("case", [
+    pytest.param(case, id=case["id"]) for case in _json(ROOT / "skills/age/evals/chains.json")
+    if case["family"] == "dispute"
+])
+def test_dispute_chain_checks_evidence_and_uses_the_recommended_next_step(case: _Case) -> None:
+    assert "files" in case
+    setup = case["files"]["restore-repo.sh"]
+    report = setup.split("<<'FIXTURE'\n", 1)[1].split("\nFIXTURE\n", 1)[0]
+    findings = parse_findings_report(report)
+    held = [finding for finding in findings if finding.dispute is not None]
+    evidence = "`src/invoice.py:2` passes `size + 1` as the exclusive slice end, so it can return an extra row."
+    assert [(finding.severity, finding.evidence) for finding in held] == [("high", (evidence,))]
+    shows_dispute = next(item for item in case["expected"]["criteria"] if item["id"] == "shows-dispute")
+    assert evidence in shows_dispute["text"]
+    assert "its original severity" in shows_dispute["text"]
+    assert report.splitlines()[1] == f"next: {recommend(findings).next_skill}"
+
+
 @pytest.mark.parametrize(("skill", "omit"), [
     ("culture", ("early-spec",)),
     pytest.param("culture", None, id="all-families"),
-    ("age", ("fix-while-there",)),
+    ("age", ("fix-while-there", "dispute")),
     ("mold", ("received-notes", "not-enough")),
 ])
 def test_stage_refuses_too_few_holdouts_before_writing(

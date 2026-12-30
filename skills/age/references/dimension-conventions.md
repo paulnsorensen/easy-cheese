@@ -9,7 +9,7 @@ Review explicit repository, language, and wrapper conventions rather than person
 | `medium` | Assign `medium` when an explicit project or language convention is violated and the correction is required for maintainability or predictable tooling |
 | `low` | Assign `low` when a documented non-safety convention is missed and the concrete correction is local |
 
-Do not infer a convention from aesthetics, an unapproved preference, or an architecture concern. Keep architecture placement in `altitude` and runtime risk in `correctness`, `security`, or `telemetry`. Read the applicable instruction source and the enclosing code before grading clean.
+Do not infer a convention from aesthetics, an unapproved preference, or an architecture concern. Do not infer who or what wrote the code. Keep architecture placement in `altitude` and runtime risk in `correctness`, `security`, or `telemetry`. Read the applicable instruction source and the enclosing code before grading clean.
 
 Boundaries: `dimension-boundaries.md` owns every ownership rule. Read that table before you assign a dimension.
 

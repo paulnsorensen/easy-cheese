@@ -25,6 +25,7 @@ Cook cannot weaken or bypass existing tests.
    Only `green` continues the chain.
    Cook writes the package-ready report.
    Cook then invokes `/age <slug> --auto` with `handoff_context.source_skill: /cook` and `publisher: /cook`.
+   Use Age's adaptive review and carry any review limit and observed spend into Age.
    Cook also forwards `--hard` when the user supplied it.
    Cook does not forward `--open-pr`, because Cook owns publication.
 
@@ -47,7 +48,7 @@ Cook cannot weaken or bypass existing tests.
    The call also forwards `--hard` when the user supplied it.
 
 5. In the linear chain, the age → cure cycle has a maximum of **two cure passes total**.
-   Each pass applies only that review's eligible selection. Never restore skipped or deferred findings.
+   Each pass applies only eligible ids after expansion and lock. Never restore a held, skipped or deferred finding; stop on ambiguous carry.
    After pass 2, one final Age checks the result. Never run a third Cure, even if new findings remain.
    Then the chain ends with a final summary.
 
@@ -67,6 +68,7 @@ Cook cannot weaken or bypass existing tests.
 The chain length enforces the two-cure-pass cap. Age does not enforce the cap.
 
 Age starts in a fresh context for each pass. Therefore, age cannot count prior passes.
+Carry observed cumulative starts and remaining capacity to each pass and across resumes. A fresh context does not reset the budget. Pass unresolved holds through the latest Age report or pick; do not match by location alone.
 
 Each Age pass takes the report's `next:` from `findings recommend`.
 That value is informational for cap enforcement. It does not select fixes.

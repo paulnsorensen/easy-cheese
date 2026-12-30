@@ -75,7 +75,7 @@ A Python-backed skill ships exactly one executable archive at `skills/<skill>/sc
 | `skills/pasteurize/SKILL.md` | `/pasteurize` | Diagnose hard bugs, flaky failures, and performance regressions with a feedback-loop-first investigation, then hand off into `/cook (⇄ /press) → /age → /cure`. |
 | `skills/cook/SKILL.md` | `/cook` | Single implementation orchestrator: runs a focused spec through one coder or fans a file-disjoint curd block through fresh-context phase agents, then runs review and fixes and opens the PR. |
 | `skills/press/SKILL.md` | `/press` | Attack cooked changes with one adversarial test pass. Cook runs it automatically; `/press <slug>` re-runs it by hand. |
-| `skills/age/SKILL.md` | `/age` | Review diffs across seventeen staff-engineer dimensions and produce a severity-grouped findings report. |
+| `skills/age/SKILL.md` | `/age` | Review the whole change, bring in specialists for material risks, and group findings by severity. |
 | `skills/affinage/SKILL.md` | `/affinage` | Triage external PR claims — review comments and CI failures — through the `/age` lens, hand the chosen fixes to `/cure`, publish them, then post replies back on GitHub. |
 | `skills/cure/SKILL.md` | `/cure` | Fix the selected findings and validate them. It never publishes. |
 | `skills/plate/SKILL.md` | `/plate` | Final writing, validation, commit, and ordinary-or-stacked PR publication gate. Explicit topology choices win; otherwise Plate picks one PR or a stack itself and says why. |

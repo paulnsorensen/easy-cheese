@@ -59,7 +59,7 @@ def test_the_worked_report_preserves_finding_identity() -> None:
         ("complexity", "medium", "src/utils/format.ts:200-240"),
         ("conventions", "medium", "src/config.py:12"),
         ("reframe", "medium", "src/export/csv.ts:30-88"),
-        ("deslop", "low", "src/utils/format.ts:18"),
+        ("correctness", "low", "src/utils/format.ts:18"),
         ("altitude", "low", "src/utils/format.ts:24"),
     ]
 
@@ -68,3 +68,27 @@ def test_the_worked_report_preserves_finding_identity() -> None:
         "must-hold: `User` stays the only exported user type; "
         "must-not: touch the ORM mapping under `infra/`"
     )
+
+
+def test_the_worked_report_marks_a_consequential_dispute_on_the_high_finding() -> None:
+    high = REPORT_EXAMPLE.split("\n## High\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "  - dispute: The reviewers disagree whether AdminFilter is enforced upstream."
+        in high.splitlines()
+    )
+
+
+
+def test_a_historical_report_keeps_the_retired_dimension() -> None:
+    report = """\
+## Low
+
+- **[deslop:low]** `src/legacy.py:8` — The name hides what the function returns.
+  - recommendation: Rename the function to `read_report`.
+"""
+    findings = parse_findings_report(report)
+
+    assert [
+        (finding.dimension, finding.severity, finding.location, finding.recommendation)
+        for finding in findings
+    ] == [("deslop", "low", "src/legacy.py:8", "Rename the function to `read_report`.")]

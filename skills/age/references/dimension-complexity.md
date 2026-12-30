@@ -2,13 +2,15 @@
 
 Look for functions over budget: 40 lines, 4 parameters, or 3 nesting levels. Look for files over 300 lines that grew. Look for speculative abstractions, redundant state, parameter sprawl, and stringly-typed code. Look for explanatory-renaming comments. Look for special cases layered on shared infrastructure when generalising the underlying mechanism costs less. Treat this as a bandaid-depth fix. Also look for abstractions whose interfaces cost more than they hide. Examples include pass-through methods, pass-through variables, adjacent layers that restate one abstraction, and wrapper types that forward every call.
 
+For duplication or dead code, name the concrete maintenance or comprehension cost. If the code yields a wrong result, use the corresponding behavior rubric instead. Do not report a pattern without a concrete cost.
+
 | Base | Trigger |
 | --- | --- |
 | `high` | Assign `high` to a god function at 3× budget, parameter sprawl through 3+ layers when intermediate layers read or transform it, or a new god module in this diff |
 | `high` | Assign `high` to a **shallow layer** when a new module, class, or layer exposes an interface nearly as large as the functionality it hides. Callers must still know the internals to use it correctly. |
-| `medium` | Assign `medium` to 2× budget, a generic helper with one user, or redundant cached state |
+| `medium` | Assign `medium` to 2× budget, a generic helper with one user, redundant cached state, or duplication that requires the same fix in multiple places |
 | `medium` | Assign `medium` to a **pass-through method** that forwards an unchanged signature without functionality. Also assign it to a **pass-through variable** threaded through 3+ layers to reach one consumer when intermediate layers do not read it. Assign it to adjacent layers whose abstractions are the same. |
-| `low` | Assign `low` to a few lines over budget or a mildly speculative abstraction |
+| `low` | Assign `low` to a few lines over budget, a mildly speculative abstraction, or dead code that makes a reachable path harder to follow |
 
 `structural` looks like: New code keeps landing in a god module. Each addition compounds untangling cost.
 
@@ -16,7 +18,7 @@ Look for a method body that makes one delegating call with an unchanged or nearl
 
 The diff can extend an inherited god function or parameter sprawl by a few lines. Grade the function as it now stands, not only the added lines.
 
-Route boundary-leaking parameters to encapsulation. Route exported-decision parameters to encapsulation. Route pass-through and same-abstraction layers to complexity. Route fake-modularity file sprawl to deslop. Route cache decisions to complexity. Route runtime cost to efficiency. Read the full rules in `dimension-boundaries.md`.
+Boundaries: `dimension-boundaries.md` owns every ownership rule. Read that table before you assign a dimension.
 
 Complexity has no default `blocker` row. A base `high` finding with `fix-cost-later: structural` still reaches `blocker` after the `+1` compounding bump. The phrase "No blocker row" means no base blocker. It does not mean complexity caps at high.
 

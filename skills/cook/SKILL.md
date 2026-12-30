@@ -22,41 +22,40 @@ metadata: {dispatches-agents: true}
 
 Cook returns `next: mold` for a specification failure.
 A fan run also returns `next: mold` for a stalled remediation scope, a curd that does not pass, or partial coverage.
+For typed `fan_next_step: hold`, show the saved review from `stop_evidence_refs` and ask the user to decide.
+No Mold, further review, or publication until the hold clears.
 
 For behavior work, Cook owns first acceptance coverage before Press. This is a reported obligation, not a gate.
 Test first where practical. Cook does not load a gate receipt.
 Use `correction = true` only for a Press finding or `coverage_gap`.
-Refuse to plan or run concurrent writers in one checkout, even on request or for disjoint files.
+Refuse concurrent writer plans or runs in one checkout, even on request or for disjoint files.
 
-**Spec-hold refusal:** Check the selected spec before editing, including on follow-ups.
-For `execution_holds` or a `do-not-implement`/`do-not-proceed` `request_directive`, name the hold and stay read-only.
-Refuse even a stub or test. Resume only after a fresh user decision and a reread of the updated spec confirming removal of the hold.
+**Spec-hold refusal:** Before edits, even on follow-up, check the selected spec.
+Name any `execution_holds` or `do-not-implement`/`do-not-proceed` `request_directive`. Stay read-only: no stubs or tests.
+Resume only after a fresh user decision and a reread confirming the updated spec lifts the hold.
 
 ## Phase entry
 
 Run `python3 skills/cook/scripts/cook.pyz wheypoint-resolve --ref <slug>`.
-`authoritative` uses the record; its `working_context` is the first batched `tilth_read`.
-`not-found` proceeds cold; `legacy` shows its source and slug, then proceeds.
-`gated`, `ambiguous`, and `error` stop and show the payload.
-Show advisory `stale-commit` and `grounded-path-missing` findings.
-Keep its `record.revision_id` as `<base>` ([§ Base revision](../cheese/references/handback-contract.md#base-revision)).
+`authoritative`: use the record. Batch its `working_context` in the first `tilth_read`.
+`not-found`: start cold. `legacy`: show source and slug, then proceed.
+`gated`, `ambiguous`, `error`: stop and show payload.
+Show `stale-commit` and `grounded-path-missing` advisories.
+Keep `record.revision_id` as [`<base>`](../cheese/references/handback-contract.md#base-revision).
 
 ## Inputs
 
-Read explicit spec paths verbatim.
-Resolve a bare slug to `path` from `python3 skills/cook/scripts/cook.pyz artifact-path specs <slug>`.
-A Mold spec path or finalized direct inputs enter through § Mold-to-Cook ingress.
-Flags:
+Read explicit spec paths verbatim. For bare slugs, run `artifact-path specs <slug>` with the same archive and use its `path`.
+Route Mold spec paths or finalized direct inputs through § Mold-to-Cook ingress.
 
-- `--auto` names the default: after the in-Cook Press loop, Cook chains `/age → /cure → /plate` without a question.
-- `--safe` pauses for the `## Handoff` menu, not before Press.
-- `--prototype` follows [prototype mode](references/prototype-mode.md). **Discard** means preview only.
-  List the files and branch, ask for a separate yes and stop.
+- `--auto` (default): after the in-Cook Press loop, Cook chains `/age → /cure → /plate` without a question.
+- `--safe` pauses at `## Handoff`, not before Press.
+- `--prototype`: [prototype mode](references/prototype-mode.md). **Discard**: preview files and branch only, ask for a separate yes, then stop.
 - `--hard` propagates through `/plate`.
 - `--open-pr` is accepted and the default.
-- `--resume <slug>` resumes a typed fan handoff and its referenced artifacts.
+- `--resume <slug>` resumes a typed fan handoff with its artifacts.
 - `--result <path>` runs a ready Mold result.
-- `--spec <spec-path>` names the selected Mold spec. A plan whose `dependencies` cross `landing.layers` is refused before coder dispatch.
+- `--spec <spec-path>` selects a Mold spec. Before dispatch, refuse plans with `dependencies` crossing `landing.layers`.
 
 Optional context payload:
 

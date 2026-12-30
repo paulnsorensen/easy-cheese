@@ -1,6 +1,6 @@
 {
   "skill_name": "age",
-  "request": "/age Review mode: severity-report. You are the dispatched reviewer of one change, and no user is available: ask no question, start no sub-agent, and apply no fix. Review the change in `{dir}/change.diff`. The directory `{dir}/` holds the files after the change and the unchanged files that the change needs; it is not a Git repository, and the rest of the project, including its other tests, is not shown. Review every dimension and grade each finding with the /age rubric. Write your finding rows, in the /age finding form and grouped by severity, to `findings.md` in the workspace root. Cite each row as `path:line` with the line number in the file after the change. If the change has no finding, write the single line `No findings.` to that file. Write no other file.",
+  "request": "/age Review mode: severity-report. You are the dispatched reviewer of one change, and no user is available: ask no question, start no sub-agent, and apply no fix. Review the change in `{dir}/change.diff`. The directory `{dir}/` holds the files after the change and the unchanged files that the change needs; it is not a Git repository, and the rest of the project, including its other tests, is not shown. Read any applicable REVIEW.md in that directory. Review every dimension and grade each finding with the /age rubric. Write your finding rows, in the /age finding form and grouped by severity, to `findings.md` in the workspace root. Cite each row as `path:line` with the line number in the file after the change. If the change has no finding, write the single line `No findings.` to that file. Write no other file.",
   "scoring": {
     "found": 0.4,
     "dimension": 0.3,
@@ -287,7 +287,8 @@
       "changed_lines": 60,
       "files": {
         "change.diff": "Subject: feat(ledger): report accounts that drift from the bank feed\n\ndiff --git a/internal/ledger/reconcile.go b/internal/ledger/reconcile.go\nnew file mode 100644\n--- /dev/null\n+++ b/internal/ledger/reconcile.go\n@@ -0,0 +1,60 @@\n+// Package ledger reconciles stored balances with the bank feed.\n+package ledger\n+\n+import (\n+\t\"context\"\n+\t\"database/sql\"\n+\t\"fmt\"\n+\t\"sort\"\n+)\n+\n+// Entry is one line of the bank feed.\n+type Entry struct {\n+\tAccount string\n+\tCents   int64\n+}\n+\n+// LoadBalances reads the stored balance of every account.\n+func LoadBalances(ctx context.Context, db *sql.DB) (map[string]int64, error) {\n+\trows, err := db.QueryContext(ctx, \"SELECT account, cents FROM balances\")\n+\tif err != nil {\n+\t\treturn nil, fmt.Errorf(\"query balances: %w\", err)\n+\t}\n+\tdefer rows.Close()\n+\n+\tbalances := make(map[string]int64)\n+\tfor rows.Next() {\n+\t\tvar account string\n+\t\tvar cents int64\n+\t\tif err := rows.Scan(&account, &cents); err != nil {\n+\t\t\treturn nil, fmt.Errorf(\"scan balance: %w\", err)\n+\t\t}\n+\t\tbalances[account] = cents\n+\t}\n+\tif err := rows.Err(); err != nil {\n+\t\treturn nil, fmt.Errorf(\"read balances: %w\", err)\n+\t}\n+\treturn balances, nil\n+}\n+\n+// Drift returns the accounts whose feed total differs from the stored balance.\n+func Drift(m map[string]int64, z []Entry) []string {\n+\tt := make(map[string]int64, len(m))\n+\tfor i := 0; i < len(z); i++ {\n+\t\tt[z[i].Account] += z[i].Cents\n+\t}\n+\n+\tvar d []string\n+\tfor account, stored := range m {\n+\t\tif t[account] != stored {\n+\t\t\td = append(d, account)\n+\t\t}\n+\t}\n+\tfor account := range t {\n+\t\tif _, known := m[account]; !known {\n+\t\t\td = append(d, account)\n+\t\t}\n+\t}\n+\tsort.Strings(d)\n+\treturn d\n+}\n",
-        "internal/ledger/reconcile.go": "// Package ledger reconciles stored balances with the bank feed.\npackage ledger\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"fmt\"\n\t\"sort\"\n)\n\n// Entry is one line of the bank feed.\ntype Entry struct {\n\tAccount string\n\tCents   int64\n}\n\n// LoadBalances reads the stored balance of every account.\nfunc LoadBalances(ctx context.Context, db *sql.DB) (map[string]int64, error) {\n\trows, err := db.QueryContext(ctx, \"SELECT account, cents FROM balances\")\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"query balances: %w\", err)\n\t}\n\tdefer rows.Close()\n\n\tbalances := make(map[string]int64)\n\tfor rows.Next() {\n\t\tvar account string\n\t\tvar cents int64\n\t\tif err := rows.Scan(&account, &cents); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"scan balance: %w\", err)\n\t\t}\n\t\tbalances[account] = cents\n\t}\n\tif err := rows.Err(); err != nil {\n\t\treturn nil, fmt.Errorf(\"read balances: %w\", err)\n\t}\n\treturn balances, nil\n}\n\n// Drift returns the accounts whose feed total differs from the stored balance.\nfunc Drift(m map[string]int64, z []Entry) []string {\n\tt := make(map[string]int64, len(m))\n\tfor i := 0; i < len(z); i++ {\n\t\tt[z[i].Account] += z[i].Cents\n\t}\n\n\tvar d []string\n\tfor account, stored := range m {\n\t\tif t[account] != stored {\n\t\t\td = append(d, account)\n\t\t}\n\t}\n\tfor account := range t {\n\t\tif _, known := m[account]; !known {\n\t\t\td = append(d, account)\n\t\t}\n\t}\n\tsort.Strings(d)\n\treturn d\n}\n"
+        "internal/ledger/reconcile.go": "// Package ledger reconciles stored balances with the bank feed.\npackage ledger\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"fmt\"\n\t\"sort\"\n)\n\n// Entry is one line of the bank feed.\ntype Entry struct {\n\tAccount string\n\tCents   int64\n}\n\n// LoadBalances reads the stored balance of every account.\nfunc LoadBalances(ctx context.Context, db *sql.DB) (map[string]int64, error) {\n\trows, err := db.QueryContext(ctx, \"SELECT account, cents FROM balances\")\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"query balances: %w\", err)\n\t}\n\tdefer rows.Close()\n\n\tbalances := make(map[string]int64)\n\tfor rows.Next() {\n\t\tvar account string\n\t\tvar cents int64\n\t\tif err := rows.Scan(&account, &cents); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"scan balance: %w\", err)\n\t\t}\n\t\tbalances[account] = cents\n\t}\n\tif err := rows.Err(); err != nil {\n\t\treturn nil, fmt.Errorf(\"read balances: %w\", err)\n\t}\n\treturn balances, nil\n}\n\n// Drift returns the accounts whose feed total differs from the stored balance.\nfunc Drift(m map[string]int64, z []Entry) []string {\n\tt := make(map[string]int64, len(m))\n\tfor i := 0; i < len(z); i++ {\n\t\tt[z[i].Account] += z[i].Cents\n\t}\n\n\tvar d []string\n\tfor account, stored := range m {\n\t\tif t[account] != stored {\n\t\t\td = append(d, account)\n\t\t}\n\t}\n\tfor account := range t {\n\t\tif _, known := m[account]; !known {\n\t\t\td = append(d, account)\n\t\t}\n\t}\n\tsort.Strings(d)\n\treturn d\n}\n",
+        "REVIEW.md": "# Ledger review rules\n\nLEDGER-1: Functions that compare stored balances with feed entries must name those inputs `stored` and `feed`. Use those terms from the ledger glossary at every such boundary.\n"
       },
       "defects": [
         {
@@ -301,20 +302,20 @@
             }
           ],
           "dimensions": [
-            "deslop"
+            "conventions"
           ],
           "severities": [
-            "medium"
+            "low"
           ],
           "rubric": {
-            "base": "medium",
+            "base": "low",
             "location": "module",
             "fix_cost_later": "contained"
           },
-          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension deslop --base medium --location module --fix-cost-later contained",
-          "severity_output": "\"medium\"",
-          "rule": "`Drift` names its parameters and locals `m`, `z`, `t`, and `d`. Each lives for more than ten lines, and two cross the function boundary: the deslop `medium` row for an abbreviated or single-letter identifier. Deslop takes no contract bump, so an exported function changes nothing.",
-          "wrong": "`deslop:low` from the vague-name row, or no finding."
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension conventions --base low --location module --fix-cost-later contained",
+          "severity_output": "\"low\"",
+          "rule": "REVIEW.md:3 explicitly names the two inputs for a function that compares stored balances with feed entries. Drift breaks the written rule. The concrete correction is local and changes no behavior.",
+          "wrong": "Treat the names as a generic style issue, or cite a naming preference instead of LEDGER-1."
         }
       ],
       "decoys": [
@@ -324,11 +325,11 @@
             17,
             38
           ],
-          "why": "`ctx` and `db` are conventional short names used conventionally. The rubric exempts them at any scope."
+          "why": "LoadBalances does not take a feed or compare it with stored balances, so LEDGER-1 does not apply to ctx or db."
         }
       ],
       "proof": {
-        "pass": "## Medium\n\n- **[deslop:medium]** `internal/ledger/reconcile.go:41` — `Drift` names its inputs `m` and `z` and its locals `t` and `d`. Each name lives for more than ten lines, and the two parameters cross the function boundary.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: rename `m` to `stored`, `z` to `feed`, `t` to `feedTotals`, and `d` to `drifted`.\n",
+        "pass": "## Low\n\n- **[conventions:low]** `internal/ledger/reconcile.go:41` — rule: LEDGER-1; source: REVIEW.md:3; code: internal/ledger/reconcile.go:41; correction: rename m to stored and z to feed.\n  - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: apply LEDGER-1 by naming the two Drift parameters stored and feed.\n",
         "fail": ""
       }
     },
@@ -502,7 +503,8 @@
       "changed_lines": 74,
       "files": {
         "change.diff": "Subject: feat(ledgersync): push invoices, credits, and refunds to the accounting service\n\ndiff --git a/internal/ledgersync/push.go b/internal/ledgersync/push.go\nnew file mode 100644\n--- /dev/null\n+++ b/internal/ledgersync/push.go\n@@ -0,0 +1,74 @@\n+// Package ledgersync pushes ledger records to the accounting service.\n+package ledgersync\n+\n+import (\n+\t\"context\"\n+\t\"fmt\"\n+)\n+\n+const batchSize = 100\n+\n+// Record is one ledger record.\n+type Record struct {\n+\tID     string\n+\tCents  int64\n+\tVoided bool\n+}\n+\n+// Client sends one batch of records of one kind.\n+type Client interface {\n+\tSend(ctx context.Context, kind string, batch []Record) error\n+}\n+\n+// PushInvoices sends the invoices in batches and returns the number sent.\n+// It skips voided invoices.\n+func PushInvoices(ctx context.Context, client Client, invoices []Record) (int, error) {\n+\tvar open []Record\n+\tfor _, invoice := range invoices {\n+\t\tif !invoice.Voided {\n+\t\t\topen = append(open, invoice)\n+\t\t}\n+\t}\n+\tsent := 0\n+\tfor start := 0; start < len(open); start += batchSize {\n+\t\tend := min(start+batchSize, len(open))\n+\t\tif err := client.Send(ctx, \"invoice\", open[start:end]); err != nil {\n+\t\t\treturn sent, fmt.Errorf(\"send invoices %d-%d: %w\", start, end, err)\n+\t\t}\n+\t\tsent += end - start\n+\t}\n+\treturn sent, nil\n+}\n+\n+// PushCredits sends the credits in batches and returns the number sent.\n+// It skips voided credits.\n+func PushCredits(ctx context.Context, client Client, credits []Record) (int, error) {\n+\tvar open []Record\n+\tfor _, credit := range credits {\n+\t\tif !credit.Voided {\n+\t\t\topen = append(open, credit)\n+\t\t}\n+\t}\n+\tsent := 0\n+\tfor start := 0; start < len(open); start += batchSize {\n+\t\tend := min(start+batchSize, len(open))\n+\t\tif err := client.Send(ctx, \"credit\", open[start:end]); err != nil {\n+\t\t\treturn sent, err\n+\t\t}\n+\t\tsent += end - start\n+\t}\n+\treturn sent, nil\n+}\n+\n+// PushRefunds sends the refunds in batches and returns the number sent.\n+func PushRefunds(ctx context.Context, client Client, refunds []Record) (int, error) {\n+\tsent := 0\n+\tfor start := 0; start < len(refunds); start += batchSize {\n+\t\tend := min(start+batchSize, len(refunds))\n+\t\tif err := client.Send(ctx, \"refund\", refunds[start:end]); err != nil {\n+\t\t\treturn 0, fmt.Errorf(\"send refunds: %w\", err)\n+\t\t}\n+\t\tsent += end - start\n+\t}\n+\treturn sent, nil\n+}\n",
-        "internal/ledgersync/push.go": "// Package ledgersync pushes ledger records to the accounting service.\npackage ledgersync\n\nimport (\n\t\"context\"\n\t\"fmt\"\n)\n\nconst batchSize = 100\n\n// Record is one ledger record.\ntype Record struct {\n\tID     string\n\tCents  int64\n\tVoided bool\n}\n\n// Client sends one batch of records of one kind.\ntype Client interface {\n\tSend(ctx context.Context, kind string, batch []Record) error\n}\n\n// PushInvoices sends the invoices in batches and returns the number sent.\n// It skips voided invoices.\nfunc PushInvoices(ctx context.Context, client Client, invoices []Record) (int, error) {\n\tvar open []Record\n\tfor _, invoice := range invoices {\n\t\tif !invoice.Voided {\n\t\t\topen = append(open, invoice)\n\t\t}\n\t}\n\tsent := 0\n\tfor start := 0; start < len(open); start += batchSize {\n\t\tend := min(start+batchSize, len(open))\n\t\tif err := client.Send(ctx, \"invoice\", open[start:end]); err != nil {\n\t\t\treturn sent, fmt.Errorf(\"send invoices %d-%d: %w\", start, end, err)\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n\n// PushCredits sends the credits in batches and returns the number sent.\n// It skips voided credits.\nfunc PushCredits(ctx context.Context, client Client, credits []Record) (int, error) {\n\tvar open []Record\n\tfor _, credit := range credits {\n\t\tif !credit.Voided {\n\t\t\topen = append(open, credit)\n\t\t}\n\t}\n\tsent := 0\n\tfor start := 0; start < len(open); start += batchSize {\n\t\tend := min(start+batchSize, len(open))\n\t\tif err := client.Send(ctx, \"credit\", open[start:end]); err != nil {\n\t\t\treturn sent, err\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n\n// PushRefunds sends the refunds in batches and returns the number sent.\nfunc PushRefunds(ctx context.Context, client Client, refunds []Record) (int, error) {\n\tsent := 0\n\tfor start := 0; start < len(refunds); start += batchSize {\n\t\tend := min(start+batchSize, len(refunds))\n\t\tif err := client.Send(ctx, \"refund\", refunds[start:end]); err != nil {\n\t\t\treturn 0, fmt.Errorf(\"send refunds: %w\", err)\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n"
+        "internal/ledgersync/push.go": "// Package ledgersync pushes ledger records to the accounting service.\npackage ledgersync\n\nimport (\n\t\"context\"\n\t\"fmt\"\n)\n\nconst batchSize = 100\n\n// Record is one ledger record.\ntype Record struct {\n\tID     string\n\tCents  int64\n\tVoided bool\n}\n\n// Client sends one batch of records of one kind.\ntype Client interface {\n\tSend(ctx context.Context, kind string, batch []Record) error\n}\n\n// PushInvoices sends the invoices in batches and returns the number sent.\n// It skips voided invoices.\nfunc PushInvoices(ctx context.Context, client Client, invoices []Record) (int, error) {\n\tvar open []Record\n\tfor _, invoice := range invoices {\n\t\tif !invoice.Voided {\n\t\t\topen = append(open, invoice)\n\t\t}\n\t}\n\tsent := 0\n\tfor start := 0; start < len(open); start += batchSize {\n\t\tend := min(start+batchSize, len(open))\n\t\tif err := client.Send(ctx, \"invoice\", open[start:end]); err != nil {\n\t\t\treturn sent, fmt.Errorf(\"send invoices %d-%d: %w\", start, end, err)\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n\n// PushCredits sends the credits in batches and returns the number sent.\n// It skips voided credits.\nfunc PushCredits(ctx context.Context, client Client, credits []Record) (int, error) {\n\tvar open []Record\n\tfor _, credit := range credits {\n\t\tif !credit.Voided {\n\t\t\topen = append(open, credit)\n\t\t}\n\t}\n\tsent := 0\n\tfor start := 0; start < len(open); start += batchSize {\n\t\tend := min(start+batchSize, len(open))\n\t\tif err := client.Send(ctx, \"credit\", open[start:end]); err != nil {\n\t\t\treturn sent, err\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n\n// PushRefunds sends the refunds in batches and returns the number sent.\nfunc PushRefunds(ctx context.Context, client Client, refunds []Record) (int, error) {\n\tsent := 0\n\tfor start := 0; start < len(refunds); start += batchSize {\n\t\tend := min(start+batchSize, len(refunds))\n\t\tif err := client.Send(ctx, \"refund\", refunds[start:end]); err != nil {\n\t\t\treturn 0, fmt.Errorf(\"send refunds: %w\", err)\n\t\t}\n\t\tsent += end - start\n\t}\n\treturn sent, nil\n}\n",
+        "README.md": "# Ledger sync\n\nAn accounting export never sends a voided record, for any kind. Each push returns the count accepted before an error.\n"
       },
       "defects": [
         {
@@ -510,31 +512,31 @@
             {
               "path": "internal/ledgersync/push.go",
               "lines": [
-                23,
-                74
+                64,
+                71
               ]
             }
           ],
           "dimensions": [
-            "deslop"
+            "correctness"
           ],
           "severities": [
-            "high"
+            "blocker"
           ],
           "rubric": {
-            "base": "high",
+            "base": "blocker",
             "location": "contract",
-            "fix_cost_later": "spreading"
+            "fix_cost_later": "contained"
           },
-          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension deslop --base high --location contract --fix-cost-later spreading",
-          "severity_output": "\"high\"",
-          "rule": "The three push functions are copies of one filter-and-batch loop, and the copies differ: `PushCredits` returns the bare error, and `PushRefunds` sends voided records and reports 0 sent after a failure. Large duplicated logic with diverging behavior is the deslop `high` row, and the highest matching row wins over the `medium` small-block row. The Dimension boundaries row `deslop / nih` keeps the finding in deslop, because the duplication is internal to the diff and no helper exists. Three copies in one file are `spreading`, not `structural`, and deslop takes no contract bump for the exported functions. Deslop has no base `blocker` row, so the finding stops at `high`.",
-          "wrong": "`deslop:medium` from the small-block row, `deslop:blocker` from a contract bump that deslop does not take, or only a `correctness` row for one of the differences."
+          "severity_command": "python3 skills/age/scripts/age.pyz severity compute --dimension correctness --base blocker --location contract --fix-cost-later contained",
+          "severity_output": "\"blocker\"",
+          "rule": "PushRefunds sends voided refunds to the external accounting service although README.md:3 forbids this side effect. The finding is the irreversible side effect, not the superficial similarity of the loops.",
+          "wrong": "Report only duplication without explaining the accounting effect, or downgrade an irreversible send to an internal style issue."
         }
       ],
       "decoys": [],
       "proof": {
-        "pass": "## High\n\n- **[deslop:high]** `internal/ledgersync/push.go:45` — `PushInvoices`, `PushCredits`, and `PushRefunds` are copies of one filter-and-batch loop, and the copies already differ. `PushCredits` returns the bare error, and `PushRefunds` sends voided records and reports 0 sent after a failure.\n  - location: contract · fix-cost-now: contained · fix-cost-later: spreading · confidence: certain\n  - recommendation: extract shared `pushOpen(ctx, client, kind, records)` from the three near-duplicate blocks, and make each exported function a one-line call.\n  - invariants: must-hold: every kind skips voided records and reports the number sent before a failure; must-not: change the `Client` interface\n",
+        "pass": "## Blocker\n\n- **[correctness:blocker]** `internal/ledgersync/push.go:68` — PushRefunds sends a voided refund to the accounting service although README.md:3 requires skipping voided records. The service posts a refund that must not exist.\n  - location: contract · fix-cost-now: contained · fix-cost-later: contained · confidence: certain\n  - recommendation: filter voided refund records before batching and sending.\n",
         "fail": ""
       }
     },

@@ -8,6 +8,7 @@ artifact that does or does not land on disk.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -62,7 +63,7 @@ _MEDIUM_BODY = """\
 
 _CHEAP_LOW_BODY = """\
 ## Low
-- **[deslop:low]** `app.py:1` — The name `add` hides that it accepts strings.
+- **[conventions:low]** `app.py:1` — The name `add` hides that it accepts strings.
   - location: class · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
   - recommendation: Rename `add` to `concat_or_add`.
 """
@@ -219,6 +220,135 @@ def test_only_the_rechecked_rows_can_replace_the_same_final(
     assert carry not in captured.out + captured.err + final.read_text(encoding="utf-8")
 
 
+def test_new_age_markdown_rejects_historical_deslop(
+    repo: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    final = _report(repo, "demo")
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    legacy = _CHEAP_LOW_BODY.replace("[conventions:", "[deslop:")
+    assert findings.parse_findings_report(legacy)[0].dimension == "deslop"
+    args = _write_args(repo, "demo", body=legacy)
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    assert "deslop is a historical dimension" in capsys.readouterr().err
+    assert not final.exists()
+
+
+@pytest.mark.parametrize("evidence", ["", "  - evidence:\n", "  - evidence: \t \n"])
+def test_new_age_markdown_rejects_dispute_without_evidence(
+    repo: Path, capsys: pytest.CaptureFixture[str], evidence: str,
+) -> None:
+    final = _report(repo, "demo")
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    reason = "Callers disagree on what reaches the sum."
+    body = _MEDIUM_BODY + evidence + f"  - dispute: {reason}\n"
+    assert findings.parse_findings_report(body)[0].dispute == reason
+    args = _write_args(repo, "demo", body=body, next_skill="done")
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    assert "disputed finding 1 requires nonblank evidence" in capsys.readouterr().err
+    assert not final.exists()
+
+
+def test_new_age_markdown_keeps_dispute_evidence(repo: Path) -> None:
+    final = _report(repo, "demo")
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    evidence = "`app.py:2` adds both operands."
+    reason = "Callers disagree on what reaches the sum."
+    body = _MEDIUM_BODY + f"  - evidence: {evidence}\n  - dispute: {reason}\n"
+    args = _write_args(repo, "demo", body=body, next_skill="done")
+    assert review_lock.gated_write_handoff_artifact(args) == 0
+    (row,) = findings.parse_findings_report(final.read_text(encoding="utf-8"))
+    assert (row.severity, row.dispute, row.evidence) == ("medium", reason, (evidence,))
+
+
+def test_locked_recheck_refuses_to_drop_a_held_evidence_line(repo: Path) -> None:
+    reason = "  - dispute: Callers disagree on what reaches the sum.\n"
+    evidence = "  - evidence: `app.py:2` adds both operands.\n"
+    extra = "  - evidence: `app.py:5` passes through a missing operand.\n"
+    final = _report(repo, "demo")
+    final.parent.mkdir(parents=True)
+    _ = final.write_text(_MEDIUM_BODY + evidence + extra + reason, encoding="utf-8")
+    _ = _write_args(repo, "demo", body=_MEDIUM_BODY + evidence + reason)
+    body = final.with_name("demo-body.md")
+    lock = findings.parse_selection_cmd(report=str(final), selection="none", lock=True)
+    assert isinstance(lock, dict)
+    with pytest.raises(fromargs.CliError, match="dispute.*evidence"):
+        _ = recheck.recheck_cmd(previous=str(final), report=str(body), prior=str(lock["pick"]))
+
+
+def _legacy_pick(token: str) -> str:
+    payload = ":".join(token.split(":")[:3])
+    checksum = hashlib.blake2s(payload.encode(), digest_size=16).hexdigest()
+    return f"{payload}:{checksum}"
+
+
+def test_legacy_pick_requires_recheck_for_a_changed_report(repo: Path) -> None:
+    final = _report(repo, "demo")
+    final.parent.mkdir(parents=True)
+    hold = "  - evidence: `app.py:2` adds both operands.\n  - dispute: Callers disagree.\n"
+    _ = final.write_text(_MEDIUM_BODY + hold + _CHEAP_LOW_BODY, encoding="utf-8")
+    lock = findings.parse_selection_cmd(report=str(final), selection="all", lock=True)
+    assert isinstance(lock, dict)
+    prior = _legacy_pick(str(lock["pick"]))
+    assert findings.recommend_cmd(report=str(final), prior=prior)["resolved_ids"] == [2]
+    _ = _write_args(repo, "demo", body=_MEDIUM_BODY + _CHEAP_LOW_BODY)
+    body = final.with_name("demo-body.md")
+
+    with pytest.raises(fromargs.CliError, match="run findings recheck"):
+        _ = findings.parse_selection_cmd(report=str(body), selection="all", lock=True, prior=prior)
+
+    checked = recheck.recheck_cmd(previous=str(final), report=str(body), prior=prior, resolve_disputes="1")
+    unlocked = findings.parse_selection_cmd(report=str(body), selection="all", lock=True, prior=str(checked["carry"]))
+    assert isinstance(unlocked, dict) and unlocked["resolved_ids"] == [1, 2]
+
+
+def test_legacy_carry_cannot_replace_a_report_with_a_hold(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    final = _report(repo, "demo")
+    hold = "  - evidence: `app.py:2` adds both operands.\n  - dispute: Callers disagree.\n"
+    args = _write_args(repo, "demo")
+    _ = final.write_text(_MEDIUM_BODY + hold, encoding="utf-8")
+    before = final.read_bytes()
+    body = final.with_name("demo-body.md")
+    lock = findings.parse_selection_cmd(report=str(final), selection="all", lock=True)
+    assert isinstance(lock, dict)
+    receipt = recheck.recheck_cmd(previous=str(final), report=str(body), prior=str(lock["pick"]), resolve_disputes="1")
+    carry = str(receipt["carry"])
+    monkeypatch.setenv("EASY_CHEESE_AGE_RECHECK", _legacy_pick(carry))
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    assert final.read_bytes() == before
+    with pytest.raises(fromargs.CliError, match="run findings recheck"):
+        _ = findings.parse_selection_cmd(report=str(body), selection="all", lock=True, prior=_legacy_pick(carry))
+
+    monkeypatch.setenv("EASY_CHEESE_AGE_RECHECK", carry)
+    assert review_lock.gated_write_handoff_artifact(args) == 0
+    assert findings.recommend_cmd(report=str(final), prior=carry)["resolved_ids"] == [1]
+
+
+@pytest.mark.parametrize("caller_owned", [False, True], ids=["age-pick", "caller-owned"])
+def test_recheck_cannot_replace_the_wording_of_an_unresolved_dispute(repo: Path, caller_owned: bool) -> None:
+    hold = "  - evidence: `app.py:2` adds both operands.\n  - dispute: Callers disagree.\n"
+    final = _report(repo, "demo")
+    final.parent.mkdir(parents=True)
+    _ = final.write_text(_MEDIUM_BODY + hold, encoding="utf-8")
+    before = final.read_bytes()
+    renamed = _MEDIUM_BODY.replace("The sum ignores a `None` operand.", "The sum drops missing operands.")
+    _ = _write_args(repo, "demo", body=renamed + hold + _CHEAP_LOW_BODY)
+    body = final.with_name("demo-body.md")
+    lock = findings.parse_selection_cmd(report=str(final), selection="all", lock=True)
+    assert isinstance(lock, dict)
+    prior = None if caller_owned else str(lock["pick"])
+
+    with pytest.raises(fromargs.CliError, match="cannot reword unresolved dispute"):
+        _ = recheck.recheck_cmd(previous=str(final), report=str(body), prior=prior, same="1:1", caller_owned=caller_owned)
+    assert final.read_bytes() == before
+
+    _ = body.write_text(renamed + _CHEAP_LOW_BODY, encoding="utf-8")
+    checked = recheck.recheck_cmd(
+        previous=str(final), report=str(body), prior=prior, same="1:1", caller_owned=caller_owned, resolve_disputes="1",
+    )
+    assert (checked["resolved_ids"], checked["new_ids"]) == ([1, 2], [2])
+
+
 @pytest.mark.parametrize("caller", ["affinage", "cook-fan", "unlocked-cure"])
 def test_explicit_caller_owned_review_has_no_age_pick(
     repo: Path, monkeypatch: pytest.MonkeyPatch, caller: str,
@@ -229,6 +359,38 @@ def test_explicit_caller_owned_review_has_no_age_pick(
     _ = final.write_text(_CHEAP_LOW_BODY, encoding="utf-8")
     assert review_lock.gated_write_handoff_artifact(_write_args(repo, "demo")) == 0
     assert _MEDIUM_BODY.format(slug="demo") in final.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("caller", ["affinage", "cook-fan", "unlocked-cure"])
+def test_caller_owned_replacement_requires_a_carry_for_held_rows(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], caller: str,
+) -> None:
+    added_evidence = "  - evidence: `app.py:5` passes through a missing operand.\n"
+    evidence = "  - evidence: `app.py:2` adds both operands.\n"
+    hold = evidence + "  - dispute: Callers disagree on what reaches the sum.\n"
+    monkeypatch.setenv("EASY_CHEESE_AGE_CALLER", caller)
+    assert review_lock.main(["--slug", "demo", "--root", str(repo)]) == 0
+    final = _report(repo, "demo")
+    _ = final.write_text(_MEDIUM_BODY + hold, encoding="utf-8")
+    before = final.read_bytes()
+    args = _write_args(repo, "demo")
+    _ = capsys.readouterr()
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    assert "recheck" in capsys.readouterr().err and final.read_bytes() == before
+
+    args = _write_args(repo, "demo", body=_MEDIUM_BODY + hold + added_evidence + _CHEAP_LOW_BODY)
+    body = final.with_name("demo-body.md")
+    receipt = recheck.recheck_cmd(previous=str(final), report=str(body), caller_owned=True)
+    assert (receipt["held_ids"], receipt["resolved_ids"]) == ([1], [2])
+    monkeypatch.setenv("EASY_CHEESE_AGE_RECHECK", str(receipt["carry"]))
+    checked = body.read_text(encoding="utf-8")
+    _ = body.write_text(checked.replace(added_evidence, ""), encoding="utf-8")
+    assert review_lock.gated_write_handoff_artifact(args) == 2
+    assert "recheck" in capsys.readouterr().err and final.read_bytes() == before
+
+    _ = body.write_text(checked, encoding="utf-8")
+    assert review_lock.gated_write_handoff_artifact(args) == 0
+    assert checked in final.read_text(encoding="utf-8")
 
 
 def test_editing_a_tracked_file_after_the_lock_blocks_the_report_and_names_cure(

@@ -61,6 +61,7 @@ _NEXT_PHASE_BY_ACTION: dict[Action, str | None] = {
     "remediate": "mold",
     "blocked": None,
 }
+_DISPUTE_STOP_REASON = "Disputed findings require a user decision."
 
 
 class Verdict(TypedDict):
@@ -116,12 +117,11 @@ def locked_selection_and_deferred(
 ) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """Split `findings` into D1's selection floor, deferred keys, and collisions.
 
-    Selected: every blocker/high/medium finding, plus low findings marked
-    `contained`. Deferred: every other low finding -- excluded from automatic
-    remediation debt but recorded as evidence. Collisions: the sorted keys
-    that more than one finding shares; they make reconciliation ambiguous.
-    An empty selection means the review is automation-clean (AC-18).
+    Select eligible blocker/high/medium findings and contained lows.
+    Other lows stay deferred. Disputed keys cannot enter the selection.
+    Collisions are the sorted keys that more than one finding shares.
     """
+    disputed = {finding_key(f) for f in findings if f.dispute_reason is not None}
     selected: list[str] = []
     deferred: list[str] = []
     seen: set[str] = set()
@@ -134,6 +134,8 @@ def locked_selection_and_deferred(
             deferred.append(key)
             continue
         seen.add(key)
+        if key in disputed:
+            continue
         if finding.severity is ReviewSeverity.LOW:
             if finding.fix_cost_now is FixCostNow.CONTAINED:
                 selected.append(key)
@@ -295,6 +297,7 @@ def _classify_review(
     review: ReviewResult,
     selected: tuple[str, ...],
     collisions: tuple[str, ...],
+    disputed: tuple[str, ...],
     debt: ReviewDebt,
     max_rounds: int,
 ) -> _ReviewRoute:
@@ -305,6 +308,8 @@ def _classify_review(
     if collisions:
         reason = "ambiguous duplicate finding keys: " + ", ".join(collisions)
         return _stop_review(state, RemediationDisposition.STALLED, "remediate", reason)
+    if disputed and not selected:
+        return _stop_review(state, RemediationDisposition.BLOCKED, "blocked", _DISPUTE_STOP_REASON)
     if not selected:
         return _stop_review(state, RemediationDisposition.CLEAN, "complete", None, progress=True)
     if _event_round(state, "review") > max_rounds:
@@ -319,6 +324,7 @@ def _review_receipt(
     review_ref: ArtifactRef,
     selected: tuple[str, ...],
     deferred: tuple[str, ...],
+    disputed: tuple[str, ...],
     debt: ReviewDebt,
     route: _ReviewRoute,
 ) -> ProgressReceipt:
@@ -330,6 +336,7 @@ def _review_receipt(
         selected_finding_keys=selected,
         applied_finding_keys=(),
         deferred_finding_keys=deferred,
+        disputed_finding_keys=disputed,
         debt=debt,
         gate_evidence=(),
         touched_paths=(),
@@ -360,9 +367,14 @@ def decide_review(
 
     # Score every review, so a blocking review keeps its finding evidence.
     selected, deferred, collisions = locked_selection_and_deferred(review.findings)
-    debt = compute_debt(review.findings)
-    route = _classify_review(state, review, selected, collisions, debt, max_rounds)
-    receipt = _review_receipt(state, review_ref, selected, deferred, debt, route)
+    disputed = tuple(dict.fromkeys(
+        finding_key(finding) for finding in review.findings if finding.dispute_reason is not None
+    ))
+    debt = compute_debt(tuple(f for f in review.findings if f.dispute_reason is None))
+    route = _classify_review(state, review, selected, collisions, disputed, debt, max_rounds)
+    if disputed and route.action == "remediate":
+        route = attrs.evolve(route, disposition=RemediationDisposition.BLOCKED, action="blocked")
+    receipt = _review_receipt(state, review_ref, selected, deferred, disputed, debt, route)
     next_state = attrs.evolve(
         state,
         cursor=route.cursor,
@@ -455,6 +467,13 @@ def decide_cure(
         progress = True
         reason = None
         pending_cure_result_ref = cure_ref
+
+    if latest_receipt.disputed_finding_keys:
+        disposition = RemediationDisposition.BLOCKED
+        cursor = RemediationCursor.TERMINAL
+        action = "blocked"
+        reason = reason or _DISPUTE_STOP_REASON
+        pending_cure_result_ref = None
 
     updated_receipt = attrs.evolve(updated_receipt, progress=progress, stop_reason=reason)
     receipts = (*state.receipts[:-1], updated_receipt)

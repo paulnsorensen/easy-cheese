@@ -444,7 +444,7 @@ class _FanAdapters:
             event.scope, event.locked_selection, event.round_number
         )
         if scope.scope_kind is RemediationScopeKind.POSTMERGE:
-            if self.postmerge is None or self.postmerge.latest_review is None:
+            if self.postmerge is None:
                 raise RuntimeError("Cure requested before postmerge Age")
             writer_state: _ScopeExecution | _PostmergeExecution = self.postmerge
             curd, index, subject = self.postmerge.curd, 1, self.postmerge.writer.subject
@@ -452,16 +452,10 @@ class _FanAdapters:
                 f"{self.plan.plan_id}/revision/{self.plan.revision}/"
                 f"postmerge/diagnosis/{cure_round}"
             )
-            findings = self.postmerge.latest_review.findings
-            symptom = "Postmerge findings require cure: " + "; ".join(
-                f"{finding.finding_id}: {finding.summary}"
-                for finding in findings if finding_key(finding) in locked_selection
-            )
+            symptom_prefix = "Postmerge findings require cure: "
             checkout = self.root
-            extra_context: Mapping[str, object] | None = {
+            extra_context: Mapping[str, object] = {
                 "aggregate_subject": subject,
-                "locked_selection": locked_selection,
-                "normalized_review": self.postmerge.latest_review,
                 "plan_results": tuple(item.result for item in self.plan_scopes().values()),
             }
             result_id = (
@@ -476,13 +470,22 @@ class _FanAdapters:
                 f"{self.plan.plan_id}/revision/{self.plan.revision}/result/"
                 f"{state.index}/diagnosis/{cure_round}"
             )
-            findings = state.latest_review.findings if state.latest_review else ()
-            symptom = "Review findings require cure: " + "; ".join(
-                f"{finding.finding_id}: {finding.summary}"
-                for finding in findings if finding_key(finding) in locked_selection
-            )
-            extra_context, result_id = None, None
+            symptom_prefix = "Review findings require cure: "
+            result_id = None
             checkout = self.checkout(curd)
+            extra_context = self.checkout_context(checkout)
+        review = writer_state.latest_review
+        if review is None:
+            raise RuntimeError(f"Cure requested before Age for {scope.scope_id}")
+        findings = tuple(
+            finding for finding in review.findings
+            if finding.dispute_reason is None and finding_key(finding) in locked_selection
+        )
+        if {finding_key(finding) for finding in findings} != set(locked_selection):
+            raise ValueError("Cure selection does not match eligible review findings")
+        symptom = symptom_prefix + "; ".join(
+            f"{finding.finding_id}: {finding.summary}" for finding in findings
+        )
         request = DiagnosisRequest(
             contract_version=workflow.contract_version(DiagnosisRequest),
             diagnosis_id=diagnosis_id, symptom=symptom, subject=subject,
@@ -502,12 +505,12 @@ class _FanAdapters:
                 request_digest=request_digest,
             )
         binding = workflow.bind_diagnosis(self.plan, curd, diagnosis)
-        if extra_context is not None:
-            extra_context = {
-                **extra_context, "confirmed_diagnosis": diagnosis,
-            }
-        else:
-            extra_context = self.checkout_context(checkout)
+        extra_context = {
+            **extra_context,
+            "confirmed_diagnosis": diagnosis,
+            "locked_selection": locked_selection,
+            "normalized_review": attrs.evolve(review, findings=findings),
+        }
         writer = workflow.execute_curd_writer(
             self.plan, curd, index,
             repository_root=checkout, artifact_directory=self.artifacts,

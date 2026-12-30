@@ -62,31 +62,31 @@ Use the complete PR range against its base branch.
 Step 3 checks out the PR, so use `origin/<base>...HEAD`.
 Do not use the bare `HEAD` default because it scores only uncommitted changes.
 
-Use Age's evidence collection inline, following `../../age/references/fan-out.md` through structural checks and prior evidence.
-Include every changed path, even at zero weight. Reuse the results in step 6's plan; do not start another review.
+Collect evidence once. Include every changed path, even at zero weight.
 Compare the last reviewed head, base and dependency closure with the current ones. A new base touching the runner can invalidate a check at the same head.
 A repeated CI notice alone does not. Reconcile repeated failures and known threads inline, retaining all reply IDs.
-Carry `checks`, `cleared` and any `budget` into the request, scoped Cure follow-up and every resume.
-If a gate is still required, satisfy it with current evidence. Do not infer a handoff or skip it because the remaining worker count is zero.
-Use `entry="affinage"`, `comments=<unresolved-thread-count>`, and `ci_class=<"passing"|"failing"|"red"|"flaky"|null>` alongside `context`.
-Take the unresolved thread count from step 5.
-Comment count and CI can raise workload effort. They do not request deep dispatch or a gap sweep.
-Use normal review effort unless the user explicitly selects quick or deep.
 
-Run `python3 skills/affinage/scripts/affinage.pyz age-route <request.json>`.
-The command reads the contextual request and emits a deterministic subject plan.
-Pass the complete plan and its evidence to `/age` once. Only `dispatch_batches` names workers; account for any unmet independence.
-Then treat each `/age` finding as an additional claim.
+Start `/age origin/<base>...HEAD --slug pr-<n>` once in caller-owned mode with `publisher: /affinage`.
+Use `entry: age` for the real review; Affinage grades comments and CI inline.
+Pass the unresolved thread count and CI status as context. They do not choose Age's effort or launch reviewers.
+Carry reusable `checks`, `cleared` evidence, and cumulative budget (`limit`, `spent`) into Age, scoped Cure follow-up and every resume.
+If required independence is unmet, report it separately and keep the fresh review gate open. Do not proceed to automatic fixes.
 
 ## Step 7 — Grading rules
+
+Read the prior Affinage report before replacing it, even when step 6 did not run.
+Treat each fresh Age finding as an additional claim when step 6 ran.
+Carry each unresolved prior hold with its evidence and severity. Match duplicates by verified identity, not by location alone.
+If hold data is missing or a match is ambiguous, stop before replacing the report or selecting findings.
 
 - Grade every failed check, including build, compile, lint, type, and test failures.
 - Send failed checks to `/cure` like test failures.
 - Tag each CI finding with `[from-check:<job>]`.
-- Keep the existing dimension and severity for each fresh review finding.
-- Tag each fresh review finding with `[from-age:<dimension>]`.
-- Remove a duplicate fresh review finding when a reviewer reports the same defect.
-- Keep the reviewer claim because it requires a reply.
+- Keep the dimension, severity and recommendation for each copied Age finding. Copy its evidence and any two-space-indented `- dispute: <nonempty reason>` subline verbatim.
+- Add `source: from-age:<dimension>` to the copied finding.
+- Deduplicate only after verifying the same defect, not just the same location. When a comment or CI claim duplicates an Age finding, carry over its hold, evidence and severity. Keep each comment's reply identity.
+- Keep held rows in their severity section, regardless of fix cost.
+- Stop before selection if identity or the hold is ambiguous. Require explicit resolution before eligibility.
 - Record `CHANGES_REQUESTED` as `reviewer-asserted:` metadata.
 - Do not use reviewer urgency to calculate severity.
 
@@ -94,7 +94,7 @@ Use these report sections:
 
 - Put grounded claims with contained fixes in `## Blocker`, `## High`, `## Medium`, or `## Low`.
   Add a `[<dimension>:<severity>]` tag to each claim.
-  Map style and quality claims to `deslop`.
+  Use `conventions` for a documented rule, `assertions` for a weak test, or the dimension that names the concrete harm. Do not infer authorship.
   Add a `source: from-comment:<id>` line so `/cure` can reply.
   Prefer a cheap fix to push-back.
 - Put plausible claims that need outside evidence in `## Needs-investigation`.

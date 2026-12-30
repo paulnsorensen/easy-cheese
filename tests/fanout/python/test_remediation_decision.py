@@ -12,6 +12,9 @@ import sys
 from pathlib import Path
 from typing import cast
 
+import attrs
+
+from easy_cheese.shared.fanout.remediation import finding_key
 from easy_cheese.shared.fanout.remediation_store import load_state
 from easy_cheese_schemas import (
     ArtifactRef,
@@ -235,6 +238,34 @@ class TestCureEvent:
         assert payload["action"] == "remediate"
         assert payload["next_phase"] == "mold"
         assert payload["cursor"] == "terminal"
+
+    def test_zero_applied_cure_does_not_route_to_mold_with_a_dispute(self, tmp_path: Path) -> None:
+        state_value = _state()
+        state = _write(tmp_path / "state.json", state_value)
+        eligible = _finding()
+        disputed = attrs.evolve(
+            _finding(ReviewSeverity.HIGH, "The parser drops all items"),
+            finding_id="f2",
+            dispute_reason="The reported input is not supported.",
+        )
+        review = _write(
+            tmp_path / "review.json", _review(state_value, [eligible, disputed], ReviewDisposition.FINDINGS)
+        )
+        result = _run_bound("--state", str(state), "--event", "review", "--review", str(review))
+        assert result.returncode == 0, result.stderr
+        cure_state = load_state(tmp_path, state)
+        assert cure_state.locked_selection == (finding_key(eligible),)
+        cure = _write(
+            tmp_path / "cure.json", _cure_observation(cure_state, (), cure_state.locked_selection)
+        )
+        result = _run_bound("--state", str(state), "--event", "cure", "--cure-result", str(cure))
+        assert result.returncode == 0, result.stderr
+        payload = cast("dict[str, object]", json.loads(result.stdout))
+        assert payload["action"] == "blocked"
+        assert payload["next_phase"] is None
+        final = load_state(tmp_path, state)
+        assert final.disposition is RemediationDisposition.BLOCKED
+        assert final.receipts[-1].disputed_finding_keys == (finding_key(disputed),)
 
 
 class TestFailClosed:

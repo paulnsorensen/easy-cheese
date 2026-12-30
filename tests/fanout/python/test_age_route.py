@@ -117,13 +117,13 @@ class TestPublicContract:
             "assignments",
             "subject_dispositions",
             "rationale",
-            "verification",
-            "gap_sweep",
+            "question_dispositions",
+            "review_depth",
             "dispatch_batches",
             "degraded_reason",
         } <= set(plan)
-        assert plan["policy_version"] == "age-review-plan.v4"
-        assert plan["n"] == len(cast(list[object], plan["assignments"]))
+        assert plan["policy_version"] == "age-review-plan.v5"
+        assert plan["n"] == 1
 
     def test_reordering_canonicalizes_plan_and_digest(self) -> None:
         first = _context()
@@ -142,168 +142,17 @@ class TestPublicContract:
         assert second_plan == first_plan
 
 
-class TestSubjectPolicy:
-    def test_normal_small_folds_protected_subjects_into_general(self) -> None:
-        # A one-line fix must not spawn four reviewers (manifesto tenet 11).
-        plan = _route(effort="normal", score=20)
-        assert plan["n"] == 1
-        assert plan["surface_band"] == "small"
-        assert _assignment(plan, "general")["subjects"] == list(age_route.SUBJECTS)
-        rationale = cast(list[str], plan["rationale"])
-        assert "protected-folded:small-band" in rationale
-        assert not any(reason.startswith("protected:") for reason in rationale)
+class TestSemanticEvidence:
+    def test_inapplicable_subject_is_excluded_from_diff_coverage(self) -> None:
+        plan = _route(applicability={"caller-impact": "no", "security": "unknown"})
+        assert plan["dispatch_batches"] == [["generalist"]]
+        covered = cast(list[str], _assignment(plan, "generalist")["subjects"])
+        assert covered == [subject for subject in age_route.SUBJECTS if subject != "caller-impact"]
 
-    def test_normal_small_keeps_protected_coverage_when_marked_not_applicable(
-        self,
-    ) -> None:
-        plan = _route(effort="normal", score=20, applicability={"reframe": "no"})
-        assert plan["n"] == 1
-        assert "reframe" in cast(list[str], _assignment(plan, "general")["subjects"])
-
-    def test_normal_small_risk_specialist_still_runs_beside_folded_general(
-        self,
-    ) -> None:
-        plan = _route(
-            effort="normal",
-            score=20,
-            risks=[{"flag": "auth", "state": "yes", "evidence": ["token check"]}],
-        )
-        assert [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-        ] == ["general", "security"]
-        assert "conventions" in cast(
-            list[str], _assignment(plan, "general")["subjects"]
-        )
-
-    def test_normal_medium_reserves_protected_subjects(self) -> None:
-        plan = _route(effort="normal", score=60)
-        assert plan["surface_band"] == "medium"
-        ids = [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-        ]
-        assert ids[-3:] == ["conventions", "altitude", "reframe"]
-        assert "protected:reframe" in cast(list[str], plan["rationale"])
-
-    def test_deep_small_reserves_protected_subjects(self) -> None:
-        plan = _route(effort="deep", score=20)
-        ids = [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-        ]
-        assert ids[-3:] == ["conventions", "altitude", "reframe"]
-        assert "protected-folded:small-band" not in cast(list[str], plan["rationale"])
-
-    def test_ordinary_specialists_follow_policy_priority(self) -> None:
-        normal = _route(effort="normal", score=100)
-        assert [
-            row["id"] for row in cast(list[dict[str, object]], normal["assignments"])
-        ] == ["general", "security", "conventions", "altitude", "reframe"]
-        deep = _route(effort="deep", score=100)
-        assert [
-            row["id"] for row in cast(list[dict[str, object]], deep["assignments"])
-        ] == [
-            "general",
-            "security",
-            "caller-impact",
-            "removed-behavior",
-            "spec-tests",
-            "conventions",
-            "altitude",
-            "reframe",
-        ]
-        assert "changed-behavior" in cast(
-            list[str], _assignment(deep, "general")["subjects"]
-        )
-
-    def test_quick_combines_protected_subjects(self) -> None:
-        plan = _route(effort="quick", score=20)
-        assert plan["n"] == 1
-        assert _assignment(plan, "general")["subjects"] == list(age_route.SUBJECTS)
-        assert "protected:reframe" not in cast(list[str], plan["rationale"])
-
-    def test_unknown_subject_stays_with_general_owner(self) -> None:
-        plan = _route(
-            effort="normal",
-            score=400,
-            applicability={"security": "unknown"},
-        )
-        security_owner = next(
-            disposition["owner"]
-            for disposition in cast(
-                list[dict[str, object]], plan["subject_dispositions"]
-            )
-            if disposition["subject"] == "security"
-        )
-        assert security_owner == "general"
-        assert "security" not in [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-            if assignment["id"] != "general"
-        ]
-
-    def test_no_applicability_requires_evidence_and_is_not_assigned(self) -> None:
-        plan = _route(applicability={"security": "no"})
-        security = next(
-            disposition
-            for disposition in cast(
-                list[dict[str, object]], plan["subject_dispositions"]
-            )
-            if disposition["subject"] == "security"
-        )
-        assert security["owner"] is None
-        assert security["assigned"] is False
-        assert security["evidence"]
-
-    def test_overall_scope_separates_all_relevant_subjects(self) -> None:
-        plan = _route(scope="overall", effort="quick", score=1)
-        assert plan["n"] == len(age_route.SUBJECTS)
-        assignments = cast(list[dict[str, object]], plan["assignments"])
-        assert [assignment["id"] for assignment in assignments] == list(
-            age_route.SUBJECTS
-        )
-        assert all(
-            assignment["subjects"] == [assignment["id"]] for assignment in assignments
-        )
-
-
-class TestRiskAndAffinagePolicy:
-    def test_removed_and_hot_path_risks_are_mandatory_even_in_quick_mode(self) -> None:
-        plan = _route(
-            effort="quick",
-            risks=[
-                {
-                    "flag": "hot-path",
-                    "state": "yes",
-                    "evidence": ["request loop is hot"],
-                },
-                {
-                    "flag": "removed-protection",
-                    "state": "yes",
-                    "evidence": ["guard was deleted"],
-                },
-                {
-                    "flag": "auth",
-                    "state": "yes",
-                    "evidence": ["token boundary changed"],
-                },
-            ],
-        )
-        assignments = cast(list[dict[str, object]], plan["assignments"])
-        assert [assignment["id"] for assignment in assignments] == [
-            "general",
-            "removed-behavior",
-            "security",
-            "efficiency",
-        ]
-        for subject in ("removed-behavior", "security", "efficiency"):
-            specialist = _assignment(plan, subject)
-            assert specialist["effort"] == "high"
-            assert any(
-                str(reason).startswith("risk:")
-                for reason in cast(list[str], specialist["reasons"])
-            )
+    def test_risk_flags_alone_do_not_buy_a_reader(self) -> None:
+        plan = _route(risks=[{"flag": "auth", "state": "yes", "evidence": ["auth changed"]}])
+        assert plan["dispatch_batches"] == [["generalist"]]
+        assert "security" in cast(list[str], _assignment(plan, "generalist")["subjects"])
 
     def test_existing_risk_flags_keep_explicit_subject_mappings(self) -> None:
         assert age_route.RISK_MAPPINGS["auth"] == "security"
@@ -313,11 +162,14 @@ class TestRiskAndAffinagePolicy:
         assert age_route.RISK_MAPPINGS["hot-path"] == "efficiency"
 
     def test_affinage_comments_and_ci_escalate_contextual_effort(self) -> None:
-        context = _context(effort="quick")
+        context = _context()
         comments_plan = age_route.route(context=context, entry="affinage", comments=10)
-        assert comments_plan["effort"] == "normal"
+        assert comments_plan["effort"] == "deep"
         ci_plan = age_route.route(context=context, entry="affinage", ci_class="failing")
-        assert ci_plan["effort"] == "normal"
+        assert ci_plan["effort"] == "deep"
+        for plan in (comments_plan, ci_plan):
+            assert plan["dispatch_batches"] == []
+            assert plan["inline_ids"] == ["parent"]
         with pytest.raises(ValueError, match="comments/ci_class"):
             _ = age_route.route(context=context, comments=10)
 
@@ -331,130 +183,49 @@ class TestRiskAndAffinagePolicy:
             )
 
 
-class TestCapabilitiesAndVerification:
-    def test_empty_degraded_plan_is_checkable_without_losing_desired_work(self) -> None:
-        plan = _route(
-            effort="quick",
-            is_subagent=True,
-            applicability={subject: "no" for subject in age_route.SUBJECTS},
+def test_no_fanout_does_not_claim_independent_coverage() -> None:
+    for context in (_context(can_fan_out=False), _context(is_subagent=True)):
+        plan = age_route.route(
+            context=context, questions=[_lead("security", "trust")],
         )
-        result = age_route.check_execution(plan=plan, observations=None)
-        assert result["status"] == "unobserved"
-        assert result["planned_assignment_ids"] == []
-
-        missing_work = _route(is_subagent=True)
-        missing_work["assignments"] = []
-        missing_work["inline_ids"] = []
-        missing_work["n"] = 0
-        missing_work["dispatch_batches"] = []
-        with pytest.raises(ValueError, match="preserve every desired subject"):
-            _ = age_route.check_execution(plan=missing_work, observations=None)
-
-    def test_initial_plan_does_not_invent_candidate_findings(self) -> None:
-        plan = _route()
-        verification = cast(dict[str, object], plan["verification"])
-        assert verification["candidate_batches"] == []
-
-    def test_unavailable_fanout_reports_desired_and_combined_plans(self) -> None:
-        plan = _route(can_fan_out=False, effort="normal", score=100)
-        assert plan["degraded_reason"] == "agent fan-out unavailable"
-        assert plan["desired_n"] == 5
-        assert plan["n"] == 0
-        assert plan["inline_ids"] == ["combined"]
-        assert _assignment(plan, "combined")["subjects"] == list(age_route.SUBJECTS)
-        verification = cast(dict[str, object], plan["verification"])
-        assert verification["status"] == "unavailable"
-        assert verification["candidate_batches"] == []
-
-    def test_concurrency_batches_without_dropping_full_deep_work(self) -> None:
-        plan = _route(effort="deep", score=400, concurrency_limit=2)
-        assignments = cast(list[dict[str, object]], plan["assignments"])
-        batches = cast(list[list[str]], plan["dispatch_batches"])
-        assert len(assignments) == 11
-        assert all(1 <= len(batch) <= 2 for batch in batches)
-        assert [item for batch in batches for item in batch] == [
-            cast(str, assignment["id"]) for assignment in assignments
-        ]
-
-    def test_deep_gap_sweep_is_planned_after_verification(self) -> None:
-        plan = _route(effort="deep", score=20)
-        gap_sweep = cast(dict[str, object], plan["gap_sweep"])
-        assert gap_sweep == {
-            "required": True,
-            "after": "verification",
-            "status": "planned",
-        }
-
-    def test_check_execution_distinguishes_unobserved_and_reported(self) -> None:
-        plan = _route()
-        ids = [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-        ]
-        unobserved = age_route.check_execution(plan=plan, observations=None)
-        assert unobserved["status"] == "unobserved"
-        assert unobserved["verified"] is False
-
-        reported = age_route.check_execution(
-            plan=plan,
-            observations={
-                "assignment_ids": ids,
-                "one_message": True,
-                "source": "reported",
-            },
-        )
-        assert reported["status"] == "unverified"
-        assert reported["consistent"] is True
-        assert reported["verified"] is False
-
-        host = age_route.check_execution(
-            plan=plan,
-            observations={"assignment_ids": ids, "one_message": True, "source": "host"},
-        )
-        assert host["status"] == "consistent"
-        assert host["authenticated"] is False
-
-    def test_check_execution_reports_exact_id_mismatch(self) -> None:
-        plan = _route()
-        ids = [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-        ]
-        result = age_route.check_execution(
-            plan=plan,
-            observations={
-                "assignment_ids": ids[:-1],
-                "one_message": True,
-                "source": "host",
-            },
-        )
-        assert result["status"] == "inconsistent"
-        assert result["missing_assignment_ids"] == [ids[-1]]
-
-    def test_checker_accepts_mixed_applicability_plan(self) -> None:
-        plan = _route(applicability={"security": "unknown"})
-        assignments = cast(list[dict[str, object]], plan["assignments"])
-        result = age_route.check_execution(
-            plan=plan,
-            observations={
-                "assignment_ids": [assignment["id"] for assignment in assignments],
-                "one_message": True,
-                "source": "reported",
-            },
-        )
+        assert plan["dispatch_batches"] == []
+        assert plan["inline_ids"] == ["generalist", "security"]
+        assert plan["unmet_independence"] == ["generalist", "security"]
+        result = age_route.check_execution(plan=plan, observations=_observed(plan))
         assert result["consistent"] is True
+        assert result["coverage_complete"] is False
 
-    def test_deep_large_separates_uncertain_relevant_subjects(self) -> None:
-        plan = _route(
-            effort="deep",
-            score=400,
-            applicability={subject: "unknown" for subject in age_route.SUBJECTS},
-        )
-        assignments = cast(list[dict[str, object]], plan["assignments"])
-        assert sorted(
-            tuple(cast(list[str], assignment["subjects"])) for assignment in assignments
-        ) == sorted((subject,) for subject in age_route.SUBJECTS)
 
+def test_unobserved_and_reported_execution_is_never_authenticated() -> None:
+    plan = _route()
+    unobserved = age_route.check_execution(plan=plan, observations=None)
+    assert unobserved["status"] == "unobserved"
+    assert unobserved["spent"] is None
+    assert unobserved["missing_assignment_ids"] == ["generalist"]
+    reported = age_route.check_execution(
+        plan=plan, observations={**_observed(plan, "generalist"), "source": "reported"},
+    )
+    assert reported["status"] == "unverified"
+    assert reported["consistent"] is True
+    assert reported["verified"] is False
+    assert reported["authenticated"] is False
+
+
+def test_checker_reports_missing_and_unexpected_assignments() -> None:
+    plan = _route()
+    result = age_route.check_execution(plan=plan, observations=_observed(plan, "security"))
+    assert result["status"] == "inconsistent"
+    assert result["missing_assignment_ids"] == ["generalist"]
+    assert result["unexpected_assignment_ids"] == ["security"]
+    assert result["spent"] == 1
+
+
+def test_reported_zero_starts_require_a_plan_digest() -> None:
+    plan = _route(can_fan_out=False)
+    observations = {**_observed(plan), "source": "reported"}
+    del observations["plan_digest"]
+    with pytest.raises(ValueError, match=r"observations\.plan_digest"):
+        _ = age_route.check_execution(plan=plan, observations=observations)
 
 class TestInputValidation:
     def test_context_requires_exact_fields(self) -> None:
@@ -495,276 +266,23 @@ class TestContractBoundaries:
         with pytest.raises(ValueError, match="non-empty"):
             _ = age_route.route(context=context)
 
-    def test_overall_assigns_not_applicable_subjects_independently(self) -> None:
-        context = _context(scope="overall", effort="quick")
-        subjects = cast(list[dict[str, object]], context["subjects"])
-        subjects[-1]["applicability"] = "no"
-        subjects[-1]["evidence"] = ["overall review explicitly includes reframe"]
-        plan = age_route.route(context=context)
-        assert plan["n"] == len(age_route.SUBJECTS)
-        reframe = _assignment(plan, "reframe")
-        assert reframe["subjects"] == ["reframe"]
+@pytest.mark.parametrize(("score", "band"), [(59.5, "small"), (60, "medium"), (250, "medium"), (250.5, "large")])
+def test_surface_band_does_not_buy_a_specialist(score: float, band: str) -> None:
+    plan = _route(score=score)
+    assert plan["surface_band"] == band
+    assert plan["dispatch_batches"] == [["generalist"]]
 
-    def test_protected_not_applicable_subject_requires_targets_for_override(
-        self,
-    ) -> None:
-        context = _context(applicability={"conventions": "no"})
-        subjects = cast(list[dict[str, object]], context["subjects"])
-        next(row for row in subjects if row["subject"] == "conventions")["targets"] = []
-        with pytest.raises(ValueError, match="planned assignment"):
-            _ = age_route.route(context=context)
 
-    def test_unknown_risk_does_not_extract_a_specialist(self) -> None:
-        plan = _route(
-            score=400,
-            risks=[
-                {"flag": "auth", "state": "unknown", "evidence": ["boundary unclear"]}
-            ],
+def test_checker_rejects_stale_version_and_changed_coverage() -> None:
+    plan = _route()
+    with pytest.raises(ValueError, match="policy_version"):
+        _ = age_route.check_execution(
+            plan={**plan, "policy_version": "age-review-plan.v4"}, observations=None,
         )
-        assert "security" in cast(list[str], _assignment(plan, "general")["subjects"])
-        assert "security" not in [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-            if assignment["id"] != "general"
-        ]
-
-    def test_affinage_comment_and_ci_signals_promote_one_band(self) -> None:
-        context = _context(effort="quick")
-        plan = age_route.route(
-            context=context,
-            entry="affinage",
-            comments=10,
-            ci_class="failing",
+    with pytest.raises(ValueError, match="plan_digest"):
+        _ = age_route.check_execution(
+            plan={**plan, "subject_dispositions": []}, observations=None,
         )
-        assert plan["effort"] == "normal"
-
-    def test_checker_allows_multiple_planned_batches(self) -> None:
-        plan = _route(effort="deep", score=400, concurrency_limit=2)
-        ids = [
-            assignment["id"]
-            for assignment in cast(list[dict[str, object]], plan["assignments"])
-        ]
-        result = age_route.check_execution(
-            plan=plan,
-            observations={
-                "assignment_ids": ids,
-                "one_message": False,
-                "source": "host",
-            },
-        )
-        assert result["status"] == "consistent"
-        assert result["expected_one_message"] is False
-
-    def test_checker_accepts_folded_small_normal_plan(self) -> None:
-        plan = _route(effort="normal", score=20)
-        result = age_route.check_execution(
-            plan=plan,
-            observations={
-                "assignment_ids": ["general"],
-                "one_message": True,
-                "source": "host",
-            },
-        )
-        assert result["status"] == "consistent"
-
-    def test_checker_rejects_folded_protected_subjects_outside_small_band(
-        self,
-    ) -> None:
-        small = _route(effort="normal", score=20)
-        small["surface_band"] = "medium"
-        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
-            _ = age_route.check_execution(plan=small, observations=None)
-
-    def test_checker_rejects_small_normal_plan_that_drops_a_protected_subject(
-        self,
-    ) -> None:
-        plan = _route(effort="normal", score=20)
-        general = _assignment(plan, "general")
-        general["subjects"] = [
-            subject
-            for subject in cast(list[str], general["subjects"])
-            if subject != "reframe"
-        ]
-        dispositions = cast(list[dict[str, object]], plan["subject_dispositions"])
-        reframe = next(row for row in dispositions if row["subject"] == "reframe")
-        reframe["owner"] = None
-        reframe["assigned"] = False
-        reframe["reasons"] = ["not-applicable"]
-        with pytest.raises(ValueError, match="must assign 'reframe'"):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_checker_rejects_empty_overall_plan(self) -> None:
-        plan = _route(scope="overall", effort="quick")
-        plan["assignments"] = []
-        plan["n"] = 0
-        plan["dispatch_batches"] = []
-        with pytest.raises(ValueError):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-
-class TestSmallBandPressR1:
-    @pytest.mark.parametrize(
-        "score,band,folded",
-        [
-            (0, "small", True),
-            (59.9, "small", True),
-            (60, "medium", False),
-            (60.0, "medium", False),
-            (250, "medium", False),
-            (250.1, "large", False),
-        ],
-    )
-    def test_band_edges_decide_folding(
-        self, score: float, band: str, folded: bool
-    ) -> None:
-        plan = _route(effort="normal", score=score)
-        assert plan["surface_band"] == band
-        ids = [a["id"] for a in cast(list[dict[str, object]], plan["assignments"])]
-        assert ("conventions" not in ids) is folded
-        assert age_route.check_execution(plan=plan, observations=None)["errors"] == []
-
-    def test_overall_scope_never_folds_in_the_small_band(self) -> None:
-        plan = _route(scope="overall", effort="normal", score=20)
-        assert plan["surface_band"] == "small"
-        assert plan["n"] == len(age_route.SUBJECTS)
-
-    def test_degraded_small_band_plan_still_validates_and_keeps_protected_subjects(
-        self,
-    ) -> None:
-        for kwargs in ({"is_subagent": True}, {"can_fan_out": False}):
-            plan = _route(effort="normal", score=20, **kwargs)  # pyright: ignore[reportArgumentType]
-            assert plan["surface_band"] == "small"
-            assert _assignment(plan, "combined")["subjects"] == list(age_route.SUBJECTS)
-            assert plan["desired_n"] == 1
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_degraded_medium_plan_validates_against_desired_independence(self) -> None:
-        plan = _route(effort="normal", score=100, is_subagent=True)
-        assert plan["desired_n"] == 5
-        _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_degraded_medium_plan_rewritten_to_a_folded_desired_set_is_rejected(
-        self,
-    ) -> None:
-        plan = _route(effort="normal", score=100, is_subagent=True)
-        plan["desired_assignments"] = _route(effort="normal", score=20)["assignments"]
-        plan["desired_n"] = 1
-        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_risk_specialists_sit_beside_a_folded_general_for_every_risk_subject(
-        self,
-    ) -> None:
-        plan = _route(
-            effort="normal",
-            score=20,
-            risks=[
-                {"flag": "auth", "state": "yes", "evidence": ["e"]},
-                {"flag": "hot-path", "state": "yes", "evidence": ["e"]},
-            ],
-        )
-        ids = [a["id"] for a in cast(list[dict[str, object]], plan["assignments"])]
-        assert ids == ["general", "security", "efficiency"]
-        general = cast(list[str], _assignment(plan, "general")["subjects"])
-        assert {"conventions", "altitude", "reframe"} <= set(general)
-        assert "security" not in general
-        _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_folded_general_with_unknown_applicability_records_uncertainty(
-        self,
-    ) -> None:
-        plan = _route(effort="normal", score=20, applicability={"altitude": "unknown"})
-        reasons = cast(list[str], _assignment(plan, "general")["reasons"])
-        assert "protected-folded:small-band" in reasons
-        assert "includes-uncertain-context" in reasons
-
-    def test_affinage_escalates_quick_small_to_a_folded_normal_not_a_reserved_one(
-        self,
-    ) -> None:
-        plan = age_route.route(
-            context=_context(effort="quick", score=20), entry="affinage", comments=10
-        )
-        assert plan["effort"] == "normal"
-        assert plan["surface_band"] == "small"
-        assert plan["n"] == 0
-        assert plan["inline_ids"] == ["general"]
-        assert "protected-folded:small-band" in cast(list[str], plan["rationale"])
-
-    def test_affinage_escalation_on_a_medium_surface_reserves_protected_subjects(
-        self,
-    ) -> None:
-        plan = age_route.route(
-            context=_context(effort="quick", score=60), entry="affinage", ci_class="red"
-        )
-        assert plan["effort"] == "normal"
-        ids = [a["id"] for a in cast(list[dict[str, object]], plan["assignments"])]
-        assert ids[-3:] == ["conventions", "altitude", "reframe"]
-
-    def test_affinage_below_the_comment_threshold_stays_quick(self) -> None:
-        plan = age_route.route(
-            context=_context(effort="quick", score=20),
-            entry="affinage",
-            comments=9,
-            ci_class="passing",
-        )
-        assert plan["effort"] == "quick"
-
-    @pytest.mark.parametrize("tampered", ["medium", "large"])
-    def test_folded_plan_relabelled_to_a_reserving_band_is_rejected(
-        self, tampered: str
-    ) -> None:
-        plan = _route(effort="normal", score=20)
-        plan["surface_band"] = tampered
-        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    @pytest.mark.parametrize("bad", [None, "tiny", "Small", "", 1, ["small"]])
-    def test_unknown_surface_band_values_are_rejected(self, bad: object) -> None:
-        plan = _route(effort="normal", score=20)
-        plan["surface_band"] = bad
-        with pytest.raises(ValueError, match="surface_band"):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_missing_surface_band_is_rejected(self) -> None:
-        plan = _route(effort="normal", score=20)
-        del plan["surface_band"]
-        with pytest.raises(ValueError, match="surface_band"):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_stale_v2_policy_version_is_rejected(self) -> None:
-        plan = _route(effort="normal", score=20)
-        plan["policy_version"] = "age-review-plan.v2"
-        with pytest.raises(ValueError, match="policy_version"):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_folded_plan_that_drops_a_protected_subject_is_rejected(self) -> None:
-        plan = _route(effort="normal", score=20)
-        general = _assignment(plan, "general")
-        general["subjects"] = [
-            s for s in cast(list[str], general["subjects"]) if s != "reframe"
-        ]
-        for row in cast(list[dict[str, object]], plan["subject_dispositions"]):
-            if row["subject"] == "reframe":
-                row["owner"] = None
-                row["assigned"] = False
-        with pytest.raises(ValueError, match="must assign 'reframe'"):
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_quick_plan_does_not_demand_protected_subjects_in_any_band(self) -> None:
-        for score in (20, 100, 400):
-            plan = _route(effort="quick", score=score)
-            _ = age_route.check_execution(plan=plan, observations=None)
-
-    def test_deep_small_plan_with_folded_protected_subjects_is_rejected(self) -> None:
-        plan = _route(effort="deep", score=20)
-        folded = _route(effort="normal", score=20)
-        plan["assignments"] = folded["assignments"]
-        plan["n"] = folded["n"]
-        plan["dispatch_batches"] = folded["dispatch_batches"]
-        plan["power"] = folded["power"]
-        plan["subject_dispositions"] = folded["subject_dispositions"]
-        with pytest.raises(ValueError, match="reserve 'conventions' independently"):
-            _ = age_route.check_execution(plan=plan, observations=None)
 
 
 def _question(risk: str | None = None) -> dict[str, object]:
@@ -776,37 +294,6 @@ def _question(risk: str | None = None) -> dict[str, object]:
         "evidence": ["src/feature.py:20 calls api.send via **options"],
         "inputs": {"src/feature.py": "a" * 64, "src/api.py": "b" * 64},
     }
-
-
-def test_ci_wake_does_not_repeat_the_whole_review() -> None:
-    context = _context(
-        score=7073.5,
-        risks=[{"flag": "auth", "state": "yes", "evidence": ["approval grant"]}],
-    )
-    plan = age_route.route(context=context, entry="affinage", ci_class="failing")
-    assert plan["n"] == 1
-    assert plan["dispatch_batches"] == [["security"]]
-    assert cast(dict[str, object], plan["gap_sweep"])["required"] is False
-    assert all(
-        row["assigned"]
-        for row in cast(list[dict[str, object]], plan["subject_dispositions"])
-    )
-    for ids, consistent in [(["security"], True), (list(age_route.SUBJECTS), False)]:
-        result = age_route.check_execution(
-            plan=plan,
-            observations={"assignment_ids": ids, "one_message": True, "source": "host"},
-        )
-        assert result["consistent"] is consistent
-
-
-def test_focused_caller_does_not_downgrade_or_duplicate_risk_work() -> None:
-    context = _context(risks=[{"flag": "auth", "state": "yes", "evidence": ["grant"]}])
-    plan = age_route.route(context=context, checks=[_question(), _question("auth")])
-    assert plan["dispatch_batches"] == [["security", "caller-impact"]]
-    assert plan["power"] == {"security": "powerful", "caller-impact": "cheap"}
-    assert _assignment(plan, "caller-impact")["effort"] == "low"
-    assert _assignment(plan, "security")["effort"] == "high"
-    assert "general" in cast(list[str], plan["inline_ids"])
 
 
 def test_clean_evidence_reuses_only_the_matching_check_and_dependencies() -> None:
@@ -822,34 +309,18 @@ def test_clean_evidence_reuses_only_the_matching_check_and_dependencies() -> Non
             context=context, entry="affinage", checks=list(checks), cleared=proof
         )
 
-    assert resume(check)["dispatch_batches"] == []
-    assert resume()["dispatch_batches"] == [["security"]]
+    def clears(plan: dict[str, object]) -> list[object]:
+        return [row["cleared_by"] for row in cast(list[dict[str, object]], plan["checks"])]
+
+    assert clears(resume(check)) == [proof[0]["evidence"]]
+    assert clears(resume()) == []
     second = dict(check, question="Does resume re-check the current grant?")
-    assert resume(check, second)["dispatch_batches"] == [["security"]]
+    assert set(clears(resume(check, second))) == {proof[0]["evidence"], None}
     cast(dict[str, str], check["inputs"])["src/api.py"] = "c" * 64
-    assert resume(check)["dispatch_batches"] == [["security"]]
+    assert clears(resume(check)) == [None]
+    actual_age = age_route.route(context=context, checks=[check], cleared=proof)
+    assert actual_age["dispatch_batches"] == [["generalist"]]
 
-
-def test_cap_counts_prior_phases_and_prioritizes_independence() -> None:
-    context = _context(risks=[{"flag": "auth", "state": "yes", "evidence": ["grant"]}])
-    plan = age_route.route(
-        context=context, checks=[_question()], budget={"limit": 4, "spent": 3}
-    )
-    assert plan["dispatch_batches"] == [["security"]]
-    assert plan["remaining_workers"] == 0
-    assert plan["unmet_independence"] == ["caller-impact"]
-    assert cast(dict[str, object], plan["verification"])["status"] == "unavailable"
-    exhausted = age_route.route(context=context, budget={"limit": 4, "spent": 4})
-    assert exhausted["dispatch_batches"] == []
-    assert exhausted["unmet_independence"] == ["security"]
-    assert (
-        age_route.check_execution(plan=exhausted, observations=None)[
-            "planned_assignment_ids"
-        ]
-        == []
-    )
-    with pytest.raises(ValueError, match="spent"):
-        _ = age_route.route(context=context, budget={"limit": 4, "spent": -1})
 
 
 def test_invalid_or_unknown_evidence_cannot_clear_work() -> None:
@@ -863,51 +334,285 @@ def test_invalid_or_unknown_evidence_cannot_clear_work() -> None:
         )
 
 
-def test_other_risk_on_same_subject_still_requires_an_expert() -> None:
-    risks: list[dict[str, object]] = [
-        {"flag": "auth", "state": "yes", "evidence": ["grant"]},
-        {"flag": "tenant-isolation", "state": "yes", "evidence": ["cache key"]},
+
+def _lead(role: str, question_id: str, harm: str | None = None) -> dict[str, object]:
+    return {
+        "id": question_id,
+        "role": role,
+        "question": harm or f"Can {question_id} change observable behavior?",
+        "independence": "Independent reader must trace unchanged callers",
+        "paths": ["src/feature.py"],
+        "evidence": ["src/feature.py:8"],
+    }
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        (None, [["generalist"]]),
+        (_lead("reuse", "duplicate", "Does the local parser duplicate str.partition?"),
+         [["generalist", "reuse"]]),
+        (_lead("security", "filter", "Can tenant B read tenant A's records?"),
+         [["generalist", "security"]]),
+        (_lead("adversarial", "retry", "Can a second debit follow a lost reply?"),
+         [["generalist", "adversarial"]]),
+    ],
+)
+def test_adaptive_routes_only_evidenced_questions(
+    question: dict[str, object] | None, expected: list[list[str]]
+) -> None:
+    plan = age_route.route(context=_context(), questions=[question] if question else [])
+    assert plan["dispatch_batches"] == expected
+    assert plan["power"] == {assignment: "powerful" for assignment in expected[0]}
+    assert plan["unmet_independence"] == []
+
+
+def test_proven_cosmetic_default_is_inline_but_stale_proof_and_deep_are_not() -> None:
+    normal = _context()
+    proof = {
+        "snapshot": normal["snapshot"],
+        "paths": normal["changed_paths"],
+        "evidence": ["Each comment edit changes spelling only; no directive"],
+    }
+    assert age_route.route(context=normal, cosmetic_proof=proof)["dispatch_batches"] == []
+    assert age_route.route(
+        context={**normal, "snapshot": "other"}, cosmetic_proof=proof
+    )["dispatch_batches"] == [["generalist"]]
+    deep = age_route.route(context={**normal, "effort": "deep"}, cosmetic_proof=proof)
+    assert deep["dispatch_batches"] == [["generalist"]]
+    assert deep["review_depth"] == ["trace-unchanged-callers", "search-overlooked-risks"]
+
+
+def test_deep_and_overall_enlarge_coverage_not_independent_starts() -> None:
+    shallow = _context(applicability={"reuse": "no"})
+    implicit = {key: value for key, value in shallow.items() if key != "effort"}
+    assert age_route.route(context=implicit) == age_route.route(context=shallow)
+    plan = age_route.route(context={**shallow, "scope": "overall", "effort": "deep"})
+    assert plan["dispatch_batches"] == [["generalist"]]
+    assert _assignment(plan, "generalist")["subjects"] == list(age_route.SUBJECTS)
+    with pytest.raises(ValueError, match="normal.*deep|deep.*normal"):
+        _ = age_route.route(context={**shallow, "effort": "quick"})
+
+
+def test_groups_overlapping_questions_and_prioritizes_generalist_with_one_slot() -> None:
+    questions = [
+        _lead("architecture", "lifetime"),
+        _lead("architecture", "relay"),
+        _lead("security", "trust"),
     ]
-    context = _context(risks=risks)
-    check = _question("auth")
-    first = age_route.route(context=context, checks=[check])
-    key = cast(list[dict[str, object]], first["checks"])[0]["key"]
-    resumed = age_route.route(
-        context=context, checks=[check], cleared=[{"key": key, "evidence": "R1 grant"}]
+    context = _context(concurrency_limit=2)
+    plan = age_route.route(context=context, questions=questions)
+    assert plan["dispatch_batches"] == [["generalist", "architecture"], ["security"]]
+    dispositions = cast(list[dict[str, object]], plan["question_dispositions"])
+    assert {row["id"]: row["owner"] for row in dispositions} == {
+        "lifetime": "architecture", "relay": "architecture", "trust": "security",
+    }
+    limited = age_route.route(
+        context=context, questions=questions, budget={"limit": 2, "spent": 1},
     )
-    assert resumed["dispatch_batches"] == [["security"]]
+    assert limited["dispatch_batches"] == [["generalist"]]
+    assert limited["unmet_independence"] == ["architecture", "security"]
+    assert limited["inline_ids"] == ["architecture", "security"]
 
 
-def test_exhaustive_review_reports_every_unfunded_check() -> None:
-    context = _context(
-        effort="deep",
-        score=600,
-        risks=[{"flag": "auth", "state": "yes", "evidence": ["grant"]}],
+def _observed(plan: dict[str, object], *ids: str, retries: tuple[str, ...] = ()) -> dict[str, object]:
+    return {
+        "plan_digest": plan["plan_digest"],
+        "assignment_ids": list(ids),
+        "completed_ids": list(ids),
+        "one_message": bool(ids),
+        "source": "host",
+        "retries": list(retries),
+    }
+
+
+def test_reconciles_retry_and_adjudication_against_one_cap() -> None:
+    context = _context()
+    first = age_route.route(context=context, budget={"limit": 3, "spent": 0})
+    prior: dict[str, object] = {
+        "plan": first, "observations": _observed(first, "generalist", retries=("generalist",)),
+    }
+    questions = [
+        _lead("adjudication", "severity"),
+        _lead("verification", "assertion"),
+    ]
+    later = age_route.route(context=context, prior=prior, questions=questions)
+    assert later["dispatch_batches"] == [["adjudication"]]
+    assert later["unmet_independence"] == ["verification"]
+    actual = _observed(later, "adjudication")
+    result = age_route.check_execution(plan=later, observations=actual, prior=prior)
+    assert result["spent"] == 3
+    assert result["coverage_complete"] is False
+    assert result["consistent"] is True
+    extra = age_route.check_execution(
+        plan=later, prior=prior, observations=_observed(later, "adjudication", retries=("adjudication",)),
     )
-    plan = age_route.route(context=context, budget={"limit": 1, "spent": 0})
-    assert plan["dispatch_batches"] == [["security"]]
-    assert len(cast(list[str], plan["unmet_independence"])) == 10
-    assert cast(dict[str, object], plan["gap_sweep"])["status"] == "unavailable"
-
-
-def test_no_risk_threshold_creates_fresh_work_on_a_wake() -> None:
-    for score in (1, 59.5, 60, 250, 250.5):
-        context = _context(score=score)
-        plan = age_route.route(
-            context=context, entry="affinage", comments=10, ci_class="red"
+    assert extra["spent"] == 4
+    assert extra["consistent"] is False
+    assert "cumulative worker limit exceeded" in cast(list[str], extra["errors"])
+    with pytest.raises(ValueError, match="first-pass"):
+        _ = age_route.route(
+            context=context, prior={"plan": later, "observations": actual}, questions=questions,
         )
-        assert plan["dispatch_batches"] == []
-        assert age_route.route(context=context)["dispatch_batches"] == [["general"]]
 
 
-def test_caller_with_a_contract_risk_cannot_be_downgraded() -> None:
-    context = _context(
-        risks=[
-            {"flag": "public-api-change", "state": "yes", "evidence": ["public API"]}
-        ]
+def test_missing_starts_or_completion_never_claim_coverage() -> None:
+    first = age_route.route(context=_context(), budget={"limit": 3, "spent": 0})
+    prior: dict[str, object] = {"plan": first, "observations": None}
+    later = age_route.route(
+        context=_context(), prior=prior, questions=[_lead("adjudication", "severity")],
     )
-    plan = age_route.route(context=context, checks=[_question()])
-    assert plan["power"] == {"caller-impact": "powerful"}
-    plan["power"] = {"caller-impact": "cheap"}
-    with pytest.raises(ValueError, match="power"):
-        _ = age_route.check_execution(plan=plan, observations=None)
+    assert later["dispatch_batches"] == []
+    assert later["unmet_independence"] == ["adjudication"]
+    unfulfilled: dict[str, object] = {**_observed(first, "generalist"), "completed_ids": []}
+    result = age_route.check_execution(plan=first, observations=unfulfilled)
+    assert result["consistent"] is True
+    assert result["coverage_complete"] is False
+    assert result["unfulfilled_assignment_ids"] == ["generalist"]
+
+
+@pytest.mark.parametrize("budget", [{"limit": 1, "spent": None}, {"limit": 1, "spent": 1}])
+def test_unknown_or_exhausted_spend_cannot_start_generalist(budget: dict[str, object]) -> None:
+    plan = age_route.route(context=_context(), budget=budget, questions=[_lead("reuse", "parser")])
+    assert plan["dispatch_batches"] == []
+    assert plan["unmet_independence"] == ["generalist", "reuse"]
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    ["README spelling changes no meaning", "Comment is not a directive", "Token stream is identical"],
+)
+def test_three_cosmetic_proofs_waive_independent_start(evidence: str) -> None:
+    context = _context()
+    proof = {"snapshot": context["snapshot"], "paths": context["changed_paths"], "evidence": [evidence]}
+    plan = age_route.route(context=context, cosmetic_proof=proof)
+    assert plan["dispatch_batches"] == []
+    assert plan["inline_ids"] == ["parent"]
+
+
+def test_partial_blank_or_uncertain_cosmetic_proof_cannot_waive_independence() -> None:
+    context = _context(applicability={"caller-impact": "unknown"})
+    proof: dict[str, object] = {
+        "snapshot": context["snapshot"],
+        "paths": context["changed_paths"],
+        "evidence": ["Checked every hunk"],
+    }
+    assert age_route.route(context=context, cosmetic_proof=proof)["dispatch_batches"] == [["generalist"]]
+    assert age_route.route(
+        context=_context(), cosmetic_proof={**proof, "paths": ["src/feature.py"]},
+    )["dispatch_batches"] == [["generalist"]]
+    with pytest.raises(ValueError, match="cosmetic_proof.evidence"):
+        _ = age_route.route(context=_context(), cosmetic_proof={**proof, "evidence": ["   "]})
+
+
+@pytest.mark.parametrize(
+    ("spent", "batches", "unmet"),
+    [
+        (0, [["generalist", "security"]], []),
+        (1, [["generalist"]], ["security"]),
+        (2, [], ["generalist", "security"]),
+    ],
+)
+def test_late_material_question_revokes_cosmetic_exemption(
+    spent: int, batches: list[list[str]], unmet: list[str],
+) -> None:
+    context = _context()
+    proof = {"snapshot": context["snapshot"], "paths": context["changed_paths"], "evidence": ["Checked the comment"]}
+    first = age_route.route(context=context, cosmetic_proof=proof, budget={"limit": 2, "spent": spent})
+    assert first["inline_ids"] == ["parent"]
+    lead = {
+        **_lead("security", "directive"),
+        "question": "Can the comment grant an agent new permissions?",
+        "evidence": ["src/feature.py:7 adds a directive that the agent reads"],
+    }
+    prior: dict[str, object] = {"plan": first, "observations": _observed(first)}
+    expansion = age_route.route(context=context, prior=prior, questions=[lead])
+    assert expansion["dispatch_batches"] == batches
+    assert expansion["unmet_independence"] == unmet
+    assert expansion["budget"] == {"limit": 2, "spent": spent}
+    assert expansion["remaining_workers"] == 0
+    assert _assignment(expansion, "generalist")["targets"] == ["src/feature.py", "tests/test_feature.py"]
+    assert _assignment(expansion, "generalist")["subjects"] == list(age_route.SUBJECTS)
+
+
+def test_all_six_distinct_material_roles_fit_without_default_ceiling() -> None:
+    roles = ["architecture", "adversarial", "security", "performance", "verification", "reuse"]
+    questions = [_lead(role, role) for role in roles]
+    context = _context(concurrency_limit=3)
+    plan = age_route.route(context=context, questions=questions)
+    assert plan["dispatch_batches"] == [
+        ["generalist", "architecture", "adversarial"],
+        ["security", "performance", "verification"],
+        ["reuse"],
+    ]
+    assert plan == age_route.route(context=context, questions=list(reversed(questions)))
+    observation = {**_observed(plan, "generalist", *roles), "one_message": False}
+    result = age_route.check_execution(plan=plan, observations=observation)
+    assert result["spent"] == 7
+    assert result["coverage_complete"] is True
+
+    out_of_order = {**_observed(plan, *reversed(roles), "generalist"), "one_message": False}
+    mismatch = age_route.check_execution(plan=plan, observations=out_of_order)
+    assert mismatch["spent"] == 7
+    assert mismatch["coverage_complete"] is False
+    assert mismatch["errors"] == ["dispatch order did not match planned batch order"]
+
+
+def test_unfulfilled_or_unaccounted_first_pass_blocks_expansion() -> None:
+    context = _context()
+    first = age_route.route(context=context, budget={"limit": 3, "spent": 0})
+    observed = _observed(first, "generalist")
+    completed: dict[str, object] = {**observed, "completed_ids": []}
+    del observed["retries"]
+    for receipt in (completed, observed):
+        later = age_route.route(
+            context=context, prior={"plan": first, "observations": receipt},
+            questions=[_lead("adjudication", "severity")],
+        )
+        assert later["dispatch_batches"] == []
+        assert later["unmet_independence"] == ["adjudication"]
+
+
+def test_expansion_requires_new_questions_locked_to_the_first_pass() -> None:
+    context = _context()
+    lead = _lead("security", "trust")
+    first = age_route.route(context=context, questions=[lead], budget={"limit": 3, "spent": 0})
+    prior: dict[str, object] = {"plan": first, "observations": _observed(first, "generalist", "security")}
+    with pytest.raises(ValueError, match="new questions"):
+        _ = age_route.route(context=context, prior=prior, questions=[{**lead, "id": "renamed"}])
+    new = [_lead("adjudication", "severity")]
+    with pytest.raises(ValueError, match="only|questions.role"):
+        _ = age_route.route(context=context, questions=new)
+    with pytest.raises(ValueError, match="first-pass review identity"):
+        _ = age_route.route(context={**context, "snapshot": "new HEAD"}, prior=prior, questions=new)
+    with pytest.raises(ValueError, match="inherits budget"):
+        _ = age_route.route(context=context, prior=prior, budget={"limit": 4, "spent": 0}, questions=new)
+    later = age_route.route(context=context, prior=prior, questions=new)
+    assert later["dispatch_batches"] == [["adjudication"]]
+    changed: dict[str, object] = {**prior, "observations": _observed(first, "generalist")}
+    result = age_route.check_execution(plan=later, observations=_observed(later, "adjudication"), prior=changed)
+    assert result["spent"] is None
+    assert result["coverage_complete"] is False
+    assert result["errors"] == ["missing or changed first-pass observations"]
+
+
+@pytest.mark.parametrize("binding", ["missing", "other-snapshot"])
+def test_stale_prior_launch_record_is_invalid_for_routing_and_resume(binding: str) -> None:
+    context = _context()
+    first = age_route.route(context=context)
+    original = age_route.route(context={**context, "snapshot": "other HEAD"})
+    assert first["dispatch_batches"] == original["dispatch_batches"] == [["generalist"]]
+    receipt = _observed(first, "generalist")
+    prior: dict[str, object] = {"plan": first, "observations": dict(receipt)}
+    questions = [_lead("adjudication", "severity")]
+    if binding == "other-snapshot":
+        receipt["plan_digest"] = original["plan_digest"]
+    else:
+        del receipt["plan_digest"]
+    invalid_prior: dict[str, object] = {"plan": first, "observations": receipt}
+    with pytest.raises(ValueError, match=r"observations\.plan_digest"):
+        _ = age_route.route(context=context, prior=invalid_prior, questions=questions)
+
+    expansion = age_route.route(context=context, prior=prior, questions=questions)
+    with pytest.raises(ValueError, match=r"observations\.plan_digest"):
+        _ = age_route.check_execution(plan=expansion, observations=None, prior=invalid_prior)

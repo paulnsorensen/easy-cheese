@@ -24,13 +24,15 @@ handoff_context:
 ```
 
 Require `selection` and `resolved_ids` in context (no `--select`), plus Age's session-only `pick` for Age.
-Locks override floors even for **Plate it**. Never reprompt or reselect.
+Locks override floors even for **Plate it**. Never reprompt, add IDs or treat a lock as dispute resolution.
 
 ## Review context
 
-For Affinage's scoped command, `--safe` Review and both automatic passes:
-forward the latest Age pick verbatim. Never rebuild. Halt if missing, broken, ambiguous or stale.
-For Affinage or standalone unlocked Cure instead, name the caller, confirm no Age pick was created and pass selected ids, exclusions and holds.
+For Affinage's scoped command, `--safe` Review and automatic passes:
+forward the latest Age pick verbatim when one exists. Never rebuild it.
+Otherwise name the caller, confirm no Age pick was created, and pass the source report, selected ids, exclusions and holds.
+Carry the cumulative Age budget and keep the two-space-indented `- dispute: <nonempty reason>` subline in any copy.
+Match carry by verified finding identity, not by line alone. Halt on missing or ambiguous hold information or a missing, broken, ambiguous or stale required pick.
 Review all rows. Preserve decisions and publisher. Cook phase-only workers return without dispatch.
 
 ## Render the selection list
@@ -45,7 +47,7 @@ Use blocker, high, medium, then low order.
 | 1 | blocker  | certain     | encapsulation | src/users/index.ts:42     | `index` re-exports `SqlPgUser` across slice boundary. |
 | 2 | high     | certain     | security      | src/handler.ts:108        | Unvalidated path joined into fs.read. |
 | 3 | medium   | speculating | complexity    | src/util.ts:200-240       | Function is 41 lines and 4 levels nested. |
-| 4 | low      | certain     | deslop        | src/old.ts:55-60          | Unused export `_helper`. |
+| 4 | low      | certain     | conventions   | src/old.ts:55-60          | Export `_helper` violates the documented private naming rule. |
 ```
 
 Without a slug, accept a findings list, Age path, CI summary, or scoped fix request.
@@ -97,12 +99,16 @@ Do not infer cost from missing data.
   The default excludes costly low findings.
 - Lock the selection after the user or source skill selects it.
   Report new findings and let the user start another `/cure` run.
+- Apply dispute exclusions after every expansion or lock. This includes defaults, floors, `all` and exact IDs.
+  A bulk selection cannot resolve a dispute; require explicit resolution before eligibility.
+  Keep disputed findings visible with their original severity, evidence and reason.
+  With no eligible ids, do not dispatch a coder or edit files.
 
 ## Coder brief
 
-Before dispatch or edits, use comma-separated `resolved_ids`, not verbs.
+Before dispatch or edits, pass comma-separated `resolved_ids`, not verbs.
 Age: `python3 skills/cure/scripts/cure.pyz findings render-brief --report <path> --selection "<ids>" --pick "<pick>"`.
-Halt on missing input or error. Never drop the pick.
+Halt on missing input or error. Never drop the pick. An empty brief starts no fix.
 
 Non-Age only:
 
@@ -144,14 +150,14 @@ Use these floors:
 - `high` selects blocker and high findings.
 - `medium+` selects blocker, high, and medium findings.
   It also selects low findings with `fix-cost-now: contained`.
-- `all` selects every finding.
+- `all` expands to every finding before dispute exclusion.
 
 `/cook --auto` always passes `medium+`.
 This floor matches the interactive `all-medium, cheap` selection.
 Do not support a separate `--stake cheap` value.
 Use an interactive composite to combine cheap findings with another floor.
 
-Apply only the selected findings, in order: blocker, high, medium, then low.
+Apply only the eligible selected findings, in order: blocker, high, medium, then low.
 Within one severity, group findings by file to reduce repeated reads.
 For each finding, follow `## After selection`.
 

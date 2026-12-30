@@ -722,7 +722,10 @@ def test_blocked_review_rejects_findings_at_both_contract_boundaries() -> None:
         )
 
 
-def test_review_result_with_removed_critical_severity_fails_closed() -> None:
+@pytest.mark.parametrize("dimension", ["correctness", "deslop"])
+def test_review_result_preserves_legacy_dimension_but_rejects_removed_severity(
+    dimension: str,
+) -> None:
     version = supported_version_for(ReviewResult)
     assert version is not None
     result = ReviewResult(
@@ -742,11 +745,31 @@ def test_review_result_with_removed_critical_severity_fails_closed() -> None:
         coverage=[ReviewCoverage("correctness", CoverageDisposition.COVERED)],
     )
     raw = cast("dict[str, list[dict[str, object]]]", json.loads(canonical_bytes(result)))
-    assert validate_contract(raw, ReviewResult, version).value == result
+    raw["findings"][0]["dimension"] = dimension
+    _ = raw["findings"][0].pop("dispute_reason", None)
+    historical = canonical_bytes(raw)
+    stored = validate_contract(raw, ReviewResult, version)
+    assert isinstance(stored.value, ReviewResult)
+    assert stored.value.findings[0].dimension.value == dimension
+    assert stored.value.findings[0].dispute_reason is None
+    assert stored.canonical_bytes == historical
 
     raw["findings"][0]["severity"] = "critical"
     with pytest.raises(ContractValidationError, match=r"findings\[0\]\.severity must be one of 'blocker'"):
         _ = validate_contract(raw, ReviewResult, version)
+
+
+def test_dispute_reason_must_be_nonblank_on_both_finding_types() -> None:
+    with pytest.raises(ValueError, match="dispute_reason must be a non-empty string"):
+        _ = ReviewFindingWriterView(
+            ReviewSeverity.HIGH, ReviewDimension.CORRECTNESS, "The failure path loses data",
+            ("evidence-1",), FixCostNow.CONTAINED, dispute_reason=" \t",
+        )
+    with pytest.raises(ValueError, match="dispute_reason must be a non-empty string"):
+        _ = ReviewFinding(
+            "finding-1", ReviewDimension.CORRECTNESS, ReviewSeverity.HIGH,
+            "The failure path loses data", [evidence()], FixCostNow.CONTAINED, dispute_reason=" \t",
+        )
 
 
 def test_review_request_and_result_accept_typed_evidence() -> None:
@@ -1116,6 +1139,7 @@ def test_writer_views_expose_only_agent_authored_fields() -> None:
         "evidence_keys",
         "fix_cost_now",
         "location",
+        "dispute_reason",
     }
     assert set(attrs.fields_dict(ReviewResultWriterView)) == {
         "disposition",

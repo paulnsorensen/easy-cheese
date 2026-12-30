@@ -18,7 +18,7 @@ def review_plan_check(path: str | None = None) -> dict[str, object]:
     Parameters
     ----------
     path
-        Path to the request JSON (plan, observations); reads stdin when omitted.
+        JSON request with plan, observations, and prior for expansion; defaults to stdin.
     """
     argv = [path] if path else []
     try:
@@ -26,7 +26,7 @@ def review_plan_check(path: str | None = None) -> dict[str, object]:
     except ManifestLoadError as exc:
         raise fromargs.CliError(str(exc), exit_code=2) from exc
     try:
-        require_exact_keys(payload, _KEYS, "request")
+        require_exact_keys({"prior": None, **payload}, (*_KEYS, "prior"), "request")
         return check_execution(**payload)  # pyright: ignore[reportArgumentType]
     except (TypeError, ValueError) as exc:
         raise fromargs.CliError(str(exc), exit_code=4) from exc

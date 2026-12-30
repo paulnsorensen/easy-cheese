@@ -651,14 +651,21 @@ _RECOMMEND_COMMAND = "python3 skills/age/scripts/age.pyz findings recommend --re
 def verify_next(write: write_handoff_artifact.PendingWrite) -> None:
     """Refuse an ok age report whose `next` disagrees with its own findings.
 
-    The body decides `next`: `cure` when the recommended set is non-empty,
-    else `done`. Only a status that proceeds (`ok`, `ok-with-concerns`) is
-    checked; a halted or retried report carries no findings to derive from.
+    New findings must use current dimensions and disputed findings need evidence.
+    For a status that proceeds
+    (`ok`, `ok-with-concerns`), the body also decides `next`: `cure` when
+    the recommended set is non-empty, else `done`.
     """
     try:
         status_name, _ = parse_status_field(write.status, require_reason=False)
     except StatusError as exc:
         raise fromargs.CliError(str(exc)) from exc
+    rows = findings.parse_findings_report(write.body) if write.body is not None else []
+    if any(row.dimension == "deslop" for row in rows):
+        raise fromargs.CliError("deslop is a historical dimension; use a current finding dimension")
+    for row in rows:
+        if row.dispute is not None and not any(line.strip() for line in row.evidence):
+            raise fromargs.CliError(f"disputed finding {row.id} requires nonblank evidence")
     if HANDBACK_STATUSES[status_name].disposition is not Disposition.PROCEED:
         return
     if write.body is None:
@@ -666,7 +673,7 @@ def verify_next(write: write_handoff_artifact.PendingWrite) -> None:
             f"a {status_name} age report for {write.slug!r} needs --body-file: the writer "
             + "derives next from the report's findings."
         )
-    expected = findings.recommend(findings.parse_findings_report(write.body))
+    expected = findings.recommend(rows)
     if write.next_skill != expected.next_skill:
         raise fromargs.CliError(
             f"--next {write.next_skill} disagrees with the report body: the "
@@ -680,10 +687,8 @@ def _verify_recheck(write: write_handoff_artifact.PendingWrite) -> None:
     """Only an explicit caller-owned review has no Age pick on replacement."""
     caller = os.environ.get("EASY_CHEESE_AGE_CALLER")
     carry = os.environ.get("EASY_CHEESE_AGE_RECHECK")
-    if caller is not None:
-        if caller not in {"cook-fan", "affinage", "unlocked-cure"} or carry is not None:
-            raise fromargs.CliError("invalid or conflicting Age recheck context")
-        return
+    if caller is not None and caller not in {"cook-fan", "affinage", "unlocked-cure"}:
+        raise fromargs.CliError("invalid Age recheck context")
 
     previous = write.root / SCRATCH_DIR / PHASE / f"{write.slug}.md"
     try:
@@ -692,13 +697,16 @@ def _verify_recheck(write: write_handoff_artifact.PendingWrite) -> None:
                 _ = previous.lstat()
             except FileNotFoundError:
                 return  # First review.
+            if caller is not None and not previous.is_symlink():
+                if not any(row.dispute is not None for row in findings.load_report(str(previous)).findings):
+                    return
         if not carry or write.body is None or previous.is_symlink():
             raise fromargs.CliError("missing Age recheck evidence")
-        findings.verify_recheck(previous, write.body, carry)
+        findings.verify_recheck(previous, write.body, carry, caller_owned=caller is not None)
     except (OSError, ValueError, fromargs.CliError) as exc:
         raise fromargs.CliError(
             "Age recheck does not match the previous final and pending findings; "
-            + "run findings recheck with the original pick before replacing the report"
+            + "run findings recheck with the original pick or caller ownership before replacing the report"
         ) from exc
 
 

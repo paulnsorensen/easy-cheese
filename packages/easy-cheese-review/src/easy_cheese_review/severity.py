@@ -56,8 +56,6 @@ class Severity(_OrderedRubricTier):
     BLOCKER = 3
 
 
-DIMENSIONS: frozenset[str] = frozenset(dimension.value for dimension in ReviewDimension)
-
 # Whether the `contract` location bumps a dimension. Keyed by `ReviewDimension`
 # with an explicit value for every member; a test fails on a missing dimension.
 LOCATION_SENSITIVITY: Mapping[ReviewDimension, bool] = MappingProxyType(
@@ -67,7 +65,6 @@ LOCATION_SENSITIVITY: Mapping[ReviewDimension, bool] = MappingProxyType(
         ReviewDimension.ENCAPSULATION: True,
         ReviewDimension.SPEC: True,
         ReviewDimension.COMPLEXITY: False,
-        ReviewDimension.DESLOP: False,
         ReviewDimension.ASSERTIONS: False,
         ReviewDimension.NIH: True,
         ReviewDimension.EFFICIENCY: True,
@@ -81,6 +78,9 @@ LOCATION_SENSITIVITY: Mapping[ReviewDimension, bool] = MappingProxyType(
         ReviewDimension.DEPENDENCIES: False,
     }
 )
+
+# The installed schema package may still expose retired dimensions.
+DIMENSIONS: frozenset[str] = frozenset(dimension.value for dimension in LOCATION_SENSITIVITY)
 
 # Kept for existing importers: the wire spellings of the sensitive dimensions.
 LOCATION_SENSITIVE: frozenset[str] = frozenset(

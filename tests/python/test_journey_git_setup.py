@@ -62,7 +62,9 @@ def test_staged_skills_leave_fixture_git_state_unchanged(tmp_path: Path, case_id
     for args in (("status", "--porcelain", "-uall"), ("ls-files", "--stage"), ("show-ref",)):
         assert _run(staged, "git", *args).stdout == _run(control, "git", *args).stdout
 
-    _ = (staged / "src/new.py").write_text("value = 1\n", encoding="utf-8")
+    probe = staged / "src/new.py"
+    probe.parent.mkdir(exist_ok=True)
+    _ = probe.write_text("value = 1\n", encoding="utf-8")
     assert _run(staged, "git", "status", "--porcelain", "--", "src/new.py").stdout == "?? src/new.py\n"
     nested = ["src/.claude/local"]
     if "-teach-" not in case_id:  # Teaching fixtures already ignore .agents/ at any depth.

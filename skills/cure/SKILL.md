@@ -55,13 +55,14 @@ Slash commands are host renderings, not the control model.
    Stop before dispatch when the plan or its digest is invalid.
    Do not rebuild a plan from a legacy manifest.
    Take the report path in every other case.
-2. **Select.** Keep locked ids even with `--safe` or `--auto`. Never reprompt.
+2. **Select.** Keep the lock even with `--safe` or `--auto`. Never reprompt or add IDs.
    Otherwise expand the verb (`--auto --stake` floor or recommended composite):
 
    ```text
    python3 skills/cure/scripts/cure.pyz findings parse-selection --report <path> --selection "<verb>"
    ```
 
+   Apply dispute exclusions after the expansion or lock. Keep and report holds. With no eligible ids, skip fixes.
    Render the coder brief per `references/selection.md` § Coder brief.
    Age: check `resolved_ids` with `findings render-brief --pick`. Halt on error or missing input before dispatch or edits.
 3. **Apply.** Fix one logical group at a time.
@@ -174,10 +175,10 @@ python3 skills/cure/scripts/cure.pyz write-handoff-artifact \
 Omit `--baseline` and `--durable-flags` when this run has no such value.
 `phase=cure` controls storage routing. `next` declares the following phase, and the writer validates that transition.
 
-Use `status: ok` when at least one finding applies cleanly, or when no finding meets an unlocked `--auto` severity floor.
+Use `status: ok` when a finding applies cleanly or no eligible finding remains. An unresolved hold is not a clean cure.
 Use `status: halt: <reason>` when every selected fix fails evaluation or a project gate cannot pass.
 Use `next: age` by default, because review follows.
-Use `next: done` only for an interactive run without `--auto` when the user also declines review explicitly.
+Use `next: done` when no eligible fix ran, or when a non-auto user explicitly declines review.
 The caller of the chain enforces the two-cure-pass cap. See `references/selection.md` § Auto-mode selection.
 
 ## Output
@@ -213,7 +214,7 @@ Offer these choices:
 - **Checkpoint and stop.** Run `/wheypoint`.
 - **Stop.** Dispatch nothing.
 
-Preselect **Plate it** only when all selected fixes and gates pass.
+Preselect **Plate it** only when all selected fixes and gates pass and no unresolved hold remains.
 Run the selected command immediately.
 
 ## Auto mode

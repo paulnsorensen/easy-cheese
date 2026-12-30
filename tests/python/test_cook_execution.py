@@ -21,6 +21,7 @@ from easy_cheese.shared.fanout.acceptance_types import (
     PressRoundResult,
 )
 from easy_cheese.shared.fanout.run_fan import AcceptanceChecker, PressDispatcher
+from easy_cheese.shared.fanout.remediation import finding_key
 from easy_cheese.shared.publication import PublicationError, atomic_write
 from easy_cheese.skills.cook import execute_bound_plan
 from easy_cheese_schemas import (
@@ -62,6 +63,8 @@ from easy_cheese_schemas.contracts import (
     ReviewSeverity,
     SourceLocationWriterView,
     ReviewDisposition,
+    ReviewResult,
+    RemediationState,
     ReviewResultWriterView,
     RemediationScopeKey,
     SemanticCurd,
@@ -756,6 +759,106 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
     assert review_subjects[3].artifact_id == "cook-plan/revision/1/postmerge-result/subject"
     assert review_subjects[3] != review_subjects[2]
     assert "confirmed_diagnosis" in writer_calls[-1]
+
+
+@pytest.mark.parametrize("scope_id", ["root", "postmerge"])
+@pytest.mark.parametrize("mixed", [False, True], ids=["held-only", "mixed"])
+def test_execute_fan_holds_disputed_findings_across_resume(
+    tmp_path: Path, mixed: bool, scope_id: str,
+) -> None:
+    root = tmp_path / "fan"
+    result_ref = _write_ref(
+        tmp_path, b"verified\n", artifact_id="result", role="evidence",
+        filename="result.txt", media_type="text/plain",
+    )
+    evidence = EvidenceRef("result.txt", EvidenceKind.SOURCE, result_ref)
+    fixture = _full_fixture(root, coverage_ids=("root", "leaf"), partial=False)
+    writer_calls: list[Mapping[str, object]] = []
+    review_calls: list[str] = []
+    diagnosis_requests: list[DiagnosisRequest] = []
+    dispute_reason = "The reported behavior is an open design decision."
+    scope_kind = "postmerge" if scope_id == "postmerge" else "curd"
+    review_ids = ["cook-plan/revision/1/result/1/review/1"]
+    if scope_id == "postmerge":
+        review_ids += [
+            "cook-plan/revision/1/result/2/review/1",
+            "cook-plan/revision/1/postmerge/review/1",
+        ]
+    review_with_hold = review_ids[-1]
+
+    def review(request: object) -> object:
+        review_request = cast(ReviewRequest, request)
+        review_calls.append(review_request.review_id)
+        if review_request.review_id != review_with_hold:
+            return _review(request)
+        held = {
+            "severity": "high", "dimension": "correctness", "summary": "Disputed defect",
+            "evidence_keys": [review_request.evidence[0].evidence_id], "fix_cost_now": "sprawling",
+            "dispute_reason": dispute_reason,
+        }
+        eligible = {**held, "severity": "medium", "summary": "Eligible defect"}
+        del eligible["dispute_reason"]
+        return {"kind": "review_result", "payload": {
+            "disposition": "findings", "findings": [held, eligible] if mixed else [held],
+        }}
+
+    def diagnosis(request: object) -> DiagnosisResultWriterView:
+        diagnosis_requests.append(cast(DiagnosisRequest, request))
+        return _postmerge_diagnosis([0])(request)
+
+    kwargs: ExecuteBoundPlanKwargs = {
+        "artifact_root": root, "repository_root": tmp_path,
+        "dispatch_writer": _postmerge_writer(writer_calls), "dispatch_review": review,
+        "dispatch_diagnosis": diagnosis, "dispatch_press": _green_press,
+        "dispatch_acceptance": _passing_acceptance(evidence),
+        "evidence": {"result.txt": evidence},
+    }
+    result = _execute(fixture, **kwargs)
+    symptoms = [item.symptom for item in diagnosis_requests]
+    prefix = "Postmerge findings" if scope_id == "postmerge" else "Review findings"
+    assert symptoms == ([f"{prefix} require cure: {review_with_hold}/finding/2: Eligible defect"] if mixed else [])
+    assert result.fan_next_step == "hold"
+    assert not result.whole_task_complete
+    assert result.remediation_request_ref is None
+    assert review_calls == review_ids
+    summary = result.scope_summaries[f'["cook-plan-cook-request","{scope_kind}","{scope_id}"]']
+    assert summary.result == "blocked"
+    assert summary.applied_count == int(mixed)
+    (review_ref,) = (ref for ref in result.stop_evidence_refs if ref.role == "review")
+    raw = Path(urlsplit(review_ref.uri).path).read_bytes()
+    typed_review = cast(ReviewResult, validate_contract(raw, ReviewResult, _version(ReviewResult)).value)
+    held_finding = typed_review.findings[0]
+    assert held_finding.dispute_reason == dispute_reason
+    assert held_finding.summary == "Disputed defect"
+    state_ref = next(ref for ref in result.remediation_state_refs if ref.artifact_id.endswith(f"/{scope_kind}/{scope_id}/state"))
+    state_raw = Path(urlsplit(state_ref.uri).path).read_bytes()
+    state = cast(RemediationState, validate_contract(state_raw, RemediationState, _version(RemediationState)).value)
+    (receipt,) = state.receipts
+    assert receipt.stop_reason == "Disputed findings require a user decision."
+    assert receipt.disputed_finding_keys == (finding_key(held_finding),)
+    assert receipt.review_ref == review_ref
+
+    cure_writers = [call for call in writer_calls if "confirmed_diagnosis" in call]
+    assert len(cure_writers) == int(mixed)
+    if mixed:
+        eligible_finding = typed_review.findings[1]
+        selected = (finding_key(eligible_finding),)
+        assert receipt.selected_finding_keys == receipt.applied_finding_keys == selected
+        assert receipt.deferred_finding_keys == ()
+        assert cure_writers[0]["locked_selection"] == selected
+        assert cast(ReviewResult, cure_writers[0]["normalized_review"]).findings == (eligible_finding,)
+    else:
+        assert receipt.selected_finding_keys == receipt.applied_finding_keys == ()
+
+    resumed = _execute(fixture, **kwargs)
+    assert resumed.fan_next_step == "hold"
+    assert not resumed.whole_task_complete
+    assert resumed.scope_summaries == result.scope_summaries
+    assert resumed.stop_evidence_refs == result.stop_evidence_refs
+    assert resumed.remediation_state_refs == result.remediation_state_refs
+    assert (len(writer_calls), review_calls, len(diagnosis_requests)) == (
+        (2 if scope_id == "postmerge" else 1) + int(mixed), review_ids, int(mixed)
+    )
 
 
 def test_postmerge_writer_budget_checkpoint_preserves_blocked_result(
