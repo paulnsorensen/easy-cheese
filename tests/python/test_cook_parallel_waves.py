@@ -12,7 +12,7 @@ import json
 import re
 import subprocess
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import cast, override
 from urllib.parse import urlsplit
@@ -1323,14 +1323,13 @@ def test_a_resume_repeats_no_merged_curd(tmp_path: Path) -> None:
     assert host.journal() == [("join", "passed"), ("first", "passed"), ("last", "passed")]
 
 
-def test_a_run_without_recorded_events_does_not_resume(tmp_path: Path) -> None:
-    """An older journal does not say which curds are merged."""
-    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
-    assert host.run().fan_next_step == "done"
+def _age_run(host: _Host) -> Path:
+    """Write the journal of a finished run as the version before the events did."""
     execution = host.root / "execution"
     path = execution / f"{path_component(RUN_ID)}.json"
     payload = cast("dict[str, object]", json.loads(path.read_bytes()))
-    del payload["events"]
+    for key in ("events", "repository_identity", "digest"):
+        del payload[key]
     old = json.dumps(payload).encode()
     _ = path.write_bytes(old)
     manifest_path = execution / f"{path_component(RUN_ID)}-manifest.json"
@@ -1342,6 +1341,248 @@ def test_a_run_without_recorded_events_does_not_resume(tmp_path: Path) -> None:
             reference["size_bytes"] = len(old)
     manifest["commit_marker"] = hashlib.sha256(canonical_bytes(references)).hexdigest()
     _ = manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path
+
+
+def test_a_run_without_recorded_events_does_not_resume(tmp_path: Path) -> None:
+    """An older journal does not say which curds are merged."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    assert host.run().fan_next_step == "done"
+    _ = _age_run(host)
 
     with pytest.raises(ContractValidationError, match="predates the run events"):
         _ = host.run()
+
+
+def test_an_older_run_in_the_shared_checkout_resumes(tmp_path: Path) -> None:
+    """Its journal has no digest, so the manifest must still cover it."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    cooked: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        cooked.append(_curd_id(context))
+        return _writer(context)
+
+    assert host.run(writer, isolated=False).fan_next_step == "done"
+    path = _age_run(host)
+    old = path.read_bytes()
+
+    _ = path.write_bytes(old.replace(b", ", b" ,", 1))
+    with pytest.raises(ContractValidationError, match="checkpoint artifact digest mismatch"):
+        _ = host.run(writer, isolated=False)
+
+    _ = path.write_bytes(old)
+    assert host.run(writer, isolated=False).fan_next_step == "done"
+    assert cooked == ["left", "right"]
+
+
+@pytest.mark.parametrize("fault", [RuntimeError, _HostCrash])
+def test_an_interrupted_merge_tells_the_user_how_to_resume(
+    tmp_path: Path, fault: type[BaseException]
+) -> None:
+    """A sibling that saves later must not hide the merge that has no record."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened, left_landed = threading.Event(), threading.Event()
+    before: list[str] = []
+    cooked: list[str] = []
+
+    class Failing(_Worktrees):
+        @override
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            if before:
+                return _Worktrees.integrate(self, curd, checkout)
+            before.append(_head(self.repo))
+            _Worktrees.integrate(self, curd, checkout)
+            left_landed.set()
+            raise fault("the terminal is gone")
+
+    def writer(context: Mapping[str, object]) -> object:
+        cooked.append(_curd_id(context))
+        if _curd_id(context) == "left":
+            _await(right_opened)
+        else:
+            right_opened.set()
+            _await(left_landed)
+        return _commit_writer(context)
+
+    host.checkouts = Failing(host.repo)
+    with pytest.raises(fault, match="the terminal is gone"):
+        _ = host.run(writer)
+    assert host.journal() == [("left", "passed"), ("right", "passed")]
+    assert ("merge", "left") not in host.events()
+
+    for _ in range(2):
+        with pytest.raises(ContractValidationError) as stopped:
+            _ = host.run(writer)
+        for part in ("repository identity mismatch", "merge of left", before[0], "fresh run"):
+            assert part in str(stopped.value)
+
+    _git(host.repo, "reset", "--hard", before[0])
+    assert host.run(writer).fan_next_step == "done"
+    assert sorted(cooked) == ["left", "right"]
+    assert host.events().count(("merge", "left")) == 1
+    assert host.sources() == {"left", "right"}
+
+
+def _head(checkout: Path) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=checkout, check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
+
+def test_a_kill_after_any_journal_write_does_not_end_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The manifest is always one write behind the journal at such a kill."""
+    kinds: list[str] = []
+    for kill in range(1, 30):
+        host = _Host.build(
+            tmp_path / str(kill), _curd("first"), _curd("second", dependencies=("first",))
+        )
+        writes = 0
+
+        def killed(path: Path, content: bytes) -> None:
+            nonlocal writes
+            atomic_write(path, content)
+            if path.name == f"{path_component(RUN_ID)}.json":
+                writes += 1
+                if writes == kill:
+                    raise _HostCrash
+
+        with monkeypatch.context() as patch:
+            patch.setattr(fan_execute, "atomic_write", killed)
+            try:
+                _ = host.run()
+            except _HostCrash:
+                kinds.append(host.events()[-1][0])
+            else:
+                break
+        assert host.run().fan_next_step == "done"
+        assert host.checkouts.integrated == ["first", "second"]
+    assert set(kinds) == {"start", "merge"}
+
+
+@pytest.mark.parametrize(
+    ("damage", "message"),
+    [("edit", "run journal digest mismatch"), ("remove", "cannot be read")],
+)
+def test_a_damaged_journal_stops_the_resume(tmp_path: Path, damage: str, message: str) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    assert host.run().fan_next_step == "done"
+    path = host.root / "execution" / f"{path_component(RUN_ID)}.json"
+    if damage == "edit":
+        text = path.read_text(encoding="utf-8")
+        assert '"kind":"merge"' in text
+        _ = path.write_text(text.replace('"kind":"merge"', '"kind":"start"', 1), encoding="utf-8")
+    else:
+        path.unlink()
+
+    with pytest.raises(ContractValidationError, match=message):
+        _ = host.run()
+    assert len(host.checkouts.integrated) == 2
+
+
+def test_a_host_bug_in_a_merge_check_keeps_its_type(tmp_path: Path) -> None:
+    """A bug of the host says nothing about the curd, so it must not block it."""
+    host = _Host.build(tmp_path, _curd("quick"), _curd("checked"), _curd("steady"))
+    checked_opened, raised = threading.Event(), threading.Event()
+    cooked: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        curd_id = _curd_id(context)
+        cooked.append(curd_id)
+        if curd_id == "quick":
+            _await(checked_opened)
+        elif curd_id == "checked":
+            checked_opened.set()
+            _await(host.checkouts.after_merge("quick"))
+        else:
+            _await(raised)
+        return _commit_writer(context)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if not raised.is_set():
+            assert scope.scope_id == "checked"
+            raised.set()
+            raise KeyError("host bug")
+        return _passing_acceptance(host.evidence)(scope, round_number)
+
+    with pytest.raises(KeyError, match="host bug"):
+        _ = host.run(writer, acceptance=acceptance)
+    assert host.journal() == [("quick", "passed"), ("checked", "passed"), ("steady", "passed")]
+    assert host.checkouts.integrated == ["quick"]
+
+    assert host.run(writer, acceptance=acceptance).fan_next_step == "done"
+    assert sorted(cooked) == ["checked", "quick", "steady"]
+    assert sorted(host.checkouts.integrated) == ["checked", "quick", "steady"]
+
+
+def _merge_side_branch(checkout: Path, change: Callable[[], object]) -> None:
+    """Make ``change`` on a side branch, then join it with a merge commit."""
+    _git(checkout, "checkout", "-b", "side")
+    _ = change()
+    _git(checkout, "checkout", "-")
+    _git(checkout, "merge", "--no-ff", "--no-edit", "side")
+    _git(checkout, "branch", "-D", "side")
+
+
+@pytest.mark.parametrize("source", ["side", "main"])
+def test_a_curd_with_a_merge_commit_is_merged(tmp_path: Path, source: str) -> None:
+    host = _Host.build(tmp_path, _curd("plain"), _curd("joined"))
+    joined_opened = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "plain":
+            _await(joined_opened)
+            return _commit_writer(context)
+        joined_opened.set()
+        _await(host.checkouts.after_merge("plain"))
+        checkout = Path(cast(str, context["repository_root"]))
+        if source == "side":
+            _merge_side_branch(checkout, lambda: _commit_writer(context))
+        else:
+            _ = _commit_writer(context)
+            _git(checkout, "merge", "--no-ff", "--no-edit", "main")
+        assert len(_parents(checkout)) == 2
+        return _commit_writer(context)
+
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    assert result.reworks == ()
+    assert host.checkouts.integrated == ["plain", "joined"]
+    assert host.sources() == {"plain", "joined"}
+
+
+def _parents(checkout: Path) -> list[str]:
+    return subprocess.run(
+        ["git", "log", "-1", "--format=%P"],
+        cwd=checkout, check=True, capture_output=True, text=True,
+    ).stdout.split()
+
+
+def test_a_merge_commit_does_not_hide_a_shared_change(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("plain"), _curd("joined"))
+    host.add_shared("one")
+    joined_opened = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "plain":
+            _await(joined_opened)
+            _set_function(checkout, "one", "plain")
+        elif context.get("rework"):
+            _set_function(checkout, "one", "joined")
+        else:
+            joined_opened.set()
+            _await(host.checkouts.after_merge("plain"))
+            _merge_side_branch(checkout, lambda: _set_function(checkout, "one", "hidden"))
+        return _writer(context)
+
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    assert [(event.curd_id, event.other_curd_id, event.names) for event in result.reworks] == [
+        ("joined", "plain", ("src/shared.py#one",))
+    ]
+    assert host.shared() == {"one": "joined"}

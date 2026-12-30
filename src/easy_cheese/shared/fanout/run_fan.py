@@ -1440,7 +1440,9 @@ class _Coordinator:
                 continue
             del self.merging[curd.curd_id]
             error = future.exception()
-            if isinstance(error, MergeCheckFault) and isinstance(error.__cause__, Exception):
+            if isinstance(error, MergeCheckFault) and isinstance(error.__cause__, _HOST_BUGS):
+                self.errors[curd.curd_id] = error.__cause__
+            elif isinstance(error, MergeCheckFault) and isinstance(error.__cause__, Exception):
                 attempt = len(self.fan.context.history.of(RunEventKind.REWORK, curd.curd_id)) + 1
                 _end_curd(self.fan, curd, _callback_fault(
                     self.fan, curd, "merge-check", attempt, error.__cause__

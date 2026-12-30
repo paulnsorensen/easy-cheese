@@ -6,6 +6,7 @@ same code of another curd without notice. Events order the threads.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import threading
 from collections.abc import Mapping
@@ -19,24 +20,31 @@ from easy_cheese.shared.fanout.acceptance_types import (
     PressRequest,
     PressRoundResult,
 )
+from easy_cheese.shared.publication import atomic_write
+from easy_cheese.shared.remediation_artifacts import path_component
+from easy_cheese.skills.cook.preparation import fan_execute
 from easy_cheese_schemas.contracts import (
     CurdResultWriterView,
     RemediationScopeKey,
     RemediationScopeKind,
     SemanticCurd,
 )
+from easy_cheese_schemas.schema_runtime import ContractValidationError
 from tests.python.test_cook_execution import (
     _curd,  # pyright: ignore[reportPrivateUsage]
+    _git,  # pyright: ignore[reportPrivateUsage]
     _green_press,  # pyright: ignore[reportPrivateUsage]
     _passing_acceptance,  # pyright: ignore[reportPrivateUsage]
     _writer,  # pyright: ignore[reportPrivateUsage]
 )
 from tests.python.test_cook_parallel_waves import (
+    RUN_ID,
     TIMEOUT,
     _await,  # pyright: ignore[reportPrivateUsage]
     _commit_writer,  # pyright: ignore[reportPrivateUsage]
     _curd_id,  # pyright: ignore[reportPrivateUsage]
     _Host,  # pyright: ignore[reportPrivateUsage]
+    _HostCrash,  # pyright: ignore[reportPrivateUsage]
     _set_function,  # pyright: ignore[reportPrivateUsage]
     _watch_journal,  # pyright: ignore[reportPrivateUsage]
     _Worktrees,  # pyright: ignore[reportPrivateUsage]
@@ -227,3 +235,80 @@ def test_the_third_refusal_counts_both_causes(tmp_path: Path) -> None:
     assert cooked.count("right") == 3 and "after" not in cooked
     assert host.checkouts.integrated == ["a", "b", "c"]
     assert host.shared() == {"one": "a", "two": "b", "three": "c"}
+
+
+def test_a_kill_between_the_journal_and_the_manifest_does_not_end_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each start, result, merge and refusal writes both files, one after the other."""
+    host = _Host.build(tmp_path, _curd("first"), _curd("second", dependencies=("first",)))
+
+    def killed(path: Path, content: bytes) -> None:
+        atomic_write(path, content)
+        if path.name == f"{path_component(RUN_ID)}.json":
+            payload = cast("dict[str, list[dict[str, str]]]", json.loads(content))
+            if payload["events"][-1]["curd_id"] == "second":
+                raise _HostCrash
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fan_execute, "atomic_write", killed)
+        with pytest.raises(_HostCrash):
+            _ = host.run()
+    assert host.events() == [("start", "first"), ("merge", "first"), ("start", "second")]
+
+    assert host.run().fan_next_step == "done"
+    assert host.checkouts.integrated == ["first", "second"]
+
+
+def _change_line(checkout: Path, line: int, value: str) -> None:
+    path = checkout / "src" / "long.py"
+    text = path.read_text(encoding="utf-8")
+    changed = text.replace(f"line{line} = {line}\n", f"line{line} = {value!r}\n")
+    if changed != text:
+        _ = path.write_text(changed, encoding="utf-8")
+        _git(checkout, "commit", "-am", f"change line {line}")
+
+
+def test_a_merge_that_raises_after_it_landed_hides_no_shared_code(tmp_path: Path) -> None:
+    """A running sibling saves a new checkpoint, so the resume must still see the merge."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    # Git merges a change of line 1 and a change of line 10 without a conflict.
+    lines = [f"    line{index} = {index}" for index in range(12)]
+    (host.repo / "src").mkdir()
+    _ = (host.repo / "src" / "long.py").write_text(
+        "\n".join(["def long():", *lines, "    return line0\n"]), encoding="utf-8"
+    )
+    _git(host.repo, "add", "src/long.py")
+    _git(host.repo, "commit", "-m", "add long")
+    right_opened, left_landed = threading.Event(), threading.Event()
+
+    class Failing(_Worktrees):
+        @override
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            _Worktrees.integrate(self, curd, checkout)
+            if curd.curd_id == "left" and not left_landed.is_set():
+                left_landed.set()
+                raise RuntimeError("the terminal is gone")
+
+    def writer(context: Mapping[str, object]) -> CurdResultWriterView:
+        if _curd_id(context) == "left":
+            _await(right_opened)
+            _change_line(_checkout(context), 1, "left")
+        else:
+            right_opened.set()
+            _await(left_landed)
+            _change_line(_checkout(context), 10, "right")
+        return _writer(context)
+
+    host.checkouts = Failing(host.repo)
+    with pytest.raises(RuntimeError, match="the terminal is gone"):
+        _ = host.run(writer)
+
+    try:
+        result = host.run(writer)
+    except ContractValidationError as error:
+        # ``merge`` documents this stop for a merge that has no checkpoint.
+        assert "repository identity mismatch" in str(error)
+        return
+    assert [event.names for event in result.reworks] == [("src/long.py#long",)]
+    assert host.checkouts.integrated.count("left") == 1

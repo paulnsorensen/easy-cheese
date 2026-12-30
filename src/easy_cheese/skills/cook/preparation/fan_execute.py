@@ -146,6 +146,14 @@ class _PostmergeExecution:
     latest_review: ReviewResult | None = None
 
 
+@attrs.frozen
+class _StartedMerge:
+    """A host merge without a record, and the repository state from before it."""
+
+    curd_id: str
+    head: str
+    identity: str
+
 @attrs.define
 class _FanAdapters:
     """Host-owned Cook, acceptance-check, Age, and Cure adapters for one fan run."""
@@ -175,6 +183,7 @@ class _FanAdapters:
     curd_checkouts: CurdCheckouts | None = None
     checkouts: dict[str, Path] = attrs.field(factory=dict)
     history: RunHistory = attrs.field(factory=RunHistory)
+    merging: _StartedMerge | None = None
     # Guards the journal, the manifest, and the checkouts. Curds share them.
     lock: threading.RLock = attrs.field(factory=threading.RLock, eq=False, repr=False)
 
@@ -233,8 +242,9 @@ class _FanAdapters:
     def merge(self, curd: SemanticCurd) -> RunEvent | None:
         """Merge one passed curd, or return why it must run again.
 
-        A crash between the host merge and the checkpoint changes the repository
-        identity, so the next resume stops instead of merging the curd twice.
+        The journal names the merge before it starts. Until the merge has a record,
+        each checkpoint keeps the repository state from before it, so a resume after
+        a fault stops if the shared checkout changed, instead of merging twice.
         """
         assert self.curd_checkouts is not None
         checkout = self.checkout(curd)
@@ -266,7 +276,12 @@ class _FanAdapters:
             found = self._guard(curd, checkout)
             if isinstance(found, RunEvent):
                 return self._refuse(found)
+            self.merging = _StartedMerge(
+                curd.curd_id, _git_line(self.root, "rev-parse", "HEAD"), self._identity()
+            )
+            self._write_journal()
             self.curd_checkouts.integrate(curd, checkout)
+            self.merging = None
             self.record_event(RunEvent(RunEventKind.MERGE, curd.curd_id, names=found.names))
         return None
 
@@ -345,23 +360,30 @@ class _FanAdapters:
             self.record_event(event)
         return event
 
-    def write_manifest(self, refs: Sequence[ArtifactRef]) -> None:
+    def _identity(self) -> str:
+        """Return the repository state that a resume may continue from."""
+        if self.merging is not None:
+            return self.merging.identity
+        return _repository_identity(self.root, self.artifacts)
+
+    def write_manifest(self, refs: Sequence[ArtifactRef], identity: str | None = None) -> None:
         _ = _write_checkpoint_manifest(
             self.artifacts, self.run_id, self.plan, self.root, refs,
+            identity or self._identity(),
             isolated=self.curd_checkouts is not None,
         )
 
-    def checkpoint_manifest(self) -> None:
+    def checkpoint_manifest(self, identity: str | None = None) -> None:
         with self.lock:
             refs = [*self.committed_refs, *self.acceptance_refs]
             if self.journal_path.exists():
                 journal_ref = _path_ref(
-                    self.journal_path, artifact_id=f"{self.run_id}/results",
+                    self.journal_path, artifact_id=_journal_artifact_id(self.run_id),
                     role="curd-results",
                 )
                 refs = [item for item in refs if item.artifact_id != journal_ref.artifact_id]
                 refs.append(journal_ref)
-            self.write_manifest(refs)
+            self.write_manifest(refs, identity)
 
     def persist_result(self, result: CurdResult) -> None:
         with self.lock:
@@ -375,19 +397,22 @@ class _FanAdapters:
 
     def _write_journal(self) -> None:
         self.journal_path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(
-            self.journal_path,
-            canonical_bytes({
-                "request_id": self.run_id,
-                "results": tuple(
-                    self.journal_results[curd.curd_id]
-                    for curd in self.plan.curds
-                    if curd.curd_id in self.journal_results
-                ),
-                "events": tuple(self.history.events),
-            }),
-        )
-        self.checkpoint_manifest()
+        identity = self._identity()
+        payload: dict[str, object] = {
+            "request_id": self.run_id,
+            "results": tuple(
+                self.journal_results[curd.curd_id]
+                for curd in self.plan.curds
+                if curd.curd_id in self.journal_results
+            ),
+            "events": tuple(self.history.events),
+            "repository_identity": identity,
+        }
+        if self.merging is not None:
+            payload["merging"] = {"curd_id": self.merging.curd_id, "head": self.merging.head}
+        payload["digest"] = bytes_digest(canonical_bytes(payload))
+        atomic_write(self.journal_path, canonical_bytes(payload))
+        self.checkpoint_manifest(identity)
 
     def cook(self, curd: SemanticCurd) -> CurdResult:
         reworks = self.history.of(RunEventKind.REWORK, curd.curd_id)
@@ -890,13 +915,32 @@ def _require_committed(curd: SemanticCurd, checkout: Path) -> None:
         )
 
 
-def _load_history(journal: Path, *, isolated: bool) -> RunHistory:
-    """Load the events of an earlier part of this run."""
-    if not journal.exists():
-        return RunHistory()
+def _journal_artifact_id(run_id: str) -> str:
+    return f"{run_id}/results"
+
+
+def _load_journal(path: Path) -> dict[str, object] | None:
+    """Load the run journal and compare it with the digest that it carries.
+
+    A journal of an older version has no digest; the manifest reference covers it.
+    """
+    if not path.exists():
+        return None
     payload = _json_object(
-        cast(object, json.loads(journal.read_bytes())), "run journal must be an object"
+        cast(object, json.loads(path.read_bytes())), "run journal must be an object"
     )
+    content = {key: value for key, value in payload.items() if key != "digest"}
+    if "digest" in payload and payload["digest"] != bytes_digest(canonical_bytes(content)):
+        raise ContractValidationError(
+            f"run journal digest mismatch: {path} is damaged; restore it or start a fresh run"
+        )
+    return payload
+
+
+def _load_history(payload: Mapping[str, object] | None, *, isolated: bool) -> RunHistory:
+    """Load the events of an earlier part of this run."""
+    if payload is None:
+        return RunHistory()
     if "events" not in payload:
         if isolated:
             # Without events nothing says which curds are merged.
@@ -943,6 +987,7 @@ def _load_checkpoint_manifest(
     repository_identity: str | None = None,
     *,
     isolated: bool = False,
+    journal: Mapping[str, object] | None = None,
 ) -> tuple[ArtifactRef, ...]:
     path = _manifest_path(artifact_directory, run_id)
     if not path.exists():
@@ -953,24 +998,46 @@ def _load_checkpoint_manifest(
     )
     if payload.get("run_id") != run_id or payload.get("plan_id") != plan.plan_id or payload.get("plan_digest") != plan.digest:
         raise ContractValidationError("checkpoint manifest identity mismatch")
-    expected_identity = repository_identity or _repository_identity(repository_root, artifact_directory)
-    if payload.get("repository_identity") != expected_identity:
-        raise ContractValidationError("checkpoint manifest repository identity mismatch")
-    # After such a change, a dependent could start without the code of its
-    # passed prerequisite. A manifest without the field is a shared-checkout run.
-    if payload.get("curd_checkouts", False) is not isolated:
-        raise _changed_checkouts(isolated=isolated)
     references = _json_list(payload.get("references"), "checkpoint manifest references must be a list")
     marker = payload.get("commit_marker")
     expected_marker = bytes_digest(canonical_bytes(references)).removeprefix("sha256:")
     if marker != expected_marker:
         raise ContractValidationError("checkpoint manifest commit marker mismatch")
-    validated: list[ArtifactRef] = []
-    for raw in references:
-        ref = _artifact_from_json(raw)
+    refs = [_artifact_from_json(raw) for raw in references]
+    recorded_identity = payload.get("repository_identity")
+    if journal is not None and "digest" in journal:
+        # The journal is written first, so a crash can leave the manifest one
+        # write behind. Then only the journal knows the last accepted state.
+        journal_id = _journal_artifact_id(run_id)
+        latest = bytes_digest(canonical_bytes(journal))
+        if not any(ref.artifact_id == journal_id and ref.digest == latest for ref in refs):
+            recorded_identity = journal.get("repository_identity")
+        refs = [ref for ref in refs if ref.artifact_id != journal_id]
+    expected_identity = repository_identity or _repository_identity(repository_root, artifact_directory)
+    if recorded_identity != expected_identity:
+        raise ContractValidationError(
+            "checkpoint manifest repository identity mismatch" + _unfinished_merge(journal)
+        )
+    # After such a change, a dependent could start without the code of its
+    # passed prerequisite. A manifest without the field is a shared-checkout run.
+    if payload.get("curd_checkouts", False) is not isolated:
+        raise _changed_checkouts(isolated=isolated)
+    for ref in refs:
         _validate_manifest_ref(artifact_directory, ref)
-        validated.append(ref)
-    return tuple(validated)
+    return tuple(refs)
+
+
+def _unfinished_merge(journal: Mapping[str, object] | None) -> str:
+    """Tell the user what to do about a merge that started and has no record."""
+    if journal is None or journal.get("merging") is None:
+        return ""
+    merging = _json_object(journal["merging"], "unfinished merge must be an object")
+    return (
+        f": the merge of {merging.get('curd_id')} did not finish, and the shared checkout"
+        + " changed. The merge can be incomplete. Return the shared checkout to commit"
+        + f" {merging.get('head')} with the files it had before the merge, then resume;"
+        + " or start a fresh run."
+    )
 
 
 def _write_checkpoint_manifest(
@@ -1385,9 +1452,10 @@ def _execute_fan_locked(
         artifacts.resolve(),
         artifacts.resolve() / "execution" / f"{_path_component(run_id)}.json",
     )
+    journal = _load_journal(journal_path)
     checkpoint_refs = _load_checkpoint_manifest(
         artifacts, run_id, plan, root, repository_identity,
-        isolated=curd_checkouts is not None,
+        isolated=curd_checkouts is not None, journal=journal,
     )
     if not fan_run_exists(artifacts, run_id):
         # A one-curd run without checkouts writes the journal but no manifest.
@@ -1395,7 +1463,7 @@ def _execute_fan_locked(
             raise _changed_checkouts(isolated=True)
         if results:
             raise ContractValidationError("accepted results require a checkpoint manifest")
-    history = _load_history(journal_path, isolated=curd_checkouts is not None)
+    history = _load_history(journal, isolated=curd_checkouts is not None)
     lost = sorted(history.merged().intersection(selected) - set(results or ()))
     if lost:
         raise ContractValidationError(
@@ -1488,7 +1556,9 @@ def _execute_fan_locked(
     refs: list[ArtifactRef] = list(adapters.acceptance_refs)
     journal_path = adapters.journal_path
     if journal_path.exists():
-        refs.append(_path_ref(journal_path, artifact_id=f"{run_id}/results", role="curd-results"))
+        refs.append(_path_ref(
+            journal_path, artifact_id=_journal_artifact_id(run_id), role="curd-results"
+        ))
     for _scope_key, state in outcome.scope_states.items():
         scope_id = state.scope.scope_id
         state_path = scope_state_path(artifacts, state.scope)
