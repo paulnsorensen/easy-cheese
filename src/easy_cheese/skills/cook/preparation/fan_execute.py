@@ -354,7 +354,8 @@ class _FanAdapters:
                 reads[path] = commit, read_changes(path, head, declared, commit=commit)
             return reads[path][1]
 
-        if not read(checkout, self._declared(curd.curd_id)).undeclared:
+        # A refusal can name this curd, but only the approved plan declares its writes.
+        if not read(checkout, {write.name for write in curd.writes}).undeclared:
             return
         with self.lock:
             paths = [

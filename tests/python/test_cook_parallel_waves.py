@@ -1792,6 +1792,47 @@ def test_one_refusal_names_every_curd_that_shares_a_write(
     assert host.events()[-2:] == [("start", "wide"), ("merge", "wide")]
     assert host.shared() == dict.fromkeys(owners.values(), "wide")
 
+def test_a_refusal_does_not_declare_the_name_for_the_curds_that_it_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only the approved plan declares a write, so a named curd is still compared."""
+    host = _Host.build(tmp_path, _curd("named"), _declaring("owner", "one"), _curd("late"))
+    host.add_shared("one")
+    watched = _watch_journal(monkeypatch)
+    named_changed = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "late":
+            _await(named_changed)
+            watched.await_entry("start", "owner")
+        elif curd_id == "owner":
+            with watched.changed:
+                assert watched.changed.wait_for(
+                    lambda: bool({("rework", "named"), ("merge", "named")} & watched.entries),
+                    TIMEOUT,
+                )
+        _set_function(checkout, "one", curd_id)
+        if curd_id == "named":
+            named_changed.set()
+            watched.await_reworks(1)
+        return _writer(context)
+
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    assert [
+        (event.curd_id, [item.other_curd_id for item in event.conflicts])
+        for event in result.reworks
+    ] == [("late", ["named", "owner"]), ("named", ["owner"])]
+    # A redo starts from the merged code, so that code does not refuse it again.
+    assert host.events()[-5:] == [
+        ("merge", "owner"), ("start", "named"), ("merge", "named"),
+        ("start", "late"), ("merge", "late"),
+    ]
+    assert host.shared() == {"one": "late"}
+
+
 
 @pytest.mark.parametrize("passes", [False, True])
 def test_the_check_of_a_merge_turn_is_saved(tmp_path: Path, passes: bool) -> None:

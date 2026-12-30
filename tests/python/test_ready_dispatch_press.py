@@ -473,3 +473,27 @@ def test_a_resume_after_a_kill_loses_and_repeats_nothing(
         cwd=host.repo, check=True, capture_output=True, text=True,
     ).stdout.splitlines()
     assert sorted(log) == ["add shared", "base", "change one", "change one", "change two"]
+
+
+def test_curds_that_one_refusal_names_are_still_compared_with_each_other(
+    tmp_path: Path,
+) -> None:
+    """All three curds run at once and change one function without a declaration."""
+    lines = {"a": 1, "b": 5, "c": 9}
+    host = _Host.build(tmp_path, *map(_curd, lines))
+    _add_long(host)
+    committed = threading.Barrier(len(lines))
+
+    def writer(context: Mapping[str, object]) -> CurdResultWriterView:
+        name = _curd_id(context)
+        _change_line(_checkout(context), lines[name], name)
+        if not context.get("rework"):
+            _ = committed.wait(TIMEOUT)
+        return _writer(context)
+
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    # Only the first curd that merges had no other change under it.
+    first = host.checkouts.integrated[0]
+    assert {event.curd_id for event in result.reworks} == set(lines) - {first}
