@@ -1431,3 +1431,20 @@ def test_a_python_symbol_is_a_dotted_name(name: str) -> None:
 )
 def test_other_languages_keep_their_symbol_forms(name: str) -> None:
     assert SymbolWrite(name, SymbolState.NEW).name == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "src/a\x00.py",
+        "src/a.py#f\x00",
+        "docs/guide.md#Install\x07now",
+        "docs/guide\n.md",
+        "main.go#Open\tBox",
+        "src/a\x7f.ts#open",
+        "docs/guide.md#Next\x85line",
+    ],
+)
+def test_a_name_has_no_control_characters(name: str) -> None:
+    with pytest.raises(ValueError, match="control character"):
+        _ = SymbolWrite(name, SymbolState.NEW)

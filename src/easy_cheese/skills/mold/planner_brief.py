@@ -75,7 +75,7 @@ def planner_brief(request: str) -> dict[str, object]:
             "objective": "Copy the request objective exactly into payload.plan.objective. Do not paraphrase or repair a returned objective.",
             "disposition": "Complete has a plan and no reason or unresolved_work. Partial has a plan and omitted_work uncertainty only, with no reason. Blocked has no plan, and names unresolved_work and reason.",
             "ownership": "Normalize scope paths. Curds may share a file or a scope path. Each curd states writes, provides, and needs; never state dependencies. The host derives the dependencies and the exclusions from them.",
-            "names": "A name is path#symbol, or a whole file path. A symbol is a Python definition such as Class.method, or a Markdown heading. An import line is not a symbol. Name the whole file for any other language.",
+            "names": "A name is path#symbol, or a whole file path. A symbol is a Python definition such as Class.method, or a Markdown heading. An import line is not a symbol. Name the whole file for any other language. A symbolic link's name means the link itself. A curd that changes the content behind it must name the real file.",
             "writes": "List every name that the curd edits, each with state existing or new against the base code. Each name has one state.",
             "provides": "List each name that the curd creates or changes and another curd can need. At most one curd provides a name.",
             "needs": "List each name that the curd reads and cannot finish without. Another curd must provide it, or the base code must have it. A need makes a dependency only when it is the same string as a provides entry of another curd, so copy that string exactly. Needs must not form a loop.",

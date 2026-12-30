@@ -367,6 +367,8 @@ def _symbol_name(
 ) -> None:
     _bounded_string(instance, attribute, value)
     assert isinstance(value, str)
+    if any(unicodedata.category(character) == "Cc" for character in value):
+        raise ValueError(f"{attribute.name} must not contain a control character")
     path, separator, symbol = value.partition("#")
     if (
         path in {"", ".", ".."}

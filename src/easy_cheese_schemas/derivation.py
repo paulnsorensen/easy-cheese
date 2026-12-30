@@ -315,8 +315,9 @@ def _shared_claim(
     if not common:
         return None
     shared = ".".join(common)
-    # Two members of one class are separate, unless the base lacks the class:
-    # then both curds must create it.
+    # Two members of one class are separate, unless the base lacks the class.
+    # Then their writers take turns, as writers of a new file do (AC-5), even
+    # when another curd creates the class.
     contains = len(common) == min(len(parts), len(other_parts))
     held = any(f"{name}.".startswith(f"{shared}.") for name in file.symbols)
     if contains or not held:
