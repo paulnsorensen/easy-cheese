@@ -22,7 +22,9 @@ from typing import IO, cast
 from easy_cheese.shared.source_facts import (
     PYTHON_SUFFIXES,
     collect_source_facts,
+    read_definition_names,
     read_symbol_lines,
+    read_uncommitted,
 )
 from easy_cheese_schemas.contracts import CurdPlan, SymbolState
 from easy_cheese_schemas.derivation import split_name
@@ -56,6 +58,8 @@ class SymbolCallers:
     name: str
     callers: tuple[Caller, ...]
     omitted: int
+    empty: str
+    """What to say when no caller is left to list."""
 
 
 @dataclass(frozen=True)
@@ -87,15 +91,24 @@ def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerLi
         raise CallerListMissing(f"{TOOL} is not installed")
     deadline = time.monotonic() + TOTAL_SECONDS
     _require_current_graph(_run(program, deadline, "status", "--repo", str(root), "--json"))
+    changed = read_uncommitted(str(root))
+    _require_committed_source(root, changed)
     written = {split_name(write.name) for curd in plan.curds for write in curd.writes}
-    symbols: list[SymbolCallers] = []
-    unknown: list[str] = []
-    # The graph matches HEAD, so the call lines are lines of HEAD.
+    facts = collect_source_facts(str(root), [split_name(name)[0] for name in names])
+
+    # The graph matches HEAD, so its call lines are lines of HEAD. A changed
+    # test or prose file is the exception, and its lines are not read.
     def head_lines(path: str) -> Mapping[int, tuple[str, ...]] | None:
-        return read_symbol_lines(str(root), "HEAD", path)
+        return None if path in changed else read_symbol_lines(str(root), "HEAD", path)
+
+    def head_definitions(path: str) -> Mapping[str, int]:
+        return read_definition_names(str(root), "HEAD", path) or {}
 
     lines = cache(head_lines)
-    for name in names:
+    definitions = cache(head_definitions)
+
+    @cache
+    def query(name: str) -> dict[str, object] | None:
         path, symbol = split_name(name)
         target = f"{root}/{path}::{symbol}"
         answer = _run(program, deadline, "query", "callers_of", target, "--repo", str(root))
@@ -103,12 +116,57 @@ def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerLi
         # With no node for the target, the tool searches by keyword and can
         # answer for one other node. Only the requested target counts.
         if status == "ok" and answer.get("target") == target:
-            symbols.append(_symbol_callers(name, answer, root, written, lines))
-        elif status in ("ok", "not_found", "ambiguous"):
-            unknown.append(name)
+            return answer
+        if status in ("ok", "not_found", "ambiguous"):
+            return None
+        raise _unreadable()
+
+    symbols: list[SymbolCallers] = []
+    unknown: dict[str, None] = {}
+    for name in names:
+        path, symbol = split_name(name)
+        defined = definitions(path)
+        # A change to a class also reaches the callers of its methods.
+        members = sorted(
+            member
+            for member in facts[path].symbols or ()
+            if member.startswith(f"{symbol}.") and member.rpartition(".")[2] in defined
+        )
+        queried = (name, *(f"{path}#{member}" for member in members))
+        answers: list[dict[str, object]] = []
+        for item in queried:
+            answer = query(item)
+            if answer is None:
+                unknown[item] = None
+            else:
+                answers.append(answer)
+        if not answers:
+            continue
+        bare = (split_name(item)[1] or "" for item in queried)
+        if any(defined.get(part.rpartition(".")[2], 0) > 1 for part in bare):
+            empty = "not known: the file defines this name more than once"
+        elif len(answers) < len(queried) or any(map(_is_doubtful, answers)):
+            empty = "none found; the graph can miss callers"
         else:
-            raise _unreadable()
+            empty = "none"
+        symbols.append(_symbol_callers(name, answers, root, written, lines, empty))
     return CallerList(tuple(symbols), tuple(unknown))
+
+
+def _is_doubtful(answer: dict[str, object]) -> bool:
+    """The tool marks an answer unless it can call its zero a real absence."""
+    note = answer.get("confidence")
+    return note is not None and "is a real absence" not in str(note)
+
+
+def _require_committed_source(root: Path, changed: tuple[str, ...]) -> None:
+    """The graph reads the working tree, and the call lines are read at HEAD."""
+    facts = collect_source_facts(str(root), changed)
+    if any(fact.source for fact in facts.values()):
+        raise CallerListMissing(
+            "the checkout has uncommitted changes in source files;"
+            + " commit them or build the graph again from a clean checkout"
+        )
 
 
 def _require_current_graph(status: dict[str, object]) -> None:
@@ -170,25 +228,29 @@ def _unreadable() -> CallerListMissing:
 
 def _symbol_callers(
     name: str,
-    answer: dict[str, object],
+    answers: list[dict[str, object]],
     root: Path,
     written: set[tuple[str, str | None]],
     lines: _Lines,
+    empty: str,
 ) -> SymbolCallers:
-    results = answer.get("results")
-    omitted = answer.get("results_omitted", 0)
-    if not isinstance(results, list) or not isinstance(omitted, int):
-        raise _unreadable()
     callers: dict[tuple[str, str | None], Caller] = {}
-    for item in cast(list[object], results):
-        caller, claims = _caller(item, root, lines)
-        if _is_written(caller.path, claims, written):
-            continue
-        key = (caller.path, caller.symbol)
-        # The graph gives one result for each call site.
-        if key not in callers or callers[key].name_only:
-            callers[key] = caller
-    return SymbolCallers(name, tuple(callers.values()), omitted)
+    total = 0
+    for answer in answers:
+        results = answer.get("results")
+        omitted = answer.get("results_omitted", 0)
+        if not isinstance(results, list) or not isinstance(omitted, int):
+            raise _unreadable()
+        total += omitted
+        for item in cast(list[object], results):
+            caller, claims = _caller(item, root, lines)
+            if _is_written(caller.path, claims, written):
+                continue
+            key = (caller.path, caller.symbol)
+            # The graph gives one result for each call site.
+            if key not in callers or callers[key].name_only:
+                callers[key] = caller
+    return SymbolCallers(name, tuple(callers.values()), total, empty)
 
 
 def _caller(item: object, root: Path, lines: _Lines) -> tuple[Caller, tuple[str, ...]]:

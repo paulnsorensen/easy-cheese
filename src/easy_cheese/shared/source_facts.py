@@ -10,6 +10,7 @@ import ast
 import re
 import subprocess
 import sys
+from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from enum import Enum
 from fnmatch import fnmatchcase
@@ -168,6 +169,52 @@ def read_symbol_lines(
     name of its own, so its lines belong to the outer function. ``None`` means
     that ``path`` is not a Python file that can be read at ``revision``.
     """
+    module = _python_module(repository, revision, path)
+    if module is None:
+        return None
+    lines: dict[int, tuple[str, ...]] = {}
+    _mark(module.body, "", lines)
+    return lines
+
+
+def read_definition_names(
+    repository: str, revision: str, path: str
+) -> Mapping[str, int] | None:
+    """Count the functions and classes of each bare name, at any depth.
+
+    ``None`` means that ``path`` is not a Python file that can be read.
+    """
+    module = _python_module(repository, revision, path)
+    if module is None:
+        return None
+    return Counter(
+        node.name
+        for node in ast.walk(module)
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+    )
+
+
+def read_uncommitted(repository: str) -> tuple[str, ...]:
+    """Name the tracked paths whose index or working tree differs from HEAD."""
+    root = require_checkout(repository)
+    output = _git(
+        root,
+        # Do not write the index of the user's checkout.
+        "--no-optional-locks",
+        "status",
+        "-z",
+        "--porcelain",
+        "--no-renames",
+        "--untracked-files=no",
+    )
+    if output is None:
+        raise SourceFactsError(f"cannot read the status of {str(root)!r}")
+    records = output.decode("utf-8", "surrogateescape").split("\0")
+    # Each record is two status letters, a space and the path.
+    return tuple(record[3:] for record in records if record)
+
+
+def _python_module(repository: str, revision: str, path: str) -> ast.Module | None:
     root = require_checkout(repository)
     _require_revision(root, revision)
     _, entry = _Tree(root, revision).find(path)
@@ -181,12 +228,10 @@ def read_symbol_lines(
     content = _git(root, "cat-file", "blob", entry.oid)
     if content is None:
         raise SourceFactsError(f"cannot read {path!r} at {revision!r}")
-    lines: dict[int, tuple[str, ...]] = {}
     try:
-        _mark(ast.parse(decode_source(content)).body, "", lines)
+        return ast.parse(decode_source(content))
     except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError):
         return None
-    return lines
 
 
 def _mark(
@@ -468,7 +513,9 @@ __all__ = [
     "PYTHON_SUFFIXES",
     "SourceFactsError",
     "collect_source_facts",
+    "read_definition_names",
     "read_symbol_lines",
     "read_symbols",
+    "read_uncommitted",
     "require_checkout",
 ]

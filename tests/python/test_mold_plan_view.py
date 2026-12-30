@@ -539,3 +539,90 @@ def test_mold_docs_pass_the_base_checkout(name: str) -> None:
     assert documented, f"the Mold docs must show how to run {name}"
     for line in documented:
         assert "--base" in line, line
+
+
+def test_view_lists_the_callers_of_each_member_of_a_written_class(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", ["src/app/publish.py#Store"], [], [])])
+    caller = _result(repo, "src/app/caller.py", "main", 2)
+    directory = _bin(tmp_path, monkeypatch, _fresh(repo, **{"Store.save": _answer(caller)}))
+    view = _view(plan, repo, capsys)
+    assert "  Store:\n    - src/app/caller.py#main line 2\n" in view, view
+    assert view.count("  Store") == 1, view
+    calls = (directory / "calls.log").read_text(encoding="utf-8").splitlines()
+    arguments = [cast(list[str], json.loads(call)) for call in calls]
+    queried = [args[2].partition("::")[2] for args in arguments if args[0] == "query"]
+    assert queried == ["Store", "Store.save"]
+
+
+def test_view_names_a_class_member_that_the_graph_does_not_hold(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", ["src/app/publish.py#Store"], [], [])])
+    missing = {"stdout": {"status": "not_found"}}
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, **{"Store.save": missing}))
+    view = _view(plan, repo, capsys)
+    assert "    - none found; the graph can miss callers" in view, view
+    assert "(the graph does not hold the name): Store.save" in view, view
+
+
+@pytest.mark.parametrize(
+    ("confidence", "line"),
+    [
+        ("callers can be missing here", "    - none found; the graph can miss callers"),
+        ("the graph is current, so this 0 is a real absence", "    - none"),
+    ],
+)
+def test_view_says_none_only_when_the_tool_does_not_doubt_it(
+    confidence: str,
+    line: str,
+    tmp_path: Path,
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    stdout: dict[str, object] = {
+        "status": "ok",
+        "results": [],
+        "results_omitted": 0,
+        "confidence": confidence,
+    }
+    answer = {"stdout": stdout}
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=answer))
+    view = _view(plan, repo, capsys)
+    assert line in view.splitlines(), view
+
+
+def test_view_ignores_untracked_files_and_edited_prose(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _ = (repo / "README.md").write_text("# Base\n", encoding="utf-8")
+    _ = _git(repo, "add", "-A")
+    _ = _git(repo, "commit", "-qm", "readme")
+    _ = (repo / "README.md").write_text("# Edited\n", encoding="utf-8")
+    _ = (repo / "src/app/scratch.py").write_text("x = 1\n", encoding="utf-8")
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo))
+    view = _view(plan, repo, capsys)
+    assert not _notices(view), view
+    assert "Callers that no curd writes:" in view, view
+
+
+def test_view_does_not_read_lines_of_an_edited_test_file_at_head(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = repo / "tests/test_publish.py"
+    path.parent.mkdir()
+    _ = path.write_text("def written():\n    return 0\n", encoding="utf-8")
+    _ = _git(repo, "add", "-A")
+    _ = _git(repo, "commit", "-qm", "test")
+    writes = [_POINTER, "tests/test_publish.py#written"]
+    plan = _plan_file(tmp_path, repo, [_curd("writer", writes, [], [])])
+    _ = path.write_text("def caller():\n    publish_pointer()\n", encoding="utf-8")
+    caller = _result(repo, "tests/test_publish.py", "caller", 2)
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(caller)))
+    view = _view(plan, repo, capsys)
+    assert not _notices(view), view
+    assert "tests/test_publish.py#caller line 2" in view, view

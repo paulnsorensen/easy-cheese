@@ -271,3 +271,63 @@ def test_view_keeps_a_caller_in_a_file_that_python_cannot_read(
     _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(caller)))
     view = _view(plan, repo, capsys)
     assert f"{path}#load line 1" in view, view
+
+
+@pytest.mark.parametrize(
+    ("base", "tree"),
+    [
+        pytest.param(
+            "def written():\n    return 0\n\n\ndef caller():\n    return publish_pointer()\n",
+            "def caller():\n    return publish_pointer()\n\n\ndef written():\n    return 0\n",
+            id="caller-moved-above-the-written-function",
+        ),
+        pytest.param(
+            "def caller():\n    return publish_pointer()\n\n\ndef written():\n    x = 1\n    return x\n",
+            "import os\nimport re\n\n\ndef caller():\n    return publish_pointer()\n\n\ndef written():\n    x = 1\n    return x\n",
+            id="lines-added-above-reach-a-written-function",
+        ),
+        pytest.param(
+            "def caller():\n    return publish_pointer()\n\n\ndef bystander():\n    x = 1\n    return x\n\n\n"
+            + "def written():\n    return 0\n",
+            "import os\nimport re\n\n\ndef caller():\n    return publish_pointer()\n\n\ndef bystander():\n"
+            + "    x = 1\n    return x\n\n\ndef written():\n    return 0\n",
+            id="lines-added-above-reach-another-function",
+        ),
+    ],
+)
+def test_view_gives_one_notice_for_a_source_file_with_uncommitted_edits(
+    base: str,
+    tree: str,
+    tmp_path: Path,
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = _committed(repo, base)
+    plan = _plan_file(
+        tmp_path, repo, [_curd("writer", [_POINTER, "src/app/user.py#written"], [], [])]
+    )
+    # The graph is built from the working tree at the same commit, so it reads as fresh.
+    _ = path.write_text(tree, encoding="utf-8")
+    number = tree.splitlines().index("    return publish_pointer()") + 1
+    caller = _result(repo, "src/app/user.py", "caller", number - 1, call_site={"line": number})
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(caller)))
+    view = _view(plan, repo, capsys)
+    assert view.count(MISSING) == 1, view
+    assert "uncommitted changes" in view, view
+    assert "    - " not in view, view
+
+
+def test_view_does_not_say_none_for_a_name_that_is_defined_twice(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _ = _committed(
+        repo,
+        "import sys\n\nif sys.platform == 'x':\n    def pick():\n        return 1\n"
+        + "else:\n    def pick():\n        return 2\n\n\ndef user():\n    return pick()\n",
+    )
+    plan = _plan_file(tmp_path, repo, [_curd("writer", ["src/app/user.py#pick"], [], [])])
+    # code-review-graph 2.4.0.1 links ``pick()`` to neither definition and answers with no result.
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, pick=_answer()))
+    view = _view(plan, repo, capsys)
+    assert "    - none" not in view, view

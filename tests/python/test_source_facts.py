@@ -10,8 +10,10 @@ import pytest
 from easy_cheese.shared.source_facts import (
     SourceFactsError,
     collect_source_facts,
+    read_definition_names,
     read_symbol_lines,
     read_symbols,
+    read_uncommitted,
     require_checkout,
 )
 
@@ -434,3 +436,33 @@ def test_a_heading_after_a_fence_stays_visible(
     repository = _checkout(tmp_path / "repo", {"notes.md": document})
 
     assert list(read_symbols(repository, "HEAD", "notes.md") or {}) == ["Later"]
+
+
+def test_definition_names_count_every_function_and_class(tmp_path: Path) -> None:
+    module = (
+        "def helper():\n    pass\n\n\ndef outer():\n    def helper():\n        pass\n\n\n"
+        + "class Box:\n    size = 1\n\n    async def open(self):\n        pass\n"
+    )
+    repository = _checkout(tmp_path / "repo", {"a.py": module, "b.py": "def (\n"})
+
+    names = read_definition_names(repository, "HEAD", "a.py")
+
+    assert names == {"helper": 2, "outer": 1, "Box": 1, "open": 1}
+    assert read_definition_names(repository, "HEAD", "b.py") is None
+
+
+def test_uncommitted_paths_are_the_tracked_ones_that_differ_from_head(tmp_path: Path) -> None:
+    files = {"edited.py": "a = 1\n", "staged.py": "a = 1\n", "gone.py": "a = 1\n", "same.py": "a = 1\n"}
+    repository = _checkout(tmp_path / "repo", files)
+    root = Path(repository)
+    assert read_uncommitted(repository) == ()
+
+    _ = (root / "edited.py").write_text("a = 2\n", encoding="utf-8")
+    _ = (root / "staged.py").write_text("a = 2\n", encoding="utf-8")
+    _git(root, "add", "staged.py")
+    (root / "gone.py").unlink()
+    _ = (root / "new file.py").write_text("a = 1\n", encoding="utf-8")
+    _git(root, "add", "new file.py")
+    _ = (root / "untracked.py").write_text("a = 1\n", encoding="utf-8")
+
+    assert sorted(read_uncommitted(repository)) == ["edited.py", "gone.py", "new file.py", "staged.py"]

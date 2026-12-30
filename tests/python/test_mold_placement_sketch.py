@@ -50,11 +50,11 @@ class TestSketchIsPlacement:
         assert "Three consumers print this block" in body
 
     def test_curd_count_reads_footprints_from_the_typed_plan(self) -> None:
-        body = _text(SKILLS / "mold" / "references" / "curd-count.md")
-        assert "compares the file footprint of each curd's `scope` in the typed `CurdPlan`" in body
+        body = " ".join(_text(SKILLS / "mold" / "references" / "curd-count.md").split())
+        assert "states `writes`, `provides`, and `needs`, and the host derives the dependencies and the exclusions from them" in body
         assert "not a question for the user" in body
-        assert "`## Interface sketches` itself carries no file paths" in body
-        assert "file footprints\ncaptured in `## Interface sketches`" not in body
+        assert "`plan-view` shows the result before the Cook choice" in body
+        assert "file footprints captured in `## Interface sketches`" not in body
 
     def test_voice_depth_rule_stops_at_the_public_signature(self) -> None:
         body = _text(SKILLS / "age" / "references" / "voice.md")
