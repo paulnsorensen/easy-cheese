@@ -198,3 +198,76 @@ def test_view_tells_apart_the_new_classes_of_two_files(
     view = _view(plan, repo, capsys)
     line = next(line for line in view.splitlines() if "as curd-second" in line)
     assert "src/app/publish.py" in line and "src/app/commands.py" in line, line
+
+
+def _committed(repo: Path, body: str) -> Path:
+    path = repo / "src/app/user.py"
+    _ = path.write_text(body, encoding="utf-8")
+    _ = _git(repo, "add", "-A")
+    _ = _git(repo, "commit", "-qm", "user")
+    return path
+
+
+_POSITIONS = (
+    "@wrap(publish_pointer())\ndef decorated():\n    pass\n\n\n"
+    + "def defaulted(value=publish_pointer()):\n    return value\n\n\n"
+    + "HOOK = lambda: publish_pointer()\n\n"
+    + "ITEMS = [publish_pointer() for _ in range(2)]\n\n\n"
+    + "class Conf:\n    value = publish_pointer()\n\n\n"
+    + "def multi():\n    return max(\n        publish_pointer(),\n        1,\n    )\n\n\n"
+    + "publish_pointer()\n"
+)
+
+
+def test_view_names_the_definition_that_holds_each_call_line(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _ = _committed(repo, _POSITIONS)
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    lines = _POSITIONS.splitlines()
+    calls = [number for number, text in enumerate(lines, 1) if "publish_pointer()" in text]
+    results = [_result(repo, "src/app/user.py", None, number, call_site={"line": number}) for number in calls]
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(*results)))
+    view = _view(plan, repo, capsys)
+    names = ("decorated", "defaulted", "HOOK", "ITEMS", "Conf.value", "multi")
+    for name, number in zip(names, calls[:-1], strict=True):
+        assert f"src/app/user.py#{name} line {number}" in view, view
+    assert f"src/app/user.py (module level) line {calls[-1]}" in view, view
+
+
+@pytest.mark.parametrize("line", [0, -3, "2", None])
+def test_view_keeps_a_caller_whose_call_line_is_unusable(
+    line: object,
+    tmp_path: Path,
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _ = _committed(repo, "def written():\n    return publish_pointer()\n")
+    plan = _plan_file(
+        tmp_path, repo, [_curd("writer", [_POINTER, "src/app/user.py#written"], [], [])]
+    )
+    odd = _result(repo, "src/app/user.py", "elsewhere", 1, call_site={"line": line})
+    odd["line_start"] = line
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(odd)))
+    view = _view(plan, repo, capsys)
+    assert "src/app/user.py#elsewhere" in view, view
+
+
+@pytest.mark.parametrize("path", ["web/user.ts", "src/app/broken.py"])
+def test_view_keeps_a_caller_in_a_file_that_python_cannot_read(
+    path: str,
+    tmp_path: Path,
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    _ = (repo / path).write_text("def (\n", encoding="utf-8")
+    _ = _git(repo, "add", "-A")
+    _ = _git(repo, "commit", "-qm", "odd")
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    caller = _result(repo, path, "load", 1)
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(caller)))
+    view = _view(plan, repo, capsys)
+    assert f"{path}#load line 1" in view, view
