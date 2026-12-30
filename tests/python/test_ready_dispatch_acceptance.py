@@ -139,6 +139,7 @@ def test_a_planned_change_runs_without_waiting_for_a_slow_curd(
     started_beside_slow: list[bool] = []
     seen_by_same: list[str] = []
     briefs: list[object] = []
+    told: dict[str, tuple[object, object, object]] = {}
 
     def write(checkout: Path, name: str, content: str) -> None:
         _ = (checkout / "src" / name).write_text(content, encoding="utf-8")
@@ -148,6 +149,7 @@ def test_a_planned_change_runs_without_waiting_for_a_slow_curd(
     def writer(context: Mapping[str, object]) -> object:
         checkout = Path(cast(str, context["repository_root"]))
         curd_id = checkout.name.removeprefix("agent-")
+        told[curd_id] = (context.get("writes"), context.get("provides"), context.get("needs"))
         if curd_id == "slow":
             started_beside_slow.append(next_started.wait(TIMEOUT))
             _set_function(checkout, "save", "slow")
@@ -169,6 +171,7 @@ def test_a_planned_change_runs_without_waiting_for_a_slow_curd(
 
     result = host.run(writer)
 
+    assert told == {curd.curd_id: (curd.writes, curd.provides, curd.needs) for curd in plan.curds}
     assert started_beside_slow == [True], "next did not start while slow was running"
     events = host.events()
     assert events.index(("start", "next")) < events.index(("merge", "slow"))

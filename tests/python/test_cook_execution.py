@@ -65,6 +65,8 @@ from easy_cheese_schemas.contracts import (
     ReviewResultWriterView,
     RemediationScopeKey,
     SemanticCurd,
+    SymbolState,
+    SymbolWrite,
     UncertaintyScope,
 )
 from easy_cheese_schemas.mold_cook import MoldCookCoverage
@@ -733,7 +735,16 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
         filename="result.txt", media_type="text/plain",
     )
     evidence = EvidenceRef(evidence_id="result.txt", kind=EvidenceKind.SOURCE, artifact=result_artifact)
-    fixture = _full_fixture(tmp_path / "postmerge-cure", coverage_ids=("root", "leaf"), partial=False)
+    root = attrs.evolve(
+        _curd("root"),
+        writes=(SymbolWrite("src/root.py#run", SymbolState.NEW),),
+        provides=("src/root.py#run",),
+    )
+    leaf = attrs.evolve(_curd("leaf", dependencies=("root",)), needs=("src/root.py#run",))
+    fixture = _full_fixture(
+        tmp_path / "postmerge-cure", coverage_ids=("root", "leaf"), partial=False,
+        curds=(root, leaf),
+    )
     writer_calls: list[Mapping[str, object]] = []
     review_calls = [0]
     review_subjects: list[ArtifactRef] = []
@@ -756,6 +767,8 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
     assert review_subjects[3].artifact_id == "cook-plan/revision/1/postmerge-result/subject"
     assert review_subjects[3] != review_subjects[2]
     assert "confirmed_diagnosis" in writer_calls[-1]
+    # No curd waits for the aggregate Cure, so it gets no names.
+    assert [writer_calls[-1][key] for key in ("writes", "provides", "needs")] == [(), (), ()]
 
 
 def test_postmerge_writer_budget_checkpoint_preserves_blocked_result(

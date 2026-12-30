@@ -1800,6 +1800,10 @@ def _aggregate_curd(plan: CurdPlan, scopes: Mapping[str, _ScopeExecution]) -> Se
         outputs=("postmerge-result",),
         dependencies=(),
         criteria=criteria,
+        # Every curd is merged, so none waits for a name or can share one.
+        writes=(),
+        provides=(),
+        needs=(),
     )
 
 
