@@ -1293,13 +1293,20 @@ def _execute_fan_locked(
             raise _changed_checkouts(isolated=True)
         if reusable:
             raise ContractValidationError("accepted results require a checkpoint manifest")
-    # A curd without a reused result cooks again, which rewrites or deletes its
-    # files. The manifest must not pin them while the run is active; the final
-    # manifest collects them again.
-    kept = {f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")} | {
+    # Selected curds without a reused result can rewrite their files. Keep
+    # existing pins for passed curds outside this run without restoring them.
+    excluded_pins = {
         f"{run_id}/curd/{curd_id}/{name}"
-        for curd_id in reusable for name in ("state", "context")
+        for curd_id, result in journal_results.items()
+        if curd_id not in selected and result.disposition is CurdDisposition.PASSED
+        for name in ("state", "context")
     }
+    excluded_refs = [ref for ref in checkpoint.refs if ref.artifact_id in excluded_pins]
+    kept = (
+        excluded_pins
+        | {f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")}
+        | {f"{run_id}/curd/{curd_id}/{name}" for curd_id in reusable for name in ("state", "context")}
+    )
     committed_refs = [
         ref for ref in checkpoint.refs
         if ref.role == "acceptance-result" or ref.artifact_id in kept
@@ -1384,7 +1391,7 @@ def _execute_fan_locked(
     )
     _recover_excluded_holds(context, plan, indexed, selected)
     outcome = run_fan_locked(plan, context, selected=selected, results=reusable)
-    refs: list[ArtifactRef] = list(adapters.acceptance_refs)
+    refs: list[ArtifactRef] = [*adapters.acceptance_refs, *excluded_refs]
     journal_path = adapters.journal_path
     if journal_path.exists():
         refs.append(_path_ref(journal_path, artifact_id=f"{run_id}/results", role="curd-results"))

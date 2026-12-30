@@ -950,6 +950,91 @@ def test_execute_fan_holds_disputed_findings_across_resume(
         )
 
 
+@pytest.mark.parametrize("pin", ("state", "context"))
+@pytest.mark.parametrize("interrupt", (False, True), ids=("complete", "interrupted"))
+def test_narrowed_fan_keeps_pins_for_excluded_passed_curd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pin: str, interrupt: bool,
+) -> None:
+    root = tmp_path / "fan"
+    run_id = "cook-plan-cook-request"
+    manifest = root / "execution" / f"{hashlib.sha256(run_id.encode()).hexdigest()}-manifest.json"
+    leaf_pin_ids = (f"{run_id}/curd/leaf/state", f"{run_id}/curd/leaf/context")
+    result_ref = _write_ref(
+        tmp_path, b"verified\n", artifact_id="result", role="evidence",
+        filename="result.txt", media_type="text/plain",
+    )
+    evidence = EvidenceRef("result.txt", EvidenceKind.SOURCE, result_ref)
+    fixture = _full_fixture(
+        root, coverage_ids=("root", "leaf"), partial=True,
+        curds=(_curd("root"), _curd("leaf", dependencies=("root",)), _curd("sibling")),
+    )
+    writer_calls: list[Mapping[str, object]] = []
+    kwargs: ExecuteBoundPlanKwargs = {
+        "artifact_root": root, "repository_root": tmp_path,
+        "dispatch_writer": _postmerge_writer(writer_calls), "dispatch_review": _review,
+        "dispatch_diagnosis": _diagnosis, "dispatch_press": _green_press,
+        "dispatch_acceptance": _passing_acceptance(evidence), "evidence": {"result.txt": evidence},
+    }
+
+    def leaf_pins(raw: bytes) -> list[dict[str, str]]:
+        payload = cast(dict[str, object], json.loads(raw))
+        references = cast(list[dict[str, str]], payload["references"])
+        return sorted(
+            (ref for ref in references if ref["artifact_id"] in leaf_pin_ids),
+            key=lambda ref: ref["artifact_id"],
+        )
+
+    initial = _execute(fixture, **kwargs)
+    assert initial.completed_curds == ("root", "leaf")
+    saved_pins = leaf_pins(manifest.read_bytes())
+    assert sorted(ref["artifact_id"] for ref in saved_pins) == sorted(leaf_pin_ids)
+
+    manifest_writes: list[bytes] = []
+
+    def observe_manifest_write(path: Path, raw: bytes) -> None:
+        if path == manifest and interrupt and f'"{run_id}/curd/sibling/context"'.encode() in raw:
+            raise PublicationError("interrupted before final fan manifest")
+        atomic_write(path, raw)
+        if path == manifest:
+            manifest_writes.append(raw)
+
+    fixture["coverage"] = attrs.evolve(fixture["coverage"], curd_ids=("root", "sibling"))
+    with monkeypatch.context() as patch:
+        patch.setattr("easy_cheese.skills.cook.preparation.fan_execute.atomic_write", observe_manifest_write)
+        if interrupt:
+            with pytest.raises(PublicationError, match="interrupted before final fan manifest"):
+                _ = _execute(fixture, **kwargs)
+        else:
+            narrowed = _execute(fixture, **kwargs)
+            assert narrowed.completed_curds == ("root", "sibling")
+            assert tuple(ref.artifact_id for ref in narrowed.execution_result_refs) == (
+                "cook-request/result/root", "cook-request/result/sibling",
+            )
+            assert tuple(ref.artifact_id for ref in narrowed.remediation_state_refs) == (
+                f"{run_id}/curd/root/state", f"{run_id}/curd/sibling/state",
+            )
+    assert len(manifest_writes) >= 2  # Entry and the sibling's journal checkpoint.
+    assert [leaf_pins(raw) for raw in manifest_writes] == [saved_pins] * len(manifest_writes)
+    assert leaf_pins(manifest.read_bytes()) == saved_pins
+    assert len(writer_calls) == 3
+
+    fixture["coverage"] = attrs.evolve(fixture["coverage"], curd_ids=("root", "leaf", "sibling"))
+    artifact_id = f"{run_id}/curd/leaf/{pin}"
+    path = Path(urlsplit(next(ref["uri"] for ref in saved_pins if ref["artifact_id"] == artifact_id)).path)
+    original = path.read_bytes()
+    # Change the bytes without changing the JSON value or size.
+    atomic_write(path, b" " + original.removesuffix(b"\n"))
+    with pytest.raises(ContractValidationError, match=f"checkpoint artifact digest mismatch: {artifact_id}"):
+        _ = _execute(fixture, **kwargs)
+    assert len(writer_calls) == 3
+
+    atomic_write(path, original)
+    widened = _execute(fixture, **kwargs)
+    assert widened.completed_curds == ("root", "leaf", "sibling")
+    assert widened.execution_result_refs[:2] == initial.execution_result_refs
+    assert len(writer_calls) == 3
+
+
 def test_postmerge_writer_budget_checkpoint_preserves_blocked_result(
     tmp_path: Path,
 ) -> None:
