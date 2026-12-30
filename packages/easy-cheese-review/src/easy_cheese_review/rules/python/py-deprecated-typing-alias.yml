@@ -4,7 +4,7 @@ severity: warning
 message: A `typing` alias that builtin generics or `|` unions replace.
 note: Use `list`, `dict`, `X | None`, and `X | Y` (Ruff UP006, UP007, UP045).
 metadata:
-  dimension: deslop
+  dimension: conventions
   base: low
 rule:
   kind: import_from_statement

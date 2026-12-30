@@ -4,7 +4,7 @@ severity: warning
 message: A `console.log` or `console.debug` call can be debug output left in the code.
 note: Use the project logger, or delete the call.
 metadata:
-  dimension: deslop
+  dimension: conventions
   base: low
 rule:
   any:
