@@ -761,10 +761,20 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
     assert "confirmed_diagnosis" in writer_calls[-1]
 
 
-@pytest.mark.parametrize("scope_id", ["root", "postmerge"])
+@pytest.mark.parametrize(("scope_id", "resume"), [
+    ("root", "normal"),
+    ("postmerge", "normal"),
+    ("root", "interrupted"),
+    ("postmerge", "interrupted"),
+    ("root", "mismatched"),
+    ("leaf", "narrowed"),
+    ("postmerge", "narrowed"),
+    ("leaf", "combined"),
+    ("postmerge", "combined"),
+])
 @pytest.mark.parametrize("mixed", [False, True], ids=["held-only", "mixed"])
 def test_execute_fan_holds_disputed_findings_across_resume(
-    tmp_path: Path, mixed: bool, scope_id: str,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mixed: bool, scope_id: str, resume: str,
 ) -> None:
     root = tmp_path / "fan"
     result_ref = _write_ref(
@@ -772,23 +782,29 @@ def test_execute_fan_holds_disputed_findings_across_resume(
         filename="result.txt", media_type="text/plain",
     )
     evidence = EvidenceRef("result.txt", EvidenceKind.SOURCE, result_ref)
-    fixture = _full_fixture(root, coverage_ids=("root", "leaf"), partial=False)
+    fixture = _full_fixture(
+        root, coverage_ids=("root", "leaf"), partial=resume in ("narrowed", "combined"),
+    )
+    narrowed: _FullFixture = {
+        **fixture, "coverage": attrs.evolve(fixture["coverage"], curd_ids=("root",)),
+    }
     writer_calls: list[Mapping[str, object]] = []
-    review_calls: list[str] = []
+    review_requests: list[ReviewRequest] = []
     diagnosis_requests: list[DiagnosisRequest] = []
     dispute_reason = "The reported behavior is an open design decision."
     scope_kind = "postmerge" if scope_id == "postmerge" else "curd"
     review_ids = ["cook-plan/revision/1/result/1/review/1"]
+    if scope_id != "root":
+        review_ids.append("cook-plan/revision/1/result/2/review/1")
     if scope_id == "postmerge":
-        review_ids += [
-            "cook-plan/revision/1/result/2/review/1",
-            "cook-plan/revision/1/postmerge/review/1",
-        ]
+        review_ids.append("cook-plan/revision/1/postmerge/review/1")
     review_with_hold = review_ids[-1]
 
     def review(request: object) -> object:
         review_request = cast(ReviewRequest, request)
-        review_calls.append(review_request.review_id)
+        review_requests.append(review_request)
+        if resume in ("interrupted", "combined") and [item.review_id for item in review_requests].count(review_with_hold) > 1:
+            return _review(request)
         if review_request.review_id != review_with_hold:
             return _review(request)
         held = {
@@ -813,6 +829,43 @@ def test_execute_fan_holds_disputed_findings_across_resume(
         "dispatch_acceptance": _passing_acceptance(evidence),
         "evidence": {"result.txt": evidence},
     }
+    if resume in ("interrupted", "mismatched", "combined"):
+        def interrupt_review_write(path: Path, data: bytes) -> None:
+            if f'"review_id":"{review_with_hold}"'.encode() in data:
+                raise PublicationError("interrupted after saving adapter review")
+            atomic_write(path, data)
+
+        with monkeypatch.context() as patch:
+            patch.setattr("easy_cheese.shared.fanout.run_fan.atomic_write", interrupt_review_write)
+            with pytest.raises(PublicationError, match="interrupted after saving adapter review"):
+                _ = _execute(fixture, **kwargs)
+        assert [item.review_id for item in review_requests] == review_ids
+        if resume == "mismatched":
+            from easy_cheese.shared.fanout.remediation_store import StateStoreError
+
+            request = review_requests[-1]
+            request_bytes = canonical_bytes(request).strip()
+            ((context_path, raw),) = tuple(
+                (path, data)
+                for path in root.rglob("*-context.json")
+                if request_bytes in (data := path.read_bytes())
+            )
+            wrong = canonical_bytes(attrs.evolve(request, review_id=f"{review_with_hold}-wrong")).strip()
+            atomic_write(context_path, raw.replace(request_bytes, wrong))
+            with pytest.raises(StateStoreError, match="saved review identity does not match durable scope root"):
+                _ = _execute(fixture, **kwargs)
+            assert [item.review_id for item in review_requests] == review_ids
+            assert len(writer_calls) == 1
+            assert diagnosis_requests == []
+            return
+    if resume == "combined":
+        subset = _execute(narrowed, **kwargs)
+        assert subset.fan_next_step == "hold"
+        assert subset.remediation_request_ref is None
+        assert tuple(ref.role for ref in subset.stop_evidence_refs) == ("review",)
+        assert [item.review_id for item in review_requests] == review_ids
+        assert len(writer_calls) == 2
+        assert diagnosis_requests == []
     result = _execute(fixture, **kwargs)
     symptoms = [item.symptom for item in diagnosis_requests]
     prefix = "Postmerge findings" if scope_id == "postmerge" else "Review findings"
@@ -820,7 +873,7 @@ def test_execute_fan_holds_disputed_findings_across_resume(
     assert result.fan_next_step == "hold"
     assert not result.whole_task_complete
     assert result.remediation_request_ref is None
-    assert review_calls == review_ids
+    assert [item.review_id for item in review_requests] == review_ids
     summary = result.scope_summaries[f'["cook-plan-cook-request","{scope_kind}","{scope_id}"]']
     assert summary.result == "blocked"
     assert summary.applied_count == int(mixed)
@@ -837,6 +890,10 @@ def test_execute_fan_holds_disputed_findings_across_resume(
     assert receipt.stop_reason == "Disputed findings require a user decision."
     assert receipt.disputed_finding_keys == (finding_key(held_finding),)
     assert receipt.review_ref == review_ref
+    assert typed_review.event_identity is not None
+    assert typed_review.event_identity.expected_request == (
+        f"sha256:{hashlib.sha256(canonical_bytes(review_requests[-1])).hexdigest()}"
+    )
 
     cure_writers = [call for call in writer_calls if "confirmed_diagnosis" in call]
     assert len(cure_writers) == int(mixed)
@@ -856,9 +913,22 @@ def test_execute_fan_holds_disputed_findings_across_resume(
     assert resumed.scope_summaries == result.scope_summaries
     assert resumed.stop_evidence_refs == result.stop_evidence_refs
     assert resumed.remediation_state_refs == result.remediation_state_refs
-    assert (len(writer_calls), review_calls, len(diagnosis_requests)) == (
-        (2 if scope_id == "postmerge" else 1) + int(mixed), review_ids, int(mixed)
+    assert (len(writer_calls), [item.review_id for item in review_requests], len(diagnosis_requests)) == (
+        (1 if scope_id == "root" else 2) + int(mixed), review_ids, int(mixed)
     )
+
+    if resume == "narrowed":
+        subset = _execute(narrowed, **kwargs)
+        assert subset.fan_next_step == "hold"
+        assert not subset.whole_task_complete
+        assert subset.remediation_request_ref is None
+        assert subset.stop_evidence_refs == (review_ref,)
+        assert subset.scope_summaries[f'["cook-plan-cook-request","{scope_kind}","{scope_id}"]'] == summary
+        assert subset.execution_result_refs == result.execution_result_refs[:1]
+        assert state_ref in subset.remediation_state_refs
+        assert (len(writer_calls), [item.review_id for item in review_requests], len(diagnosis_requests)) == (
+            2 + int(mixed), review_ids, int(mixed)
+        )
 
 
 def test_postmerge_writer_budget_checkpoint_preserves_blocked_result(
@@ -1500,7 +1570,7 @@ def _productive_cure_review(evidence: EvidenceRef):
 
 
 def _rewrite_productive_cure_manifest(
-    tmp_path: Path, fixture: _FullFixture, state_path: Path,
+    tmp_path: Path, fixture: _FullFixture, state_path: Path, context_path: Path,
 ) -> None:
     import easy_cheese.skills.cook.preparation.fan_execute as fan_execute
     manifest_path = cast(Callable[[Path, str], Path], getattr(fan_execute, "_manifest_path"))(
@@ -1512,10 +1582,11 @@ def _rewrite_productive_cure_manifest(
     path_ref = cast(Callable[..., ArtifactRef], getattr(fan_execute, "_path_ref"))
     write_manifest = cast(Callable[..., ArtifactRef], getattr(fan_execute, "_write_checkpoint_manifest"))
     references: list[ArtifactRef] = []
+    changed = {path.resolve().as_uri(): path for path in (state_path, context_path)}
     for raw_reference in raw_references:
         reference = artifact_from_json(raw_reference)
-        if reference.uri == state_path.resolve().as_uri():
-            reference = path_ref(state_path, artifact_id=reference.artifact_id, role=reference.role)
+        if (path := changed.get(reference.uri)) is not None:
+            reference = path_ref(path, artifact_id=reference.artifact_id, role=reference.role)
         references.append(reference)
     _ = write_manifest(
         tmp_path / "awaiting", "cook-plan-cook-request", fixture["plan"], tmp_path, tuple(references)
@@ -1536,20 +1607,36 @@ def _prepare_productive_cure_resume(
         source_plan_ref=SourcePlanRef(fixture["plan"].plan_id, fixture["plan"].revision, fixture["plan"].digest),
         scope_kind=RemediationScopeKind.CURD, scope_id="root",
     )
-    state_path = scope_state_path(tmp_path / "awaiting", scope)
-    state = load_state(tmp_path / "awaiting", state_path)
+    root = tmp_path / "awaiting"
+    state_path = scope_state_path(root, scope)
+    state = load_state(root, state_path)
+    context_path = state_path.with_name(f"{state_path.stem}-context.json")
+    context = cast(dict[str, object], json.loads(context_path.read_text()))
+    previous = cast(ReviewResult, validate_contract(
+        canonical_bytes(context["latest_review"]), ReviewResult, _version(ReviewResult),
+    ).value)
+    assert previous.event_identity is not None
+    review = attrs.evolve(
+        _productive_cure_review(evidence), review_id=previous.review_id,
+        coverage=previous.coverage, event_identity=previous.event_identity,
+    )
+    context["latest_review"] = review
+    atomic_write(context_path, canonical_bytes(context))
+    review_ref = _write_ref(
+        root, review, artifact_id="productive-review", role="review", filename="productive-review.json",
+    )
     state = attrs.evolve(
         state, cursor=RemediationCursor.AWAITING_REVIEW,
         disposition=RemediationDisposition.ACTIVE, locked_selection=(), receipts=(),
     )
-    state, _ = remediation.decide_review(state, _productive_cure_review(evidence), evidence.artifact)
+    state, _ = remediation.decide_review(state, review, review_ref)
     state, _ = remediation.decide_cure(
         state, evidence.artifact, state.locked_selection, (), (), ("src/root.py",), new_gate_failures=False
     )
     assert state.cursor is RemediationCursor.AWAITING_REVIEW
     assert state.receipts[-1].cure_result_ref is not None
     _ = publish_state(tmp_path / "awaiting", state_path, state)
-    _rewrite_productive_cure_manifest(tmp_path, fixture, state_path)
+    _rewrite_productive_cure_manifest(tmp_path, fixture, state_path, context_path)
     return state_path
 
 
