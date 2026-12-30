@@ -111,6 +111,7 @@ Do not create a preflight helper.
    `open(curd)` returns the worktree of the curd, and returns the same worktree after a resume.
    The engine opens one worktree at a time, so do slow setup in the writer, not in `open`.
    The writer context names the worktree in `repository_root`, and the writer must commit its work there.
+   It also holds the `writes`, `provides`, and `needs` of the curd; put them in the brief of the writer with the name rules of `curd-prompt.md`.
    Until `integrate` runs, the code of the curd exists only in its worktree.
    Press, the Age of the curd, and its diagnosis must therefore work in that worktree, not in the shared checkout.
    Press receives the curd; the `result/<n>/` part of a review or diagnosis ID gives the position of the curd in the plan, from 1.
@@ -205,7 +206,7 @@ It returns `"linear"` when `score <= DECOMPOSE_FIRST_THRESHOLD` (250).
 
 It returns `"decompose-first"` above this threshold.
 
-It never returns `"parallel"` without a validated plan and disjointness proof.
+It never returns `"parallel"`, because no validated plan says what each curd writes.
 
 **Fast path.**
 
@@ -265,7 +266,10 @@ The probe returns one of three roles:
 
 - **`engine`** — Both `milknado_todo_claim` and `milknado_node_verify` are present.
   Milknado owns the DAG, per-node worktrees, and verify-until-green process.
+  A Milknado task carries prerequisites only, not the `exclusions` of the plan.
+  `/cook` therefore claims a node only when no curd that it excludes is active or waits to merge.
   `/cook` dispatches the typed curd operation for each claimed node.
+  The [merge turn](#merge-turn) applies in engine mode too.
 - **`tracker`** — Only `milknado_todo_add` is present.
   Milknado records typed curd status but does not run curds.
   `/cook` still owns native fan-out.
@@ -387,6 +391,7 @@ When several curds wait, take them in plan order.
 `execute_fan` runs these steps itself; a host that dispatches the sub-agents runs them by hand.
 
 1. **Compare.** List what the curd changed, from the point where its worktree started: each function, method, class or constant of a Python file, and each other source file as a whole.
+   Tests, prose, lockfiles, generated files, and code outside a symbol give no name.
    For each name that its `writes` in the approved plan do not declare, look at the other curds that are active or that merged after this worktree opened.
    When one of them declared or changed the same name, send the curd back.
 2. **Combine.** When another curd merged after this worktree opened, bring the merged code into the worktree with `git rebase <orchestrator-branch>`.
