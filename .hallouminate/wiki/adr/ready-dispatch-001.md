@@ -31,9 +31,10 @@ One curd at a time goes through these steps:
 1. Compare what the curd changed with what the other curds declared or changed.
 2. Combine it with the merged code, in the worktree of the curd.
 3. Run the checks of the curd on the combined code.
-4. Merge it.
+4. Compare again, because another curd can start or change code during the checks. Then merge it.
 
 An undeclared change of a shared name, or a failed check, sends the curd back to start again from the merged code.
+One refusal names every shared name and every curd that shares one, and the curd waits for all of them.
 Two reworks are automatic. The third refusal stops the curd, and Cook asks the user.
 
 A host that cannot learn that one sub-agent ended uses waves.
@@ -61,6 +62,8 @@ A run in a shared checkout that an older version started can resume.
 
 The journal names a merge before it starts.
 If a merge changes the shared checkout and then fails, the next resume stops and names the commit to return to.
+A merge gets its record only when the shared checkout holds the same files as the worktree of the curd.
+The result of each check in a merge turn is saved, and the refusal links to it.
 
 A host must now supply `combine` and `restart`, and a check of each curd, when it gives each curd its own checkout.
 Nothing in this repository calls `execute_bound_plan`; the host does. The Cook text and the engine must therefore change together.

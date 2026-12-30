@@ -399,6 +399,9 @@ def test_the_merge_turn_compares_combines_and_checks_before_it_merges() -> None:
     assert "ask the user what to do" in turn
     compare = turn.split("**Compare.**", 1)[1].split("**Combine.**", 1)[0]
     assert "each function, method, class or constant of a Python file" in compare
+    merge = turn.split("**Merge.**", 1)[1].split("**Rework.**", 1)[0]
+    assert "compare the names again" in merge.split("Harvest", 1)[0]
+    assert "one refusal" in turn and "every shared name" in turn
 
 
 def test_a_shared_name_found_at_a_merge_counts_for_the_rest_of_the_run() -> None:

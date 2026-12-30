@@ -395,11 +395,13 @@ When several curds wait, take them in plan order.
 3. **Check.** Run the checks of the curd in its worktree, on the combined code.
    When a check fails, send the curd back.
    When a check cannot run, do not count it as a failed check; report the fault.
-4. **Merge.** Harvest the commits into the orchestrator branch, then start what became ready.
+4. **Merge.** Another curd can start or change code during the checks, so compare the names again as in step 1, and send the curd back when a name is shared.
+   Harvest the commits into the orchestrator branch, then start what became ready.
 
-**Rework.** A curd that you send back starts again from the merged code, after the other curd is merged or has ended.
+**Rework.** A curd that you send back starts again from the merged code, after every other curd that it met is merged or has ended.
 Tear down its old worktree and create a new one.
-Put the cause in the new brief: both curds and the shared name, or the failed check.
+Make one refusal of all shared names: name every other curd and every shared name in it.
+Put the cause in the new brief: the curds and the shared names, or the failed check.
 For a shared name, also record in the run state that both curds write it.
 For the rest of the run, count it as part of the `writes` of both, for exclusions and for the compare step.
 Cook, Press and Age then run again for that curd.
