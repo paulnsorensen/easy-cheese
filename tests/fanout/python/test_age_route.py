@@ -273,6 +273,30 @@ def test_surface_band_does_not_buy_a_specialist(score: float, band: str) -> None
     assert plan["dispatch_batches"] == [["generalist"]]
 
 
+@pytest.mark.parametrize(
+    ("entry", "cosmetic", "can_fan_out", "owner", "complete"),
+    [
+        ("age", True, True, "parent", True),
+        ("age", False, False, "generalist", False),
+        ("affinage", False, True, "parent", True),
+    ],
+)
+def test_checker_reconciles_inline_routes(
+    entry: str, cosmetic: bool, can_fan_out: bool, owner: str, complete: bool,
+) -> None:
+    context = _context(can_fan_out=can_fan_out, applicability={"reuse": "no"})
+    proof = {
+        "snapshot": context["snapshot"], "paths": context["changed_paths"], "evidence": ["Spelling only"],
+    }
+    plan = age_route.route(context=context, entry=entry, cosmetic_proof=proof if cosmetic else None)
+    assert plan["inline_ids"] == [owner]
+    assert _assignment(plan, owner)["subjects"] == [subject for subject in age_route.SUBJECTS if subject != "reuse"]
+    result = age_route.check_execution(plan=plan, observations=_observed(plan))
+    assert result["status"] == ("consistent" if complete else "incomplete")
+    assert result["coverage_complete"] is complete
+    assert result["spent"] == 0
+
+
 def test_checker_rejects_stale_version_and_changed_coverage() -> None:
     plan = _route()
     with pytest.raises(ValueError, match="policy_version"):

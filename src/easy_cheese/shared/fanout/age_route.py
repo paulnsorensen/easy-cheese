@@ -667,6 +667,72 @@ def _require_new_questions(questions: list[dict[str, object]], first: dict[str, 
         raise ValueError("expansion may only address new questions")
 
 
+def _validate_ownership(
+    plan: dict[str, object], workers: list[str], first: dict[str, object] | None,
+) -> None:
+    expansion = plan["round"] == "expansion"
+    entry = _choice(plan.get("entry"), "plan.entry", ("age", "affinage"))
+    scope = _choice(plan.get("scope"), "plan.scope", _SCOPE)
+    effort = _choice(plan.get("effort"), "plan.effort", _EFFORTS)
+    requested = _choice(plan.get("requested_effort"), "plan.requested_effort", _EFFORTS)
+    _ = require_str(plan.get("snapshot"), "plan.snapshot")
+    if effort != requested and (entry == "age" or requested == "deep"):
+        raise ValueError("plan.effort does not match requested effort")
+    if expansion and entry != "age":
+        raise ValueError("expansion requires Age")
+
+    subjects = _normalize_subjects([
+        {key: value for key, value in _mapping(row, "plan.subject_dispositions[]").items()
+         if key not in ("owner", "assigned", "reasons")}
+        for row in require_list(plan.get("subject_dispositions"), "plan.subject_dispositions")
+    ])
+    questions = _normalize_questions([
+        {key: value for key, value in _mapping(row, "plan.question_dispositions[]").items()
+         if key not in ("owner", "independent")}
+        for row in require_list(plan.get("question_dispositions"), "plan.question_dispositions")
+    ], expansion=expansion)
+
+    inline = cast(list[str], plan["inline_ids"])
+    # The plan carries the exemption decision, not the original hunk evidence.
+    cosmetic = not expansion and entry == "age" and "parent" in inline
+    if cosmetic and (
+        effort != "normal" or scope != "diff" or questions
+        or any(row["applicability"] == "unknown" for row in subjects)
+        or any(
+            require_str(reason, "plan.rationale[]").startswith("risk:")
+            for reason in require_list(plan.get("rationale"), "plan.rationale")
+        )
+    ):
+        raise ValueError("plan cannot claim cosmetic whole-change coverage")
+    if first is not None:
+        if any(
+            plan.get(key) != first[key]
+            for key in ("entry", "scope", "snapshot", "requested_effort", "changed_paths")
+        ):
+            raise ValueError("expansion must match first-pass review identity")
+        _require_new_questions(questions, first)
+        cover_whole_change = bool(questions) and "parent" in cast(list[str], first["inline_ids"])
+    else:
+        # Unbound expansions cannot earn coverage. Still check their local ownership.
+        cover_whole_change = not expansion or (bool(questions) and "generalist" in workers + inline)
+
+    assignments, dispositions, wanted = _plan_first_or_expansion(
+        {"scope": scope, "changed_paths": _paths(plan.get("changed_paths"), "plan.changed_paths"), "subjects": subjects},
+        questions, entry=entry, effort=effort, cosmetic=cosmetic, cover_whole_change=cover_whole_change,
+    )
+    if _canonical_json(plan.get("subject_dispositions")) != _canonical_json(dispositions):
+        raise ValueError("plan.subject_dispositions do not match required subject ownership")
+    if plan.get("assignments") != assignments:
+        raise ValueError("plan.assignments do not match required coverage")
+    if workers != wanted[:len(workers)] or plan.get("unmet_independence") != wanted[len(workers):]:
+        raise ValueError("plan.unmet_independence and dispatch must match required independent coverage")
+    question_dispositions = [
+        {**row, "owner": row["role"], "independent": row["role"] in workers} for row in questions
+    ]
+    if _canonical_json(plan.get("question_dispositions")) != _canonical_json(question_dispositions):
+        raise ValueError("plan.question_dispositions do not match required question ownership")
+
+
 def _validate_plan(plan: dict[str, object]) -> list[list[str]]:
     version = plan.get("policy_version")
     if version != POLICY_VERSION:
@@ -693,14 +759,14 @@ def _validate_plan(plan: dict[str, object]) -> list[list[str]]:
         for row in require_list(plan.get("assignments"), "plan.assignments")
     ]
     if (
-        plan.get("n") != len(ids)
+        _nonnegative_int(plan.get("n"), "plan.n") != len(ids)
         or sorted(ids + inline) != sorted(assignments)
         or len(set(assignments)) != len(assignments)
     ):
         raise ValueError("plan.dispatch_batches and inline_ids must partition assignments")
     if plan.get("power") != dict.fromkeys(ids, "powerful"):
         raise ValueError("plan.power must match dispatched powerful readers")
-    limit, opening = _normalize_budget(plan.get("budget"))
+    limit, opening = _normalize_budget(_mapping(plan.get("budget"), "plan.budget"))
     available = _remaining(limit, opening)
     if available is not None and len(ids) > available:
         raise ValueError("plan dispatch exceeds remaining cumulative worker limit")
@@ -777,6 +843,7 @@ def check_execution(
     prior: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Reconcile observed starts and completions without authenticating host events."""
+    plan = _mapping(plan, "plan")
     batches = _validate_plan(plan)
     if observations is not None:
         observations = _mapping(observations, "observations")
@@ -787,14 +854,19 @@ def check_execution(
             {**dict.fromkeys(("retries", "completed_ids")), **observations},
             _OBSERVATION_KEYS, "observations",
         )
-    first_pass = _prior_result(prior) if prior is not None and plan["round"] == "expansion" else None
+    first_pass = None
+    if prior is not None and plan["round"] == "expansion":
+        first_pass = _prior_result(prior)
+        if _digest(prior) != plan["prior_digest"]:
+            first_pass = None
+    _validate_ownership(plan, [item for batch in batches for item in batch], first_pass[0] if first_pass else None)
     result = _observed_round(batches, observations)
     errors = cast(list[str], result["errors"])
     opening_complete = True
     cap, opening = _normalize_budget(plan.get("budget"))
     if plan["round"] == "expansion":
         opening_complete = False
-        if first_pass is None or _digest(prior) != plan["prior_digest"]:
+        if first_pass is None:
             errors.append("missing or changed first-pass observations")
             opening = None
         else:

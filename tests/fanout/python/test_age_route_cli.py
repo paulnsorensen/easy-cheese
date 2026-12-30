@@ -113,6 +113,7 @@ def _archive(cmd: str, payload: dict[str, object], cwd: Path) -> subprocess.Comp
     [
         pytest.param(1, (), id="first-start-exhausts-cap"),
         pytest.param(2, ("generalist",), id="retry-exhausts-cap"),
+        pytest.param(3, ("generalist",), id="adjudication-completes-at-cap"),
     ],
 )
 def test_packaged_route_and_check_share_the_cumulative_cap(
@@ -135,11 +136,13 @@ def test_packaged_route_and_check_share_the_cumulative_cap(
     assert check.returncode == 0, check.stderr
     result = cast(dict[str, object], json.loads(check.stdout))
     assert result["coverage_complete"] is True
-    assert result["spent"] == limit
+    spent = 1 + len(retries)
+    assert result["spent"] == spent
 
+    prior = {"plan": plan, "observations": observations}
     later = _archive("age-route", {
         "context": context,
-        "prior": {"plan": plan, "observations": observations},
+        "prior": prior,
         "questions": [{
             "id": "dispute", "role": "adjudication", "question": "Does the retry duplicate a write?",
             "independence": "First reader and coordinator disagree on the order",
@@ -148,20 +151,95 @@ def test_packaged_route_and_check_share_the_cumulative_cap(
     }, tmp_path)
     assert later.returncode == 0, later.stderr
     expansion = cast(dict[str, object], json.loads(later.stdout))
-    assert expansion["dispatch_batches"] == []
-    assert expansion["unmet_independence"] == ["adjudication"]
+    assert expansion["plan_digest"] != plan["plan_digest"]
+    available = spent < limit
+    ids = ["adjudication"] if available else []
+    assert expansion["dispatch_batches"] == ([ids] if available else [])
+    assert expansion["unmet_independence"] == ([] if available else ["adjudication"])
+    actual: dict[str, object] = {
+        "plan_digest": expansion["plan_digest"], "assignment_ids": ids, "completed_ids": ids,
+        "retries": [], "source": "host", "one_message": available,
+    }
     expansion_check = _archive("review-plan-check", {
-        "plan": expansion,
-        "prior": {"plan": plan, "observations": observations},
-        "observations": {
-            "plan_digest": expansion["plan_digest"],
-            "assignment_ids": [], "completed_ids": [], "retries": [], "source": "host", "one_message": False,
-        },
+        "plan": expansion, "prior": prior, "observations": actual,
     }, tmp_path)
     assert expansion_check.returncode == 0, expansion_check.stderr
     expansion_result = cast(dict[str, object], json.loads(expansion_check.stdout))
-    assert expansion_result["coverage_complete"] is False
+    assert expansion_result["coverage_complete"] is available
+    assert expansion_result["status"] == ("consistent" if available else "incomplete")
     assert expansion_result["spent"] == limit
+
+    if available:
+        over_cap = _archive("review-plan-check", {
+            "plan": expansion, "prior": prior, "observations": {**actual, "retries": ["adjudication"]},
+        }, tmp_path)
+        assert over_cap.returncode == 0, over_cap.stderr
+        excess = cast(dict[str, object], json.loads(over_cap.stdout))
+        assert excess["status"] == "inconsistent"
+        assert excess["coverage_complete"] is False
+        assert excess["spent"] == limit + 1
+        assert excess["errors"] == ["cumulative worker limit exceeded"]
+
+        question, = cast(list[dict[str, object]], expansion["question_dispositions"])
+        for changes, error in [
+            ({"snapshot": "different snapshot"}, "expansion must match first-pass review identity"),
+            ({"question_dispositions": [{**question, "owner": "generalist"}]},
+             "plan.question_dispositions do not match required question ownership"),
+        ]:
+            forged = _redigest({**expansion, **changes})
+            invalid = _archive("review-plan-check", {
+                "plan": forged, "prior": prior, "observations": {**actual, "plan_digest": forged["plan_digest"]},
+            }, tmp_path)
+            assert invalid.returncode == 4, invalid.stdout or invalid.stderr
+            assert invalid.stdout == ""
+            assert json.loads(invalid.stderr) == {"error": error, "exit_code": 4}
+
+
+@pytest.mark.parametrize("plan", [None, [], "not a plan"])
+def test_packaged_check_rejects_non_mapping_plan(tmp_path: Path, plan: object) -> None:
+    check = _archive("review-plan-check", {"plan": plan, "observations": None}, tmp_path)
+    assert check.returncode == 4, check.stderr
+    assert check.stdout == ""
+    assert json.loads(check.stderr) == {"error": "plan must be a mapping", "exit_code": 4}
+
+
+def _redigest(plan: dict[str, object]) -> dict[str, object]:
+    import hashlib
+
+    body = {key: value for key, value in plan.items() if key != "plan_digest"}
+    encoded = json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
+    return {**body, "plan_digest": hashlib.sha256(encoded).hexdigest()}
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"assignments": [], "subject_dispositions": [], "dispatch_batches": [], "power": {}, "n": 0},
+         "subjects must contain exactly one row"),
+        ({"dispatch_batches": [], "inline_ids": ["generalist"], "power": {}, "n": 0},
+         "plan.unmet_independence"),
+    ],
+)
+def test_packaged_check_rejects_redigested_coverage_bypass(
+    tmp_path: Path, change: dict[str, object], error: str,
+) -> None:
+    first = _archive("age-route", {"context": {**_context(), "effort": "deep"}}, tmp_path)
+    assert first.returncode == 0, first.stderr
+    plan = cast(dict[str, object], json.loads(first.stdout))
+    assert _redigest(plan) == plan
+    forged = _redigest({**plan, **change})
+    check = _archive("review-plan-check", {
+        "plan": forged,
+        "observations": {
+            "plan_digest": forged["plan_digest"],
+            "assignment_ids": [], "completed_ids": [], "retries": [], "source": "host", "one_message": False,
+        },
+    }, tmp_path)
+    assert check.returncode == 4, check.stdout or check.stderr
+    assert check.stdout == ""
+    failure = cast(dict[str, object], json.loads(check.stderr))
+    assert failure["exit_code"] == 4
+    assert error in cast(str, failure["error"])
 
 
 @pytest.mark.parametrize(
