@@ -595,3 +595,87 @@ def test_many_curds_get_the_order_an_independent_oracle_expects(
 
     assert accepted > 100
     assert rejected > 100
+
+
+def test_each_loop_message_walks_exactly_one_group_of_curds(tmp_path: Path) -> None:
+    root = tmp_path / "ring"
+    _ = _base(root)
+    facts = collect_source_facts(str(root), {f"c{index}.py" for index in range(9)})
+    generator = random.Random(20261230)
+    several = bystanders = 0
+    for _ in range(300):
+        keys = [f"c{index}" for index in range(generator.randint(3, 9))]
+        needed = {
+            key: {other for other in keys if other != key and generator.random() < 0.2}
+            for key in keys
+        }
+        curds = tuple(
+            cast(Callable[..., SemanticCurdWriterView], SemanticCurdWriterView)(
+                key=key,
+                outcome=key,
+                scope=cast(Callable[..., BoundedScope], BoundedScope)(paths=["src"]),
+                outputs=[key],
+                criteria=[
+                    cast(Callable[..., CriterionWriterView], CriterionWriterView)(
+                        description=key, check=key
+                    )
+                ],
+                writes=[],
+                provides=[f"{key}.py"],
+                needs=sorted(f"{other}.py" for other in needed[key]),
+            )
+            for key in keys
+        )
+
+        order = derive_order(curds, {key: key for key in keys}, facts)
+
+        reach = {key: set(needed[key]) for key in keys}
+        for middle in keys:
+            for key in keys:
+                if middle in reach[key]:
+                    reach[key] |= reach[middle]
+        groups = {
+            frozenset(other for other in reach[key] if key in reach[other])
+            for key in keys
+            if key in reach[key]
+        }
+        walks = [
+            problem.removeprefix("dependency loop: ").split(" -> ")
+            for problem in order.problems
+        ]
+        assert sorted(sorted(set(walk)) for walk in walks) == sorted(
+            sorted(group) for group in groups
+        ), needed
+        for walk in walks:
+            assert walk[0] == walk[-1], walk
+            assert all(
+                provider in needed[dependent]
+                for provider, dependent in zip(walk, walk[1:])
+            ), (walk, needed)
+        several += len(groups) > 1
+        bystanders += bool(groups) and any(
+            all(key not in group for group in groups) for key in keys
+        )
+
+    assert several > 10
+    assert bystanders > 50
+
+
+def test_archive_follows_head_not_the_working_tree_for_links(tmp_path: Path) -> None:
+    root = tmp_path / "linked"
+    base = _linked_base(root)
+    (root / "alias").unlink()
+    (root / "docs/guide.md").unlink()
+    (root / "docs").rmdir()
+    (root / "docs").symlink_to("src")
+
+    committed_link = _normalize_through_archive(
+        tmp_path, [_curd("a", needs=["alias/app.py#load"])], base=base
+    )
+    uncommitted_link = _normalize_through_archive(
+        tmp_path, [_curd("a", needs=["docs/guide.md"])], base=base
+    )
+
+    assert committed_link.returncode == 2, committed_link.stderr
+    assert _LINK.format("alias") in committed_link.stderr
+    assert uncommitted_link.returncode == 0, uncommitted_link.stderr

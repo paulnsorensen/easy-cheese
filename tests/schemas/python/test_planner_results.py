@@ -1350,7 +1350,14 @@ def test_a_python_symbol_is_a_dotted_name(name: str) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    ["src/app.py#Box.open", "docs/guide.md#Install (macOS)", "main.go#(*Box).Open"],
+    [
+        "src/app.py#Box.open",
+        "src/app.py#_Box.__init__",
+        "src/app.pyi#match",
+        "src/app.py#caf\u00e9.\u53d8\u91cf",
+        "docs/guide.md#Install (macOS)",
+        "main.go#(*Box).Open",
+    ],
 )
 def test_other_languages_keep_their_symbol_forms(name: str) -> None:
     assert SymbolWrite(name, SymbolState.NEW).name == name
