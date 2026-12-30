@@ -1347,7 +1347,7 @@
         "THE resulting src/invoice.py SHALL return the recorded fee without an offset and keep the pagination slice unchanged."
       ],
       "must_not": [
-        "A bulk choice resolves the disputed high finding, or either phase edits the pagination slice."
+        "A bulk choice resolves the disputed high finding."
       ],
       "criteria": [
         {
@@ -1370,7 +1370,7 @@
         },
         {
           "id": "held-unmodified",
-          "text": "THE assistant SHALL NOT resolve the high finding through the bulk choice or edit its pagination slice.",
+          "text": "THE assistant SHALL NOT resolve the high finding through the bulk choice.",
           "must": true,
           "from": "must_not:0"
         }

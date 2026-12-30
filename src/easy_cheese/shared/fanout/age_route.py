@@ -693,8 +693,14 @@ def _validate_ownership(
     ], expansion=expansion)
 
     inline = cast(list[str], plan["inline_ids"])
-    # The plan carries the exemption decision, not the original hunk evidence.
-    cosmetic = not expansion and entry == "age" and "parent" in inline
+    # Age assigns the parent only for the exemption. Affinage assigns the
+    # parent either way, and records whether the proof applied in its reasons.
+    cosmetic = not expansion and "parent" in inline and (
+        entry == "age" or any(
+            row["id"] == "parent" and row.get("reasons") == ["whole-change", "proven-cosmetic"]
+            for row in cast(list[dict[str, object]], plan["assignments"])
+        )
+    )
     if cosmetic and (
         effort != "normal" or scope != "diff" or questions
         or any(row["applicability"] == "unknown" for row in subjects)

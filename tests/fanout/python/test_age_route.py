@@ -279,6 +279,7 @@ def test_surface_band_does_not_buy_a_specialist(score: float, band: str) -> None
         ("age", True, True, "parent", True),
         ("age", False, False, "generalist", False),
         ("affinage", False, True, "parent", True),
+        ("affinage", True, True, "parent", True),
     ],
 )
 def test_checker_reconciles_inline_routes(
@@ -291,10 +292,26 @@ def test_checker_reconciles_inline_routes(
     plan = age_route.route(context=context, entry=entry, cosmetic_proof=proof if cosmetic else None)
     assert plan["inline_ids"] == [owner]
     assert _assignment(plan, owner)["subjects"] == [subject for subject in age_route.SUBJECTS if subject != "reuse"]
+    if entry == "affinage":
+        assert _assignment(plan, owner)["reasons"] == ["whole-change", "proven-cosmetic" if cosmetic else entry]
     result = age_route.check_execution(plan=plan, observations=_observed(plan))
     assert result["status"] == ("consistent" if complete else "incomplete")
     assert result["coverage_complete"] is complete
     assert result["spent"] == 0
+
+
+@pytest.mark.parametrize("inapplicable", ("stale", "risky"))
+def test_affinage_checker_accepts_ordinary_coverage_when_cosmetic_proof_does_not_apply(inapplicable: str) -> None:
+    context = _context(
+        risks=[{"flag": "auth", "state": "yes", "evidence": ["Grant changed"]}] if inapplicable == "risky" else None
+    )
+    proof = {
+        "snapshot": "older-snapshot" if inapplicable == "stale" else context["snapshot"],
+        "paths": context["changed_paths"], "evidence": ["Spelling only"],
+    }
+    plan = age_route.route(context=context, entry="affinage", cosmetic_proof=proof)
+    assert _assignment(plan, "parent")["reasons"] == ["whole-change", "affinage"]
+    assert age_route.check_execution(plan=plan, observations=_observed(plan))["coverage_complete"] is True
 
 
 def test_checker_rejects_stale_version_and_changed_coverage() -> None:

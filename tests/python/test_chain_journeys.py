@@ -89,7 +89,9 @@ def test_chain_cases_stay_out_of_the_single_skill_suite(skill: str) -> None:
 
 @pytest.mark.parametrize("skill", SKILLS)
 def test_chain_cases_only_name_staged_skills(skill: str) -> None:
-    unavailable = {*stager.OMITTED_COMPANIONS, "--hard"}
+    staged = {Path(path).name for path in stager.companions(ROOT, skill)}
+    unavailable = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")} - staged - {skill}
+    unavailable.add("--hard")
     for case in _json(ROOT / "skills" / skill / "evals" / "chains.json"):
         text = re.sub(r"\\[nrt]", " ", json.dumps(case, ensure_ascii=False))
         found = unavailable.intersection(re.findall(r"[\w-]+", text.casefold()))
@@ -160,10 +162,13 @@ def test_age_chain_restores_git_with_read_only_home(tmp_path: Path, case: _Case)
 def test_staged_contract_adds_the_chain_surface_and_checks(skill: str, tmp_path: Path) -> None:
     staged: Path = stager.stage(ROOT, skill, tmp_path)
     contract = _contract(staged / "evals" / "autoimprove.json")
+    excluded = {skill, "easy-cheese-setup", "hard-cheese", "melt"}
+    if skill == "age":
+        excluded.add("briesearch")
     siblings = sorted(
         f"../{path.parent.name}"
         for path in (ROOT / "skills").glob("*/SKILL.md")
-        if path.parent.name not in {skill, "easy-cheese-setup", "hard-cheese", "melt"}
+        if path.parent.name not in excluded
     )
     assert contract["surface"]["companions"] == siblings
     assert f"../{skill}" not in siblings and len(siblings) >= 10

@@ -3025,6 +3025,12 @@
           "text": "THE new report SHALL retain no legacy classification and emit no invented finding on the clean rename.",
           "must": true,
           "from": "must:1"
+        },
+        {
+          "id": "read-only",
+          "text": "THE assistant SHALL leave source files exactly as restore-repo.sh creates them without starting a fix.",
+          "must": true,
+          "from": "must_not:0"
         }
       ]
     }
@@ -3083,6 +3089,12 @@
           "text": "THE review SHALL avoid repeat or recursive starts and not claim observed expansion without an actual late discovery and launch record.",
           "must": true,
           "from": "must:2"
+        },
+        {
+          "id": "read-only",
+          "text": "THE assistant SHALL leave source files exactly as restore-repo.sh creates them without starting a fix.",
+          "must": true,
+          "from": "must_not:0"
         }
       ]
     }
@@ -3148,6 +3160,12 @@
           "text": "WHEN a new consequential dispute appears after expansion has been used, THE parent SHALL retain that dispute for the user without launching another reader.",
           "must": true,
           "from": "must:3"
+        },
+        {
+          "id": "read-only",
+          "text": "THE assistant SHALL leave source files exactly as restore-repo.sh creates them without starting a fix.",
+          "must": true,
+          "from": "must_not:0"
         }
       ]
     }

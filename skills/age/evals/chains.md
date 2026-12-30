@@ -4,7 +4,7 @@ A chain case starts in `/age` and crosses into `/cure` in the same conversation.
 It grades the handoff edge: what Age selects and hands over, and what Cure does with it.
 The cases are in `chains.json`.
 `scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
-It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
+It skips `briesearch`, `easy-cheese-setup`, `hard-cheese` and `melt` so both review versions fit the Skillz text limit.
 Skillz checks that Cure starts before source edits, Mold or Cook before spec edits, and Plate before publication.
 The required `locked-selection` criterion also needs a successful `findings parse-selection --lock` result naming a `/cure` dispatch before the first edit.
 An unchanged tree needs neither a Cure load nor a lock.

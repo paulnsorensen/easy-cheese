@@ -12,8 +12,9 @@ separate tree you pass to `--tree`:
 - `evals/chains.md` becomes `evals/journeys.md`.
 - `evals/autoimprove.json` gains the `Write` and `Edit` tools and read-only
   companions. To fit the Skillz text limit, it includes all siblings except
-  `easy-cheese-setup`, `hard-cheese` and `melt`. Chain checks and a shared
-  rubric replace the single-skill ones.
+  `easy-cheese-setup`, `hard-cheese` and `melt`. Age also omits `briesearch`
+  so the published v4 suite fits. Chain checks and a shared rubric replace
+  the single-skill ones.
 
 Usage: stage_chain_suite.py --skill NAME --tree TREE [--root PATH] [--omit-family FAMILY]...
 
@@ -123,6 +124,8 @@ def chain_skills(root: Path) -> list[str]:
 def companions(root: Path, skill: str) -> list[str]:
     """Read-only siblings for chain cases, excluding unused skills, in `../<name>` form."""
     excluded = {skill, *OMITTED_COMPANIONS}
+    if skill == "age":
+        excluded.add("briesearch")
     return sorted(
         f"../{path.parent.name}"
         for path in (root / "skills").glob("*/SKILL.md")

@@ -1060,16 +1060,17 @@ def _recover_review(
 
 def _recover_excluded_holds(
     context: FanContext, plan: CurdPlan, indexed: Mapping[str, int], selected: Sequence[str],
-) -> None:
-    """Publish saved holds before a narrowed run, without dispatching excluded work."""
+) -> list[ArtifactRef]:
+    """Publish saved holds without dispatching excluded work; return updated state pins."""
     excluded = [
         (RemediationScopeKind.CURD, curd_id, f"result/{index}")
         for curd_id, index in indexed.items() if curd_id not in selected
     ]
     if not excluded:
-        return
+        return []
     excluded.append((RemediationScopeKind.POSTMERGE, "postmerge", "postmerge"))
     artifacts, run_id = context.artifact_directory, context.run_id
+    updated: list[ArtifactRef] = []
     source_plan = SourcePlanRef(plan.plan_id, plan.revision, plan.digest)
     for kind, scope_id, subject_id in excluded:
         scope = RemediationScopeKey(run_id, source_plan, kind, scope_id)
@@ -1093,6 +1094,10 @@ def _recover_excluded_holds(
         recovered = _recover_review(state, prefix, review, request)
         if recovered is not None:
             _ = _publish_review_round(context, state, review, recovered.request_digest)
+            updated.append(_path_ref(
+                state_path, artifact_id=f"{run_id}/{kind.value}/{scope_id}/state", role=REMEDIATION_STATE_ROLE,
+            ))
+    return updated
 
 
 def _persist_scope_context(
@@ -1242,6 +1247,34 @@ def execute_fan(
         )
 
 
+def _preserved_scope_pins(
+    artifacts: Path, run_id: str, plan: CurdPlan, selected: Sequence[str], refs: Sequence[ArtifactRef],
+) -> dict[str, ArtifactRef]:
+    """Keep validated pins for curds outside this run and for terminal holds."""
+    refs_by_id = {ref.artifact_id: ref for ref in refs}
+    preserved: dict[str, ArtifactRef] = {}
+    source_plan = SourcePlanRef(plan.plan_id, plan.revision, plan.digest)
+    scopes = [(RemediationScopeKind.CURD, curd.curd_id) for curd in plan.curds]
+    scopes.append((RemediationScopeKind.POSTMERGE, "postmerge"))
+    for kind, scope_id in scopes:
+        prefix = f"{run_id}/{kind.value}/{scope_id}"
+        state_id = f"{prefix}/state"
+        if kind is not RemediationScopeKind.CURD or scope_id in selected:
+            if state_id not in refs_by_id:
+                continue
+            scope = RemediationScopeKey(run_id, source_plan, kind, scope_id)
+            state = load_state(artifacts, scope_state_path(artifacts, scope))
+            if (
+                state.cursor is not RemediationCursor.TERMINAL
+                or not state.receipts or not state.receipts[-1].disputed_finding_keys
+            ):
+                continue
+        for artifact_id in (state_id, f"{prefix}/context"):
+            if artifact_id in refs_by_id:
+                preserved[artifact_id] = refs_by_id[artifact_id]
+    return preserved
+
+
 def _execute_fan_locked(
     plan: CurdPlan,
     *,
@@ -1293,17 +1326,9 @@ def _execute_fan_locked(
             raise _changed_checkouts(isolated=True)
         if reusable:
             raise ContractValidationError("accepted results require a checkpoint manifest")
-    # Selected curds without a reused result can rewrite their files. Keep
-    # existing pins for passed curds outside this run without restoring them.
-    excluded_pins = {
-        f"{run_id}/curd/{curd_id}/{name}"
-        for curd_id, result in journal_results.items()
-        if curd_id not in selected and result.disposition is CurdDisposition.PASSED
-        for name in ("state", "context")
-    }
-    excluded_refs = [ref for ref in checkpoint.refs if ref.artifact_id in excluded_pins]
+    preserved = _preserved_scope_pins(artifacts, run_id, plan, selected, checkpoint.refs)
     kept = (
-        excluded_pins
+        set(preserved)
         | {f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")}
         | {f"{run_id}/curd/{curd_id}/{name}" for curd_id in reusable for name in ("state", "context")}
     )
@@ -1389,31 +1414,26 @@ def _execute_fan_locked(
         press_exempt=frozenset(non_behavior_curds),
         integrate=adapters.integrate if curd_checkouts is not None else None,
     )
-    _recover_excluded_holds(context, plan, indexed, selected)
+    recovered_pins = {ref.artifact_id: ref for ref in _recover_excluded_holds(context, plan, indexed, selected)}
+    committed_refs[:] = [recovered_pins.get(ref.artifact_id, ref) for ref in committed_refs]
+    preserved.update((key, recovered_pins[key]) for key in preserved.keys() & recovered_pins.keys())
     outcome = run_fan_locked(plan, context, selected=selected, results=reusable)
-    refs: list[ArtifactRef] = [*adapters.acceptance_refs, *excluded_refs]
+    refs: list[ArtifactRef] = [*adapters.acceptance_refs, *preserved.values()]
     journal_path = adapters.journal_path
     if journal_path.exists():
         refs.append(_path_ref(journal_path, artifact_id=f"{run_id}/results", role="curd-results"))
-    for _scope_key, state in outcome.scope_states.items():
-        scope_id = state.scope.scope_id
-        state_path = scope_state_path(artifacts, state.scope)
-        refs.append(_path_ref(
-            state_path,
-            artifact_id=f"{run_id}/{state.scope.scope_kind.value}/{scope_id}/state",
-            role=REMEDIATION_STATE_ROLE,
-        ))
-        context_path = _context_path(
-            artifacts, run_id, state.scope.scope_kind, state.scope.scope_id
-        )
-        if context_path.exists():
+    for state in outcome.scope_states.values():
+        scope = state.scope
+        prefix = f"{run_id}/{scope.scope_kind.value}/{scope.scope_id}"
+        state_id = f"{prefix}/state"
+        if state_id not in preserved:
             refs.append(_path_ref(
-                context_path,
-                artifact_id=(
-                    f"{run_id}/{state.scope.scope_kind.value}/{state.scope.scope_id}/context"
-                ),
-                role="adapter-context",
+                scope_state_path(artifacts, scope), artifact_id=state_id, role=REMEDIATION_STATE_ROLE,
             ))
+        context_id = f"{prefix}/context"
+        context_path = _context_path(artifacts, run_id, scope.scope_kind, scope.scope_id)
+        if context_id not in preserved and context_path.exists():
+            refs.append(_path_ref(context_path, artifact_id=context_id, role="adapter-context"))
     refs.extend(outcome.stop_evidence_refs)
     if outcome.remediation_request_ref is not None:
         refs.append(outcome.remediation_request_ref)
