@@ -34,10 +34,12 @@ from __future__ import annotations
 
 import json
 import traceback
+from _thread import LockType
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Executor, Future, ThreadPoolExecutor, wait
 from enum import Enum
 from pathlib import Path
+from threading import Lock
 from typing import Literal, ParamSpec, TypeVar, cast
 
 from typing_extensions import override
@@ -1350,7 +1352,7 @@ class _CallerThread(Executor):
 
 @attrs.define
 class _Coordinator:
-    """The only owner of the schedule. Its methods run on the caller's thread."""
+    """The caller owns the schedule. Workers share only the admission gate."""
 
     fan: _FanRun
     curds: Executor
@@ -1364,6 +1366,8 @@ class _Coordinator:
     errors: dict[str, BaseException] = attrs.field(
         factory=lambda: cast(dict[str, BaseException], {})
     )
+    _admission_lock: LockType = attrs.field(factory=Lock, init=False)
+    _faulted: bool = attrs.field(default=False, init=False)
 
     def run(self) -> None:
         """Schedule until every in-scope curd has a result and is merged.
@@ -1413,12 +1417,16 @@ class _Coordinator:
         self._start_merge()
         limit = 1 if fan.context.merge is None else MAX_PARALLEL_CURDS
         while self.unfinished and len(self.running) < limit:
+            if self._has_fault():
+                return ()
             curd = self.unfinished.pop(0)
             self.running[curd.curd_id] = self.curds.submit(
-                _resume_curd, fan, curd, fan.recorded[curd.curd_id]
+                self._run_writer, False, _resume_curd, fan, curd, fan.recorded[curd.curd_id]
             )
         curds = {curd.curd_id: curd for curd in fan.plan.curds}
         while True:
+            if self._has_fault():
+                return ()
             decision = next_ready(
                 fan.plan, dict(fan.recorded), tuple(self.running), self._merged(),
                 fan.context.history.run_writes(), selected=fan.selected,
@@ -1435,7 +1443,11 @@ class _Coordinator:
                     unresolved=blocked.blocked_by,
                 ))
         for curd_id in decision.ready:
-            self.running[curd_id] = self.curds.submit(_cook_curd, fan, curds[curd_id])
+            if self._has_fault():
+                return ()
+            self.running[curd_id] = self.curds.submit(
+                self._run_writer, False, _cook_curd, fan, curds[curd_id]
+            )
         return tuple(f"{item.curd_id} {item.reason}" for item in decision.waiting)
 
     def _start_merge(self) -> None:
@@ -1449,8 +1461,31 @@ class _Coordinator:
         passed = self._passed()
         for curd in self.fan.plan.curds:
             if curd.curd_id in passed and curd.curd_id not in done:
-                self.merging[curd.curd_id] = self.merges.submit(merge, curd)
+                if self._has_fault():
+                    return
+                self.merging[curd.curd_id] = self.merges.submit(
+                    self._run_writer, True, merge, curd
+                )
                 return
+
+    def _has_fault(self) -> bool:
+        with self._admission_lock:
+            return self._faulted
+
+    def _run_writer(
+        self, merging: bool, fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+    ) -> _T | None:
+        # Check on the executor, because work may wait after submission.
+        # This check admits the writer. The callback runs outside the lock.
+        if self._has_fault():
+            return None
+        try:
+            return fn(*args, **kwargs)
+        except BaseException as error:
+            if not merging or _recoverable_merge_fault(error) is None:
+                with self._admission_lock:
+                    self._faulted = True
+            raise
 
     def _settle(self) -> None:
         """Take the outcome of each curd and merge that has ended."""
@@ -1464,12 +1499,13 @@ class _Coordinator:
                 continue
             del self.merging[curd.curd_id]
             error = future.exception()
+            recoverable = _recoverable_merge_fault(error)
             if isinstance(error, MergeCheckFault) and isinstance(error.__cause__, _HOST_BUGS):
                 self.errors[curd.curd_id] = error.__cause__
-            elif isinstance(error, MergeCheckFault) and isinstance(error.__cause__, Exception):
+            elif recoverable is not None:
                 attempt = len(self.fan.context.history.of(RunEventKind.REWORK, curd.curd_id)) + 1
                 _end_curd(self.fan, curd, _callback_fault(
-                    self.fan, curd, "merge-check", attempt, error.__cause__
+                    self.fan, curd, "merge-check", attempt, recoverable
                 ))
             elif error is not None:
                 self.errors[curd.curd_id] = error
@@ -1483,6 +1519,14 @@ class _Coordinator:
         _ = self.fan.scope_states.pop(_scope_key(scope), None)
         if _is_stopped(self.fan, curd):
             _stop_refused_curd(self.fan, curd)
+
+
+def _recoverable_merge_fault(error: BaseException | None) -> Exception | None:
+    if isinstance(error, MergeCheckFault):
+        cause = error.__cause__
+        if isinstance(cause, Exception) and not isinstance(cause, _HOST_BUGS):
+            return cause
+    return None
 
 
 def _ended(futures: Mapping[str, Future[None]]) -> Iterable[str]:

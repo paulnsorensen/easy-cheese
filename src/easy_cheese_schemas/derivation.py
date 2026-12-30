@@ -215,10 +215,14 @@ def _base_problems(
             else:
                 assert_never(write.state)
         for name in curd.needs:
-            if name not in providers and _base_has(facts, name) is False:
+            keys = providers.get(name, ())
+            if _base_has(facts, name) is False and not any(
+                key != curd.key for key in keys
+            ):
+                provider = "other curd" if keys else "curd"
                 yield (
                     f"curd {curd.key!r} needs {name!r}, "
-                    + "which no curd provides and the base lacks"
+                    + f"which no {provider} provides and the base lacks"
                 )
 
 

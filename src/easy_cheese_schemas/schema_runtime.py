@@ -780,6 +780,16 @@ def _artifact(
     return CanonicalArtifact(value, canonical_bytes(value), source_version)
 
 
+def _validate_version_against(
+    source: ContractVersion, supported: ContractVersion
+) -> None:
+    if source != supported:
+        raise ContractValidationError(
+            f"unsupported contract version {source.major}.{source.minor} "
+            + f"for {supported.schema_uri}; expected {supported.major}.{supported.minor}"
+        )
+
+
 def _validate_curd_plan_against(plan: CurdPlan, supported: ContractVersion) -> CurdPlan:
     registered = _registered(CurdPlan)
     source = plan.contract_version
@@ -787,11 +797,7 @@ def _validate_curd_plan_against(plan: CurdPlan, supported: ContractVersion) -> C
         raise ContractValidationError(
             "contract_version.schema_uri does not match the registered CurdPlan"
         )
-    if source != supported:
-        raise ContractValidationError(
-            f"unsupported contract version {source.major}.{source.minor} "
-            + f"for {registered.schema_uri}; expected {supported.major}.{supported.minor}"
-        )
+    _validate_version_against(source, supported)
     return plan
 
 
@@ -885,11 +891,7 @@ def validate_contract(
             raise ContractValidationError(
                 "contract_version.schema_uri does not match the registered contract"
             )
-        if source_version != supported_version:
-            raise ContractValidationError(
-                f"unsupported contract version {source_version.major}.{source_version.minor} "
-                + f"for {schema_uri}; expected {supported_version.major}.{supported_version.minor}"
-            )
+        _validate_version_against(source_version, supported_version)
     elif supported_version is not None:
         raise ContractValidationError(
             f"{contract.__name__} does not carry a contract version"
@@ -904,6 +906,8 @@ def validate_contract(
         value = _structure_writer_view(data)
     else:
         value = _structure(data, contract)
+        if isinstance(value, PlannerResult) and value.plan is not None:
+            _ = validate_curd_plan(value.plan)
     return _artifact(value, source_version)
 
 
@@ -981,6 +985,19 @@ def _version_for(invocation: Mapping[str, object], schema_uri: str) -> ContractV
     return version
 
 
+def _current_version_for(
+    invocation: Mapping[str, object], schema_uri: str
+) -> ContractVersion:
+    version = _version_for(invocation, schema_uri)
+    supported = supported_version_for(schema_uri)
+    if supported is None:
+        raise ContractValidationError(
+            f"{schema_uri} has no host-supported contract version"
+        )
+    _validate_version_against(version, supported)
+    return version
+
+
 def _host_refs(
     keys: tuple[str, ...],
     pool: Mapping[str, object],
@@ -1025,7 +1042,7 @@ def _normalize_plan(
     view: CurdPlanWriterView, invocation: Mapping[str, object]
 ) -> CurdPlan:
     schema_uri = _CANONICAL_SCHEMA_BY_WRITER_KIND[WriterViewKind.CURD_PLAN]
-    version = _version_for(invocation, schema_uri)
+    version = _current_version_for(invocation, schema_uri)
     plan_id = cast(str, _invocation_value(invocation, "plan_id"))
     revision = cast(int, _invocation_value(invocation, "revision", 1))
     artifacts = _host_mapping(invocation, "artifacts")
@@ -1127,6 +1144,7 @@ def _normalize_planner_result(
     view: PlannerResultWriterView, invocation: Mapping[str, object]
 ) -> PlannerResult:
     schema_uri = _CANONICAL_SCHEMA_BY_WRITER_KIND[WriterViewKind.PLANNER_RESULT]
+    version = _current_version_for(invocation, schema_uri)
     evidence = _host_mapping(invocation, "evidence")
     unresolved = tuple(
         PlannerUncertainty(
@@ -1150,7 +1168,7 @@ def _normalize_planner_result(
         merged.update(cast("Mapping[str, object]", plan_invocation))
         plan = _normalize_plan(view.plan, merged)
     return PlannerResult(
-        contract_version=_version_for(invocation, schema_uri),
+        contract_version=version,
         request_id=cast(str, _invocation_value(invocation, "request_id")),
         disposition=view.disposition,
         plan=plan,

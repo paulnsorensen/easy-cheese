@@ -52,6 +52,8 @@ from easy_cheese_schemas.contracts import (
     EvidenceKind,
     EvidenceRef,
     FixCostNow,
+    IdentityAction,
+    IdentityLineage,
     RemediationScopeKey,
     RemediationScopeKind,
     ReviewDimension,
@@ -229,7 +231,7 @@ class _Host:
     checkouts: _Worktrees
 
     @classmethod
-    def build(cls, tmp_path: Path, *curds: SemanticCurd) -> _Host:
+    def build(cls, tmp_path: Path, *curds: SemanticCurd, partial: bool = False) -> _Host:
         repo = tmp_path / "repo"
         repo.mkdir(parents=True)
         artifact = _write_ref(
@@ -247,7 +249,7 @@ class _Host:
         root = tmp_path / "run"
         return cls(
             repo=repo, root=root,
-            fixture=_full_fixture(root, partial=False, curds=curds),
+            fixture=_full_fixture(root, partial=partial, curds=curds),
             evidence=EvidenceRef(
                 evidence_id="result.txt", kind=EvidenceKind.SOURCE, artifact=artifact
             ),
@@ -596,6 +598,110 @@ def test_a_plan_with_one_curd_uses_its_own_checkout(tmp_path: Path) -> None:
     assert host.sources() == {"only"}
 
 
+def test_postmerge_review_accepts_a_retained_first_curd(tmp_path: Path) -> None:
+    retained = attrs.evolve(_curd("kept"), lineage=IdentityLineage(IdentityAction.RETAIN, ("kept",)))
+    host = _Host.build(tmp_path, retained)
+    aggregate_targets: list[tuple[str, ...]] = []
+
+    def review(request: ReviewRequest) -> ReviewResultWriterView:
+        if request.subject.artifact_id == "cook-plan/postmerge-subject":
+            aggregate_targets.append(tuple(request.coverage_targets))
+        return _review(request)
+
+    result = host.run(review=review)
+
+    assert result.fan_next_step == "done"
+    assert aggregate_targets == [("kept-criterion",)]
+    assert host.checkouts.integrated == ["kept"]
+
+
+@pytest.mark.parametrize("isolated", [True, False], ids=["isolated", "shared"])
+def test_partial_selections_keep_merged_results_and_checkpoints(
+    tmp_path: Path, isolated: bool
+) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"), partial=True)
+    coverage = host.fixture["coverage"]
+    writes: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        writes.append(_curd_id(context))
+        return _commit_writer(context if isolated else {**context, "repository_root": str(host.repo)})
+
+    for curd_id in ("left", "right", "left"):
+        host.fixture["coverage"] = attrs.evolve(coverage, curd_ids=(curd_id,))
+        outcome = host.run(writer, isolated=isolated)
+        assert tuple(result.source_curd_ref.curd_id for result in outcome.execution_results[1]) == (
+            curd_id,
+        )
+        assert outcome.completed_curds == (curd_id,)
+
+    assert writes == ["left", "right"]
+    assert host.checkouts.integrated == (writes if isolated else [])
+    assert host.sources() == {"left", "right"}
+    assert host.journal() == [("left", "passed"), ("right", "passed")]
+    assert {
+        item for item in host.manifest_ids() if item.startswith(f"{RUN_ID}/curd/")
+    } == {
+        f"{RUN_ID}/curd/{curd_id}/{role}"
+        for curd_id in ("left", "right") for role in ("context", "state")
+    }
+
+
+@pytest.mark.parametrize("lose_state", [False, True], ids=["intact", "missing-state"])
+def test_partial_resume_preserves_curds_merged_before_a_crash(
+    tmp_path: Path, lose_state: bool
+) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"), partial=True)
+    coverage = host.fixture["coverage"]
+    left_merged = host.checkouts.after_merge("left")
+
+    def crashing(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "right":
+            _await(left_merged)
+            raise _HostCrash
+        return _commit_writer(context)
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(crashing)
+    assert host.events()[-1] == ("merge", "left")
+    assert host.sources() == {"left"}
+    assert host.journal() == [("left", "passed")]
+
+    host.fixture["coverage"] = attrs.evolve(coverage, curd_ids=("right",))
+    right = host.run()
+    assert right.completed_curds == ("right",)
+    assert tuple(result.source_curd_ref.curd_id for result in right.execution_results[1]) == (
+        "right",
+    )
+    assert host.checkouts.integrated == ["left", "right"]
+
+    reviewed: list[str] = []
+
+    def review(request: ReviewRequest) -> ReviewResultWriterView:
+        reviewed.append(_reviewed_curd(request))
+        return _review(request)
+
+    host.fixture["coverage"] = attrs.evolve(coverage, curd_ids=("left",))
+    if lose_state:
+        filename = f"{path_component('curd')}-{path_component('left')}.json"
+        (host.root / "remediation" / path_component(RUN_ID) / filename).unlink()
+        with pytest.raises(ContractValidationError, match="checkpoint artifact cannot be read: .*left/state"):
+            _ = host.run(review=review)
+    else:
+        left = host.run(review=review)
+        assert left.completed_curds == ("left",)
+        assert tuple(result.source_curd_ref.curd_id for result in left.execution_results[1]) == (
+            "left",
+        )
+    assert reviewed == []
+    assert {
+        item for item in host.manifest_ids() if item.startswith(f"{RUN_ID}/curd/")
+    } == {
+        f"{RUN_ID}/curd/{curd_id}/{role}"
+        for curd_id in ("left", "right") for role in ("context", "state")
+    }
+
+
 @pytest.mark.parametrize("isolated", [True, False])
 def test_a_resume_of_one_curd_cannot_change_where_it_writes(
     tmp_path: Path, isolated: bool
@@ -771,6 +877,36 @@ def test_worktrees_inside_the_repository_do_not_stop_a_resume(tmp_path: Path) ->
 
     assert host.run().fan_next_step == "done"
     assert host.checkouts.integrated == ["done", "join"]
+
+
+@pytest.mark.parametrize("commit_mutation", [False, True])
+def test_passing_merge_checks_cannot_change_the_candidate(
+    tmp_path: Path, commit_mutation: bool
+) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "right":
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        else:
+            _await(right_opened)
+        return _commit_writer(context)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if scope.scope_kind is RemediationScopeKind.CURD and scope.scope_id == "right":
+            checkout = host.checkouts.path("right")
+            _ = (checkout / "result.txt").write_text("unchecked\n", encoding="utf-8")
+            if commit_mutation:
+                _git(checkout, "commit", "-am", "unchecked change")
+        return _passing_acceptance(host.evidence)(scope, round_number)
+
+    reason = "changed the candidate tree" if commit_mutation else "uncommitted work"
+    with pytest.raises(ContractValidationError, match=reason):
+        _ = host.run(writer, acceptance=acceptance)
+    assert host.checkouts.integrated == ["left"]
+    assert host.sources() == {"left"}
 
 
 def test_a_conflict_is_resolved_in_the_checkout_before_the_checks(tmp_path: Path) -> None:

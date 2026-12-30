@@ -625,7 +625,7 @@ def test_many_curds_get_the_order_an_independent_oracle_expects(
             for curd in curds
         }
         unmet = any(
-            need in _ABSENT_NAMES and need not in owner
+            need in _ABSENT_NAMES and owner.get(need) in (None, curd.key)
             for curd in curds
             for need in curd.needs
         )

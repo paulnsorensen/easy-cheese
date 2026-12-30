@@ -6,7 +6,9 @@ does not see that two curds changed the same function in separate lines.
 """
 from __future__ import annotations
 
+import tokenize
 from collections.abc import Collection, Mapping
+from io import StringIO
 from pathlib import Path
 
 import attrs
@@ -96,9 +98,23 @@ def _covers(declared: Collection[str], name: str) -> bool:
     return any(shared_name(claim, name) == claim for claim in declared)
 
 
-def _code(text: str | None) -> tuple[str, ...] | None:
-    """Drop blank lines: a class gets one with each new member."""
-    return None if text is None else tuple(line for line in text.splitlines() if line.strip())
+def _code(text: str | None) -> str | None:
+    """Ignore blank member separators, but keep blank lines inside tokens."""
+    if text is None:
+        return None
+    try:
+        token_lines = {
+            row
+            for token in tokenize.generate_tokens(StringIO(text).readline)
+            for row in range(token.start[0] + 1, token.end[0])
+        }
+    except (tokenize.TokenError, SyntaxError):
+        # Symbol excerpts can contain incomplete Python. Keep their text as-is.
+        return text
+    return "\n".join(
+        line for row, line in enumerate(text.split("\n"), 1)
+        if line.strip() or row in token_lines
+    )
 
 
 def _git(checkout: Path, *arguments: str) -> str:

@@ -61,8 +61,21 @@ def test_the_frozen_evaluation_passes_its_three_marks(result: replay.Evaluation)
 
 
 def test_the_report_holds_every_line_that_the_program_prints(result: replay.Evaluation) -> None:
-    text = REPORT.read_text(encoding="utf-8").splitlines()
-    assert [line for line in replay.render(result).splitlines() if line not in text] == []
+    text = REPORT.read_text(encoding="utf-8")
+    rendered = replay.render(result)
+    report_lines = set(text.splitlines())
+    assert [line for line in rendered.splitlines() if line not in report_lines] == []
+
+    headers = (
+        "| Spec | Criteria |",
+        "| Count in the plans |",
+        "| Mean for each run, sum of ten specs |",
+        "| Spec | Changed symbols |",
+    )
+    report_blocks = text.split("\n\n")
+    assert [block for block in rendered.split("\n\n") if block.startswith("| ")] == [
+        next(block for block in report_blocks if block.startswith(header)) for header in headers
+    ]
 
 
 def test_a_changed_graph_is_refused(tmp_path: Path) -> None:

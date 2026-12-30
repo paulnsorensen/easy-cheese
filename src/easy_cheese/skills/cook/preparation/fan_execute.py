@@ -30,7 +30,10 @@ from easy_cheese_schemas import (
     DiagnosisRequest,
     EvidenceKind,
     EvidenceRef,
+    IdentityAction,
+    IdentityLineage,
     RemediationCureObservation,
+    RemediationDisposition,
     SourceLocation,
     RemediationScopeKey,
     RemediationScopeKind,
@@ -72,8 +75,12 @@ from easy_cheese.shared.fanout.acceptance_types import AcceptanceCheckResult, Pr
 from easy_cheese.shared.fanout.remediation import finding_key
 from easy_cheese.shared.artifacts import resolve_file_path, restrict_local_path
 from easy_cheese.shared.bounded_read import read_bounded_file
-from easy_cheese.shared.fanout.remediation_store import run_lock
-from easy_cheese.shared.fanout.remediation_store import scope_state_path
+from easy_cheese.shared.fanout.remediation_store import (
+    StateStoreError,
+    load_state,
+    run_lock,
+    scope_state_path,
+)
 from easy_cheese.shared.git_utils import run_git
 from easy_cheese.shared.publication import atomic_write
 from easy_cheese.shared.remediation_artifacts import (
@@ -279,13 +286,16 @@ class _FanAdapters:
         if isinstance(found, RunEvent):
             return self._refuse(found)
         merged = [event.curd_id for event in self.history.merged_since_open(curd.curd_id)]
-        if merged or not _holds_head(checkout, self.root):
+        needs_checks = bool(merged) or not _holds_head(checkout, self.root)
+        if needs_checks:
             self.curd_checkouts.combine(curd, checkout)
             _require_committed(curd, checkout)
             if not _holds_head(checkout, self.root):
                 raise ContractValidationError(
                     f"combine left curd {curd.curd_id} without the merged code in {checkout}"
                 )
+        candidate_tree = _tree(checkout)
+        if needs_checks:
             failures, evidence = self._run_checks(curd)
             if failures is not None:
                 return self._refuse(RunEvent(
@@ -299,6 +309,12 @@ class _FanAdapters:
         # Another curd can start or commit during the checks, so look again.
         self._read_ahead(curd, checkout, reads)
         with self.lock:
+            _require_committed(curd, checkout)
+            if _tree(checkout) != candidate_tree:
+                raise ContractValidationError(
+                    f"the checks of {curd.curd_id} changed the candidate tree in {checkout}; "
+                    + "correct the checks and restore the candidate, then resume"
+                )
             found = self._compare(curd, checkout, reads)
             if isinstance(found, RunEvent):
                 return self._refuse(found)
@@ -308,7 +324,7 @@ class _FanAdapters:
             self._write_journal()
             self.curd_checkouts.integrate(curd, checkout)
             # A host can squash or cherry-pick, so compare the files, not the commits.
-            if _tree(self.root) != _tree(checkout):
+            if _tree(self.root) != candidate_tree:
                 raise ContractValidationError(
                     f"integrate left the shared checkout without the code of curd {curd.curd_id}"
                     + f" in {checkout}; its HEAD must hold the same files as that checkout."
@@ -1042,6 +1058,31 @@ def _load_journal(path: Path) -> dict[str, object] | None:
     return payload
 
 
+def _retained_passed_results(
+    journal: Mapping[str, object] | None,
+    plan: CurdPlan,
+    curd_ids: frozenset[str],
+    *,
+    isolated: bool,
+) -> dict[str, CurdResult]:
+    """Read reusable results that the current selection will not return."""
+    if journal is None or not curd_ids:
+        return {}
+    retained: dict[str, CurdResult] = {}
+    source = SourcePlanRef(plan.plan_id, plan.revision, plan.digest)
+    for raw in _json_list(journal.get("results"), "run results must be a list"):
+        result = cast(CurdResult, _validate_contract_value(raw, CurdResult))
+        curd_id = result.source_curd_ref.curd_id
+        if curd_id not in curd_ids:
+            continue
+        if not isolated and result.disposition is not CurdDisposition.PASSED:
+            continue
+        if result.source_plan_ref != source or result.disposition is not CurdDisposition.PASSED:
+            raise ContractValidationError(f"invalid recorded result for merged curd {curd_id}")
+        retained[curd_id] = result
+    return retained
+
+
 def _load_history(payload: Mapping[str, object] | None, *, isolated: bool) -> RunHistory:
     """Load the events of an earlier part of this run."""
     if payload is None:
@@ -1592,22 +1633,51 @@ def _execute_fan_locked(
             raise _changed_checkouts(isolated=True)
         if results:
             raise ContractValidationError("accepted results require a checkpoint manifest")
-    history = _load_history(journal, isolated=curd_checkouts is not None)
-    lost = sorted(history.merged().intersection(selected) - set(results or ()))
+    isolated = curd_checkouts is not None
+    history = _load_history(journal, isolated=isolated)
+    merged = history.merged()
+    lost = sorted(merged.intersection(selected) - set(results or ()))
     if lost:
         raise ContractValidationError(
             "merged curds have no recorded result: " + ", ".join(lost)
         )
-    # A curd without a reused result cooks again, which rewrites or deletes its
-    # files. The manifest must not pin them while the run is active; the final
-    # manifest collects them again.
-    kept = {f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")} | {
+    # Shared checkout results need no merge event. A passed writer result can
+    # still need Press or review when that curd is selected again.
+    retained = _retained_passed_results(
+        journal, plan, (merged if isolated else frozenset(indexed)).difference(selected),
+        isolated=isolated,
+    )
+    if retained and not fan_run_exists(artifacts, run_id):
+        raise ContractValidationError("accepted results require a checkpoint manifest")
+    retained_ids = {
+        f"{run_id}/curd/{curd_id}/{name}"
+        for curd_id in retained for name in ("state", "context")
+    }
+    retained_refs = [ref for ref in checkpoint_refs if ref.artifact_id in retained_ids]
+    pinned = {ref.artifact_id for ref in retained_refs}
+    # Interim manifests can omit a merged curd's files. Only recover refs for
+    # merged curds: a retained shared-checkout result can still need review.
+    for curd in plan.curds:
+        curd_id = curd.curd_id
+        if curd_id not in retained or curd_id not in merged:
+            continue
+        missing = {f"{run_id}/curd/{curd_id}/{name}" for name in ("state", "context")} - pinned
+        if missing:
+            retained_refs.extend(
+                ref for ref in _recover_merged_scope_refs(
+                    artifacts, run_id, plan, curd, indexed[curd_id], retained[curd_id],
+                ) if ref.artifact_id in missing
+            )
+    # Do not pin files that selected curds without reused results will rewrite.
+    kept = {
+        f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")
+    } | {
         f"{run_id}/curd/{curd_id}/{name}"
         for curd_id in results or () for name in ("state", "context")
     }
     committed_refs = [
-        ref for ref in checkpoint_refs
-        if ref.role in _CHECK_ROLES or ref.artifact_id in kept
+        *retained_refs,
+        *(ref for ref in checkpoint_refs if ref.role in _CHECK_ROLES or ref.artifact_id in kept),
     ]
     adapters = _FanAdapters(
         plan=plan, root=root, artifacts=artifacts, indexed=indexed,
@@ -1617,7 +1687,7 @@ def _execute_fan_locked(
         dispatch_diagnosis=dispatch_diagnosis, dispatch_acceptance=dispatch_acceptance,
         dispatch_press=dispatch_press,
         committed_refs=committed_refs, journal_path=journal_path,
-        journal_results=dict(results or {}),
+        journal_results={**retained, **(results or {})},
         acceptance_refs=[ref for ref in committed_refs if ref.role in _CHECK_ROLES],
         curd_checkouts=curd_checkouts,
         history=history,
@@ -1683,36 +1753,64 @@ def _execute_fan_locked(
         layers=layers,
     )
     outcome = run_fan_locked(plan, context, selected=selected, results=results)
-    refs: list[ArtifactRef] = list(adapters.acceptance_refs)
+    refs = [*adapters.acceptance_refs, *retained_refs]
     journal_path = adapters.journal_path
     if journal_path.exists():
         refs.append(_path_ref(
             journal_path, artifact_id=_journal_artifact_id(run_id), role="curd-results"
         ))
-    for _scope_key, state in outcome.scope_states.items():
-        scope_id = state.scope.scope_id
-        state_path = scope_state_path(artifacts, state.scope)
-        refs.append(_path_ref(
-            state_path,
-            artifact_id=f"{run_id}/{state.scope.scope_kind.value}/{scope_id}/state",
-            role=REMEDIATION_STATE_ROLE,
-        ))
-        context_path = _context_path(
-            artifacts, run_id, state.scope.scope_kind, state.scope.scope_id
-        )
-        if context_path.exists():
-            refs.append(_path_ref(
-                context_path,
-                artifact_id=(
-                    f"{run_id}/{state.scope.scope_kind.value}/{state.scope.scope_id}/context"
-                ),
-                role="adapter-context",
-            ))
+    for state in outcome.scope_states.values():
+        refs.extend(_scope_checkpoint_refs(artifacts, state.scope))
     refs.extend(outcome.stop_evidence_refs)
     if outcome.remediation_request_ref is not None:
         refs.append(outcome.remediation_request_ref)
     adapters.write_manifest(refs)
     return outcome
+
+
+def _scope_checkpoint_refs(artifacts: Path, scope: RemediationScopeKey) -> list[ArtifactRef]:
+    prefix = f"{scope.run_id}/{scope.scope_kind.value}/{scope.scope_id}"
+    refs = [_path_ref(
+        scope_state_path(artifacts, scope),
+        artifact_id=f"{prefix}/state",
+        role=REMEDIATION_STATE_ROLE,
+    )]
+    context_path = _context_path(artifacts, scope.run_id, scope.scope_kind, scope.scope_id)
+    if context_path.exists():
+        refs.append(_path_ref(
+            context_path, artifact_id=f"{prefix}/context", role="adapter-context",
+        ))
+    return refs
+
+
+def _recover_merged_scope_refs(
+    artifacts: Path,
+    run_id: str,
+    plan: CurdPlan,
+    curd: SemanticCurd,
+    index: int,
+    result: CurdResult,
+) -> list[ArtifactRef]:
+    scope = RemediationScopeKey(
+        run_id=run_id, source_plan_ref=result.source_plan_ref,
+        scope_kind=RemediationScopeKind.CURD, scope_id=curd.curd_id,
+    )
+    try:
+        state = load_state(artifacts, scope_state_path(artifacts, scope))
+        if state.scope != scope or state.disposition is not RemediationDisposition.CLEAN:
+            raise ValueError("remediation state must be clean and match the scope")
+        context = _load_scope_context(artifacts, run_id, plan, curd, index)
+        if (
+            context is None
+            or context.result.source_curd_ref != result.source_curd_ref
+            or context.result.source_plan_ref != result.source_plan_ref
+        ):
+            raise ValueError("adapter context must match the plan and curd")
+        return _scope_checkpoint_refs(artifacts, scope)
+    except (OSError, StateStoreError, ValueError) as error:
+        raise ContractValidationError(
+            f"cannot recover checkpoint for merged curd {curd.curd_id}: {error}"
+        ) from error
 
 
 def _cure_request_digest(
@@ -1784,7 +1882,6 @@ def _aggregate_subject(
 
 
 def _aggregate_curd(plan: CurdPlan, scopes: Mapping[str, _ScopeExecution]) -> SemanticCurd:
-    first = next(iter(scopes.values())).curd
     criteria = tuple(item for state in scopes.values() for item in state.curd.criteria)
     paths = tuple(sorted({path for state in scopes.values() for path in state.curd.scope.paths}))
     excluded = tuple(
@@ -1797,8 +1894,7 @@ def _aggregate_curd(plan: CurdPlan, scopes: Mapping[str, _ScopeExecution]) -> Se
             - set(paths)
         )
     )
-    return attrs.evolve(
-        first,
+    return SemanticCurd(
         curd_id="postmerge",
         outcome=f"Apply aggregate remediation for {plan.plan_id}",
         scope=BoundedScope(paths=paths, excluded_paths=excluded),
@@ -1806,10 +1902,7 @@ def _aggregate_curd(plan: CurdPlan, scopes: Mapping[str, _ScopeExecution]) -> Se
         outputs=("postmerge-result",),
         dependencies=(),
         criteria=criteria,
-        # Every curd is merged, so none waits for a name or can share one.
-        writes=(),
-        provides=(),
-        needs=(),
+        lineage=IdentityLineage(IdentityAction.NEW),
     )
 
 

@@ -11,6 +11,7 @@ green project gate as a clean review result.
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
+from functools import cache
 
 import attrs
 
@@ -81,19 +82,27 @@ def next_ready(
     curd can wait for it, and then neither would start.
 
     The longest remaining chain starts first, then the curd with the most
-    exclusions, then plan order.
+    exclusions, then plan order. Finished and blocked work does not add to a chain.
     """
     curds = {curd.curd_id: curd for curd in plan.curds}
     scope = _scope(plan, selected)
     order = [curd_id for curd_id in curds if curd_id in scope]
     excluded = _exclusions(plan, order, run_writes)
     below = _below(plan, order, layers)
+
+    @cache
+    def can_pass(curd_id: str) -> bool:
+        if curd_id in results:
+            return results[curd_id].disposition is _PASSED
+        return all(can_pass(dependency) for dependency in curds[curd_id].dependencies)
+
+    remaining = [curd_id for curd_id in order if curd_id not in results and can_pass(curd_id)]
     chains: dict[str, int] = {}
 
     def chain(curd_id: str) -> int:
         if curd_id not in chains:
             chains[curd_id] = 1 + max(
-                (chain(other) for other in order if curd_id in curds[other].dependencies),
+                (chain(other) for other in remaining if curd_id in curds[other].dependencies),
                 default=0,
             )
         return chains[curd_id]

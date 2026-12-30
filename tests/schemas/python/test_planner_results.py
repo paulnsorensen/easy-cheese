@@ -1034,7 +1034,7 @@ def test_every_order_problem_is_reported_in_one_error() -> None:
             "src/a.py",
             writes=writes("src/a.py#gone"),
             provides=("src/a.py#one", "src/shared.py#twice"),
-            needs=("src/b.py#two", "src/a.py#nobody"),
+            needs=("src/b.py#two", "src/a.py#nobody", "src/a.py#one"),
         ),
         writer_curd(
             "b",
@@ -1055,6 +1055,10 @@ def test_every_order_problem_is_reported_in_one_error() -> None:
 
     message = str(caught.value)
     assert "'src/a.py#nobody'" in message
+    assert (
+        "curd 'a' needs 'src/a.py#one', which no other curd provides and the base lacks"
+        in message
+    )
     assert "'src/shared.py#twice' has two providers: 'a', 'b'" in message
     assert "dependency loop" in message
     assert "'src/a.py#gone' as existing" in message
@@ -1265,6 +1269,29 @@ def test_an_unreadable_source_file_still_reports_two_providers() -> None:
 
     with pytest.raises(PlannerMaterializationError, match="two providers"):
         _ = derived(curds, unreadable_file("src/a.rs"))
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [base_file("src/a.py", "run"), unreadable_file("src/a.py")],
+    ids=["existing", "unchecked"],
+)
+def test_curd_can_need_a_name_it_changes_when_not_known_absent(
+    facts: FileFacts,
+) -> None:
+    name = "src/a.py#run"
+    plan = derived(
+        (
+            writer_curd(
+                "a", facts.path, writes=writes(name), provides=(name,), needs=(name,)
+            ),
+        ),
+        facts,
+    )
+
+    assert [curd.dependencies for curd in plan.curds] == [()]
+    assert plan.dependency_reasons == ()
+    assert plan.unchecked_files == ((facts.path,) if facts.unchecked else ())
 
 
 def test_files_that_are_not_source_code_give_no_order() -> None:

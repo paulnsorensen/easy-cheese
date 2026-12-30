@@ -8,13 +8,15 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
-from typing import cast, get_args
+from typing import ParamSpec, TypeVar, cast, get_args
 from urllib.parse import unquote, urlparse
 
 import attrs
 
 import pytest
+from typing_extensions import override
 
 from easy_cheese_schemas import (
     ArtifactRef,
@@ -76,6 +78,7 @@ from easy_cheese.shared.fanout.run_fan import (
     CureDispatchOutcome,
     FanContext,
     FanExecutionOutcome,
+    MergeCheckFault,
     RemediationEventContext,
     ReviewDispatchOutcome,
     RunEvent,
@@ -93,6 +96,9 @@ PLAN_SCHEMA = "https://schemas.easy-cheese.dev/curd-plan"
 RESULT_SCHEMA = "https://schemas.easy-cheese.dev/curd-result"
 REVIEW_SCHEMA = "https://schemas.easy-cheese.dev/review-result"
 CURE_SCHEMA = "https://schemas.easy-cheese.dev/remediation-cure-observation"
+
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
 
 
 def _evidence() -> EvidenceRef:
@@ -1285,6 +1291,134 @@ class _Merges:
 
 
 class TestReadyDispatch:
+    def test_host_fault_after_submission_stops_pending_writer(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        pending = threading.Event()
+        fault_done = threading.Event()
+        fault = TypeError("worker host fault")
+        submissions = 0
+
+        class DelayedPool(ThreadPoolExecutor):
+            @override
+            def submit(
+                self, fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+            ) -> Future[_T]:
+                nonlocal submissions
+                submissions += 1
+                if submissions == 1:
+                    future = super().submit(fn, *args, **kwargs)
+                    future.add_done_callback(lambda _: fault_done.set())
+                    return future
+
+                def run_after_fault() -> _T:
+                    pending.set()
+                    assert fault_done.wait(20), "the active worker did not fail"
+                    return fn(*args, **kwargs)
+
+                return super().submit(run_after_fault)
+
+        def cook(curd: SemanticCurd) -> CurdResult:
+            if curd.curd_id == "a":
+                assert pending.wait(20), "the next writer was not submitted"
+                raise fault
+            return _passed_cook(curd)
+
+        monkeypatch.setattr(run_fan_module, "ThreadPoolExecutor", DelayedPool)
+        merges = _Merges()
+        context = merges.bind(_context(tmp_path, lambda _s, _r: _clean_review(), cook=cook))
+        with pytest.raises(TypeError, match="worker host fault") as caught:
+            _ = run_fan(_plan(_curd("a"), _curd("b")), context)
+
+        assert caught.value is fault
+        assert merges.log() == [("start", "a")]
+
+    def test_host_fault_during_blocked_checkpoint_stops_new_writers(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        plan = _plan(
+            _curd("a"), _curd("c"), _curd("b"), _curd("d"), _curd("e"), _curd("tail", ("a",))
+        )
+        checkpoint_started = threading.Event()
+        fault_done = threading.Event()
+        sibling_started = {curd_id: threading.Event() for curd_id in ("c", "d")}
+        fault = TypeError("worker host fault")
+        recorded: list[str] = []
+
+        class WatchedPool(ThreadPoolExecutor):
+            @override
+            def submit(
+                self, fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+            ) -> Future[_T]:
+                future = super().submit(fn, *args, **kwargs)
+
+                def note_fault(done: Future[_T]) -> None:
+                    if done.exception() is fault:
+                        fault_done.set()
+
+                future.add_done_callback(note_fault)
+                return future
+
+        def cook(curd: SemanticCurd) -> CurdResult:
+            if curd.curd_id == "b":
+                assert checkpoint_started.wait(20), "the blocked checkpoint did not start"
+                raise fault
+            if (started := sibling_started.get(curd.curd_id)) is not None:
+                started.set()
+                assert fault_done.wait(20), "the worker fault did not finish"
+            if curd.curd_id == "c":
+                raise KeyError("earlier curd failed later")
+            return _passed_cook(curd)
+
+        def age(scope: RemediationScopeKey, _round: int) -> ReviewResult:
+            if scope.scope_id == "a":
+                raise RuntimeError("review unavailable")
+            return _clean_review()
+
+        def record(result: CurdResult) -> None:
+            curd_id = result.source_curd_ref.curd_id
+            recorded.append(curd_id)
+            if curd_id == "tail":
+                assert result.disposition is CurdDisposition.BLOCKED
+                for sibling_id, started in sibling_started.items():
+                    assert started.wait(20), f"cook callback for {sibling_id} did not start"
+                checkpoint_started.set()
+                assert fault_done.wait(20), "the worker fault did not finish"
+
+        monkeypatch.setattr(run_fan_module, "ThreadPoolExecutor", WatchedPool)
+        merges = _Merges()
+        context = merges.bind(attrs.evolve(_context(tmp_path, age, cook=cook), result_sink=record))
+        with pytest.raises(KeyError, match="earlier curd failed later") as caught:
+            _ = run_fan(plan, context)
+        assert caught.value.__notes__ == ["another curd also failed: TypeError('worker host fault')"]
+        assert sorted(curd_id for kind, curd_id in merges.log() if kind == "start") == [
+            "a", "b", "c", "d",
+        ]
+        assert sorted(recorded) == ["a", "d", "tail"]
+
+    def test_an_ordinary_merge_check_fault_does_not_stop_independent_work(
+        self, tmp_path: Path
+    ) -> None:
+        plan = _plan(_curd("a"), _curd("b"), _curd("c", ("a",)))
+        merges = _Merges()
+
+        def merge(curd: SemanticCurd) -> RunEvent | None:
+            if curd.curd_id == "a":
+                raise MergeCheckFault from RuntimeError("check unavailable")
+            return merges.merge(curd)
+
+        context = merges.bind(_context(tmp_path, lambda _s, _r: _clean_review()))
+        outcome = run_fan(plan, attrs.evolve(context, merge=merge))
+
+        assert [(item.source_curd_ref.curd_id, item.disposition) for item in outcome.results] == [
+            ("a", CurdDisposition.BLOCKED),
+            ("b", CurdDisposition.PASSED),
+            ("c", CurdDisposition.BLOCKED),
+        ]
+        assert outcome.results[0].unresolved_work == ("merge-check failed: RuntimeError",)
+        assert outcome.results[2].unresolved_work == ("a",)
+        assert outcome.next_step == "mold"
+
     def test_a_dependent_starts_while_a_slow_curd_runs(self, tmp_path: Path) -> None:
         plan = _plan(_curd("a"), _curd("b"), _curd("c", ("b",)))
         merges = _Merges()

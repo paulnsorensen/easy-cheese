@@ -83,6 +83,16 @@ def test_a_whole_file_declaration_covers_each_symbol(repo: Path) -> None:
     assert _changes(repo, "app.py") == Changes(names=("app.py#LIMIT",), undeclared=())
 
 
+def test_a_blank_line_in_a_multiline_constant_changes_that_symbol(repo: Path) -> None:
+    _edit(repo, "LIMIT = 1", 'LIMIT = """first\nlast"""')
+    _ = _commit(repo, "multiline constant")
+    _edit(repo, "first\nlast", "first\n\nlast")
+
+    assert _changes(repo, "app.py#load") == Changes(
+        names=("app.py#LIMIT",), undeclared=("app.py#LIMIT",)
+    )
+
+
 def test_a_new_method_does_not_claim_its_class(repo: Path) -> None:
     # The blank line before the method belongs to the class body. It must not
     # stop a curd that edits another method of the class.

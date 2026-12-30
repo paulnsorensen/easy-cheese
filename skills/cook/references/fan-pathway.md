@@ -65,7 +65,9 @@ Do not create a preflight helper.
 
 1. Build a `PlannerRequest` from the authored spec.
    Select the request kind from the failure class, as `## Planner request kinds` defines.
-   Dispatch the planner through `easy_cheese.shared.workflow.plan`.
+   Dispatch the planner with
+   `easy_cheese.shared.workflow.plan(request, dispatch, repository_root=base_checkout)`.
+   Use the checkout that holds the base code as `base_checkout`.
    The planner returns a `PlannerResultWriterView`.
    `plan` materializes this view into one `PlannerResult`.
    If `PlannerResult.plan` is absent, stop before any worker dispatch.

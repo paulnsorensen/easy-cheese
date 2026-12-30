@@ -27,6 +27,7 @@ from easy_cheese_schemas.contracts import (
     MAX_CONTRACT_DEPTH,
     ContractVersion,
     CurdPlan,
+    PlannerResult,
     contract,
 )
 from easy_cheese_schemas import contracts as contracts_module
@@ -55,6 +56,7 @@ SCHEMA_ROOT = "https://schemas.easy-cheese.dev"
 ROOT = Path(__file__).resolve().parents[3]
 
 PLAN_SCHEMA = f"{SCHEMA_ROOT}/curd-plan"
+PLANNER_RESULT_SCHEMA = f"{SCHEMA_ROOT}/planner-result"
 
 
 def as_dict(value: object) -> dict[str, object]:
@@ -752,6 +754,21 @@ def test_validate_contract_rejects_invented_target_minor_without_catalog_support
         )
 
 
+def test_validate_contract_rejects_old_plan_in_current_planner_result() -> None:
+    result_version = version(PLANNER_RESULT_SCHEMA)
+    raw = {
+        "contract_version": attrs.asdict(result_version),
+        "request_id": "request-1",
+        "disposition": "complete",
+        "plan": raw_plan(major="1"),
+    }
+
+    with pytest.raises(
+        ContractValidationError, match=r"unsupported contract version 1\.0 .*curd-plan"
+    ):
+        _ = validate_contract(raw, PLANNER_RESULT_SCHEMA, result_version)
+
+
 def test_normalize_agent_output_adds_host_owned_plan_fields_deterministically() -> None:
     invocation = {
         "contract_version": version(),
@@ -773,6 +790,90 @@ def test_normalize_agent_output_adds_host_owned_plan_fields_deterministically() 
     )
     assert first.value.curds[0].outcome == "Implement strict validation"
     assert first.value.digest.startswith("sha256:")
+
+
+def test_normalize_agent_output_rejects_old_standalone_plan_version() -> None:
+    with pytest.raises(
+        ContractValidationError, match=r"unsupported contract version 1\.0 .*curd-plan"
+    ):
+        _ = normalize_agent_output(
+            writer_plan(),
+            {"contract_version": version(major="1"), "plan_id": "plan-host"},
+        )
+
+
+def test_normalize_agent_output_rejects_old_plan_in_current_planner_result() -> None:
+    writer = {
+        "kind": "planner_result",
+        "payload": {"disposition": "complete", "plan": writer_plan()["payload"]},
+    }
+    invocation = {
+        "versions": {
+            PLAN_SCHEMA: version(major="1"),
+            PLANNER_RESULT_SCHEMA: version(PLANNER_RESULT_SCHEMA),
+        },
+        "request_id": "request-1",
+        "plan": {"plan_id": "plan-host"},
+    }
+
+    with pytest.raises(
+        ContractValidationError, match=r"unsupported contract version 1\.0 .*curd-plan"
+    ):
+        _ = normalize_agent_output(writer, invocation)
+
+
+def test_normalize_agent_output_rejects_old_planless_planner_result_version() -> None:
+    writer = {
+        "kind": "planner_result",
+        "payload": {"disposition": "no_work", "reason": "Already implemented"},
+    }
+    invocation = {
+        "contract_version": version(PLANNER_RESULT_SCHEMA, major="1"),
+        "request_id": "request-1",
+    }
+
+    with pytest.raises(
+        ContractValidationError,
+        match=r"unsupported contract version 1\.0 .*planner-result",
+    ):
+        _ = normalize_agent_output(writer, invocation)
+
+
+@pytest.mark.parametrize("plan_id", ["plan-host", None], ids=["plan", "planless"])
+def test_normalize_agent_output_round_trips_current_planner_result(
+    plan_id: str | None,
+) -> None:
+    payload = (
+        {"disposition": "no_work", "reason": "Already implemented"}
+        if plan_id is None
+        else {"disposition": "complete", "plan": writer_plan()["payload"]}
+    )
+    result_version = version(PLANNER_RESULT_SCHEMA)
+    invocation: dict[str, object] = {
+        "contract_version": result_version,
+        "request_id": "request-1",
+    }
+    if plan_id is not None:
+        invocation["plan"] = {"contract_version": version(), "plan_id": plan_id}
+
+    artifact = normalize_agent_output(
+        {"kind": "planner_result", "payload": payload}, invocation
+    )
+
+    assert isinstance(artifact.value, PlannerResult)
+    assert artifact.value.request_id == "request-1"
+    assert artifact.value.disposition.value == payload["disposition"]
+    if plan_id is None:
+        assert artifact.value.plan is None
+        assert artifact.value.reason == "Already implemented"
+    else:
+        assert artifact.value.plan is not None
+        assert artifact.value.plan.plan_id == plan_id
+        assert artifact.value.plan.contract_version == version()
+    validated = validate_contract(
+        artifact.canonical_bytes, PLANNER_RESULT_SCHEMA, result_version
+    )
+    assert validated == artifact
 
 
 def test_normalize_agent_output_rejects_stale_lineage_for_unknown_writer_curd() -> None:

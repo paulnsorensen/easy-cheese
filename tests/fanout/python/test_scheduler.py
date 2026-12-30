@@ -328,6 +328,16 @@ class TestOrder:
         )
         assert _next(plan, limit=1).ready == ("long",)
 
+    @pytest.mark.parametrize("through_mid", [False, True], ids=["direct", "transitive"])
+    def test_blocked_tails_do_not_inflate_the_remaining_chain(self, through_mid: bool) -> None:
+        mid = (_curd("mid", ("gate",)),) if through_mid else ()
+        tail = _curd("tail", ("second", "mid" if through_mid else "gate"))
+        plan = _plan_of(_curd("first"), _curd("second"), _curd("gate"), *mid, tail)
+        failed_gate = {"gate": _result("gate", CurdDisposition.BLOCKED)}
+
+        assert _next(plan, failed_gate, limit=1).ready == ("first",)
+        assert _next(plan, _passed("gate"), merged=("gate",), limit=1).ready == ("second",)
+
     def test_the_most_exclusions_break_a_tie_of_chains(self) -> None:
         plan = _plan_of(
             _curd("none"), _curd("one"), _curd("two"),
