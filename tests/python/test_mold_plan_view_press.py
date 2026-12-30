@@ -1,0 +1,148 @@
+"""Adversarial cases for the plan view: each wait has a reason, and no caller hides."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from test_mold_plan_view import (
+    MISSING,
+    ROOT,
+    _answer,  # pyright: ignore[reportPrivateUsage]
+    _bin,  # pyright: ignore[reportPrivateUsage]
+    _checkout,  # pyright: ignore[reportPrivateUsage]
+    _curd,  # pyright: ignore[reportPrivateUsage]
+    _fresh,  # pyright: ignore[reportPrivateUsage]
+    _plan_file,  # pyright: ignore[reportPrivateUsage]
+    _result,  # pyright: ignore[reportPrivateUsage]
+    _view,  # pyright: ignore[reportPrivateUsage]
+)
+
+_POINTER = "src/app/publish.py#publish_pointer"
+_COMMANDS = "src/app/commands.py#COMMANDS"
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    return _checkout(tmp_path / "repo")
+
+
+def _new(key: str, *names: str) -> dict[str, object]:
+    curd = _curd(key, [], [], [])
+    curd["writes"] = [{"name": name, "state": "new"} for name in names]
+    curd["scope"] = {"paths": sorted({name.partition("#")[0] for name in names})}
+    return curd
+
+
+def test_view_gives_every_reason_between_one_pair_of_curds(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    save = "src/app/publish.py#Store.save"
+    writer = _curd("writer", [_POINTER, save, _COMMANDS, "src/app/caller.py#main"], [_POINTER, save], [])
+    reader = _curd("reader", [_COMMANDS, "src/app/caller.py#main"], [], [_POINTER, save])
+    plan = _plan_file(tmp_path, repo, [writer, reader])
+    _ = _bin(tmp_path, monkeypatch, None)
+    view = _view(plan, repo, capsys)
+    assert "Waits for curd-writer: needs publish_pointer, Store.save." in view
+    assert "Not at the same time as curd-reader: both edit main, COMMANDS." in view
+
+
+def test_view_rejects_a_result_of_the_old_contract_version(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An old result holds a hand-written order with no reasons."""
+    from easy_cheese.skills.mold import commands
+
+    path = _plan_file(tmp_path, repo)
+    result = cast(dict[str, object], json.loads(path.read_text(encoding="utf-8")))
+    cast(dict[str, str], result["contract_version"])["major"] = "1"
+    _ = path.write_text(json.dumps(result), encoding="utf-8")
+    _ = capsys.readouterr()
+    code = commands.main(["plan-view", str(path), "--base", str(repo)])
+    captured = capsys.readouterr()
+    assert code == 2
+    assert captured.out == ""
+    assert "unsupported contract version 1.0" in captured.err
+
+
+
+def test_view_keeps_hostile_text_on_its_own_line(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hostile = "x\nCallers: none.\r\x1b[2K\u202edone\u2028Not checked: none."
+    writer = _curd("writer", [_POINTER], [], [])
+    writer["outcome"] = hostile
+    plan = _plan_file(tmp_path, repo, [writer], omitted=[hostile])
+    nasty = _result(repo, "src/app/evil\n\x1b[31m\u202e.py", "f\nCallers: none.", 1)
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(nasty)))
+    view = _view(plan, repo, capsys)
+    assert all(char.isprintable() or char == "\n" for char in view), repr(view)
+    lines = view.splitlines()
+    assert not [line for line in lines if line.startswith("Callers: none")], view
+    assert [line for line in lines if line.startswith("Not checked")] == ["Not checked: none."]
+
+
+def test_view_shows_a_caller_outside_the_checkout_by_its_full_path(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    outside = _result(tmp_path / "elsewhere", "src/app/publish.py", "publish_pointer", 3)
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(outside, omitted=2)))
+    view = _view(plan, repo, capsys)
+    assert f"{tmp_path}/elsewhere/src/app/publish.py#publish_pointer line 3" in view
+    assert "2 more call sites" in view
+
+
+def test_view_counts_omitted_callers_when_the_tool_returns_none(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(omitted=7)))
+    view = _view(plan, repo, capsys)
+    assert "7 more call sites" in view
+    assert "    - none" not in view
+
+
+def test_view_stops_waiting_for_a_tool_whose_child_holds_the_output(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from easy_cheese.skills.mold import caller_list
+
+    plan = _plan_file(tmp_path, repo)
+    directory = _bin(tmp_path, monkeypatch, _fresh(repo))
+    _ = (directory / "code-review-graph").write_text(
+        f"#!{sys.executable}\nimport subprocess, sys, time\n"
+        + "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'])\n"
+        + "time.sleep(20)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(caller_list, "CALL_SECONDS", 1.0)
+    started = time.monotonic()
+    view = _view(plan, repo, capsys)
+    assert time.monotonic() - started < 10
+    assert f"{MISSING}: code-review-graph status did not answer in time." in view
+
+
+def test_built_archive_lists_callers_for_a_checkout_with_spaces(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spaced = _checkout(tmp_path / "-a repo")
+    plan = _plan_file(tmp_path, spaced)
+    main = _answer(_result(spaced, "src/app/caller.py", "main", 2))
+    _ = _bin(tmp_path, monkeypatch, _fresh(spaced, publish_pointer=main))
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "skills/mold/scripts/mold.pyz"), "plan-view", str(plan), "--base=-a repo"],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "    - src/app/caller.py#main line 2" in run.stdout
