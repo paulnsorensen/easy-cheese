@@ -64,7 +64,7 @@ Slash commands are host renderings, not the control model.
 
 ## Review effort and scope
 
-The default is adaptive `normal`: keep a fresh whole-change generalist unless every hunk is proven cosmetic. `deep` keeps that reader and extends the investigation. Reject `--effort quick`; offer `normal` or `deep`.
+Use fresh-context reviewers for independent checks. By default, `normal` keeps a whole-change generalist unless every hunk is proven cosmetic. `deep` keeps that reader and extends the review. Reject `--effort quick`; offer `normal` or `deep`.
 `--overall` covers every subject, not one launch per subject as in the former full-separation plan.
 `--full` changes visibility only.
 

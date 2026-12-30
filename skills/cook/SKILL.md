@@ -31,7 +31,7 @@ Use `correction = true` only for a Press finding or `coverage_gap`.
 Refuse concurrent writer plans or runs in one checkout, even on request or for disjoint files.
 
 **Spec-hold refusal:** Before edits, even on follow-up, check the selected spec.
-Name any `execution_holds` or `do-not-implement`/`do-not-proceed` `request_directive`. Stay read-only: no stubs or tests.
+If `execution_holds` or a `do-not-implement`/`do-not-proceed` `request_directive` applies, name it and stay read-only: no stubs or tests.
 Resume only after a fresh user decision and a reread confirming the updated spec lifts the hold.
 
 ## Phase entry

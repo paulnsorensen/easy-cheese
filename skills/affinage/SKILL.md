@@ -247,6 +247,6 @@ Resolve each dispatch through [`../cheese/references/agent-resolution.md`](../ch
 
 | Work | Preferred types | Permissions/isolation | Minimum power | Effort | Fallback |
 | --- | --- | --- | --- | --- | --- |
-| Fresh or scoped Age review | Age coordinator | read-only | powerful | high | follow Age's coverage and availability rules |
+| Fresh or scoped Age review | Age coordinator | source read-only; write required Age artifacts only | powerful | high | follow Age's coverage and availability rules |
 
 Record the shared `agent_resolution` for each delegated review. Inline triage has no reviewer dispatch.
