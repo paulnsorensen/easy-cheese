@@ -56,7 +56,7 @@ Flags:
 - `--open-pr` is accepted and the default.
 - `--resume <slug>` resumes a typed fan handoff and its referenced artifacts.
 - `--result <path>` runs a ready Mold result.
-- `--spec <spec-path>` names the selected Mold spec. A plan whose `dependencies` cross `landing.layers` is refused before coder dispatch.
+- `--spec <spec-path>` names the selected Mold spec. A plan that does not fit its `landing.layers` is refused before coder dispatch.
 
 Optional context payload:
 

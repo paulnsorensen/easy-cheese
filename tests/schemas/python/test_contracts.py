@@ -30,6 +30,7 @@ from easy_cheese_schemas.contracts import (
     CriterionResultWriterView,
     CriterionWriterView,
     CurdDisposition,
+    CurdExclusion,
     CurdPlan,
     CurdPlanWriterView,
     CurdResult,
@@ -440,6 +441,55 @@ def test_landing_layer_errors_every_message_carries_its_own_token() -> None:
         "landing-layer-unknown-curd",
         "landing-layer-order",
     ]
+
+
+def _shared(first: str, second: str) -> CurdPlan:
+    """A plan of four curds. Two of them write one name."""
+    base = plan(*(_curd(name) for name in ("seed", "left", "right", "last")))
+    return CurdPlan.signed(
+        contract_version=base.contract_version,
+        plan_id=base.plan_id,
+        revision=base.revision,
+        objective=base.objective,
+        curds=base.curds,
+        exclusions=(CurdExclusion(first, second, "src/run.py#run"),),
+    )
+
+
+FLAT, DIAMOND = LandingShape.ORTHOGONAL_FLAT, LandingShape.DIAMOND_STACK
+
+
+@pytest.mark.parametrize(
+    ("shape", "layers", "pair"),
+    [
+        (FLAT, [["seed", "left"], ["right", "last"]], ("left", "right")),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]], ("left", "right")),
+        (DIAMOND, [["seed"], ["left"], ["right"], ["last"]], ("right", "left")),
+    ],
+)
+def test_landing_layer_errors_flags_a_name_that_two_separate_prs_write(
+    shape: LandingShape, layers: list[list[str]], pair: tuple[str, str]
+) -> None:
+    first, second = pair
+    assert landing_layer_errors(_shared(*pair), Landing(shape=shape, layers=layers)) == (
+        f"landing-layer-shared-write curds {first!r} and {second!r} both write 'src/run.py#run', "
+        + f"but {shape.value} puts them in pull requests that do not build on each other",
+    )
+
+
+@pytest.mark.parametrize(
+    ("shape", "layers", "pair"),
+    [
+        (FLAT, [["seed", "left"], ["right", "last"]], ("seed", "left")),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]], ("seed", "right")),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]], ("left", "last")),
+        (LandingShape.STACKED_LINEAR, [["seed"], ["left"], ["right", "last"]], ("left", "right")),
+    ],
+)
+def test_landing_layer_errors_accepts_a_name_that_one_stack_can_order(
+    shape: LandingShape, layers: list[list[str]], pair: tuple[str, str]
+) -> None:
+    assert landing_layer_errors(_shared(*pair), Landing(shape=shape, layers=layers)) == ()
 
 
 def test_parse_landing_mapping_reports_every_unknown_key_once() -> None:

@@ -25,6 +25,11 @@ A simulation compared both methods on ten specs from PR #1049, with 300 runs for
 When a curd ends, Cook merges it and at once starts every curd that can now run, up to four.[^engine]
 The order is the longest remaining chain, then the most exclusions, then plan order.
 
+When the spec lands the plan as a stack, two curds that write one name run in layer order.
+The upper curd waits for the merge of the lower one, because the lower pull request must not hold code of the upper one.
+Cook refuses a plan whose shape puts two such curds in pull requests side by side.[^landing]
+This covers declared names only. An undeclared overlap can still put the layers in the wrong order, and Plate then publishes one pull request and says why.
+
 The method doubles the unpredicted edits of the same place, so one merge turn guards each merge.[^guard]
 One curd at a time goes through these steps:
 
@@ -81,5 +86,6 @@ Nothing in this repository calls `execute_bound_plan`; the host does. The Cook t
 [^engine]: `src/easy_cheese/shared/fanout/scheduler.py` `next_ready`; `src/easy_cheese/shared/fanout/run_fan.py`; `tests/python/test_ready_dispatch_acceptance.py`
 [^guard]: `src/easy_cheese/shared/fanout/merge_guard.py`; `src/easy_cheese/skills/cook/preparation/fan_execute.py` `CurdCheckouts`; `tests/python/test_cook_parallel_waves.py`
 [^prose]: `skills/cook/references/fan-pathway.md` § Ready dispatch and § Merge turn
+[^landing]: `src/easy_cheese_schemas/contracts.py` `landing_layer_errors`; `src/easy_cheese/shared/fanout/scheduler.py` `_below`
 
 _Source: branch `paulnsorensen/curd-planner-ready-dispatch`; `src/easy_cheese/shared/fanout/`, `src/easy_cheese/skills/cook/preparation/fan_execute.py`, `skills/cook/references/fan-pathway.md` · Updated: 2026-12-29_

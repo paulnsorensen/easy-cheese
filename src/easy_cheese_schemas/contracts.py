@@ -940,13 +940,15 @@ def _validate_plan_curds(
 def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
     """Return landing-layer errors for a plan against the spec's declared layers.
 
-    Reads only declared ``dependencies``, never final-state behavior. Empty
-    ``landing.layers`` means the spec named no layers and yields no errors.
-    Each error starts with one of three tokens: ``landing-layer-unknown-curd``
-    (a layer names a curd the plan lacks), ``landing-layer-missing-curd`` (a
-    plan curd appears in no layer), or ``landing-layer-order`` (a curd depends
-    on a curd in a later layer). ``Landing`` already forbids a curd id in two
-    layers, so the first layer that names an id is the only one.
+    Reads the declared ``dependencies`` and ``exclusions``, never final-state
+    behavior. Empty ``landing.layers`` means the spec named no layers and yields
+    no errors. Each error starts with one of four tokens:
+    ``landing-layer-unknown-curd`` (a layer names a curd the plan lacks),
+    ``landing-layer-missing-curd`` (a plan curd appears in no layer),
+    ``landing-layer-order`` (a curd depends on a curd in a later layer), or
+    ``landing-layer-shared-write`` (two curds write one name, but land in pull
+    requests that do not build on each other). ``Landing`` already forbids a curd
+    id in two layers, so the first layer that names an id is the only one.
     """
     if not landing.layers:
         return ()
@@ -976,7 +978,27 @@ def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
                     f"landing-layer-order curd {curd.curd_id!r} in layer {layer_of_curd + 1} "
                     + f"depends on {dependency!r} in layer {layer_of_dependency + 1}"
                 )
-    return tuple(unknown_errors) + tuple(missing_errors) + tuple(order_errors)
+    shared_errors = [
+        f"landing-layer-shared-write curds {item.curd_id!r} and {item.other_curd_id!r} both "
+        + f"write {item.name!r}, but {landing.shape.value} puts them in pull requests "
+        + "that do not build on each other"
+        for item in plan.exclusions
+        if item.curd_id in layer_index
+        and item.other_curd_id in layer_index
+        and _land_apart(landing, layer_index[item.curd_id], layer_index[item.other_curd_id])
+    ]
+    return (*unknown_errors, *missing_errors, *order_errors, *shared_errors)
+
+
+def _land_apart(landing: Landing, first: int, second: int) -> bool:
+    """Say whether two curds of these layers land in pull requests side by side."""
+    if landing.shape is LandingShape.ORTHOGONAL_FLAT:
+        return first != second
+    if landing.shape is not LandingShape.DIAMOND_STACK:
+        return False
+    # A diamond has one pull request for each curd between its first and last layer.
+    last = len(landing.layers) - 1
+    return 0 < first < last and 0 < second < last
 
 
 @contract("curd-plan")

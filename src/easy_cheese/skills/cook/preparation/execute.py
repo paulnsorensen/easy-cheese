@@ -16,7 +16,7 @@ from easy_cheese.shared import workflow
 from easy_cheese.shared.artifacts import resolve_verified_bytes
 from easy_cheese.shared.wheypoint.canonical import digest_bytes
 from easy_cheese.shared.fanout.mode import select_mode
-from easy_cheese.shared.mold_cook_handoff import validate_bound_execution
+from easy_cheese.shared.mold_cook_handoff import bound_landing_layers, validate_bound_execution
 from easy_cheese.shared.remediation_artifacts import (
     REMEDIATION_STATE_ROLE,
     build_artifact_ref,
@@ -119,6 +119,7 @@ def execute_bound_plan(
             non_behavior_curds=non_behavior_curds,
             results=reusable,
             curd_checkouts=curd_checkouts,
+            layers=bound_landing_layers(spec_ref, resolved_artifact_root),
         )
         execution_results: workflow.ExecutionResults = ((), fan_outcome.results)
         remediation_state_refs = tuple(

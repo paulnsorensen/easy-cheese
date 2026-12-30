@@ -1507,6 +1507,7 @@ def execute_fan(
     non_behavior_curds: Collection[str] = (),
     results: Mapping[str, CurdResult] | None = None,
     curd_checkouts: CurdCheckouts | None = None,
+    layers: tuple[tuple[str, ...], ...] = (),
 ) -> FanExecutionOutcome:
     """Run selected curds while holding the complete fan-run lock.
 
@@ -1516,6 +1517,8 @@ def execute_fan(
     again through ``dispatch_acceptance``, so that callback is then required.
     Without ``curd_checkouts`` every writer shares ``repository_root``, so the
     curds run one at a time.
+    ``layers`` holds the curds of each stacked pull request, the lowest first. When
+    two layers write one name, the lower layer writes it first.
     """
     if curd_checkouts is not None and dispatch_acceptance is None:
         raise ContractValidationError(
@@ -1539,6 +1542,7 @@ def execute_fan(
             non_behavior_curds=non_behavior_curds,
             results=results,
             curd_checkouts=curd_checkouts,
+            layers=layers,
         )
 
 
@@ -1558,6 +1562,7 @@ def _execute_fan_locked(
     non_behavior_curds: Collection[str] = (),
     results: Mapping[str, CurdResult] | None = None,
     curd_checkouts: CurdCheckouts | None = None,
+    layers: tuple[tuple[str, ...], ...] = (),
 ) -> FanExecutionOutcome:
     """Run fan adapters while the caller holds the complete fan-run lock."""
 
@@ -1675,6 +1680,7 @@ def _execute_fan_locked(
         history=history,
         start=adapters.start,
         merge=adapters.merge if curd_checkouts is not None else None,
+        layers=layers,
     )
     outcome = run_fan_locked(plan, context, selected=selected, results=results)
     refs: list[ArtifactRef] = list(adapters.acceptance_refs)

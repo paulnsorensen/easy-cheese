@@ -290,7 +290,8 @@ class FanContext:
     every callback is safe on a worker thread. It returns ``None`` after the
     merge. To refuse the merge it returns the rework event. In both cases it has
     already added its event to ``history``. ``start`` runs before each Cook
-    dispatch, on the thread of the curd.
+    dispatch, on the thread of the curd. ``layers`` holds the curds of each
+    stacked pull request, the lowest first.
     """
 
     run_id: str
@@ -307,6 +308,7 @@ class FanContext:
     history: RunHistory = attrs.field(factory=RunHistory)
     start: Callable[[SemanticCurd], None] | None = None
     merge: Callable[[SemanticCurd], RunEvent | None] | None = None
+    layers: tuple[tuple[str, ...], ...] = ()
     max_rounds: int = 8
 
 
@@ -1420,7 +1422,8 @@ class _Coordinator:
             decision = next_ready(
                 fan.plan, dict(fan.recorded), tuple(self.running), self._merged(),
                 fan.context.history.run_writes(), selected=fan.selected,
-                held=fan.context.history.held(), limit=limit,
+                held=fan.context.history.held(), limit=limit, layers=fan.context.layers,
+                started=fan.context.history.latest(),
             )
             if not decision.blocked:
                 break

@@ -41,6 +41,8 @@ class _Model:
 
     needs: Mapping[str, frozenset[str]]
     excluded: Mapping[str, set[str]]
+    below: Mapping[str, set[str]]
+    """The curds of a lower layer that write a name of this curd."""
     cooking: set[str] = attrs.field(factory=set)
     passed: set[str] = attrs.field(factory=set)
     merged: set[str] = attrs.field(factory=set)
@@ -62,6 +64,7 @@ class _Model:
             and self.needs[name] <= self.merged
             and not any(self.conflicts(name, other) for other in active)
             and self.held.get(name, set()) <= self.merged | self.dead
+            and self.below[name] <= self.merged | self.dead
         )
 
     def startable(self) -> set[str]:
@@ -93,6 +96,7 @@ class _Run:
 
     plan: CurdPlan
     model: _Model
+    layers: tuple[tuple[str, ...], ...]
     history: RunHistory = attrs.field(factory=RunHistory)
     changed: threading.Condition = attrs.field(factory=threading.Condition)
     waiting: dict[tuple[str, str], object] = attrs.field(factory=dict)
@@ -196,7 +200,7 @@ class _Run:
         )
 
 
-def _random_run(rng: random.Random) -> _Run:
+def _random_run(rng: random.Random, *, layered: bool = False) -> _Run:
     names = [f"c{index}" for index in range(rng.randint(1, 9))]
     dependency_rate, exclusion_rate = rng.choice((0.0, 0.15, 0.4)), rng.choice((0.0, 0.2, 0.5))
     needs = {
@@ -215,16 +219,27 @@ def _random_run(rng: random.Random) -> _Run:
     for first, second in pairs:
         excluded[first].add(second)
         excluded[second].add(first)
-    return _Run(plan, _Model(needs, excluded))
+    # A dependency goes from a later name to an earlier one, so sorted layers are valid.
+    layer = dict(zip(names, sorted(rng.randrange(3) for _ in names) if layered else [0] * 9))
+    below = {
+        name: {other for other in excluded[name] if layer[other] < layer[name]} for name in names
+    }
+    layers = tuple(
+        tuple(name for name in names if layer[name] == index) for index in sorted({*layer.values()})
+    )
+    return _Run(plan, _Model(needs, excluded, below), layers if layered else ())
 
 
+@pytest.mark.parametrize("layered", (False, True))
 @pytest.mark.parametrize("seed", range(60))
-def test_a_random_run_obeys_the_rules_and_leaves_no_curd_idle(tmp_path: Path, seed: int) -> None:
+def test_a_random_run_obeys_the_rules_and_leaves_no_curd_idle(
+    tmp_path: Path, seed: int, layered: bool
+) -> None:
     rng = random.Random(seed)
-    run = _random_run(rng)
+    run = _random_run(rng, layered=layered)
     context = attrs.evolve(
         _context(tmp_path, lambda _scope, _round: _clean_review(), cook=run.cook),
-        start=run.start, merge=run.merge, history=run.history,
+        start=run.start, merge=run.merge, history=run.history, layers=run.layers,
     )
     with ThreadPoolExecutor(1) as host:
         future = host.submit(run_fan, run.plan, context)

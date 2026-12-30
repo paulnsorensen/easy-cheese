@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import ClassVar
 
 import attrs
 import pytest
@@ -149,9 +150,11 @@ def _next(
     run_writes: Mapping[str, tuple[str, ...]] | None = None,
     held: Mapping[str, tuple[str, ...]] | None = None,
     limit: int = MAX_PARALLEL_CURDS,
+    layers: tuple[tuple[str, ...], ...] = (),
 ) -> ReadyDecision:
     return next_ready(
-        plan, results or {}, running, merged, run_writes or {}, held=held or {}, limit=limit
+        plan, results or {}, running, merged, run_writes or {}, held=held or {}, limit=limit,
+        layers=layers,
     )
 
 
@@ -264,6 +267,55 @@ class TestExclusions:
         decision = _next(plan, results, merged=("b",), held=held)
         assert decision.waiting == (WaitingCurd("a", "waits for c"),)
         assert _next(plan, results, merged=("b", "c"), held=held).ready == ("a",)
+
+
+class TestLayers:
+    """A stack: the lower pull request must not hold code of the upper one."""
+
+    LAYERS: ClassVar[tuple[tuple[str, ...], ...]] = (("low",), ("top", "tail"))
+
+    def _stack(self) -> CurdPlan:
+        # `top` has the longer chain, so it would start before `low`.
+        return _plan_of(
+            _curd("top"), _curd("tail", ("top",)), _curd("low"), exclusions=(("top", "low"),)
+        )
+
+    def test_the_lower_layer_writes_a_shared_name_first(self) -> None:
+        plan = self._stack()
+        assert _next(plan).ready == ("top",)
+        decision = _next(plan, layers=self.LAYERS)
+        assert decision.ready == ("low",)
+        assert decision.waiting == (
+            WaitingCurd("top", "waits for low"), WaitingCurd("tail", "needs top"),
+        )
+
+    def test_the_upper_layer_waits_for_the_merge_or_the_end_of_the_lower_one(self) -> None:
+        plan = self._stack()
+        assert _next(plan, running=("low",), layers=self.LAYERS).ready == ()
+        assert _next(plan, _passed("low"), layers=self.LAYERS).ready == ()
+        assert _next(plan, _passed("low"), merged=("low",), layers=self.LAYERS).ready == ("top",)
+        ended = {"low": _result("low", CurdDisposition.BLOCKED)}
+        assert _next(plan, ended, layers=self.LAYERS).ready == ("top",)
+
+    def test_layers_without_a_shared_name_run_together(self) -> None:
+        plan = _plan_of(_curd("top"), _curd("low"))
+        assert _next(plan, layers=(("low",), ("top",))).ready == ("top", "low")
+
+    def test_one_layer_keeps_the_normal_order(self) -> None:
+        assert _next(self._stack(), layers=(("top", "tail", "low"),)).ready == ("top",)
+
+    def test_a_lower_curd_outside_the_selection_holds_nothing(self) -> None:
+        decision = next_ready(
+            self._stack(), {}, (), (), {}, selected=("top", "tail"), layers=self.LAYERS
+        )
+        assert decision.ready == ("top",)
+
+    def test_a_curd_that_ran_before_does_not_wait_for_its_layer(self) -> None:
+        decision = next_ready(
+            self._stack(), {}, (), (), {}, held={"low": ("top",)}, layers=self.LAYERS,
+            started=("top", "low"),
+        )
+        assert decision.ready == ("top",)
 
 
 class TestOrder:

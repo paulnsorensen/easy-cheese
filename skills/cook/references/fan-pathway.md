@@ -267,7 +267,7 @@ The probe returns one of three roles:
 - **`engine`** — Both `milknado_todo_claim` and `milknado_node_verify` are present.
   Milknado owns the DAG, per-node worktrees, and verify-until-green process.
   A Milknado task carries prerequisites only, not the `exclusions` of the plan.
-  `/cook` therefore claims a node only when no curd that it excludes is active or waits to merge.
+  `/cook` therefore claims a node only when [ready dispatch](#ready-dispatch) calls its curd ready.
   `/cook` dispatches the typed curd operation for each claimed node.
   The [merge turn](#merge-turn) applies in engine mode too.
 - **`tracker`** — Only `milknado_todo_add` is present.
@@ -353,6 +353,7 @@ Wiring rows exist in the manifest, not the curd block.
 A curd is ready when every curd it depends on is merged and no active curd excludes it.
 A curd is active from its start until its merge or its end.
 Two curds exclude each other when both write the same name; the `exclusions` of the plan list these pairs.
+In a stack, the curd of the lower layer goes first: the curd of the upper layer waits until that merge, or until the lower curd ends.
 
 - **Start all ready curds together.**
   When the host dispatches the sub-agents itself, put one spawn call for each ready curd in one message.
@@ -415,6 +416,7 @@ The limit is two reworks for each curd, for either cause.
 On the third refusal, stop the curd and the curds that depend on it, let the others finish, and ask the user what to do.
 Ask as [`ask-user-question.md`](../../cheese/references/ask-user-question.md) defines.
 Report every rework, because a rework can hide a fault in the curd that merged first.
+In a stack, a rework can put code of an upper layer under a lower one. The layers then no longer split; publish by the conflict rule of [`topology.md`](../../plate/references/topology.md).
 
 ## Recovery and aggregate gates
 

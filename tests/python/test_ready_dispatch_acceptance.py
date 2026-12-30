@@ -25,7 +25,7 @@ from easy_cheese_schemas.contracts import (
     PlannerResult,
 )
 from easy_cheese_schemas.mold_cook import MoldCookCoverage
-from easy_cheese_schemas.schema_runtime import structure_contract_value
+from easy_cheese_schemas.schema_runtime import ContractValidationError, structure_contract_value
 from tests.python.test_cook_execution import (
     _curd,  # pyright: ignore[reportPrivateUsage]
     _git,  # pyright: ignore[reportPrivateUsage]
@@ -36,6 +36,7 @@ from tests.python.test_cook_execution import (
 from tests.python.test_cook_parallel_waves import (
     TIMEOUT,
     _Host,  # pyright: ignore[reportPrivateUsage]
+    _HostCrash,  # pyright: ignore[reportPrivateUsage]
     _set_function,  # pyright: ignore[reportPrivateUsage]
     _watch_journal,  # pyright: ignore[reportPrivateUsage]
 )
@@ -188,3 +189,107 @@ def test_a_planned_change_runs_without_waiting_for_a_slow_curd(
     assert result.completed_curds == ("slow", "fast", "next", "same")
     assert host.shared() == {"load": "base", "save": "same"}
     assert host.sources() == {"shared", "label", "next"}
+
+
+def _land(host: _Host, shape: str, layers: list[list[str]]) -> None:
+    """Give the approved spec a landing block."""
+    text = (host.root / "spec.md").read_text(encoding="utf-8")
+    block = f"landing:\n  shape: {shape}\n  layers: {json.dumps(layers)}\n"
+    changed = text.replace("gates_overridden: []\n", "gates_overridden: []\n" + block, 1)
+    assert changed != text
+    host.fixture["spec_ref"] = _write_ref(
+        host.root, changed.encode(), artifact_id="spec", role="spec",
+        filename="spec.md", media_type="text/markdown",
+    )
+
+
+def _layered_host(tmp_path: Path) -> _Host:
+    """`top` is first in the plan and has the longer chain. `low` writes the same name."""
+    host = _Host.build(tmp_path, _curd("unplanned"))
+    host.add_shared("save")
+    _ = _approve(host, _normalize(tmp_path / "plan", host.repo, [
+        _planned_curd(
+            "top", provides=[LABEL],
+            writes=[{"name": SAVE, "state": "existing"}, {"name": LABEL, "state": "new"}],
+        ),
+        _planned_curd(
+            "tail", writes=[{"name": "src/tail.py", "state": "new"}], needs=[LABEL]
+        ),
+        _planned_curd("low", writes=[{"name": SAVE, "state": "existing"}]),
+    ]))
+    return host
+
+
+def _layer_writer(context: Mapping[str, object]) -> object:
+    checkout = Path(cast(str, context["repository_root"]))
+    curd_id = checkout.name.removeprefix("agent-")
+    if curd_id == "tail":
+        _ = (checkout / "src/tail.py").write_text("from src.label import label\n", encoding="utf-8")
+    else:
+        _set_function(checkout, "save", curd_id)
+    if curd_id == "top":
+        _ = (checkout / "src/label.py").write_text("def label():\n    return 1\n", encoding="utf-8")
+    if curd_id != "low":
+        _git(checkout, "add", "src")
+        _git(checkout, "commit", "-m", f"add files of {curd_id}")
+    return _writer(context)
+
+
+def test_the_bottom_pull_request_of_a_stack_applies_without_the_upper_one(
+    tmp_path: Path,
+) -> None:
+    host = _layered_host(tmp_path)
+    _land(host, "stacked_linear", [["low"], ["top", "tail"]])
+    _git(host.repo, "branch", "bottom")
+
+    result = host.run(_layer_writer)
+
+    assert result.fan_next_step == "done"
+    assert result.reworks == ()
+    assert host.checkouts.integrated == ["low", "top", "tail"]
+    # Build the bottom layer the way that a stack is carved: its commits on the trunk.
+    _git(host.repo, "switch", "bottom")
+    _git(host.repo, "cherry-pick", "worktree-agent-low")
+    assert host.shared() == {"save": "low"}
+    assert not (host.repo / "src/label.py").exists()
+
+
+def test_layers_that_a_spec_gains_before_a_resume_do_not_lock_the_run(
+    tmp_path: Path,
+) -> None:
+    """`top` ran before the layers existed, so `low` can meet it and wait for it."""
+    host = _layered_host(tmp_path)
+
+    def killed(_context: Mapping[str, object]) -> object:
+        raise _HostCrash
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(killed)
+    assert host.events() == [("start", "top")]
+    _land(host, "stacked_linear", [["low"], ["top", "tail"]])
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout = Path(cast(str, context["repository_root"]))
+        if checkout.name == "agent-low" and not context.get("rework"):
+            _ = (checkout / "src/label.py").write_text("def label():\n    return 0\n", encoding="utf-8")
+            _git(checkout, "add", "src")
+            _git(checkout, "commit", "-m", "add an undeclared label")
+        return _layer_writer(context)
+
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    assert sorted(host.checkouts.integrated) == ["low", "tail", "top"]
+
+
+def test_separate_pull_requests_that_write_one_name_are_refused_before_any_writer(
+    tmp_path: Path,
+) -> None:
+    host = _layered_host(tmp_path)
+    _land(host, "orthogonal_flat", [["low"], ["top", "tail"]])
+    started: list[object] = []
+
+    with pytest.raises(ContractValidationError, match="landing-layer-shared-write.*save"):
+        _ = host.run(started.append)
+
+    assert started == []

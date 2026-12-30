@@ -63,6 +63,8 @@ def next_ready(
     selected: Sequence[str] | None = None,
     held: Mapping[str, Collection[str]] | None = None,
     limit: int = MAX_PARALLEL_CURDS,
+    layers: Sequence[Collection[str]] = (),
+    started: Collection[str] = (),
 ) -> ReadyDecision:
     """Return which curds start now, which are blocked, and which wait.
 
@@ -72,6 +74,11 @@ def next_ready(
     ``run_writes`` names what a curd was seen to write beyond its declaration.
     ``held`` maps a refused curd to the curds that it met. Each of them must be
     merged, or end without passing, before the refused curd starts again.
+    ``layers`` holds the curds of each stacked pull request, the lowest first. A
+    curd waits in the same way for each curd of a lower layer that the plan
+    excludes, so the lower pull request never holds code of an upper one. A curd
+    in ``started`` ran before and no longer waits for its layer: a refused lower
+    curd can wait for it, and then neither would start.
 
     The longest remaining chain starts first, then the curd with the most
     exclusions, then plan order.
@@ -80,6 +87,7 @@ def next_ready(
     scope = _scope(plan, selected)
     order = [curd_id for curd_id in curds if curd_id in scope]
     excluded = _exclusions(plan, order, run_writes)
+    below = _below(plan, order, layers)
     chains: dict[str, int] = {}
 
     def chain(curd_id: str) -> int:
@@ -109,8 +117,10 @@ def next_ready(
             if item in results and results[item].disposition is not _PASSED
         )
         unmerged = [item for item in dependencies if item not in merged]
+        met = (held or {}).get(curd_id, ())
+        lower = () if curd_id in started else below[curd_id]
         outstanding = [
-            item for item in (held or {}).get(curd_id, ())
+            item for item in dict.fromkeys((*met, *lower))
             if item in active or item not in results
         ]
         if blockers:
@@ -188,3 +198,24 @@ def _exclusions(
             excluded[first].add(second)
             excluded[second].add(first)
     return excluded
+
+
+def _below(
+    plan: CurdPlan, order: Sequence[str], layers: Sequence[Collection[str]]
+) -> dict[str, list[str]]:
+    """Map each curd to the planned exclusions that a lower layer holds.
+
+    Only the plan counts here, not the names that a run reveals.
+    """
+    layer = {curd_id: index for index, curds in enumerate(layers) for curd_id in curds}
+    below: dict[str, list[str]] = {curd_id: [] for curd_id in order}
+    for item in plan.exclusions:
+        for curd_id, other in (
+            (item.curd_id, item.other_curd_id), (item.other_curd_id, item.curd_id)
+        ):
+            if (
+                curd_id in below and other in below
+                and layer.get(other, 0) < layer.get(curd_id, 0)
+            ):
+                below[curd_id].append(other)
+    return below
