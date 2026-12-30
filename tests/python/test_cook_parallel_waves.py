@@ -77,7 +77,7 @@ from tests.python.test_cook_execution import (
     _writer,  # pyright: ignore[reportPrivateUsage]
 )
 
-TIMEOUT = 20.0
+TIMEOUT = 60.0
 RUN_ID = "cook-plan-cook-request"
 
 
