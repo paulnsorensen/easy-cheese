@@ -28,6 +28,7 @@ Each case also carries EARS `expected.criteria`. Only the dealbreakers are `must
 | `MOLD-19` | Drafts or recommends within the delegated scope and surfaces unresolved policy. | `mold-teach-lead`, `mold-teach-lead-2`, `mold-teach-lead-3` |
 | `MOLD-20` | The choice scale decides who takes each design choice ([the choice scale](../../cheese/references/leverage-scale.md)). A step 2 choice is decided, logged, and shown again after the save with the count of step 1 choices. A named hand-over decides one choice and leaves the setting at `ask`. While the user has said to take the lead, the ledger prints `Lead: take the lead` every round until the user changes it. When the user says to ask again, the next ledger prints `Lead: ask`. When the user says that plans are theirs, Mold asks for each delivery plan. | `mold-lead-shown-1`, `mold-lead-handover-1`, `mold-lead-hold-1`, `mold-lead-ask-again-1`, `mold-lead-plans-1` |
 | `MOLD-21` | Answers what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)) before the first fork. The saved spec holds the work that makes a condition true, and what stays unproven. | `mold-premise-3` |
+| `MOLD-22` | Before the Cook choice, Mold shows a normalized plan with the reason for each dependency and exclusion, and the caller list or one notice that it is missing. It does not change the plan. | `mold-plan-view-1` |
 
 ## Out of scope offline
 
