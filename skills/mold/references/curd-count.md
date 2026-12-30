@@ -49,7 +49,7 @@ sub-threshold specs receive no Cook mode hint.
 `candidate_curds = goals` — only distinct behavioural goals drive the count.
 `quality_gates` (acceptance criteria) and `decisions` are reported as signals
 but deliberately excluded from the count: they are facets of one coherent
-change, not independent file-disjoint curds. Counting acceptance criteria as
+change, not independent curds. Counting acceptance criteria as
 curds inflated the recommendation toward parallel fan-out for single coherent
 refactors whose own criteria reference the same files (issue #111) — the more
 thoroughly a spec was written, the more likely it mis-recommended fan-out.
@@ -83,17 +83,14 @@ mode signal follows the curd count and blast radius:
 }
 ```
 
-## Mold checks independence
+## The typed plan decides independence
 
-The script counts; it cannot verify that the candidate curds are file-disjoint
-(criterion 4) from spec text alone. Before a parallel wave-plan runs, Mold
-compares the file footprint of each curd's `scope` in the typed `CurdPlan`.
-The planner derives those footprints from the Placement block's `slice:` and
-`public interface:` lines plus the shape-check importer list;
-`## Interface sketches` itself carries no file paths. This check is Mold's own
-work, not a question for the user. When two curds share a file, or when a
-footprint is unknown, the decomposer folds those curds back into the linear chain; the
-dispatched skill is `/cook` either way.
+The script counts. It cannot tell from spec text whether two candidate curds
+are independent. Curds can share a file. Each curd in the typed `CurdPlan`
+states `writes`, `provides`, and `needs`, and the host derives the dependencies
+and the exclusions from them. This is Mold's own work, not a question for the
+user. `plan-view` shows the result before the Cook choice. The dispatched skill
+is `/cook` either way.
 
 ## When tilth / Python is unavailable
 

@@ -7,7 +7,7 @@ goals under `## Goals`, and emits a JSON digest naming the recommended downstrea
 based on that count plus the shape-check blast-radius verdict. The `## Quality
 gates` (acceptance criteria) and the `## Decisions` bullets or choices-table rows are reported as signals
 but do NOT drive the count: they are facets of one coherent change, not
-independent file-disjoint curds, so counting them inflates the recommendation
+independent curds, so counting them inflates the recommendation
 toward fan-out for specs that are emphatically not decomposable (issue #111).
 
 Decision rule: goal count and blast radius provide an advisory Cook wave-mode
@@ -16,8 +16,8 @@ landing and signals, and never authorizes execution or constructs a handoff.
 Finalization is the sole authority publisher; it decides whether a canonical
 Cook handoff is ready.
 
-`/ultracook` is retired. The count is a signal, not a verdict: the decomposer
-confirms file-disjointness before parallel fan-out runs.
+`/ultracook` is retired. The count is a signal, not a verdict: the typed plan
+says which curds depend on or exclude each other.
 """
 from __future__ import annotations
 
@@ -167,7 +167,7 @@ def analyze(spec_path: Path, blast_radius: str | None) -> dict[str, object]:
         "notes": [
             "Count is a signal, not a verdict.",
             "candidate_curds = goals only; acceptance-criteria / quality-gate count does not drive it (issue #111).",
-            "Confirm curd independence (criterion 4: file-disjoint) before /cook fans out in parallel waves.",
+            "The typed plan decides curd independence: the host derives dependencies and exclusions from writes, provides and needs, so curds can share a file.",
         ],
     }
 

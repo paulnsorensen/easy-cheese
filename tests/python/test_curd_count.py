@@ -551,7 +551,8 @@ class TestAnalyze:
         spec = _write_spec(tmp_path, "small.md", SPEC_SMALL)
         digest = curd_count.analyze(spec, "low")
         joined = " ".join(cast(list[str], digest["notes"]))
-        assert "criterion 4" in joined
+        assert "writes, provides and needs" in joined
+        assert "file-disjoint" not in joined
         assert "signal" in joined or "verdict" in joined
 
 
