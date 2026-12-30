@@ -285,11 +285,11 @@ class TestOrder:
 
     def test_two_shared_names_with_one_curd_count_once(self) -> None:
         plan = _plan_of(
-            _curd("x"), _curd("y"), _curd("z"), _curd("w"),
+            _curd("z"), _curd("x"), _curd("y"), _curd("w"),
             exclusions=(("x", "y"), ("z", "w"), ("z", "x")),
         )
         twice = {"y": ("src/x.py#f", "src/x.py#g"), "x": ("src/x.py#f", "src/x.py#g")}
-        assert _next(plan, run_writes=twice, limit=1).ready == ("x",)
+        assert _next(plan, run_writes=twice, limit=1).ready == ("z",)
 
     def test_plan_order_breaks_the_last_tie(self) -> None:
         assert _next(_plan_of(_curd("z"), _curd("a")), limit=1).ready == ("z",)
