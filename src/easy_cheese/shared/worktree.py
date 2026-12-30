@@ -26,6 +26,20 @@ from easy_cheese.shared import git_utils
 
 WORKTREE_DIR = ".claude/worktrees"
 _ADD_ATTEMPTS = 3
+_GIT_OVERRIDES = frozenset(
+    {
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_WORK_TREE",
+    }
+)
+
+
+def git_overrides() -> list[str]:
+    """Return the set variables that point Git away from the named repository."""
+    return sorted(os.environ.keys() & _GIT_OVERRIDES)
 
 
 def _worktree_path(slug: str) -> str:
@@ -108,10 +122,7 @@ def _add_detached(repo: str, path: str, base: str, slug: str) -> None:
 def create(slug: str, base: str, *, repo: str = ".") -> dict[str, object]:
     """Create a fresh worktree off ``base``."""
     _validate_slug(slug)
-    overrides = sorted(
-        os.environ.keys()
-        & {"GIT_COMMON_DIR", "GIT_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_WORK_TREE"}
-    )
+    overrides = git_overrides()
     if overrides:
         raise fromargs.CliError(f"cannot create worktree with Git overrides: {', '.join(overrides)}")
 

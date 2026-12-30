@@ -1169,6 +1169,71 @@ def test_shared_source_code_excludes_without_ordering(
     assert plan.exclusions == (CurdExclusion("curd-a", "curd-b", reason),)
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "claim"),
+    [
+        ("Box.x", "Box.y", "Box"),
+        ("Kept.Inner.x", "Kept.Inner.y", "Kept.Inner"),
+        ("Box.Inner.x", "Box.Inner.y", "Box.Inner"),
+        ("Box.x", "Box.Inner.y", "Box"),
+        ("Kept.x", "Kept.y", None),
+        ("Kept.One.x", "Kept.Two.y", None),
+        ("Box.x", "Bag.y", None),
+    ],
+    ids=[
+        "new-class",
+        "new-nested-class",
+        "new-outer-and-nested-class",
+        "member-of-a-new-class-and-of-its-nested-class",
+        "existing-class",
+        "two-new-classes-in-an-existing-class",
+        "two-new-classes",
+    ],
+)
+def test_curds_that_must_both_create_one_class_exclude_each_other(
+    first: str, second: str, claim: str | None
+) -> None:
+    plan = derived(
+        tuple(
+            writer_curd(
+                key,
+                "src/a.py",
+                writes=writes(f"src/a.py#{symbol}", state=SymbolState.NEW),
+            )
+            for key, symbol in (("a", first), ("b", second))
+        ),
+        base_file("src/a.py", "Kept"),
+    )
+
+    assert plan.exclusions == (
+        ()
+        if claim is None
+        else (CurdExclusion("curd-a", "curd-b", f"src/a.py#{claim}"),)
+    )
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        FileFacts("README.md", True, False, None, link="README.md"),
+        FileFacts("gen/api", True, False, None, link="gen/api"),
+        FileFacts("vendor/lib", True, True, None, submodule="vendor/lib"),
+    ],
+    ids=["prose-link", "generated-link", "submodule"],
+)
+def test_curds_that_write_the_same_link_exclude_each_other(
+    facts: FileFacts,
+) -> None:
+    plan = derived(
+        (
+            writer_curd("a", facts.path, writes=writes(facts.path)),
+            writer_curd("b", facts.path, writes=writes(facts.path)),
+        ),
+        facts,
+    )
+
+    assert plan.exclusions == (CurdExclusion("curd-a", "curd-b", facts.path),)
+
 def test_an_unreadable_source_file_is_claimed_whole_and_listed() -> None:
     plan = derived(
         (
@@ -1339,6 +1404,11 @@ def test_a_retained_curd_rejects_changed_declarations(
         "src/app.py#load.",
         "src/app.py#def load",
         "src/app.pyi#load()",
+        "src/app.py#class",
+        "src/app.py#Box.def",
+        "src/app.py#None",
+        "src/app.py#\ufb01le",
+        "src/app.pyi#Box.\uff58",
     ],
 )
 def test_a_python_symbol_is_a_dotted_name(name: str) -> None:

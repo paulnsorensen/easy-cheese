@@ -372,16 +372,18 @@ _SUBMODULE = "is inside the submodule 'vendor/lib', which belongs to another rep
             _curd("a", provides=["alias/new.py"], writes=[_write("alias")]),
             _LINK.format("alias"),
         ),
+        (_curd("a", writes=[_write("alias#load")]), _LINK.format("alias")),
         (_curd("a", writes=[_write("vendor/lib/x.py")]), _SUBMODULE),
-        (_curd("a", needs=["vendor/lib"]), _SUBMODULE),
+        (_curd("a", needs=["vendor/lib#load"]), _SUBMODULE),
     ],
     ids=[
         "file-link",
         "file-link-new",
         "directory-link",
         "the-link-itself",
+        "symbol-on-a-directory-link",
         "inside-submodule",
-        "the-submodule-itself",
+        "symbol-on-a-submodule",
     ],
 )
 def test_archive_rejects_a_second_name_for_a_file(
@@ -396,6 +398,52 @@ def test_archive_rejects_a_second_name_for_a_file(
     assert "base lacks" not in result.stderr
     assert "base has" not in result.stderr
     assert "is a directory" not in result.stderr
+
+
+def test_archive_claims_a_link_or_a_submodule_named_whole(tmp_path: Path) -> None:
+    base = _linked_base(tmp_path / "linked")
+    names = ["alias", "src/link.py", "vendor/lib"]
+
+    plan = _plan(
+        _normalize_through_archive(
+            tmp_path,
+            [
+                _curd("a", writes=[_write(name) for name in names]),
+                _curd("b", writes=[_write(name) for name in names], needs=names),
+            ],
+            base=base,
+        )
+    )
+
+    assert plan["exclusions"] == [
+        {"curd_id": "id-a", "other_curd_id": "id-b", "name": name} for name in names
+    ]
+
+
+def test_archive_knows_that_the_base_has_a_link(tmp_path: Path) -> None:
+    base = _linked_base(tmp_path / "linked")
+
+    result = _normalize_through_archive(
+        tmp_path,
+        [_curd("a", writes=[_write("alias", "new"), _write("vendor/lib", "new")])],
+        base=base,
+    )
+
+    assert result.returncode == 2, result.stderr
+    assert "'alias' as new, but the base has it" in result.stderr
+    assert "'vendor/lib' as new, but the base has it" in result.stderr
+
+
+def test_archive_refuses_an_inherited_git_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = str(_base(tmp_path / "base"))
+    monkeypatch.setenv("GIT_DIR", str(_base(tmp_path / "other") / ".git"))
+
+    result = _normalize_through_archive(tmp_path, [_curd("a")], base=base)
+
+    assert result.returncode == 2, result.stderr
+    assert "Git overrides: GIT_DIR" in result.stderr
 
 
 def test_archive_reads_a_heading_after_a_byte_order_mark(tmp_path: Path) -> None:
@@ -413,12 +461,17 @@ def test_archive_reads_a_heading_after_a_byte_order_mark(tmp_path: Path) -> None
     assert result.returncode == 0, result.stderr
 
 
-def test_archive_claims_a_file_with_a_non_text_encoding_whole(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    "content",
+    [b"# coding: rot13\nk = 1\n", b"-" * 100_000 + b"1\n"],
+    ids=["non-text-encoding", "parser-overflow"],
+)
+def test_archive_claims_an_unreadable_python_file_whole(
+    tmp_path: Path, content: bytes
 ) -> None:
-    root = tmp_path / "encoded"
+    root = tmp_path / "unreadable"
     root.mkdir()
-    _ = (root / "c.py").write_bytes(b"# coding: rot13\nk = 1\n")
+    _ = (root / "c.py").write_bytes(content)
     _commit(root, "init", "-q")
     _commit(root, "add", "-A")
     _commit(root, "commit", "-qm", "base")

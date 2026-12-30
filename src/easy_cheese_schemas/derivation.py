@@ -7,6 +7,7 @@ This module reads no file. The host passes what the base code holds as
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
+from itertools import takewhile
 
 from attrs import define
 from typing_extensions import assert_never
@@ -39,6 +40,11 @@ class FileFacts:
         """A source file whose symbols cannot be read is claimed whole."""
         return self.source and self.symbols is None
 
+    @property
+    def redirects(self) -> bool:
+        """The path is itself a symbolic link or a submodule."""
+        return self.path in (self.link, self.submodule)
+
 
 @define(frozen=True)
 class DerivedOrder:
@@ -57,21 +63,16 @@ def split_name(name: str) -> tuple[str, str | None]:
     return path, symbol if separator else None
 
 
+def _names(curds: Sequence[SemanticCurdWriterView]) -> Iterator[str]:
+    for curd in curds:
+        yield from (write.name for write in curd.writes)
+        yield from curd.provides
+        yield from curd.needs
+
+
 def named_paths(curds: Sequence[SemanticCurdWriterView]) -> tuple[str, ...]:
     """Return each path that the curds name, for the host to read."""
-    return tuple(
-        sorted(
-            {
-                split_name(name)[0]
-                for curd in curds
-                for name in (
-                    *(write.name for write in curd.writes),
-                    *curd.provides,
-                    *curd.needs,
-                )
-            }
-        )
-    )
+    return tuple(sorted({split_name(name)[0] for name in _names(curds)}))
 
 
 def derive_order(
@@ -90,10 +91,15 @@ def derive_order(
     if missing:
         return DerivedOrder({}, (), (), (), missing)
 
+    with_symbol = {
+        path
+        for path, symbol in map(split_name, _names(curds))
+        if symbol is not None
+    }
     problems = [
         problem
         for path in paths
-        if (problem := _path_problem(facts[path])) is not None
+        if (problem := _path_problem(facts[path], path in with_symbol)) is not None
     ]
     providers: dict[str, list[str]] = {}
     for curd in curds:
@@ -147,8 +153,14 @@ def derive_order(
     )
 
 
-def _path_problem(file: FileFacts) -> str | None:
-    """Why a plan cannot name this path."""
+def _path_problem(file: FileFacts, with_symbol: bool) -> str | None:
+    """Why a plan cannot name this path.
+
+    A link or a submodule can be named whole, because a curd can change the
+    link itself.
+    """
+    if file.redirects and not with_symbol:
+        return None
     if file.link is not None:
         return (
             f"{file.path!r} goes through the symbolic link {file.link!r}; "
@@ -168,7 +180,8 @@ def _base_has(facts: Mapping[str, FileFacts], name: str) -> bool | None:
     """Whether the base code holds ``name``; ``None`` when that cannot be read."""
     path, symbol = split_name(name)
     file = facts[path]
-    if file.link is not None or file.submodule is not None:
+    redirected = file.link is not None or file.submodule is not None
+    if redirected and not (file.redirects and symbol is None):
         return None
     if not file.in_base:
         return False
@@ -260,7 +273,7 @@ def _shared_claims(
     second: SemanticCurdWriterView,
     facts: Mapping[str, FileFacts],
 ) -> tuple[str, ...]:
-    """Return the source code that both curds edit."""
+    """Return the source code, links and submodules that both curds edit."""
     return tuple(
         sorted(
             {
@@ -278,9 +291,13 @@ def _shared_claim(
 ) -> str | None:
     path, symbol = split_name(first)
     other_path, other_symbol = split_name(second)
-    if path != other_path or not facts[path].source:
+    if path != other_path:
         return None
     file = facts[path]
+    if file.redirects:
+        return path
+    if not file.source:
+        return None
     if (
         not file.in_base
         or file.symbols is None
@@ -288,9 +305,22 @@ def _shared_claim(
         or other_symbol is None
     ):
         return path
-    outer, inner = sorted((symbol, other_symbol), key=len)
-    if inner == outer or inner.startswith(f"{outer}."):
-        return f"{path}#{outer}"
+    parts, other_parts = symbol.split("."), other_symbol.split(".")
+    common = [
+        part
+        for part, _ in takewhile(
+            lambda pair: pair[0] == pair[1], zip(parts, other_parts)
+        )
+    ]
+    if not common:
+        return None
+    shared = ".".join(common)
+    # Two members of one class are separate, unless the base lacks the class:
+    # then both curds must create it.
+    contains = len(common) == min(len(parts), len(other_parts))
+    held = any(f"{name}.".startswith(f"{shared}.") for name in file.symbols)
+    if contains or not held:
+        return f"{path}#{shared}"
     return None
 
 

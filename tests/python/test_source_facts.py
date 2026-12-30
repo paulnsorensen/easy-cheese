@@ -188,6 +188,7 @@ def test_markdown_symbols_are_headings_outside_code(tmp_path: Path) -> None:
     ("path", "expected"),
     [
         ("broken.py", None),
+        ("deep.py", None),
         ("main.go", None),
         ("absent.go", None),
         ("absent.py", {}),
@@ -201,6 +202,7 @@ def test_unreadable_and_absent_files(
         tmp_path / "repo",
         {
             "broken.py": "def (:\n",
+            "deep.py": "-" * 100_000 + "1\n",
             "main.go": "package main\n",
             "pkg/a.py": "",
         },
@@ -280,3 +282,130 @@ def test_a_linked_path_has_no_readable_symbols(tmp_path: Path, path: str) -> Non
     _git(tmp_path / "repo", "commit", "-qm", "links")
 
     assert read_symbols(repository, "HEAD", path) is None
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_WORK_TREE",
+    ],
+)
+def test_a_git_override_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    repository = _checkout(tmp_path / "repo", {})
+    other = _checkout(tmp_path / "other", {})
+    monkeypatch.setenv(name, f"{other}/.git")
+
+    with pytest.raises(SourceFactsError, match=f"Git overrides: {name}"):
+        _ = require_checkout(repository)
+
+
+@pytest.mark.parametrize(
+    ("missing", "message"),
+    [("src/a.py", "cannot read 'src/a.py'"), ("src", "cannot read 'src'")],
+    ids=["blob", "tree"],
+)
+def test_a_missing_object_is_an_error_and_not_an_absent_file(
+    tmp_path: Path, missing: str, message: str
+) -> None:
+    repository = _checkout(tmp_path / "repo", {"src/a.py": "def one():\n    pass\n"})
+    oid = subprocess.run(
+        ["git", "rev-parse", f"HEAD:{missing}"],
+        cwd=repository,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    (tmp_path / "repo/.git/objects" / oid[:2] / oid[2:]).unlink()
+
+    with pytest.raises(SourceFactsError, match=message):
+        _ = collect_source_facts(repository, ["src/a.py"])
+    with pytest.raises(SourceFactsError, match=message):
+        _ = read_symbols(repository, "HEAD", "src/a.py")
+
+
+def test_each_more_file_costs_one_git_process(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = [f"a/b/c/m{index}.py" for index in range(20)]
+    repository = _checkout(
+        tmp_path / "repo", {path: "def f():\n    pass\n" for path in paths}
+    )
+    commands: list[object] = []
+    run = subprocess.run
+
+    def counted(command: list[str], **options: object) -> object:
+        commands.append(command)
+        return run(command, **options)  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType]
+
+    monkeypatch.setattr(subprocess, "run", counted)
+
+    _ = collect_source_facts(repository, paths[:10])
+    ten = len(commands)
+    commands.clear()
+    _ = collect_source_facts(repository, paths)
+
+    assert len(commands) - ten == 10
+
+
+def test_the_base_repository_configuration_runs_no_program(tmp_path: Path) -> None:
+    repository = _checkout(tmp_path / "repo", {"a.py": ""})
+    marker = tmp_path / "ran"
+    monitor = tmp_path / "monitor.sh"
+    _ = monitor.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
+    monitor.chmod(0o755)
+    _git(tmp_path / "repo", "config", "core.fsmonitor", str(monitor))
+
+    _ = collect_source_facts(repository, ["a.py"])
+
+    assert not marker.exists()
+
+
+def test_names_beyond_the_argument_limit_are_read(tmp_path: Path) -> None:
+    repository = _checkout(
+        tmp_path / "repo", {".gitattributes": "gen/* linguist-generated\n"}
+    )
+    paths = [f"gen/{index:04}{'x' * 400}.py" for index in range(3000)]
+
+    facts = collect_source_facts(repository, paths)
+
+    assert len(facts) == 3000
+    assert not any(file.source for file in facts.values())
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        "- ```\n  # hidden\n  ```\n## Later\n",
+        "1. ```sh\n   # hidden\n   ```\n## Later\n",
+        "- a\n  - ```\n    # hidden\n    ```\n## Later\n",
+        "- - ```\n    # hidden\n\n    ```\n## Later\n",
+        "- ```\n  # hidden\n## Later\n",
+        "    - ```\n\n## Later\n",
+        "``` inline ``` code\n\n## Later\n",
+        "- ``` inline ``` code\n\n  ## Later\n",
+        "~~~ a ` b\n# hidden\n~~~\n## Later\n",
+    ],
+    ids=[
+        "bullet",
+        "ordered",
+        "nested-list",
+        "two-markers",
+        "list-item-ends-first",
+        "marker-in-indented-code",
+        "backtick-in-info",
+        "backtick-in-info-after-marker",
+        "tilde-fence-keeps-backtick-info",
+    ],
+)
+def test_a_heading_after_a_fence_stays_visible(
+    tmp_path: Path, document: str
+) -> None:
+    repository = _checkout(tmp_path / "repo", {"notes.md": document})
+
+    assert list(read_symbols(repository, "HEAD", "notes.md") or {}) == ["Later"]

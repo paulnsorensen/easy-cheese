@@ -15,11 +15,12 @@ from enum import Enum
 from fnmatch import fnmatchcase
 from importlib.util import decode_source
 from pathlib import Path
+from typing import NamedTuple
 
 from typing_extensions import assert_never
 
+from easy_cheese.shared.worktree import git_overrides
 from easy_cheese_schemas.derivation import FileFacts
-
 
 class SourceFactsError(ValueError):
     """The base code cannot be read."""
@@ -68,8 +69,15 @@ _MARKDOWN_SUFFIXES = frozenset({".md"})
 
 _ATX_HEADING = re.compile(r" {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
 _SETEXT_UNDERLINE = re.compile(r" {0,3}(=+|-+)[ \t]*$")
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
+# A list marker can precede an opening fence. The fence then ends with the item.
+_FENCE = re.compile(
+    r"(?P<lead> *(?:(?:[-*+]|\d{1,9}[.)]) {1,4})+| {0,3})"
+    + r"(?P<fence>`{3,}|~{3,})(?P<info>.*)$"
+)
+_CLOSING_FENCE = re.compile(r"( *)(`{3,}|~{3,})\s*$")
 _NOT_PARAGRAPH = re.compile(r"\s*(?:[-*+>|#]|\d+[.)])|    ")
+_SYMLINK_MODE = "120000"
+_SUBMODULE_MODE = "160000"
 
 
 def require_checkout(repository: str) -> Path:
@@ -78,6 +86,11 @@ def require_checkout(repository: str) -> Path:
     Refuse an empty value, a path outside a checkout, and a checkout with no
     commit.
     """
+    overrides = git_overrides()
+    if overrides:
+        raise SourceFactsError(
+            f"cannot read the base code with Git overrides: {', '.join(overrides)}"
+        )
     if not repository.strip():
         raise SourceFactsError("the base checkout must not be empty")
     if not Path(repository).is_dir():
@@ -102,23 +115,28 @@ def collect_source_facts(
     _require_revision(root, revision)
     named = tuple(dict.fromkeys(paths))
     generated = _generated(root, named)
+    tree = _Tree(root, revision)
     facts: dict[str, FileFacts] = {}
     for path in named:
         source = path not in generated and _is_source(path)
-        link, submodule = _redirect(root, revision, path)
-        if link is not None or submodule is not None:
+        reached, entry = tree.find(path)
+        if entry is not None and entry.mode in (_SYMLINK_MODE, _SUBMODULE_MODE):
             facts[path] = FileFacts(
-                path, True, source, None, link=link, submodule=submodule
+                path,
+                True,
+                source,
+                None,
+                link=reached if entry.mode == _SYMLINK_MODE else None,
+                submodule=reached if entry.mode == _SUBMODULE_MODE else None,
             )
             continue
-        kind = _object_type(root, revision, path)
-        symbols = _symbols_at(root, revision, path, kind)
+        symbols = _symbols_at(root, revision, path, entry)
         facts[path] = FileFacts(
             path=path,
-            in_base=kind is not None,
+            in_base=entry is not None,
             source=source,
             symbols=None if symbols is None else frozenset(symbols),
-            is_directory=kind not in (None, "blob"),
+            is_directory=entry is not None and entry.kind != "blob",
         )
     return facts
 
@@ -135,17 +153,21 @@ def read_symbols(
     """
     root = require_checkout(repository)
     _require_revision(root, revision)
-    if _redirect(root, revision, path) != (None, None):
+    _, entry = _Tree(root, revision).find(path)
+    if entry is not None and entry.mode in (_SYMLINK_MODE, _SUBMODULE_MODE):
         return None
-    return _symbols_at(root, revision, path, _object_type(root, revision, path))
+    return _symbols_at(root, revision, path, entry)
 
 
 def _git(
-    repository: str | Path, *arguments: str
+    repository: str | Path, *arguments: str, stdin: bytes | None = None
 ) -> bytes | None:
     """Return the raw output of a Git command, or ``None`` when it fails."""
     completed = subprocess.run(
-        ["git", "-C", str(repository), *arguments], capture_output=True
+        # The base configuration must not name a program for Git to run.
+        ["git", "-C", str(repository), "-c", "core.fsmonitor=", *arguments],
+        input=stdin,
+        capture_output=True,
     )
     return completed.stdout if completed.returncode == 0 else None
 
@@ -156,35 +178,68 @@ def _require_revision(root: Path, revision: str) -> None:
         raise SourceFactsError(f"{revision!r} is not a commit of {str(root)!r}")
 
 
-def _object_type(root: Path, revision: str, path: str) -> str | None:
-    output = _git(root, "cat-file", "-t", f"{revision}:{path}")
-    return None if output is None else output.decode().strip()
+class _Entry(NamedTuple):
+    mode: str
+    kind: str
+    oid: str
 
 
-def _redirect(root: Path, revision: str, path: str) -> tuple[str | None, str | None]:
-    """Return the symbolic link or the submodule that ``path`` goes through."""
-    parts = path.split("/")
-    for depth in range(1, len(parts) + 1):
-        prefix = "/".join(parts[:depth])
-        entry = _git(
-            root, "--literal-pathspecs", "ls-tree", revision, "--", prefix
-        )
-        if entry is None:
-            raise SourceFactsError(f"cannot read {prefix!r} at {revision!r}")
-        if not entry:
-            break
-        mode = entry.split(maxsplit=1)[0]
-        if mode == b"120000":
-            return prefix, None
-        if mode == b"160000":
-            return None, prefix
-    return None, None
+class _Tree:
+    """The entries of one revision, with one ``ls-tree`` for each directory."""
+
+    def __init__(self, root: Path, revision: str) -> None:
+        self._root: Path = root
+        self._revision: str = revision
+        self._listings: dict[str, Mapping[str, _Entry]] = {}
+
+    def find(self, path: str) -> tuple[str, _Entry | None]:
+        """Return the entry that ``path`` reaches, and the path of that entry.
+
+        The search stops at a symbolic link or a submodule. The entry is
+        ``None`` when the revision holds nothing at ``path``.
+        """
+        parts = path.split("/")
+        treeish = self._revision
+        for depth, part in enumerate(parts, start=1):
+            reached = "/".join(parts[:depth])
+            directory = "/".join(parts[: depth - 1])
+            entry = self._listing(treeish, directory).get(part)
+            if entry is None:
+                break
+            if entry.mode in (_SYMLINK_MODE, _SUBMODULE_MODE) or depth == len(parts):
+                return reached, entry
+            if entry.kind != "tree":
+                break
+            treeish = entry.oid
+        return path, None
+
+    def _listing(self, treeish: str, directory: str) -> Mapping[str, _Entry]:
+        if treeish not in self._listings:
+            output = _git(self._root, "ls-tree", "-z", "--full-tree", treeish)
+            if output is None:
+                name = directory or "."
+                raise SourceFactsError(f"cannot read {name!r} at {self._revision!r}")
+            entries: dict[str, _Entry] = {}
+            for record in output.decode("utf-8", "surrogateescape").split("\0"):
+                if record:
+                    fields, name = record.split("\t", 1)
+                    entries[name] = _Entry(*fields.split())
+            self._listings[treeish] = entries
+        return self._listings[treeish]
 
 
 def _generated(root: Path, paths: Sequence[str]) -> frozenset[str]:
     if not paths:
         return frozenset()
-    output = _git(root, "check-attr", "-z", "linguist-generated", "--", *paths)
+    names = "".join(f"{path}\0" for path in paths)
+    output = _git(
+        root,
+        "check-attr",
+        "-z",
+        "--stdin",
+        "linguist-generated",
+        stdin=names.encode("utf-8", "surrogateescape"),
+    )
     if output is None:
         raise SourceFactsError(f"cannot read the Git attributes of {str(root)!r}")
     fields = output.decode("utf-8", "surrogateescape").split("\0")
@@ -213,7 +268,7 @@ def _is_source(path: str) -> bool:
 
 
 def _symbols_at(
-    root: Path, revision: str, path: str, kind: str | None
+    root: Path, revision: str, path: str, entry: _Entry | None
 ) -> dict[str, str] | None:
     suffix = Path(path).suffix
     if suffix in _PYTHON_SUFFIXES:
@@ -222,16 +277,17 @@ def _symbols_at(
         parse = _markdown_symbols
     else:
         return None
-    if kind is None:
+    if entry is None:
         return {}
-    if kind != "blob":
+    if entry.kind != "blob":
         return None
-    content = _git(root, "cat-file", "blob", f"{revision}:{path}")
+    content = _git(root, "cat-file", "blob", entry.oid)
     if content is None:
         raise SourceFactsError(f"cannot read {path!r} at {revision!r}")
     try:
         return parse(content)
-    except (SyntaxError, ValueError, LookupError, RecursionError):
+    # The parser raises ``MemoryError`` when its own stack overflows.
+    except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError):
         return None
 
 
@@ -313,17 +369,21 @@ def _markdown_symbols(content: bytes) -> dict[str, str]:
     lines = content.decode("utf-8-sig").splitlines()
     headings: list[tuple[int, str]] = []
     fence = ""
+    column = 0
     start = 0
     if lines and lines[0] == "---" and "---" in lines[1:]:
         start = lines.index("---", 1) + 1
     for index in range(start, len(lines)):
         line = lines[index]
-        marker = _FENCE.match(line)
         if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = ""
-        elif marker:
-            fence = marker[1]
+            # A line left of the list item ends the item and its fence.
+            if not line.strip() or len(line) - len(line.lstrip(" ")) >= column:
+                if _closes_fence(line, fence, column):
+                    fence = ""
+                continue
+            fence = ""
+        if opening := _opening_fence(line):
+            fence, column = opening
         elif heading := _ATX_HEADING.match(line):
             headings.append((index, heading[1]))
         elif (
@@ -338,6 +398,24 @@ def _markdown_symbols(content: bytes) -> dict[str, str]:
     for (index, title), end in zip(headings, ends):
         _add(symbols, title, "\n".join(lines[index:end]))
     return symbols
+
+
+def _opening_fence(line: str) -> tuple[str, int] | None:
+    """Return the fence that ``line`` opens and the column of its list item."""
+    match = _FENCE.match(line)
+    if match is None or (match["fence"][0] == "`" and "`" in match["info"]):
+        return None
+    lead = match["lead"]
+    return match["fence"], len(lead) if lead.strip() else 0
+
+
+def _closes_fence(line: str, fence: str, column: int) -> bool:
+    match = _CLOSING_FENCE.match(line)
+    return (
+        match is not None
+        and column <= len(match[1]) <= column + 3
+        and match[2].startswith(fence)
+    )
 
 
 def _add(symbols: dict[str, str], name: str, text: str) -> None:

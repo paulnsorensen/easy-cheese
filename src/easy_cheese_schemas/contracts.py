@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import keyword
 import posixpath
 import re
 import sys
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import Enum
 from typing import ClassVar, Protocol, TypeVar, cast
@@ -352,6 +354,13 @@ def _identifier(_instance: object, attribute: _NamedAttribute, value: object) ->
         )
 
 
+def _is_python_dotted_name(symbol: str) -> bool:
+    """Whether Python can define ``symbol``. The parser applies NFKC to names."""
+    return unicodedata.normalize("NFKC", symbol) == symbol and all(
+        part.isidentifier() and not keyword.iskeyword(part)
+        for part in symbol.split(".")
+    )
+
 @schema_constraints(minLength=1, maxLength=MAX_TEXT_LENGTH)
 def _symbol_name(
     instance: object, attribute: _NamedAttribute, value: object
@@ -372,11 +381,12 @@ def _symbol_name(
     if (
         separator
         and path.endswith((".py", ".pyi"))
-        and not all(part.isidentifier() for part in symbol.split("."))
+        and not _is_python_dotted_name(symbol)
     ):
         raise ValueError(
             f"{attribute.name}: the symbol of a Python file must be a dotted name "
-            + "of identifiers, such as Class.method"
+            + "of identifiers, such as Class.method, in NFKC form and without "
+            + "keywords"
         )
 
 @schema_constraints(pattern=_DIGEST_RE.pattern)
