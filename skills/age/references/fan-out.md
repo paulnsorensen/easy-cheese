@@ -55,12 +55,16 @@ Before routing, compare the change with these signals. Ask what a fresh reader s
 | `verification` | Material spec obligation, changed public contract, migration, substantial behavior or weakened or removed test. |
 | `reuse` | A local pattern, standard facility or dependency plausibly does the same job, even a five-line match. |
 
-Put each distinct material question in top-level `questions` with `id`, `role`, `question`, `independence`, `paths` and `evidence`.
-State the possible harm or design cost, why a fresh reader matters, affected paths and concrete source anchors.
-For a plausible duplicate, ask whether the existing facility preserves the required behavior. Small size alone does not settle equivalence.
-A subject or risk flag alone cannot request a specialist. Group overlapping questions; distinct harms can justify different readers.
-Include known questions in the first pass even when capacity is limited. Let the router decide which fit.
-If a signal needs only ordinary coverage, explain why in the packet.
+Before routing, record a decision for each concrete signal under **Context and plan** in the first-pass packet. If none apply, say so once.
+
+- **Independent check:** record the role and question ID. Add a matching row to top-level `questions` with `id`, `role`, `question`, `independence`, `paths` and `evidence`. State the possible harm or design cost, why a fresh reader matters and the source anchors.
+- **Ordinary coverage:** cite the evidence that rules out a separate check. The generalist's ability to spot the issue is not such evidence.
+
+For `reuse`, name the candidate replacement. If it plausibly performs the whole operation, put a `reuse` question in the request: does the replacement preserve the required behavior, including edge cases? Do this even when the match is small or seems obvious.
+For example, a custom first-seen filter may duplicate an ordered-set helper. Ask a fresh reader to check ordering and equality. If the helper sorts its output and callers require insertion order, cite that mismatch instead.
+
+Compare the packet with the request. A subject, a risk flag or a note to the generalist cannot request a specialist.
+Group overlapping questions. Include all distinct material questions in the first pass, even with limited capacity. Let the router decide which fit.
 
 - For reuse of an already completed check, retain the `checks` rows: `subject`, `question`, `kind` (`judgment` or bounded `binding`), `risk` (one flag or null), nonempty `evidence` and `inputs` (repository-relative path to lowercase SHA-256 of current content). Include the relevant base, implementation, callers, callees, contract and configuration. Recompute dependencies and hashes on every wake.
 - Pass only still-valid `cleared` rows: the previous plan's `key` and `evidence` citing the completed check in a trusted report. Require the same contract, full coverage and no contrary evidence. Never reuse opinions, incomplete results, unknown dependencies, an open question or a prior generalist instead of the required fresh one.
