@@ -47,7 +47,12 @@ from easy_cheese_schemas.schema_runtime import (
     load_agent_writer_view,
 )
 from easy_cheese.shared import workflow
-from easy_cheese.shared.fanout.merge_guard import Changes, find_conflict, read_changes
+from easy_cheese.shared.fanout.merge_guard import (
+    Changes,
+    WriteConflict,
+    find_conflicts,
+    read_changes,
+)
 from easy_cheese.shared.fanout.run_fan import (
     CureDispatchOutcome,
     FanContext,
@@ -78,6 +83,9 @@ from easy_cheese.shared.remediation_artifacts import (
     contained_path as _contained_path,
     path_component as _path_component,
 )
+
+_MERGE_CHECK_ROLE = "merge-check-result"
+_CHECK_ROLES = ("acceptance-result", _MERGE_CHECK_ROLE)
 
 
 class CurdCheckouts(Protocol):
@@ -121,7 +129,9 @@ class CurdCheckouts(Protocol):
     def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
         """Bring the passed curd's commits into ``repository_root``.
 
-        The checkout already holds the current HEAD, so no conflict can occur. A
+        The checkout already holds the current HEAD, so no conflict can occur.
+        Afterwards the HEAD commit of ``repository_root`` must hold the same files
+        as the HEAD commit of the checkout; the commits themselves can differ. A
         commit that lands in ``repository_root`` outside this call stops the next
         resume.
         """
@@ -237,8 +247,14 @@ class _FanAdapters:
                 _context_path(
                     self.artifacts, self.run_id, RemediationScopeKind.CURD, curd.curd_id
                 ).unlink(missing_ok=True)
-            _ = self.checkout(curd)
+                # A crash before the event repeats the restart.
+                _ = self.checkout(curd)
+                self.record_event(RunEvent(RunEventKind.START, curd.curd_id))
+                return
+            # A resume gets the same checkout again. The event must exist first, or
+            # a crash hides the merges that the checkout does not have.
             self.record_event(RunEvent(RunEventKind.START, curd.curd_id))
+            _ = self.checkout(curd)
 
     def merge(self, curd: SemanticCurd) -> RunEvent | None:
         """Merge one passed curd, or return why it must run again.
@@ -246,12 +262,20 @@ class _FanAdapters:
         The journal names the merge before it starts. Until the merge has a record,
         each checkpoint keeps the repository state from before it, so a resume after
         a fault stops if the shared checkout changed, instead of merging twice.
+
+        The other checkouts are read without the lock, so other curds can go on. A
+        curd that starts or commits after its read is still compared: its declared
+        names always count, and its start is recorded before this merge, so its own
+        merge turn compares it with this curd. Only this thread changes the shared
+        HEAD and the refusals, so both stay the same during the turn.
         """
         assert self.curd_checkouts is not None
         checkout = self.checkout(curd)
         _require_committed(curd, checkout)
+        reads: dict[Path, tuple[str, Changes]] = {}
+        self._read_ahead(curd, checkout, reads)
         with self.lock:
-            found = self._guard(curd, checkout)
+            found = self._compare(curd, checkout, reads)
         if isinstance(found, RunEvent):
             return self._refuse(found)
         merged = [event.curd_id for event in self.history.merged_since_open(curd.curd_id)]
@@ -262,19 +286,20 @@ class _FanAdapters:
                 raise ContractValidationError(
                     f"combine left curd {curd.curd_id} without the merged code in {checkout}"
                 )
-            failures = self._failed_checks(curd)
+            failures, evidence = self._run_checks(curd)
             if failures is not None:
                 return self._refuse(RunEvent(
-                    RunEventKind.REWORK, curd.curd_id,
+                    RunEventKind.REWORK, curd.curd_id, evidence=evidence,
                     reason=(
                         f"the checks of {curd.curd_id} failed together with the merged code"
                         + (f" of {', '.join(merged)}" if merged else "")
                         + f": {', '.join(failures) or 'no failure was named'}"
                     ),
                 ))
+        # Another curd can start or commit during the checks, so look again.
+        self._read_ahead(curd, checkout, reads)
         with self.lock:
-            # Another curd can start during the checks, so look again.
-            found = self._guard(curd, checkout)
+            found = self._compare(curd, checkout, reads)
             if isinstance(found, RunEvent):
                 return self._refuse(found)
             self.merging = _StartedMerge(
@@ -282,60 +307,98 @@ class _FanAdapters:
             )
             self._write_journal()
             self.curd_checkouts.integrate(curd, checkout)
-            self.merging = None
-            self.record_event(RunEvent(RunEventKind.MERGE, curd.curd_id, names=found.names))
+            # A host can squash or cherry-pick, so compare the files, not the commits.
+            if _tree(self.root) != _tree(checkout):
+                raise ContractValidationError(
+                    f"integrate left the shared checkout without the code of curd {curd.curd_id}"
+                    + f" in {checkout}; its HEAD must hold the same files as that checkout."
+                    + " Correct the host, then resume"
+                )
+            self._write_journal(RunEvent(RunEventKind.MERGE, curd.curd_id, names=found.names))
         return None
 
-    def _guard(self, curd: SemanticCurd, checkout: Path) -> Changes | RunEvent:
-        """Return what the curd changed, or the rework that a shared write causes."""
-        run_writes = self.history.run_writes()
-        declared = {
-            item.curd_id: {
-                *(write.name for write in item.writes), *run_writes.get(item.curd_id, ())
-            }
-            for item in self.plan.curds
+    def _declared(self, curd_id: str) -> set[str]:
+        """Return the planned writes of a curd and those that a refusal revealed."""
+        return {
+            *(
+                write.name for item in self.plan.curds if item.curd_id == curd_id
+                for write in item.writes
+            ),
+            *self.history.run_writes().get(curd_id, ()),
         }
+
+    def _active_siblings(self, curd: SemanticCurd) -> list[str]:
+        """Return the other curds that run or wait to merge."""
+        latest = self.history.latest()
+        siblings: list[str] = []
+        for other in self.plan.curds:
+            event = latest.get(other.curd_id)
+            result = self.journal_results.get(other.curd_id)
+            if (
+                other.curd_id != curd.curd_id
+                and event is not None and event.kind is RunEventKind.START
+                and (result is None or result.disposition is CurdDisposition.PASSED)
+            ):
+                siblings.append(other.curd_id)
+        return siblings
+
+    def _read_ahead(
+        self, curd: SemanticCurd, checkout: Path, reads: dict[Path, tuple[str, Changes]]
+    ) -> None:
+        """Read each checkout that the compare step needs, once for each commit."""
         head = _git_line(self.root, "rev-parse", "HEAD")
-        changes = read_changes(checkout, head, declared[curd.curd_id])
+
+        def read(path: Path, declared: Collection[str]) -> Changes:
+            commit = _git_line(path, "rev-parse", "HEAD")
+            if path not in reads or reads[path][0] != commit:
+                reads[path] = commit, read_changes(path, head, declared, commit=commit)
+            return reads[path][1]
+
+        if not read(checkout, self._declared(curd.curd_id)).undeclared:
+            return
+        with self.lock:
+            paths = [
+                self.checkouts[other] for other in self._active_siblings(curd)
+                if other in self.checkouts
+            ]
+        for path in paths:
+            _ = read(path, ())
+
+    def _compare(
+        self, curd: SemanticCurd, checkout: Path, reads: Mapping[Path, tuple[str, Changes]]
+    ) -> Changes | RunEvent:
+        """Return what the curd changed, or the rework that shared writes cause."""
+        changes = reads[checkout][1]
         if not changes.undeclared:
             return changes
-        merged = {
+        seen: dict[str, Collection[str]] = {
             event.curd_id: event.names
             for event in self.history.merged_since_open(curd.curd_id)
         }
-        latest = self.history.latest()
-        claims: dict[str, Collection[str]] = {}
-        for other in self.plan.curds:
-            other_id = other.curd_id
-            if other_id in merged:
-                claims[other_id] = declared[other_id].union(merged[other_id])
-                continue
-            event = latest.get(other_id)
-            result = self.journal_results.get(other_id)
-            if (
-                other_id == curd.curd_id
-                or event is None or event.kind is not RunEventKind.START
-                or (result is not None and result.disposition is not CurdDisposition.PASSED)
-            ):
-                continue
-            claims[other_id] = declared[other_id]
-            path = self.checkouts.get(other_id)
-            if path is not None:
-                claims[other_id] = declared[other_id].union(read_changes(path, head, ()).names)
-        conflict = find_conflict(changes.undeclared, claims)
-        if conflict is None:
+        for other in self._active_siblings(curd):
+            path = self.checkouts.get(other)
+            seen[other] = reads[path][1].names if path is not None and path in reads else ()
+        conflicts = find_conflicts(changes.undeclared, {
+            other.curd_id: self._declared(other.curd_id).union(seen[other.curd_id])
+            for other in self.plan.curds if other.curd_id in seen
+        })
+        if not conflicts:
             return changes
         return RunEvent(
-            RunEventKind.REWORK, curd.curd_id, names=(conflict.name,),
-            other_curd_id=conflict.other_curd_id,
-            reason=(
-                f"{curd.curd_id} changed {conflict.name} without declaring it, and "
-                + f"{conflict.other_curd_id} also writes it"
-            ),
+            RunEventKind.REWORK, curd.curd_id,
+            names=tuple(dict.fromkeys(item.name for item in conflicts)),
+            other_curd_id=conflicts[0].other_curd_id,
+            reason=_shared_write_reason(curd.curd_id, conflicts),
+            conflicts=conflicts,
         )
 
-    def _failed_checks(self, curd: SemanticCurd) -> tuple[str, ...] | None:
-        """Run the curd's own checks in its checkout. ``None`` means they passed."""
+    def _run_checks(
+        self, curd: SemanticCurd
+    ) -> tuple[tuple[str, ...] | None, ArtifactRef]:
+        """Run the curd's own checks in its checkout and save the result.
+
+        The failures are ``None`` when the checks passed.
+        """
         assert self.dispatch_acceptance is not None
         scope = RemediationScopeKey(
             run_id=self.run_id,
@@ -347,7 +410,18 @@ class _FanAdapters:
             value = self.dispatch_acceptance(scope, attempt)
         except Exception as error:
             raise MergeCheckFault(f"the checks of {curd.curd_id} raised") from error
-        return None if value.passed and not value.new_failures else value.new_failures
+        value = attrs.evolve(value, scope=scope, gate_round=attempt)
+        # A resume can run the same attempt again with another result. The digest
+        # keeps both files, so that no saved reference goes stale.
+        digest = bytes_digest(canonical_bytes(value)).removeprefix("sha256:")[:12]
+        ref = _persist_runtime_ref(
+            self.artifacts, self.run_id, f"{curd.curd_id}-merge-check-{attempt}-{digest}",
+            _MERGE_CHECK_ROLE, value,
+        )
+        with self.lock:
+            self.acceptance_refs.append(ref)
+            self.checkpoint_manifest()
+        return None if value.passed and not value.new_failures else value.new_failures, ref
 
     def _refuse(self, event: RunEvent) -> RunEvent:
         """Save the refusal and drop the refused result in one journal write."""
@@ -396,9 +470,17 @@ class _FanAdapters:
             self.history.events.append(event)
             self._write_journal()
 
-    def _write_journal(self) -> None:
+    def _write_journal(self, merge: RunEvent | None = None) -> None:
+        """Save the run state. ``merge`` records the end of the merge that started.
+
+        If that write fails, the merge stays unfinished, and later saves say so.
+        """
         self.journal_path.parent.mkdir(parents=True, exist_ok=True)
-        identity = self._identity()
+        started = self.merging if merge is None else None
+        identity = (
+            _repository_identity(self.root, self.artifacts) if started is None
+            else started.identity
+        )
         payload: dict[str, object] = {
             "request_id": self.run_id,
             "results": tuple(
@@ -406,13 +488,16 @@ class _FanAdapters:
                 for curd in self.plan.curds
                 if curd.curd_id in self.journal_results
             ),
-            "events": tuple(self.history.events),
+            "events": (*self.history.events, *(() if merge is None else (merge,))),
             "repository_identity": identity,
         }
-        if self.merging is not None:
-            payload["merging"] = {"curd_id": self.merging.curd_id, "head": self.merging.head}
+        if started is not None:
+            payload["merging"] = {"curd_id": started.curd_id, "head": started.head}
         payload["digest"] = bytes_digest(canonical_bytes(payload))
         atomic_write(self.journal_path, canonical_bytes(payload))
+        if merge is not None:
+            self.merging = None
+            self.history.events.append(merge)
         self.checkpoint_manifest(identity)
 
     def cook(self, curd: SemanticCurd) -> CurdResult:
@@ -905,6 +990,24 @@ def _holds_head(checkout: Path, root: Path) -> bool:
     return _git_line(checkout, "merge-base", head, "HEAD") == head
 
 
+def _tree(checkout: Path) -> str:
+    """Return the identity of the files in the HEAD commit."""
+    return _git_line(checkout, "rev-parse", "HEAD^{tree}")
+
+
+def _shared_write_reason(curd_id: str, conflicts: Sequence[WriteConflict]) -> str:
+    """Say in one sentence for each other curd which names it shares."""
+    shared: dict[str, list[str]] = {}
+    for item in conflicts:
+        shared.setdefault(item.other_curd_id, []).append(item.name)
+    return "; ".join(
+        f"{curd_id} changed {', '.join(names)} without declaring {pronoun}, and "
+        + f"{other} also writes {pronoun}"
+        for other, names in shared.items()
+        for pronoun in ("it" if len(names) == 1 else "them",)
+    )
+
+
 def _require_committed(curd: SemanticCurd, checkout: Path) -> None:
     # A merge brings only commits, so other work would be lost silently. Name
     # the untracked mode, because a user can turn it off in the Git config.
@@ -973,7 +1076,26 @@ def _event_from_json(value: object) -> RunEvent:
             else _json_string(other, "run event other curd ID must be a string")
         ),
         reason=_json_string(payload.get("reason", ""), "run event reason must be a string"),
+        conflicts=tuple(
+            _conflict_from_json(item)
+            for item in _json_list(
+                payload.get("conflicts", []), "run event conflicts must be a list"
+            )
+        ),
+        evidence=(
+            None if payload.get("evidence") is None
+            else _artifact_from_json(payload["evidence"])
+        ),
     )
+
+
+def _conflict_from_json(value: object) -> WriteConflict:
+    payload = _json_object(value, "run event conflict must be an object")
+    return WriteConflict(
+        _json_string(payload.get("other_curd_id"), "conflict curd ID must be a string"),
+        _json_string(payload.get("name"), "conflict name must be a string"),
+    )
+
 
 def _changed_checkouts(*, isolated: bool) -> ContractValidationError:
     return ContractValidationError(
@@ -1479,7 +1601,7 @@ def _execute_fan_locked(
     }
     committed_refs = [
         ref for ref in checkpoint_refs
-        if ref.role == "acceptance-result" or ref.artifact_id in kept
+        if ref.role in _CHECK_ROLES or ref.artifact_id in kept
     ]
     adapters = _FanAdapters(
         plan=plan, root=root, artifacts=artifacts, indexed=indexed,
@@ -1490,7 +1612,7 @@ def _execute_fan_locked(
         dispatch_press=dispatch_press,
         committed_refs=committed_refs, journal_path=journal_path,
         journal_results=dict(results or {}),
-        acceptance_refs=[ref for ref in committed_refs if ref.role == "acceptance-result"],
+        acceptance_refs=[ref for ref in committed_refs if ref.role in _CHECK_ROLES],
         curd_checkouts=curd_checkouts,
         history=history,
     )

@@ -7,6 +7,7 @@ only ends a run that would otherwise hang.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import re
@@ -29,6 +30,8 @@ from easy_cheese.shared.fanout.acceptance_types import (
     PressRequest,
     PressRoundResult,
 )
+from easy_cheese.shared.fanout import run_fan
+from easy_cheese.shared.fanout.merge_guard import Changes, read_changes
 from easy_cheese.shared.fanout.run_fan import (
     AcceptanceChecker,
     PressDispatcher,
@@ -140,21 +143,37 @@ class _Worktrees:
 
 @attrs.define
 class _Journal:
-    """Watch the real journal writes, so that a test can wait for a refusal."""
+    """Watch the real journal writes, so that a test can wait for an entry."""
 
     changed: threading.Condition = attrs.field(factory=threading.Condition)
     reworks: int = 0
+    entries: set[tuple[str, str]] = attrs.field(factory=set)
 
     def note(self, content: bytes) -> None:
         payload = cast("dict[str, list[dict[str, object]]]", json.loads(content))
+        events = payload.get("events", [])
         with self.changed:
-            self.reworks = sum(item["kind"] == "rework" for item in payload.get("events", []))
+            self.reworks = sum(item["kind"] == "rework" for item in events)
+            self.entries.update(
+                (cast(str, item["kind"]), cast(str, item["curd_id"])) for item in events
+            )
+            self.entries.update(
+                ("result", cast("dict[str, str]", item["source_curd_ref"])["curd_id"])
+                for item in payload["results"]
+            )
             self.changed.notify_all()
 
     def await_reworks(self, count: int) -> None:
         with self.changed:
             assert self.changed.wait_for(lambda: self.reworks >= count, TIMEOUT), (
                 f"the run journal holds {self.reworks} refusals, not {count}"
+            )
+
+    def await_entry(self, kind: str, curd_id: str, timeout: float = TIMEOUT) -> None:
+        """Wait for a saved event, or for a saved ``result``, of one curd."""
+        with self.changed:
+            assert self.changed.wait_for(lambda: (kind, curd_id) in self.entries, timeout), (
+                f"the run journal holds no {kind} of {curd_id}"
             )
 
 
@@ -1586,3 +1605,400 @@ def test_a_merge_commit_does_not_hide_a_shared_change(tmp_path: Path) -> None:
         ("joined", "plain", ("src/shared.py#one",))
     ]
     assert host.shared() == {"one": "joined"}
+
+
+def test_a_kill_after_an_open_does_not_hide_a_shared_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The checkout is older than a merge that lands before the curd starts again."""
+    host = _Host.build(tmp_path, _curd("early"), _curd("late"))
+    shared = host.repo / "src" / "shared.py"
+    shared.parent.mkdir()
+    middle = "".join(f"    x{index} = {index}\n" for index in range(9))
+    _ = shared.write_text(
+        f"def one():\n    a = 'base'\n{middle}    b = 'base'\n    return a, b\n", encoding="utf-8"
+    )
+    _git(host.repo, "add", "src/shared.py")
+    _git(host.repo, "commit", "-m", "add shared")
+    watched = _watch_journal(monkeypatch)
+    late_open = threading.Event()
+
+    class Killed(_Worktrees):
+        @override
+        def open(self, curd: SemanticCurd) -> Path:
+            path = _Worktrees.open(self, curd)
+            if curd.curd_id == "late" and not late_open.is_set():
+                late_open.set()
+                raise _HostCrash
+            return path
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "early":
+            _await(late_open)
+        line = "a" if curd_id == "early" else "b"
+        path = checkout / "src" / "shared.py"
+        text = path.read_text(encoding="utf-8")
+        _ = path.write_text(text.replace(f"{line} = 'base'", f"{line} = '{curd_id}'"), encoding="utf-8")
+        _git(checkout, "commit", "-am", f"change {line}")
+        return _writer(context)
+
+    host.checkouts = Killed(host.repo)
+    with pytest.raises(_HostCrash):
+        _ = host.run(writer)
+
+    clear = cast(Callable[[object, SemanticCurd], None], getattr(run_fan, "_clear_press_rounds"))
+
+    def clear_after_the_merge(context: object, curd: SemanticCurd) -> None:
+        if curd.curd_id == "late":
+            watched.await_entry("merge", "early")
+        clear(context, curd)
+
+    monkeypatch.setattr(run_fan, "_clear_press_rounds", clear_after_the_merge)
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    assert [(event.curd_id, event.other_curd_id, event.names) for event in result.reworks] == [
+        ("late", "early", ("src/shared.py#one",))
+    ]
+
+
+def test_a_kill_before_a_checkout_exists_does_not_end_the_run(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("only"), _curd("next", dependencies=("only",)))
+    killed: list[str] = []
+
+    class Killed(_Worktrees):
+        @override
+        def open(self, curd: SemanticCurd) -> Path:
+            if not killed:
+                killed.append(curd.curd_id)
+                raise _HostCrash
+            return _Worktrees.open(self, curd)
+
+    host.checkouts = Killed(host.repo)
+    with pytest.raises(_HostCrash):
+        _ = host.run()
+
+    result = host.run()
+
+    assert result.fan_next_step == "done"
+    assert result.reworks == ()
+    assert host.checkouts.integrated == ["only", "next"]
+
+
+def test_an_integrate_that_brings_no_code_stops_the_run(tmp_path: Path) -> None:
+    """A dependent would otherwise start without the code that it needs."""
+    host = _Host.build(tmp_path, _curd("first"), _curd("second", dependencies=("first",)))
+    cooked: list[str] = []
+
+    class Silent(_Worktrees):
+        @override
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            self.integrated.append(curd.curd_id)
+
+    def writer(context: Mapping[str, object]) -> object:
+        cooked.append(_curd_id(context))
+        return _commit_writer(context)
+
+    host.checkouts = Silent(host.repo)
+    with pytest.raises(ContractValidationError, match="integrate .* without the code of curd first"):
+        _ = host.run(writer)
+    assert cooked == ["first"]
+    assert host.events() == [("start", "first")]
+
+    # The shared checkout did not change, so a host that merges can continue.
+    host.checkouts = _Worktrees(host.repo)
+    assert host.run(writer).fan_next_step == "done"
+    assert cooked == ["first", "second"]
+    assert host.sources() == {"first", "second"}
+
+
+def test_a_host_can_integrate_with_new_commits(tmp_path: Path) -> None:
+    """A squash gives the shared checkout the same code under another commit."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened = threading.Event()
+
+    class Squashing(_Worktrees):
+        @override
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            _git(self.repo, "merge", "--squash", f"worktree-agent-{curd.curd_id}")
+            _git(self.repo, "commit", "-m", f"squash {curd.curd_id}")
+            self.after_merge(curd.curd_id).set()
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "left":
+            _await(right_opened)
+        else:
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        return _commit_writer(context)
+
+    host.checkouts = Squashing(host.repo)
+    assert host.run(writer).fan_next_step == "done"
+    assert host.sources() == {"left", "right"}
+
+
+def test_a_curd_without_a_change_is_merged(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("first"), _curd("second", dependencies=("first",)))
+    before = _head(host.repo)
+
+    result = host.run(_writer)
+
+    assert result.fan_next_step == "done"
+    assert host.events()[-1] == ("merge", "second")
+    assert _head(host.repo) == before
+
+
+def _declaring(curd_id: str, function: str) -> SemanticCurd:
+    """Return a curd that declares one function of ``src/shared.py``."""
+    return attrs.evolve(
+        _curd(curd_id),
+        writes=(SymbolWrite(f"src/shared.py#{function}", SymbolState.EXISTING),),
+    )
+
+
+def test_one_refusal_names_every_curd_that_shares_a_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Three refusals for one attempt would stop the curd without a second attempt."""
+    owners = {"b": "one", "c": "two", "d": "three"}
+    host = _Host.build(
+        tmp_path, _curd("wide"), *(_declaring(name, owned) for name, owned in owners.items())
+    )
+    host.add_shared(*owners.values())
+    watched = _watch_journal(monkeypatch)
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "wide":
+            for name in owners:
+                watched.await_entry("start", name)
+            for owned in owners.values():
+                _set_function(checkout, owned, "wide")
+        else:
+            watched.await_reworks(1)
+            _set_function(checkout, owners[curd_id], curd_id)
+        return _writer(context)
+
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    (rework,) = result.reworks
+    names = tuple(f"src/shared.py#{owned}" for owned in owners.values())
+    assert (rework.curd_id, rework.names) == ("wide", names)
+    assert [(item.other_curd_id, item.name) for item in rework.conflicts] == [*zip(owners, names)]
+    for name, shared in zip(owners, names):
+        assert f"{name} also writes" in rework.reason and shared in rework.reason
+    assert host.events()[-2:] == [("start", "wide"), ("merge", "wide")]
+    assert host.shared() == dict.fromkeys(owners.values(), "wide")
+
+
+@pytest.mark.parametrize("passes", [False, True])
+def test_the_check_of_a_merge_turn_is_saved(tmp_path: Path, passes: bool) -> None:
+    """Without it, nobody can later see why a curd ran again."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "left":
+            _await(right_opened)
+        else:
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        return _commit_writer(context)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if passes or scope.scope_kind is not RemediationScopeKind.CURD:
+            return _passing_acceptance(host.evidence)(scope, round_number)
+        return AcceptanceCheckResult(
+            False, "baseline-1", new_failures=("joint-check",), evidence=(host.evidence,)
+        )
+
+    result = host.run(writer, acceptance=acceptance)
+
+    assert result.fan_next_step == "done"
+    (saved,) = [item for item in host.manifest_ids() if item.startswith("right-merge-check-1-")]
+    if passes:
+        assert result.reworks == ()
+    else:
+        (rework,) = result.reworks
+        assert rework.evidence is not None and rework.evidence.artifact_id == saved
+        path = Path(url2pathname(urlsplit(rework.evidence.uri).path))
+        content = cast("dict[str, object]", json.loads(path.read_bytes()))
+        assert content["new_failures"] == ["joint-check"]
+        assert (content["passed"], content["gate_round"]) == (False, 1)
+
+    resumed = host.run(writer, acceptance=acceptance)
+    assert resumed.reworks == result.reworks
+    assert saved in host.manifest_ids()
+
+
+@attrs.define
+class _Reads:
+    """Record what the merge turns read, and run ``after`` when a read ends."""
+
+    after: Callable[[str, int], object]
+    done: list[tuple[str, str]] = attrs.field(factory=list)
+
+    def __call__(self, checkout: Path, *arguments: str, **options: str) -> Changes:
+        self.done.append((checkout.name.removeprefix("agent-"), _head(checkout)))
+        changes = read_changes(checkout, *arguments, **options)
+        name = self.done[-1][0]
+        _ = self.after(name, sum(item[0] == name for item in self.done))
+        return changes
+
+
+def test_a_change_during_the_last_read_is_compared_in_the_next_merge_turn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The other curd must also be able to save its result while the read runs."""
+    host = _Host.build(tmp_path, _curd("mine"), _curd("other"))
+    host.add_shared("one", "two", "three")
+    watched = _watch_journal(monkeypatch)
+    reading = {1: threading.Event(), 2: threading.Event()}
+    changed = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "mine":
+            watched.await_entry("start", "other")
+            _set_function(checkout, "one", "mine")
+            _set_function(checkout, "three", "mine")
+        elif context.get("rework"):
+            _set_function(checkout, "one", "other")
+        else:
+            _await(reading[1])
+            _set_function(checkout, "two", "other")
+            changed.set()
+            _await(reading[2])
+            _set_function(checkout, "one", "other")
+        return _writer(context)
+
+    def after(name: str, count: int) -> None:
+        if name != "other" or "mine" in host.checkouts.integrated:
+            return
+        reading[count].set()
+        if count == 1:
+            _await(changed)
+        else:
+            watched.await_entry("result", "other", timeout=10.0)
+
+    monkeypatch.setattr(fan_execute, "read_changes", _Reads(after))
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    assert [(event.curd_id, event.other_curd_id, event.names) for event in result.reworks] == [
+        ("other", "mine", ("src/shared.py#one",))
+    ]
+    assert host.shared() == {"one": "other", "two": "base", "three": "mine"}
+
+
+def test_a_curd_that_starts_during_a_read_is_compared(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workers = ("w1", "w2", "w3")
+    host = _Host.build(
+        tmp_path, _curd("mine"), *(_curd(name) for name in workers), _declaring("late", "one")
+    )
+    host.add_shared("one")
+    watched = _watch_journal(monkeypatch)
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "mine":
+            for name in workers:
+                watched.await_entry("start", name)
+            assert ("start", "late") not in watched.entries or context.get("rework")
+            _set_function(checkout, "one", "mine")
+            return _writer(context)
+        watched.await_reworks(1)
+        if curd_id == "late":
+            _set_function(checkout, "one", "late")
+        return _writer(context)
+
+    reading = threading.Event()
+    clear = cast(Callable[[object, SemanticCurd], None], getattr(run_fan, "_clear_press_rounds"))
+
+    def clear_during_the_read(context: object, curd: SemanticCurd) -> None:
+        if curd.curd_id == "late":
+            _await(reading)
+        clear(context, curd)
+
+    def after(name: str, count: int) -> None:
+        if (name, count) == ("w1", 1):
+            assert ("start", "late") not in watched.entries
+            reading.set()
+            watched.await_entry("start", "late", timeout=10.0)
+
+    monkeypatch.setattr(run_fan, "_clear_press_rounds", clear_during_the_read)
+    monkeypatch.setattr(fan_execute, "read_changes", _Reads(after))
+    result = host.run(writer)
+
+    assert result.fan_next_step == "done"
+    assert [(event.curd_id, event.other_curd_id, event.names) for event in result.reworks] == [
+        ("mine", "late", ("src/shared.py#one",))
+    ]
+
+
+def test_a_merge_turn_reads_each_commit_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    host.add_shared("one")
+    watched = _watch_journal(monkeypatch)
+    reads = _Reads(lambda _name, _count: None)
+    first_turn: list[tuple[str, str]] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "left":
+            watched.await_entry("start", "right")
+            _set_function(Path(cast(str, context["repository_root"])), "one", "left")
+        else:
+            _await(host.checkouts.after_merge("left"))
+            first_turn.extend(reads.done)
+        return _writer(context)
+
+    monkeypatch.setattr(fan_execute, "read_changes", reads)
+    assert host.run(writer).fan_next_step == "done"
+
+    assert [name for name, _commit in first_turn] == ["left", "right"]
+
+
+def test_a_merge_that_cannot_be_saved_is_not_repeated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A sibling saves only the manifest after the disk is full."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_in_press, full = threading.Event(), threading.Event()
+    before: list[str] = []
+
+    def failing(path: Path, content: bytes) -> None:
+        if path.name == f"{path_component(RUN_ID)}.json":
+            payload = cast("dict[str, list[dict[str, str]]]", json.loads(content))
+            if any((item["kind"], item["curd_id"]) == ("merge", "left") for item in payload["events"]):
+                full.set()
+                raise OSError(errno.ENOSPC, "No space left on device")
+        atomic_write(path, content)
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "left":
+            before.append(_head(host.repo))
+            _await(right_in_press)
+        return _commit_writer(context)
+
+    def press(curd: object, request: PressRequest) -> PressRoundResult:
+        if cast(SemanticCurd, curd).curd_id == "right":
+            right_in_press.set()
+            _await(full)
+        return _green_press(curd, request)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(fan_execute, "atomic_write", failing)
+        with pytest.raises(OSError, match="No space left on device"):
+            _ = host.run(writer, press=press)
+    assert host.journal() == [("left", "passed"), ("right", "passed")]
+
+    with pytest.raises(ContractValidationError, match="the merge of left did not finish") as stopped:
+        _ = host.run(writer, press=press)
+    assert before[0] in str(stopped.value)
+    assert host.checkouts.integrated == ["left"]

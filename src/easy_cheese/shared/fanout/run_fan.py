@@ -94,6 +94,7 @@ from easy_cheese.shared.fanout.remediation_store import (
     run_lock,
     scope_state_path,
 )
+from easy_cheese.shared.fanout.merge_guard import WriteConflict
 from easy_cheese.shared.fanout.scheduler import MAX_PARALLEL_CURDS, next_ready
 from easy_cheese.shared.publication import PublicationError, atomic_write
 from easy_cheese.shared.remediation_artifacts import (
@@ -179,8 +180,10 @@ class RunEvent:
     """One entry of the run journal.
 
     A merge names the source code that the curd changed. A rework is a refused
-    merge: ``reason`` says why, and for shared source code ``other_curd_id`` and
-    ``names`` say with whom and where.
+    merge, and ``reason`` says why. For shared source code, ``conflicts`` holds
+    each other curd with each shared name, ``names`` holds the shared names, and
+    ``other_curd_id`` is the first other curd. For failed checks, ``evidence``
+    is the saved check result.
     """
 
     kind: RunEventKind
@@ -188,6 +191,8 @@ class RunEvent:
     names: tuple[str, ...] = ()
     other_curd_id: str | None = None
     reason: str = ""
+    conflicts: tuple[WriteConflict, ...] = ()
+    evidence: ArtifactRef | None = None
 
 
 @attrs.define
@@ -214,10 +219,13 @@ class RunHistory:
         event = self.latest().get(curd_id)
         return event is not None and event.kind is RunEventKind.REWORK
 
-    def held(self) -> dict[str, str]:
-        """Map each refused curd to the curd that it waits for."""
+    def held(self) -> dict[str, tuple[str, ...]]:
+        """Map each refused curd to the curds that it waits for."""
         return {
-            curd_id: event.other_curd_id for curd_id, event in self.latest().items()
+            curd_id: tuple(dict.fromkeys(
+                (event.other_curd_id, *(item.other_curd_id for item in event.conflicts))
+            ))
+            for curd_id, event in self.latest().items()
             if event.kind is RunEventKind.REWORK and event.other_curd_id is not None
         }
 
@@ -225,9 +233,13 @@ class RunHistory:
         """Map curds to the undeclared writes that a refused merge revealed."""
         writes: dict[str, set[str]] = {}
         for event in self.of(RunEventKind.REWORK):
-            for curd_id in (event.curd_id, event.other_curd_id):
-                if curd_id is not None and event.names:
-                    writes.setdefault(curd_id, set()).update(event.names)
+            if not event.names:
+                continue
+            writes.setdefault(event.curd_id, set()).update(event.names)
+            for item in event.conflicts:
+                writes.setdefault(item.other_curd_id, set()).add(item.name)
+            if not event.conflicts and event.other_curd_id is not None:
+                writes.setdefault(event.other_curd_id, set()).update(event.names)
         return writes
 
     def merged_since_open(self, curd_id: str) -> tuple[RunEvent, ...]:
@@ -1271,13 +1283,20 @@ def _end_curd(fan: _FanRun, curd: SemanticCurd, result: CurdResult) -> None:
 
 def _refusal_reason(fan: _FanRun, curd: SemanticCurd) -> str:
     refusals = fan.context.history.of(RunEventKind.REWORK, curd.curd_id)
-    causes = "; ".join(f"({index}) {event.reason}" for index, event in enumerate(refusals, start=1))
-    return f"the merge of {curd.curd_id} was refused {len(refusals)} times: {causes}"[:_MAX_REASON]
+    prefix = f"the merge of {curd.curd_id} was refused {len(refusals)} times: "
+    # Each cause gets the same room, so that a long one does not hide the next.
+    room = (_MAX_REASON - len(prefix)) // max(len(refusals), 1) - len("(n) ; ")
+    return prefix + "; ".join(
+        f"({index}) "
+        + (event.reason if len(event.reason) <= room else event.reason[:room - 3] + "...")
+        for index, event in enumerate(refusals, start=1)
+    )
 
 
 def _is_stopped(fan: _FanRun, curd: SemanticCurd) -> bool:
     """Report whether Cook refused the curd more often than it may redo it."""
     return len(fan.context.history.of(RunEventKind.REWORK, curd.curd_id)) > MAX_REWORKS
+
 
 def _stop_refused_curd(fan: _FanRun, curd: SemanticCurd) -> None:
     reason = _refusal_reason(fan, curd)

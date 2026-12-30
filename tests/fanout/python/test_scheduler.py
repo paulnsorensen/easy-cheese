@@ -147,7 +147,7 @@ def _next(
     running: tuple[str, ...] = (),
     merged: tuple[str, ...] = (),
     run_writes: Mapping[str, tuple[str, ...]] | None = None,
-    held: Mapping[str, str] | None = None,
+    held: Mapping[str, tuple[str, ...]] | None = None,
     limit: int = MAX_PARALLEL_CURDS,
 ) -> ReadyDecision:
     return next_ready(
@@ -246,13 +246,24 @@ class TestExclusions:
 
     def test_a_refused_curd_waits_for_the_curd_that_it_met(self) -> None:
         plan = _plan_of(_curd("a"), _curd("b"))
-        decision = _next(plan, running=("b",), held={"a": "b"})
+        held = {"a": ("b",)}
+        decision = _next(plan, running=("b",), held=held)
         assert decision.waiting == (WaitingCurd("a", "waits for b"),)
-        assert _next(plan, held={"a": "b"}).ready == ("b",)
-        assert _next(plan, _passed("b"), held={"a": "b"}).ready == ()
-        assert _next(plan, _passed("b"), merged=("b",), held={"a": "b"}).ready == ("a",)
+        assert _next(plan, held=held).ready == ("b",)
+        assert _next(plan, _passed("b"), held=held).ready == ()
+        assert _next(plan, _passed("b"), merged=("b",), held=held).ready == ("a",)
         ended = {"b": _result("b", CurdDisposition.BLOCKED)}
-        assert _next(plan, ended, held={"a": "b"}).ready == ("a",)
+        assert _next(plan, ended, held=held).ready == ("a",)
+
+    def test_a_refused_curd_waits_for_every_curd_that_it_met(self) -> None:
+        plan = _plan_of(*(_curd(name) for name in ("a", "b", "c", "d")))
+        held = {"a": ("b", "c", "d")}
+        decision = _next(plan, running=("b", "c", "d"), held=held)
+        assert decision.waiting == (WaitingCurd("a", "waits for b, c, d"),)
+        results = {**_passed("b", "c"), "d": _result("d", CurdDisposition.BLOCKED)}
+        decision = _next(plan, results, merged=("b",), held=held)
+        assert decision.waiting == (WaitingCurd("a", "waits for c"),)
+        assert _next(plan, results, merged=("b", "c"), held=held).ready == ("a",)
 
 
 class TestOrder:

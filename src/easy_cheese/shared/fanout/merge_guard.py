@@ -41,14 +41,16 @@ class WriteConflict:
     name: str
 
 
-def read_changes(checkout: Path, merged: str, declared: Collection[str]) -> Changes:
-    """Compare the commits of ``checkout`` with the point where it left ``merged``.
+def read_changes(
+    checkout: Path, merged: str, declared: Collection[str], *, commit: str = "HEAD"
+) -> Changes:
+    """Compare ``commit`` of ``checkout`` with the point where it left ``merged``.
 
     Code that ``checkout`` took from ``merged`` is not a change. Tests, prose,
     lockfiles, generated files, and code outside a symbol have no name here.
     """
     # A running curd can commit during this read, so pin one commit.
-    head = _git(checkout, "rev-parse", "--verify", "HEAD^{commit}").strip()
+    head = _git(checkout, "rev-parse", "--verify", f"{commit}^{{commit}}").strip()
     base = _git(checkout, "merge-base", merged, head).strip()
     fields = _git(checkout, "diff", "--name-status", "--no-renames", "-z", base, head).split("\0")
     statuses = dict(zip(fields[1::2], fields[0::2]))
@@ -76,16 +78,17 @@ def read_changes(checkout: Path, merged: str, declared: Collection[str]) -> Chan
     return Changes(tuple(names), tuple(undeclared))
 
 
-def find_conflict(
+def find_conflicts(
     names: Collection[str], claims: Mapping[str, Collection[str]]
-) -> WriteConflict | None:
-    """Return the first curd in ``claims`` that shares source code with ``names``."""
-    for curd_id, claimed in claims.items():
-        for name in names:
-            for claim in claimed:
-                if (shared := shared_name(name, claim)) is not None:
-                    return WriteConflict(curd_id, shared)
-    return None
+) -> tuple[WriteConflict, ...]:
+    """Return all source code that ``names`` shares, in the order of ``claims``."""
+    return tuple(dict.fromkeys(
+        WriteConflict(curd_id, shared)
+        for curd_id, claimed in claims.items()
+        for name in names
+        for claim in sorted(claimed)
+        if (shared := shared_name(name, claim)) is not None
+    ))
 
 
 def _covers(declared: Collection[str], name: str) -> bool:
@@ -107,4 +110,4 @@ def _git(checkout: Path, *arguments: str) -> str:
     return completed.stdout
 
 
-__all__ = ["Changes", "WriteConflict", "find_conflict", "read_changes"]
+__all__ = ["Changes", "WriteConflict", "find_conflicts", "read_changes"]

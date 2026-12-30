@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from easy_cheese.shared.fanout.merge_guard import Changes, WriteConflict, find_conflict, read_changes
+from easy_cheese.shared.fanout.merge_guard import Changes, WriteConflict, find_conflicts, read_changes
 
 APP = """\
 LIMIT = 1
@@ -174,13 +174,25 @@ def test_code_merged_by_others_is_not_a_change_of_this_curd(repo: Path) -> None:
     assert before.names == after.names == ("app.py#LIMIT",)
 
 
-def test_the_conflict_names_the_other_curd_and_the_symbol() -> None:
-    conflict = find_conflict(
-        ("app.py#save", "app.py#load"),
-        {"first": ("app.py#other",), "second": ("app.py#load",)},
+def test_the_conflicts_name_every_other_curd_and_symbol() -> None:
+    conflicts = find_conflicts(
+        ("app.py#save", "app.py#load", "app.py#Store.read"),
+        {
+            "first": ("app.py#other",),
+            "second": ("app.py#load", "app.py#Store", "app.py#Store.read"),
+            "third": ("app.py#save", "app.py#load"),
+        },
     )
 
-    assert conflict == WriteConflict("second", "app.py#load")
+    assert conflicts[0].other_curd_id == "second"
+    assert len(conflicts) == len(set(conflicts)) == 5
+    assert set(conflicts) == {
+        WriteConflict("second", "app.py#load"),
+        WriteConflict("second", "app.py#Store"),
+        WriteConflict("second", "app.py#Store.read"),
+        WriteConflict("third", "app.py#save"),
+        WriteConflict("third", "app.py#load"),
+    }
 
 
 @pytest.mark.parametrize(
@@ -195,6 +207,6 @@ def test_the_conflict_names_the_other_curd_and_the_symbol() -> None:
 def test_a_conflict_uses_the_plan_rule_for_shared_names(
     changed: str, claimed: str, shared: str | None
 ) -> None:
-    expected = None if shared is None else WriteConflict("other", shared)
+    expected = () if shared is None else (WriteConflict("other", shared),)
 
-    assert find_conflict((changed,), {"other": (claimed,)}) == expected
+    assert find_conflicts((changed,), {"other": (claimed,)}) == expected

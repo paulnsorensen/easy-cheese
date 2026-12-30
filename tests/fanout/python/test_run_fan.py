@@ -1251,9 +1251,10 @@ class TestRecording:
 class _Merges:
     """A host merge turn that refuses the listed attempts of a curd."""
 
-    def __init__(self, refused: dict[str, int] | None = None) -> None:
+    def __init__(self, refused: dict[str, int] | None = None, detail: str = "") -> None:
         self.history: RunHistory = RunHistory()
         self.refused: dict[str, int] = refused or {}
+        self.detail: str = detail
         self.merged: dict[str, threading.Event] = {
             name: threading.Event() for name in ("a", "b", "c", "d")
         }
@@ -1265,7 +1266,8 @@ class _Merges:
         done = len(self.history.of(RunEventKind.REWORK, curd.curd_id))
         if done < self.refused.get(curd.curd_id, 0):
             event = RunEvent(
-                RunEventKind.REWORK, curd.curd_id, reason=f"check {done + 1} failed"
+                RunEventKind.REWORK, curd.curd_id,
+                reason=f"check {done + 1} failed{self.detail}",
             )
             self.history.events.append(event)
             return event
@@ -1362,6 +1364,20 @@ class TestReadyDispatch:
         resumed = run_fan(plan, context, results=kept)
         assert sorted(cooked) == ["a", "a", "a", "c"]
         assert resumed.user_questions == outcome.user_questions
+
+    def test_the_question_names_every_cause_when_one_is_long(self, tmp_path: Path) -> None:
+        plan = _plan(_curd("a"))
+        merges = _Merges({"a": 3}, detail=": " + "tests/test_module.py::test_name, " * 80)
+        context = merges.bind(_context(tmp_path, lambda _s, _r: _clean_review()))
+
+        outcome = run_fan(plan, context)
+
+        (question,) = outcome.user_questions
+        for number in (1, 2, 3):
+            assert f"({number}) check {number} failed: " in question
+        assert question.count("...") == 3
+        (reason,) = outcome.results[0].unresolved_work
+        assert len(reason) <= 2048 and question.endswith(reason)
 
 
 class TestRunLock:

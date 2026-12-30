@@ -61,7 +61,7 @@ def next_ready(
     run_writes: Mapping[str, Collection[str]],
     *,
     selected: Sequence[str] | None = None,
-    held: Mapping[str, str] | None = None,
+    held: Mapping[str, Collection[str]] | None = None,
     limit: int = MAX_PARALLEL_CURDS,
 ) -> ReadyDecision:
     """Return which curds start now, which are blocked, and which wait.
@@ -70,8 +70,8 @@ def next_ready(
     is not in ``merged`` or ``running`` waits to merge: it takes no place, but
     it still holds its dependents and the curds that it excludes.
     ``run_writes`` names what a curd was seen to write beyond its declaration.
-    ``held`` maps a refused curd to the curd that must be merged, or end
-    without passing, before the refused curd starts again.
+    ``held`` maps a refused curd to one curd ID or several. Each of them must be
+    merged, or end without passing, before the refused curd starts again.
 
     The longest remaining chain starts first, then the curd with the most
     exclusions, then plan order.
@@ -109,13 +109,17 @@ def next_ready(
             if item in results and results[item].disposition is not _PASSED
         )
         unmerged = [item for item in dependencies if item not in merged]
-        met = (held or {}).get(curd_id)
+        met = (held or {}).get(curd_id, ())
+        outstanding = [
+            item for item in ((met,) if isinstance(met, str) else met)
+            if item in active or item not in results
+        ]
         if blockers:
             blocked.append(BlockedCurd(curd_id=curd_id, blocked_by=blockers))
         elif unmerged:
             waiting[curd_id] = "needs " + ", ".join(unmerged)
-        elif met is not None and (met in active or met not in results):
-            waiting[curd_id] = f"waits for {met}"
+        elif outstanding:
+            waiting[curd_id] = "waits for " + ", ".join(outstanding)
         else:
             free.append(curd_id)
 
