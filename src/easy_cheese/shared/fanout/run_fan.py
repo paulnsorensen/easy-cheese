@@ -246,7 +246,9 @@ class RunHistory:
         """Return the merges that the curd's checkout did not start with.
 
         A resumed curd starts again in the checkout that it already had, so the
-        first start after the last refusal opened it.
+        first start after the last refusal opened it. A kill between that saved
+        start and the open can list a merge that the checkout already holds.
+        This costs at most one more rework, and it never hides a merge.
         """
         opened: int | None = None
         events = tuple(self.events)

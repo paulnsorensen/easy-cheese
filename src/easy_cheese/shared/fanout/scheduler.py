@@ -70,7 +70,7 @@ def next_ready(
     is not in ``merged`` or ``running`` waits to merge: it takes no place, but
     it still holds its dependents and the curds that it excludes.
     ``run_writes`` names what a curd was seen to write beyond its declaration.
-    ``held`` maps a refused curd to one curd ID or several. Each of them must be
+    ``held`` maps a refused curd to the curds that it met. Each of them must be
     merged, or end without passing, before the refused curd starts again.
 
     The longest remaining chain starts first, then the curd with the most
@@ -109,9 +109,8 @@ def next_ready(
             if item in results and results[item].disposition is not _PASSED
         )
         unmerged = [item for item in dependencies if item not in merged]
-        met = (held or {}).get(curd_id, ())
         outstanding = [
-            item for item in ((met,) if isinstance(met, str) else met)
+            item for item in (held or {}).get(curd_id, ())
             if item in active or item not in results
         ]
         if blockers:
