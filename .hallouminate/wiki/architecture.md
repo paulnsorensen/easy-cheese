@@ -90,9 +90,9 @@ policy now lives in that shared reference. `/cook`'s fan pathway — which
 absorbed the now-retired `/ultracook` (PR #316 moved ownership; PR #317
 retired the entry point to a redirect stub) — chains cook (with a per-curd Press loop) → age ↔ cure, then an
 integrated acceptance check → age ↔ cure non-interactively in fresh-context isolation; its parallel mode
-(formerly `/cheese-factory`) fans curds through `src/fanout/`
-into reviewable PRs; curds that write the same name exclude each other (`AGENTS.md:42-49`; see
-[architecture/ultracook-agent-topology](./architecture/ultracook-agent-topology.md)).
+(formerly `/cheese-factory`) schedules curds in `src/easy_cheese/shared/fanout/`.
+Curds can share a file, but two curds that write the same source name cannot run together.
+See [ready dispatch](./adr/ready-dispatch-001.md) for the scheduling and merge rules.
 
 ## Portability is the design center
 

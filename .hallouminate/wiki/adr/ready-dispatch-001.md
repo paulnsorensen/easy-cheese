@@ -11,7 +11,8 @@ One slow curd therefore held back curds that did not need it.
 The host now derives the order of a plan from the names that each curd writes, provides and needs.[^derived]
 It therefore knows which curds need another curd, and which two curds must not run together.
 
-A simulation compared both methods on ten specs from PR #1049, with 300 runs for each spec and four curds at a time.[^spec]
+A simulation used the version 4 plans for ten specs from [PR #1049](https://github.com/paulnsorensen/easy-cheese/pull/1049), with 300 runs per spec and up to four curds at a time.[^spec]
+The wave reference respects exclusions. Released Cook ignored them: it ran faster (86.0 time units versus 102.9 for ready dispatch) but allowed more overlapping edits (57.3 versus 12.5).
 
 | Measure | Waves | No waiting |
 |---|---|---|
@@ -83,10 +84,10 @@ Nothing in this repository calls `execute_bound_plan`; the host does. The Cook t
 - [Size heuristics decide cook's shape](./deterministic-fanout-sizing-005.md)
 
 [^derived]: `src/easy_cheese_schemas/derivation.py`; `src/easy_cheese/shared/source_facts.py`
-[^spec]: `~/.local/share/cheese/paulnsorensen-easy-cheese/specs/curd-planner-ready-dispatch.md`
+[^spec]: `docs/research/ready-dispatch-evaluation.md` §§ Time and Planning quality.
 [^engine]: `src/easy_cheese/shared/fanout/scheduler.py` `next_ready`; `src/easy_cheese/shared/fanout/run_fan.py`; `tests/python/test_ready_dispatch_acceptance.py`
 [^guard]: `src/easy_cheese/shared/fanout/merge_guard.py`; `src/easy_cheese/skills/cook/preparation/fan_execute.py` `CurdCheckouts`; `tests/python/test_cook_parallel_waves.py`
 [^prose]: `skills/cook/references/fan-pathway.md` § Ready dispatch and § Merge turn
 [^landing]: `src/easy_cheese_schemas/contracts.py` `landing_layer_errors`; `src/easy_cheese/shared/fanout/scheduler.py` `_below`
 
-_Source: branch `paulnsorensen/curd-planner-ready-dispatch`; `src/easy_cheese/shared/fanout/`, `src/easy_cheese/skills/cook/preparation/fan_execute.py`, `skills/cook/references/fan-pathway.md` · Updated: 2026-12-29_
+_Source: branch `paulnsorensen/curd-planner-ready-dispatch`; `src/easy_cheese/shared/fanout/`, `src/easy_cheese/skills/cook/preparation/fan_execute.py`, `skills/cook/references/fan-pathway.md` · Updated: 2026-12-30_
