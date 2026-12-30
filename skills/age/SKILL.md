@@ -1,7 +1,7 @@
 ---
 name: age
 description: >-
-  Reviews a diff, PR, branch, or path and reports evidence-backed findings by severity.
+  Review a diff, PR, branch, or path and report evidence-backed findings by severity.
   Use when the user says "review this", "/age", "is this safe to merge", "find bugs",
   "spot security issues", "check for slop", "review my PR", or "what's wrong with this code".
 license: MIT
@@ -175,8 +175,8 @@ That file also defines the no-chain override under `/cook`'s fan pathway.
 ## Rules
 
 Review is not a verdict. Explain where to look and why.
-Do not edit production files or start a `coder`; `/cure` applies each fix.
-The review lock and the handoff gate enforce this rule.
+Do not apply fixes. Route them to /cure.
+Do not edit production files or start a `coder`. The review lock and handoff gate enforce this boundary.
 Do not invent evidence. Cite files, diffs, commands, or unavailable-source notes.
 Agree when the diff is fine. An empty dimension is a valid outcome, not a gap to fill.
 Keep confidence qualitative (`certain | speculating | don't know`); never use a numeric score.
@@ -194,7 +194,12 @@ Do not add JSON sidecars or tag-anchored fix payloads, because `/cure` reads the
 ## Agent resolution
 
 Resolve fresh readers through [agent resolution](../cheese/references/agent-resolution.md).
-Prefer a read-only, fresh-context reviewer at powerful tier; use a compatible powerful reviewer or general agent if needed.
-Treat planned effort as a suggestion. Set and record reasoning effort per brief, independently of tier. Cover missing work inline and report unmet independence.
+Start with planned effort. Use the suggestions below and adjust per brief for uncertainty and consequence, not tier. Keep the saved plan unchanged.
 
-The report body carries the shared `agent_resolution` block under `## Agent resolution`.
+| Work | Preferred types | Permissions/isolation | Minimum power | Effort | Fallback |
+| --- | --- | --- | --- | --- | --- |
+| Bounded evidence check | reviewer | read-only, fresh context | powerful | low | Compatible reviewer, then general worker |
+| Material review question | reviewer | read-only, fresh context | powerful | medium | Compatible reviewer, then general worker |
+| High-consequence or uncertain question | reviewer | read-only, fresh context | powerful | high | Compatible reviewer, then general worker |
+
+Cover missing work inline and report unmet independence. Record the chosen effort in the `agent_resolution` block under `## Agent resolution`.

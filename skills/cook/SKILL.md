@@ -37,7 +37,7 @@ Resume only after a fresh user decision and a reread confirming the updated spec
 ## Phase entry
 
 Run `python3 skills/cook/scripts/cook.pyz wheypoint-resolve --ref <slug>`.
-`authoritative`: use the record. Batch its `working_context` in the first `tilth_read`.
+`authoritative`: use the record. Its `working_context` is the first batched `tilth_read`.
 `not-found`: start cold. `legacy`: show source and slug, then proceed.
 `gated`, `ambiguous`, `error`: stop and show payload.
 Show `stale-commit` and `grounded-path-missing` advisories.
@@ -45,7 +45,7 @@ Keep `record.revision_id` as [`<base>`](../cheese/references/handback-contract.m
 
 ## Inputs
 
-Read explicit spec paths verbatim. For bare slugs, run `artifact-path specs <slug>` with the same archive and use its `path`.
+Read paths verbatim. [Resolve bare spec slugs](references/fan-pathway.md#existing-handoffs-guard).
 Route Mold spec paths or finalized direct inputs through § Mold-to-Cook ingress.
 
 - `--auto` (default): after the in-Cook Press loop, Cook chains `/age → /cure → /plate` without a question.
@@ -55,7 +55,7 @@ Route Mold spec paths or finalized direct inputs through § Mold-to-Cook ingress
 - `--open-pr` is accepted and the default.
 - `--resume <slug>` resumes a typed fan handoff with its artifacts.
 - `--result <path>` runs a ready Mold result.
-- `--spec <spec-path>` selects a Mold spec. Before dispatch, refuse plans with `dependencies` crossing `landing.layers`.
+- `--spec <spec-path>` selects a Mold spec. Plans with `dependencies` crossing `landing.layers` are refused before coder dispatch.
 
 Optional context payload:
 

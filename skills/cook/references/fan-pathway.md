@@ -20,6 +20,8 @@ Never read legacy manifest state to select the phase to execute.
 
 ## Existing handoffs guard
 
+Use the supplied spec path verbatim. For a bare spec slug, run `python3 skills/cook/scripts/cook.pyz artifact-path specs <slug>` and use its `path`.
+
 Before planner dispatch for an un-curded big spec, check these files:
 
 - `.cheese/cook/<slug>.md`
@@ -27,6 +29,7 @@ Before planner dispatch for an un-curded big spec, check these files:
 - `.cheese/age/<slug>.md`
 - `.cheese/cure/<slug>.md`
 
+Run `python3 skills/cook/scripts/cook.pyz artifact-path <phase> <slug>` for each of `cook`, `press`, `age`, and `cure` to resolve the paths. The command does not check existence.
 If any file exists, stop and print only the files that exist.
 
 Tell the user to run `/cheese --continue <slug>` to resume from the latest typed handoff.

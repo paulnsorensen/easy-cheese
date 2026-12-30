@@ -117,7 +117,8 @@ Age's lock forbids inline edits. End at the report.
 Cure verifies ids (not verbs) with `findings render-brief --pick` without prompting, applies, validates and returns.
 Keep recommendations and invariants in the report only.
 Stop: print the path and dispatch nothing.
-Empty: ask about new holds, print the path, and start no Cure. A held-only `next: done` means no eligible fix, not a clean review. Then follow § Publication.
+Empty: ask about new holds, print the path, and start no Cure. Then follow § Publication.
+A held-only `next: done` means no eligible fix, not a clean review.
 Forward applicable `--safe` and `--hard`. For `--auto` see below.
 
 ## Publication

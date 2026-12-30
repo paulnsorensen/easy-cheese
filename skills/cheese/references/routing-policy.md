@@ -36,7 +36,7 @@ Ask the harness for its current bindings and upgrade controls. Never infer a ver
 
 Evaluate the table at classification time from the ask and the code it names, before any diff exists.
 For a build request that needs shaping, pass every fired id to `/mold` in user mode. The user decides consequential forks.
-A trigger names a risk to review and lowers the threshold for writing a spec. It does not launch an Age specialist by itself.
+A trigger rules out Quick in Mold, lowers the threshold for writing a spec, and calls for strong review of the named risk. It does not launch an Age specialist by itself.
 After Bounds, [Mold's tier rules](../../mold/references/tiers.md) select Light or Full.
 With no trigger, apply the entry point's fast-path or mini-spec rules.
 Record fired ids in the spec's `leverage:` frontmatter list.
