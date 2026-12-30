@@ -269,3 +269,14 @@ def test_a_base_that_cannot_be_read_is_refused(tmp_path: Path) -> None:
     repository = _checkout(tmp_path / "repo", {})
     with pytest.raises(SourceFactsError, match="is not a commit"):
         _ = read_symbols(repository, "no-such-revision", "a.py")
+
+
+@pytest.mark.parametrize("path", ["link.py", "alias/app.py"])
+def test_a_linked_path_has_no_readable_symbols(tmp_path: Path, path: str) -> None:
+    repository = _checkout(tmp_path / "repo", {"src/app.py": "def load():\n    pass\n"})
+    (tmp_path / "repo" / "link.py").symlink_to("src/app.py")
+    (tmp_path / "repo" / "alias").symlink_to("src")
+    _git(tmp_path / "repo", "add", "-A")
+    _git(tmp_path / "repo", "commit", "-qm", "links")
+
+    assert read_symbols(repository, "HEAD", path) is None

@@ -104,12 +104,19 @@ def collect_source_facts(
     generated = _generated(root, named)
     facts: dict[str, FileFacts] = {}
     for path in named:
+        source = path not in generated and _is_source(path)
+        link, submodule = _redirect(root, revision, path)
+        if link is not None or submodule is not None:
+            facts[path] = FileFacts(
+                path, True, source, None, link=link, submodule=submodule
+            )
+            continue
         kind = _object_type(root, revision, path)
         symbols = _symbols_at(root, revision, path, kind)
         facts[path] = FileFacts(
             path=path,
             in_base=kind is not None,
-            source=path not in generated and _is_source(path),
+            source=source,
             symbols=None if symbols is None else frozenset(symbols),
             is_directory=kind not in (None, "blob"),
         )
@@ -123,11 +130,13 @@ def read_symbols(
 
     The text of a class omits its members, which have their own entries. An
     absent file has no symbols. ``None`` means the symbols cannot be read: the
-    language is not supported, the file does not parse, or the path is not a
-    file.
+    language is not supported, the file does not parse, the path is not a
+    file, or it goes through a symbolic link or a submodule.
     """
     root = require_checkout(repository)
     _require_revision(root, revision)
+    if _redirect(root, revision, path) != (None, None):
+        return None
     return _symbols_at(root, revision, path, _object_type(root, revision, path))
 
 
@@ -150,6 +159,26 @@ def _require_revision(root: Path, revision: str) -> None:
 def _object_type(root: Path, revision: str, path: str) -> str | None:
     output = _git(root, "cat-file", "-t", f"{revision}:{path}")
     return None if output is None else output.decode().strip()
+
+
+def _redirect(root: Path, revision: str, path: str) -> tuple[str | None, str | None]:
+    """Return the symbolic link or the submodule that ``path`` goes through."""
+    parts = path.split("/")
+    for depth in range(1, len(parts) + 1):
+        prefix = "/".join(parts[:depth])
+        entry = _git(
+            root, "--literal-pathspecs", "ls-tree", revision, "--", prefix
+        )
+        if entry is None:
+            raise SourceFactsError(f"cannot read {prefix!r} at {revision!r}")
+        if not entry:
+            break
+        mode = entry.split(maxsplit=1)[0]
+        if mode == b"120000":
+            return prefix, None
+        if mode == b"160000":
+            return None, prefix
+    return None, None
 
 
 def _generated(root: Path, paths: Sequence[str]) -> frozenset[str]:
@@ -202,7 +231,7 @@ def _symbols_at(
         raise SourceFactsError(f"cannot read {path!r} at {revision!r}")
     try:
         return parse(content)
-    except (SyntaxError, ValueError, RecursionError):
+    except (SyntaxError, ValueError, LookupError, RecursionError):
         return None
 
 
@@ -281,7 +310,7 @@ def _span(node: ast.stmt) -> list[int]:
 
 
 def _markdown_symbols(content: bytes) -> dict[str, str]:
-    lines = content.decode("utf-8").splitlines()
+    lines = content.decode("utf-8-sig").splitlines()
     headings: list[tuple[int, str]] = []
     fence = ""
     start = 0

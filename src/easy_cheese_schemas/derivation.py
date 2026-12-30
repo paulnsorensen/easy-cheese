@@ -7,8 +7,6 @@ This module reads no file. The host passes what the base code holds as
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
-from graphlib import CycleError, TopologicalSorter
-from typing import cast
 
 from attrs import define
 from typing_extensions import assert_never
@@ -31,6 +29,10 @@ class FileFacts:
     symbols: frozenset[str] | None
     """``None`` when the symbols of the file cannot be read."""
     is_directory: bool = False
+    link: str | None = None
+    """The symbolic link that the path goes through, if any."""
+    submodule: str | None = None
+    """The submodule that holds the path, if any."""
 
     @property
     def unchecked(self) -> bool:
@@ -89,9 +91,9 @@ def derive_order(
         return DerivedOrder({}, (), (), (), missing)
 
     problems = [
-        f"{path!r} is a directory; name a file"
+        problem
         for path in paths
-        if facts[path].is_directory
+        if (problem := _path_problem(facts[path])) is not None
     ]
     providers: dict[str, list[str]] = {}
     for curd in curds:
@@ -145,10 +147,29 @@ def derive_order(
     )
 
 
+def _path_problem(file: FileFacts) -> str | None:
+    """Why a plan cannot name this path."""
+    if file.link is not None:
+        return (
+            f"{file.path!r} goes through the symbolic link {file.link!r}; "
+            + "name the real file"
+        )
+    if file.submodule is not None:
+        return (
+            f"{file.path!r} is inside the submodule {file.submodule!r}, "
+            + "which belongs to another repository"
+        )
+    if file.is_directory:
+        return f"{file.path!r} is a directory; name a file"
+    return None
+
+
 def _base_has(facts: Mapping[str, FileFacts], name: str) -> bool | None:
     """Whether the base code holds ``name``; ``None`` when that cannot be read."""
     path, symbol = split_name(name)
     file = facts[path]
+    if file.link is not None or file.submodule is not None:
+        return None
     if not file.in_base:
         return False
     if symbol is None:
@@ -189,21 +210,49 @@ def _base_problems(
 
 
 def _loops(graph: Mapping[str, set[str]]) -> Iterator[str]:
-    """Yield one message for each separate dependency loop."""
-    remaining = {key: sorted(needed) for key, needed in graph.items()}
-    while True:
-        try:
-            TopologicalSorter(remaining).prepare()
-        except CycleError as error:
-            cycle = cast("list[str]", error.args[1])
-            yield "dependency loop: " + " -> ".join(cycle)
-            remaining = {
-                key: [item for item in needed if item not in cycle]
-                for key, needed in remaining.items()
-                if key not in cycle
-            }
-        else:
-            return
+    """Yield one message for each group of curds that need one another.
+
+    The message is a closed walk, from provider to dependent, through every
+    curd of the group. Curds keep their plan order, so the text is stable.
+    """
+    followers = {
+        key: [other for other, needed in graph.items() if key in needed]
+        for key in graph
+    }
+    reached = {key: _search(followers, key) for key in graph}
+    reported: set[str] = set()
+    for start in graph:
+        if start in reported or start not in reached[start]:
+            continue
+        group = [
+            key for key in graph if key in reached[start] and start in reached[key]
+        ]
+        reported.update(group)
+        walk = [start]
+        for key in (*group, start):
+            if key not in walk or (key == start and walk[-1] != start):
+                walk.extend(_path(reached[walk[-1]], walk[-1], key))
+        yield "dependency loop: " + " -> ".join(walk)
+
+
+def _search(followers: Mapping[str, Sequence[str]], start: str) -> dict[str, str]:
+    """Map each curd that ``start`` reaches to the curd before it, breadth first."""
+    previous: dict[str, str] = {}
+    queue = [start]
+    for key in queue:
+        for other in followers[key]:
+            if other not in previous:
+                previous[other] = key
+                queue.append(other)
+    return previous
+
+
+def _path(previous: Mapping[str, str], start: str, end: str) -> list[str]:
+    """Return the curds after ``start`` on the way to ``end``."""
+    path = [end]
+    while previous[path[-1]] != start:
+        path.append(previous[path[-1]])
+    return path[::-1]
 
 
 def _shared_claims(

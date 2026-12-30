@@ -308,6 +308,130 @@ def test_archive_reports_each_separate_loop(tmp_path: Path) -> None:
     assert "c -> d -> c" in result.stderr or "d -> c -> d" in result.stderr
 
 
+def test_archive_reports_joined_loops_once_and_names_every_curd(
+    tmp_path: Path,
+) -> None:
+    result = _normalize_through_archive(
+        tmp_path,
+        [
+            _curd("a", provides=["a.py"], needs=["b.py"]),
+            _curd("b", provides=["b.py"], needs=["a.py", "c.py"]),
+            _curd("c", provides=["c.py"], needs=["b.py"]),
+        ],
+    )
+
+    assert result.returncode == 2
+    assert result.stderr.count("dependency loop") == 1
+    assert "dependency loop: a -> b -> c -> b -> a" in result.stderr
+
+
+def _commit(root: Path, *arguments: str) -> None:
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid"]
+    _ = subprocess.run(
+        ["git", *identity, "-c", "commit.gpgsign=false", *arguments],
+        cwd=root,
+        check=True,
+    )
+
+
+def _linked_base(root: Path) -> str:
+    """``_base`` with a file link, a directory link, and a submodule."""
+    _ = _base(root)
+    (root / "src/link.py").symlink_to("app.py")
+    (root / "alias").symlink_to("src")
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    _commit(root, "add", "-A")
+    _commit(root, "update-index", "--add", "--cacheinfo", f"160000,{head},vendor/lib")
+    _commit(root, "commit", "-qm", "links")
+    return str(root)
+
+
+_LINK = "goes through the symbolic link {!r}; name the real file"
+_SUBMODULE = "is inside the submodule 'vendor/lib', which belongs to another repository"
+
+
+@pytest.mark.parametrize(
+    ("curd", "problem"),
+    [
+        (
+            _curd("a", writes=[_write("src/link.py#load")]),
+            _LINK.format("src/link.py"),
+        ),
+        (
+            _curd("a", writes=[_write("src/link.py#load", "new")]),
+            _LINK.format("src/link.py"),
+        ),
+        (_curd("a", needs=["alias/app.py#load"]), _LINK.format("alias")),
+        (
+            _curd("a", provides=["alias/new.py"], writes=[_write("alias")]),
+            _LINK.format("alias"),
+        ),
+        (_curd("a", writes=[_write("vendor/lib/x.py")]), _SUBMODULE),
+        (_curd("a", needs=["vendor/lib"]), _SUBMODULE),
+    ],
+    ids=[
+        "file-link",
+        "file-link-new",
+        "directory-link",
+        "the-link-itself",
+        "inside-submodule",
+        "the-submodule-itself",
+    ],
+)
+def test_archive_rejects_a_second_name_for_a_file(
+    tmp_path: Path, curd: dict[str, object], problem: str
+) -> None:
+    base = _linked_base(tmp_path / "linked")
+
+    result = _normalize_through_archive(tmp_path, [curd], base=base)
+
+    assert result.returncode == 2, result.stderr
+    assert problem in result.stderr
+    assert "base lacks" not in result.stderr
+    assert "base has" not in result.stderr
+    assert "is a directory" not in result.stderr
+
+
+def test_archive_reads_a_heading_after_a_byte_order_mark(tmp_path: Path) -> None:
+    root = tmp_path / "marked"
+    root.mkdir()
+    _ = (root / "d.md").write_bytes(b"\xef\xbb\xbf# Title\n")
+    _commit(root, "init", "-q")
+    _commit(root, "add", "-A")
+    _commit(root, "commit", "-qm", "base")
+
+    result = _normalize_through_archive(
+        tmp_path, [_curd("a", needs=["d.md#Title"])], base=str(root)
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_archive_claims_a_file_with_a_non_text_encoding_whole(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "encoded"
+    root.mkdir()
+    _ = (root / "c.py").write_bytes(b"# coding: rot13\nk = 1\n")
+    _commit(root, "init", "-q")
+    _commit(root, "add", "-A")
+    _commit(root, "commit", "-qm", "base")
+
+    plan = _plan(
+        _normalize_through_archive(
+            tmp_path, [_curd("a", writes=[_write("c.py#k")])], base=str(root)
+        )
+    )
+
+    assert plan["unchecked_files"] == ["c.py"]
+
+
 # What the oracle knows about the fixture below, written by hand from AD-5.
 _POOL_FILES = {
     ".gitattributes": "gen/* linguist-generated\n"

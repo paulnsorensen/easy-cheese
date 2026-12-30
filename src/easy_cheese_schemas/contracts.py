@@ -369,6 +369,15 @@ def _symbol_name(
         raise ValueError(
             f"{attribute.name} must be a repository-relative path, or path#symbol"
         )
+    if (
+        separator
+        and path.endswith((".py", ".pyi"))
+        and not all(part.isidentifier() for part in symbol.split("."))
+    ):
+        raise ValueError(
+            f"{attribute.name}: the symbol of a Python file must be a dotted name "
+            + "of identifiers, such as Class.method"
+        )
 
 @schema_constraints(pattern=_DIGEST_RE.pattern)
 def _digest(_instance: object, attribute: _NamedAttribute, value: object) -> None:
