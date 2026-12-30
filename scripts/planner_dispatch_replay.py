@@ -200,7 +200,7 @@ def _version(name: str) -> ContractVersion:
 
 
 def _old_graph(letter: str, case: _Case) -> Graph:
-    """An older plan: each criterion is a unit, and a write group excludes its members."""
+    """A version 4 graph of PR #1049: each criterion is a unit, and a write group excludes its members."""
     names = {n: f"ac-{n}" for n in case["ac"]}
     needs = {
         names[n]: frozenset(names[a] for a, b in case["contracts"][1] if b == n) for n in case["ac"]
@@ -343,7 +343,7 @@ def no_waiting(graph: Graph) -> Chooser:
 
 
 def waves(graph: Graph) -> Chooser:
-    """The older method: a wave starts only after every unit of the last one ended."""
+    """The four-unit batch of PR #1049, not Cook's old levels: a batch starts after the last one ended."""
     chains: dict[str, int] = {}
 
     def chain(unit: str) -> int:

@@ -16,20 +16,22 @@ The first form of AC-25 failed: the new plans break 29.0 historical prerequisite
 
 The time result is clear in this simulation. The planning result is weak: it is a tie, not a win, and it rests on one reviewer.
 
+**The tie also depends on which older plans are used.** Pull request #1049 holds two later versions of them, and this evaluation uses version 4. With version 5, the older plans keep one known defect, so AC-25 would fail, 2 against 1. Version 5 also reverses three pairs that the reviewer judged only as version 4 plans them, so 1 is a count of known defects, not a full review. AC-17 and AC-18 pass with both versions. See [the other version of the older plans](#the-other-version-of-the-older-plans).
+
 ## What was compared
 
 The input is ten specs, A to J, whose work is finished. They come from four public repositories and hold 141 acceptance criteria.
 
-- An **older plan** is a frozen graph from pull request #1049. Each criterion is one unit of work.
+- An **older plan** is a frozen version 4 graph from [pull request #1049](https://github.com/paulnsorensen/easy-cheese/pull/1049#issuecomment-8181418803). Each criterion is one unit of work. The spec of this change uses version 4 in its own table, and the pull request advises against version 5, because it gives up parallel work and still forces wrong orders.
 - A **new plan** comes from the new planner brief. The planner saw only the spec and the base commit. A unit of work is a curd, which can hold more than one criterion.
-- The **wave** method starts a group of units and waits until all of them end.
+- The **wave** method starts a batch of four units at most and waits until all of them end. It is the reference of pull request #1049. It is not the method that Cook used before.
 - The **no-waiting** method starts a unit when its dependencies ended and no excluded unit runs. The program calls the real scheduler, `next_ready`.
 
 Both methods run four units at a time at most. A separate checker reads each no-waiting run and each wave run. It does not ask the scheduler.
 
 ## Time
 
-The columns Optimum, No waiting and Waves use one time unit for each criterion. OR-Tools 9.15 proved each optimum. The other columns use 300 frozen sets of random durations for each spec.
+The columns Optimum, No waiting and Waves use one time unit for each criterion. OR-Tools 9.15 proved each optimum in a manual run. The other columns use 300 frozen sets of random durations for each spec. The durations come from a lognormal distribution with a median of 1 and a sigma of 0.5, from Python's `random.Random(5)`, so the time saved depends on that spread.
 
 | Spec | Criteria | Optimum | No waiting | Waves | Mean time saved | Range | Runs that are slower |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -44,7 +46,36 @@ The columns Optimum, No waiting and Waves use one time unit for each criterion. 
 | I | 10 | 6 | 6 | 6 | 8.3% | 0.0% to 28.4% | 0 |
 | J | 18 | 12 | 12 | 12 | 7.5% | 0.0% to 19.6% | 0 |
 
-With equal durations, both methods take 88 time units. The gain comes only from durations that differ. B and C gain nothing, because their graphs leave almost no work to run together.
+With equal durations, both methods take 88 time units. Against this wave reference, the gain comes only from durations that differ. B and C gain nothing, because their graphs leave almost no work to run together.
+
+### Cook's old method
+
+Cook used dependency levels before this change. It ran at most four units of one level, and it started the next level only when the whole level ended. It did not know about exclusions. A separate calculation, which the script does not print, gives these results for the same version 4 graphs:
+
+| Method | Equal durations | Mean time | Overlapping co-writes |
+| --- | --- | --- | --- |
+| No waiting | 88 | 102.9 | 12.5 |
+| Wave reference | 88 | 113.6 | 6.0 |
+| Cook's levels, exclusions obeyed | 106 | about 125 | 6 to 7 |
+| Cook's levels as released, exclusions ignored | 63 | 86.0 | 57.3 |
+
+The values in the third row change a little with the order in which ready units start. Under equal rules, no waiting is about 18% shorter than Cook's levels. The released method is faster than no waiting only because it lets excluded units run together.
+
+### The other version of the older plans
+
+Version 5 adds an order inside each group of criteria that write the same code. The script does not use it. A separate calculation gives these results:
+
+| Measure | Version 4 (used) | Version 5 |
+| --- | --- | --- |
+| Dependencies | 175 | 273 |
+| No waiting / optimum, equal durations | 88 / 87 | 111 / 111 |
+| Mean time, no waiting / waves | 102.9 / 113.6 | 127.1 / 133.8 |
+| Mean time saved | 9.4% | 5.0% |
+| Runs that are slower | 52 of 3000 | 0 of 3000 |
+| Historical prerequisites not ordered as in history | 7 | 5 |
+| Known planning defects | 2 | 1 |
+
+Version 5 puts AC-8 before AC-13 in E, so that defect is gone. The defect in J stays. The five pairs are part of the seven that the reviewer read. In three of them, version 4 only stops the two units from running together, and version 5 forces the reverse order: AC-13 before AC-7 in E, AC-6 before AC-3 in G, and AC-8 before AC-7 in J. Nobody reviewed these three pairs in their reversed form.
 
 ## Planning quality
 
@@ -73,6 +104,7 @@ The margin is zero, so one different verdict can turn the result:
 - The merged result is probably right in all four cases.
 - If only a failed check counts as a defect, the result is 1 against 1.
 - The new plans leave 33 prerequisites without an order, and the older plans leave 7.
+- With the version 5 graphs of pull request #1049, the older plans keep one known defect, and the mark would fail, 2 against 1.
 - For 8 of the 18 sound pairs in the new plans, no check covers the joined behaviour.
 
 ### Comparison
@@ -111,6 +143,8 @@ The counts of the two plan sets are not like for like, because the older plans p
 
 A symbol here is an existing Python function, class or value outside the tests that the finished work changed or removed. A curd declares a symbol when it names the symbol, a class around it, or the whole file.
 
+The history data comes from one earlier comparison of the source text at the base commit and at the finished commit of each spec, with the source reader of this repository. It compares text, so a changed comment counts as a changed symbol. The caller lists come from one run of `plan-view` for each plan on a copy of its base commit. The script reads the frozen results and does not make them again.
+
 | Spec | Changed symbols | No curd declares it | - of these, removed | Source callers listed | Missed edits that the list shows | Symbols tied to a curd | Undeclared overlaps | - curd pairs |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A | 70 | 32 | 17 | 37 | 7 | 41 | 0 | 0 |
@@ -146,13 +180,20 @@ An undeclared overlap is a symbol that is tied to two curds that can run togethe
 
 The estimate is zero, but zero is not proof that no such overlap exists. The method cannot tie 191 of the 413 symbols to any curd. The plans for E, F, G and I declare no new symbol name, so the second case never applies to them.
 
-The historical co-writes give a wider view: the new plans leave 27 pairs of curds free that the history wrote together. The reviewer looked at the pairs in F, H and J. It found one real missing exclusion, in H, on a test helper that both curds declare. It found one likely case in F, on `SearchPhase.__init__`, which neither curd declares. It found one possible case in J, on `Executor.force_stop_run`.
+The historical co-writes give a wider view: the new plans leave 27 pairs of curds free that the history wrote together. The reviewer looked at the pairs in F, H and J:
+
+- In H, two curds that can run together both declare the test helper `_approvals`. This is not a missing exclusion. The contract (F-5, AC-20, AD-5) records no exclusion for tests and leaves such an overlap to the merge.
+- In F, one overlap is likely, on `SearchPhase.__init__`, which neither curd declares.
+- In J, one overlap is possible, on `Executor.force_stop_run`.
 
 ## Limits
 
 - All times are simulated. No agent built anything in this evaluation.
 - The historical labels are the order in which the work was built, and which criteria wrote the same code. They are not proof of a need.
 - One agent made the review by reading. It ran no code, no test and no build.
+- The reviewer knew which plan set was which.
+- The older plans state no check, so the reviewer used the text of the spec as their check.
+- The reviewer names AC-4 before AC-11 in D as the weakest `sound` verdict of the new plans. If that one verdict changes to a defect, AC-25 fails.
 - Planning was one run for each spec. A second run can give other plans. A needed its one allowed retry.
 - The planner could see hints in some specs. A groups its design in six parts, E mentions five units, and J mentions an earlier plan with four curds. The spec of I was updated after its work was built.
 - C had no criterion numbers, so its numbers follow the order of the text.
@@ -165,7 +206,7 @@ The historical co-writes give a wider view: the new plans leave 27 pairs of curd
 uv run --no-project --with-requirements requirements/runtime.txt python3 scripts/planner_dispatch_replay.py
 ```
 
-The exit status is 1 when a mark fails. To prove the ten optimums again, install OR-Tools for that one run:
+The exit status is 1 when a mark fails. CI does not install OR-Tools, so it skips the test that compares the frozen optimums with the referee. Only a manual run proves them. To do that, install OR-Tools for that one run:
 
 ```sh
 uv run --no-project --python 3.12 --with-requirements requirements/runtime.txt \
