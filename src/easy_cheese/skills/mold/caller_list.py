@@ -8,15 +8,22 @@ never changes a plan.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import IO, cast
 
-from easy_cheese.shared.source_facts import collect_source_facts
+from easy_cheese.shared.source_facts import (
+    PYTHON_SUFFIXES,
+    collect_source_facts,
+    read_symbol_lines,
+)
 from easy_cheese_schemas.contracts import CurdPlan, SymbolState
 from easy_cheese_schemas.derivation import split_name
 
@@ -24,6 +31,10 @@ TOOL = "code-review-graph"
 CALL_SECONDS = 60.0
 TOTAL_SECONDS = 300.0
 MAX_OUTPUT_BYTES = 4_000_000
+# The tool adds a hash to the name of a second definition with one name.
+_HASH_SUFFIX = re.compile(r":S[0-9a-f]{12}(?::\d+)?")
+
+_Lines = Callable[[str], "Mapping[int, tuple[str, ...]] | None"]
 
 
 class CallerListMissing(RuntimeError):
@@ -36,6 +47,8 @@ class Caller:
     symbol: str | None
     line: int | None
     name_only: bool
+    nested: str | None
+    """The graph name of a definition inside ``symbol`` that makes the call."""
 
 
 @dataclass(frozen=True)
@@ -51,16 +64,20 @@ class CallerList:
     unknown: tuple[str, ...]
 
 
-def changed_symbols(plan: CurdPlan, root: Path) -> tuple[str, ...]:
-    """Return each existing source symbol that a curd writes, in plan order."""
+def changed_code(plan: CurdPlan, root: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return the existing source symbols and whole files that the curds write."""
     names = dict.fromkeys(
         write.name
         for curd in plan.curds
         for write in curd.writes
-        if write.state is SymbolState.EXISTING and split_name(write.name)[1] is not None
+        if write.state is SymbolState.EXISTING
     )
     facts = collect_source_facts(str(root), [split_name(name)[0] for name in names])
-    return tuple(name for name in names if facts[split_name(name)[0]].source)
+    source = [name for name in names if facts[split_name(name)[0]].source]
+    return (
+        tuple(name for name in source if split_name(name)[1] is not None),
+        tuple(name for name in source if split_name(name)[1] is None),
+    )
 
 
 def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerList:
@@ -73,6 +90,11 @@ def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerLi
     written = {split_name(write.name) for curd in plan.curds for write in curd.writes}
     symbols: list[SymbolCallers] = []
     unknown: list[str] = []
+    # The graph matches HEAD, so the call lines are lines of HEAD.
+    def head_lines(path: str) -> Mapping[int, tuple[str, ...]] | None:
+        return read_symbol_lines(str(root), "HEAD", path)
+
+    lines = cache(head_lines)
     for name in names:
         path, symbol = split_name(name)
         target = f"{root}/{path}::{symbol}"
@@ -81,7 +103,7 @@ def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerLi
         # With no node for the target, the tool searches by keyword and can
         # answer for one other node. Only the requested target counts.
         if status == "ok" and answer.get("target") == target:
-            symbols.append(_symbol_callers(name, answer, root, written))
+            symbols.append(_symbol_callers(name, answer, root, written, lines))
         elif status in ("ok", "not_found", "ambiguous"):
             unknown.append(name)
         else:
@@ -151,6 +173,7 @@ def _symbol_callers(
     answer: dict[str, object],
     root: Path,
     written: set[tuple[str, str | None]],
+    lines: _Lines,
 ) -> SymbolCallers:
     results = answer.get("results")
     omitted = answer.get("results_omitted", 0)
@@ -158,8 +181,8 @@ def _symbol_callers(
         raise _unreadable()
     callers: dict[tuple[str, str | None], Caller] = {}
     for item in cast(list[object], results):
-        caller = _caller(item, root)
-        if _is_written(caller, written):
+        caller, claims = _caller(item, root, lines)
+        if _is_written(caller.path, claims, written):
             continue
         key = (caller.path, caller.symbol)
         # The graph gives one result for each call site.
@@ -168,7 +191,12 @@ def _symbol_callers(
     return SymbolCallers(name, tuple(callers.values()), omitted)
 
 
-def _caller(item: object, root: Path) -> Caller:
+def _caller(item: object, root: Path, lines: _Lines) -> tuple[Caller, tuple[str, ...]]:
+    """Read one result, and name the symbols whose writer also writes the call.
+
+    For a Python file the call line gives the symbol, because the graph drops
+    the outer names of a nested function.
+    """
     if not isinstance(item, dict):
         raise _unreadable()
     fields = cast(dict[str, object], item)
@@ -178,23 +206,35 @@ def _caller(item: object, root: Path) -> Caller:
         raise _unreadable()
     path = Path(file_path)
     relative = path.relative_to(root) if path.is_relative_to(root) else path
-    symbol = None if fields.get("kind") == "File" else qualified.partition("::")[2]
+    name = "" if fields.get("kind") == "File" else qualified.partition("::")[2]
+    symbol = _HASH_SUFFIX.sub("", name) or None
     site = fields.get("call_site")
     line = cast(dict[str, object], site).get("line") if isinstance(site, dict) else None
     if not isinstance(line, int):
         line = fields.get("line_start")
-    return Caller(
-        path=relative.as_posix(),
-        symbol=symbol or None,
-        line=line if isinstance(line, int) else None,
-        name_only=fields.get("target_resolution") == "unresolved",
-    )
+    number = line if isinstance(line, int) else None
+    name_only = fields.get("target_resolution") == "unresolved"
+    python = relative.suffix in PYTHON_SUFFIXES
+    claims = (symbol,) if symbol and not python else ()
+    nested = None
+    if python and number is not None and not relative.is_absolute():
+        claims = (lines(relative.as_posix()) or {}).get(number, ())
+        if claims:
+            if symbol and not f"{claims[0]}.".startswith(f"{symbol}."):
+                nested = symbol
+            symbol = claims[0]
+    return Caller(relative.as_posix(), symbol, number, name_only, nested), claims
 
 
-def _is_written(caller: Caller, written: set[tuple[str, str | None]]) -> bool:
+def _is_written(
+    path: str, claims: tuple[str, ...], written: set[tuple[str, str | None]]
+) -> bool:
     """A curd writes the caller, a class that holds it, or its whole file."""
-    parts = caller.symbol.split(".") if caller.symbol else []
-    containers = (".".join(parts[:end]) for end in range(1, len(parts) + 1))
-    return (caller.path, None) in written or any(
-        (caller.path, symbol) in written for symbol in containers
+    containers = (
+        ".".join(parts[:end])
+        for parts in (claim.split(".") for claim in claims)
+        for end in range(1, len(parts) + 1)
+    )
+    return (path, None) in written or any(
+        (path, symbol) in written for symbol in containers
     )

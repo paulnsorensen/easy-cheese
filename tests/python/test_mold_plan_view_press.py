@@ -11,7 +11,7 @@ from typing import cast
 
 import pytest
 
-from test_mold_plan_view import (
+from test_mold_plan_view import (  # pyright: ignore[reportImplicitRelativeImport]
     MISSING,
     ROOT,
     _answer,  # pyright: ignore[reportPrivateUsage]
@@ -19,6 +19,7 @@ from test_mold_plan_view import (
     _checkout,  # pyright: ignore[reportPrivateUsage]
     _curd,  # pyright: ignore[reportPrivateUsage]
     _fresh,  # pyright: ignore[reportPrivateUsage]
+    _git,  # pyright: ignore[reportPrivateUsage]
     _plan_file,  # pyright: ignore[reportPrivateUsage]
     _result,  # pyright: ignore[reportPrivateUsage]
     _view,  # pyright: ignore[reportPrivateUsage]
@@ -146,3 +147,54 @@ def test_built_archive_lists_callers_for_a_checkout_with_spaces(
     )
     assert run.returncode == 0, run.stderr
     assert "    - src/app/caller.py#main line 2" in run.stdout
+
+
+def _nested_repo(repo: Path) -> None:
+    """``outer.helper`` calls the pointer; a top-level ``helper`` also exists."""
+    _ = (repo / "src/app/user.py").write_text(
+        "def outer():\n    def helper():\n        return publish_pointer()\n\n"
+        + "    return helper()\n\n\ndef helper():\n    return 0\n",
+        encoding="utf-8",
+    )
+    _ = _git(repo, "add", "-A")
+    _ = _git(repo, "commit", "-qm", "nested")
+
+
+def test_view_lists_a_nested_caller_that_shares_the_name_of_a_written_function(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _nested_repo(repo)
+    plan = _plan_file(
+        tmp_path, repo, [_curd("writer", [_POINTER, "src/app/user.py#helper"], [], [])]
+    )
+    # code-review-graph 2.4.0.1 names the nested function ``user.py::helper``.
+    nested = _result(repo, "src/app/user.py", "helper", 2, call_site={"line": 3})
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(nested)))
+    view = _view(plan, repo, capsys)
+    assert "src/app/user.py#helper line 3" in view, view
+
+
+def test_view_omits_a_caller_nested_in_a_written_function(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _nested_repo(repo)
+    plan = _plan_file(
+        tmp_path, repo, [_curd("writer", [_POINTER, "src/app/user.py#outer"], [], [])]
+    )
+    # The graph gives no parent for a function nested in a function.
+    nested = _result(repo, "src/app/user.py", "helper", 2, call_site={"line": 3})
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(nested)))
+    view = _view(plan, repo, capsys)
+    assert "src/app/user.py#helper" not in view, view
+
+
+def test_view_tells_apart_the_new_classes_of_two_files(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = _new("first", "src/app/publish.py#Box.a", "src/app/commands.py#Box.a")
+    second = _new("second", "src/app/publish.py#Box.b", "src/app/commands.py#Box.b")
+    plan = _plan_file(tmp_path, repo, [first, second])
+    _ = _bin(tmp_path, monkeypatch, None)
+    view = _view(plan, repo, capsys)
+    line = next(line for line in view.splitlines() if "as curd-second" in line)
+    assert "src/app/publish.py" in line and "src/app/commands.py" in line, line

@@ -64,7 +64,7 @@ _KINDS: tuple[tuple[str, _Kind], ...] = (
     ("go.sum", _Kind.LOCKFILE),
 )
 
-_PYTHON_SUFFIXES = frozenset({".py", ".pyi"})
+PYTHON_SUFFIXES = frozenset({".py", ".pyi"})
 _MARKDOWN_SUFFIXES = frozenset({".md"})
 
 _ATX_HEADING = re.compile(r" {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
@@ -157,6 +157,47 @@ def read_symbols(
     if entry is not None and entry.mode in (_SYMLINK_MODE, _SUBMODULE_MODE):
         return None
     return _symbols_at(root, revision, path, entry)
+
+
+def read_symbol_lines(
+    repository: str, revision: str, path: str
+) -> Mapping[int, tuple[str, ...]] | None:
+    """Map each line of a definition to the innermost names that hold it.
+
+    The names are those of ``read_symbols``. A function in a function has no
+    name of its own, so its lines belong to the outer function. ``None`` means
+    that ``path`` is not a Python file that can be read at ``revision``.
+    """
+    root = require_checkout(repository)
+    _require_revision(root, revision)
+    _, entry = _Tree(root, revision).find(path)
+    if (
+        Path(path).suffix not in PYTHON_SUFFIXES
+        or entry is None
+        or entry.kind != "blob"
+        or entry.mode == _SYMLINK_MODE
+    ):
+        return None
+    content = _git(root, "cat-file", "blob", entry.oid)
+    if content is None:
+        raise SourceFactsError(f"cannot read {path!r} at {revision!r}")
+    lines: dict[int, tuple[str, ...]] = {}
+    try:
+        _mark(ast.parse(decode_source(content)).body, "", lines)
+    except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError):
+        return None
+    return lines
+
+
+def _mark(
+    body: Sequence[ast.stmt], prefix: str, lines: dict[int, tuple[str, ...]]
+) -> None:
+    for node, names in _definitions(body):
+        if names:
+            held = tuple(f"{prefix}{name}" for name in names)
+            lines.update(dict.fromkeys(_span(node), held))
+        if isinstance(node, ast.ClassDef):
+            _mark(node.body, f"{prefix}{node.name}.", lines)
 
 
 def _git(
@@ -271,7 +312,7 @@ def _symbols_at(
     root: Path, revision: str, path: str, entry: _Entry | None
 ) -> dict[str, str] | None:
     suffix = Path(path).suffix
-    if suffix in _PYTHON_SUFFIXES:
+    if suffix in PYTHON_SUFFIXES:
         parse = _python_symbols
     elif suffix in _MARKDOWN_SUFFIXES:
         parse = _markdown_symbols
@@ -424,8 +465,10 @@ def _add(symbols: dict[str, str], name: str, text: str) -> None:
 
 
 __all__ = [
+    "PYTHON_SUFFIXES",
     "SourceFactsError",
     "collect_source_facts",
+    "read_symbol_lines",
     "read_symbols",
     "require_checkout",
 ]

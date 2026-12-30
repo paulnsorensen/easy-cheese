@@ -10,6 +10,7 @@ import pytest
 from easy_cheese.shared.source_facts import (
     SourceFactsError,
     collect_source_facts,
+    read_symbol_lines,
     read_symbols,
     require_checkout,
 )
@@ -87,6 +88,30 @@ def test_python_symbols_are_definitions_and_never_imports(tmp_path: Path) -> Non
     assert symbols["Box"].startswith("@decorator\nclass Box:")
     assert "def open" not in symbols["Box"]
     assert "return inner" in symbols["Box.open"]
+
+
+def test_each_line_belongs_to_the_innermost_named_symbol(tmp_path: Path) -> None:
+    module = (
+        "def outer():\n    def helper():\n        return 1\n\n\n"
+        + "@decorator\nclass Box:\n    size = make()\n\n    def open(self):\n        return 2\n\nmain()\n"
+    )
+    repository = _checkout(tmp_path / "repo", {"a.py": module, "b.py": "def (\n"})
+
+    lines = read_symbol_lines(repository, "HEAD", "a.py")
+
+    assert lines is not None
+    # A function in a function is not a symbol, so its lines belong to the outer one.
+    assert [lines.get(number) for number in (1, 3, 6, 7, 8, 9, 11, 13)] == [
+        ("outer",),
+        ("outer",),
+        ("Box",),
+        ("Box",),
+        ("Box.size",),
+        ("Box",),
+        ("Box.open",),
+        None,
+    ]
+    assert read_symbol_lines(repository, "HEAD", "b.py") is None
 
 
 def test_every_definition_of_a_repeated_name_stays_in_its_symbol(

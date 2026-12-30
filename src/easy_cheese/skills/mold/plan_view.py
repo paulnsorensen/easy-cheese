@@ -11,7 +11,7 @@ from easy_cheese.shared.source_facts import require_checkout
 from easy_cheese.skills.mold.caller_list import (
     Caller,
     CallerListMissing,
-    changed_symbols,
+    changed_code,
     find_callers,
 )
 
@@ -33,6 +33,9 @@ def _short_names(plan: CurdPlan) -> _Short:
     names = [
         *(write.name for curd in plan.curds for write in curd.writes),
         *(name for curd in plan.curds for name in (*curd.provides, *curd.needs)),
+        # A claim on a containing class is in no write, only in these.
+        *(reason.name for reason in plan.dependency_reasons),
+        *(exclusion.name for exclusion in plan.exclusions),
     ]
     files: dict[str, set[str]] = {}
     for name in names:
@@ -83,20 +86,25 @@ def _caller_line(caller: Caller) -> str:
         if caller.symbol is None
         else f"{caller.path}#{caller.symbol}"
     )
+    if caller.nested:
+        name = f"{name}: in the nested {caller.path}#{caller.nested}"
     at = "" if caller.line is None else f" line {caller.line}"
     guess = " (matched by name only)" if caller.name_only else ""
     return f"    - {_line(name)}{at}{guess}"
 
 
 def _caller_lines(plan: CurdPlan, root: Path, short: _Short) -> list[str]:
-    names = changed_symbols(plan, root)
+    names, whole = changed_code(plan, root)
+    lines: list[str] = []
+    if whole:
+        files = ", ".join(_line(path) for path in whole)
+        lines.append(f"Callers were not looked up for files written whole: {files}.")
     if not names:
-        return ["Callers: no curd changes an existing source symbol."]
+        return lines or ["Callers: no curd changes an existing source symbol."]
     try:
         found = find_callers(plan, root, names)
     except CallerListMissing as exc:
-        return [f"Caller list is missing: {_line(str(exc)).rstrip('.')}."]
-    lines: list[str] = []
+        return [*lines, f"Caller list is missing: {_line(str(exc)).rstrip('.')}."]
     if found.symbols:
         lines.append("Callers that no curd writes:")
     for symbol in found.symbols:

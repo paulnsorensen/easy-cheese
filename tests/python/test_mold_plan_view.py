@@ -244,10 +244,10 @@ def test_view_lists_only_the_callers_that_no_curd_writes(
     fake = _fresh(
         repo,
         publish_pointer=_answer(
+            _result(repo, "src/app/caller.py", "main", 1),
             _result(repo, "src/app/caller.py", "main", 2),
-            _result(repo, "src/app/caller.py", "main", 3),
             _result(repo, "src/app/publish.py", "Store.save", 7),
-            _result(repo, "src/app/caller.py", "Box.open", 9),
+            _result(repo, "src/app/caller.py", "Box.open", 7),
             _result(repo, "src/app/commands.py", None, 1),
             _result(repo, "src/app/loader.py", None, 4),
             omitted=5,
@@ -333,6 +333,55 @@ def test_view_of_a_complete_plan_does_not_say_partial(
     plan = _plan_file(tmp_path, repo)
     _ = _bin(tmp_path, monkeypatch, None)
     assert "Partial" not in _view(plan, repo, capsys)
+
+
+def test_view_drops_the_hash_of_a_duplicate_name(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    writes = [_POINTER, "src/app/caller.py#main"]
+    plan = _plan_file(tmp_path, repo, [_curd("writer", writes, [], [])])
+    written = _result(repo, "src/app/caller.py", "main:Sb1b8c72dc0b4", 2)
+    unread = _result(repo, "src/app/gone.py", "helper:Sb1b8c72dc0b4:2", 9)
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(written, unread)))
+    view = _view(plan, repo, capsys)
+    assert "src/app/gone.py#helper line 9" in view
+    assert "src/app/caller.py#main" not in view
+    assert ":S" not in view
+
+
+def test_view_lists_a_caller_when_its_line_cannot_be_read(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    writes = [_POINTER, "src/app/caller.py#main"]
+    plan = _plan_file(tmp_path, repo, [_curd("writer", writes, [], [])])
+    beyond = _result(repo, "src/app/caller.py", "main", 99)
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=_answer(beyond)))
+    assert "src/app/caller.py#main line 99" in _view(plan, repo, capsys)
+
+
+_WHOLE = "Callers were not looked up for files written whole: src/app/caller.py."
+
+
+def test_view_names_the_whole_files_that_it_looked_up_no_callers_for(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", ["src/app/caller.py"], [], [])])
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo))
+    view = _view(plan, repo, capsys)
+    assert _WHOLE in view.splitlines()
+    assert "no curd changes" not in view
+    assert not _notices(view)
+
+
+def test_view_keeps_one_notice_next_to_the_whole_files(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    writes = [_POINTER, "src/app/caller.py"]
+    plan = _plan_file(tmp_path, repo, [_curd("writer", writes, [], [])])
+    _ = _bin(tmp_path, monkeypatch, None)
+    view = _view(plan, repo, capsys)
+    assert _WHOLE in view.splitlines()
+    assert len(_notices(view)) == 1, view
 
 
 _STALE = {"built_at_commit": "0" * 40, "current_sha": "1" * 40, "build_incomplete": False}
