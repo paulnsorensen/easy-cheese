@@ -1,0 +1,447 @@
+"""The plan view shows why curds wait or stay apart, and which callers no curd writes."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from easy_cheese.skills.mold import commands
+from easy_cheese.skills.mold.producer import (
+    _canonical_output,  # pyright: ignore[reportPrivateUsage]
+    normalize_planner_result,
+)
+from easy_cheese_schemas.contracts import PlannerRequest, PlannerRequestKind, canonical_bytes
+from easy_cheese_schemas.schema_runtime import supported_version_for
+
+ROOT = Path(__file__).resolve().parents[2]
+MISSING = "Caller list is missing"
+
+_FILES = {
+    "src/app/publish.py": "def publish_pointer():\n    return 1\n\n\nclass Store:\n    def save(self):\n        return 2\n",
+    "src/app/commands.py": "COMMANDS = ()\n",
+    "src/app/caller.py": "def main():\n    return 0\n\n\nclass Box:\n    def open(self):\n        return 3\n",
+    "src/web/view.ts": "export function render() {}\n",
+}
+
+# The fake stands in for the ``code-review-graph`` executable only. It answers
+# from ``fake.json`` and logs each call to ``calls.log``.
+_FAKE = """#!{python}
+import json, sys, time
+from pathlib import Path
+here = Path(__file__).parent
+spec = json.loads((here / "fake.json").read_text())
+args = sys.argv[1:]
+with (here / "calls.log").open("a") as log:
+    log.write(json.dumps(args) + "\\n")
+key = "status" if args[0] == "status" else args[2].partition("::")[2]
+answer = spec.get(key, {{"stdout": {{"status": "ok", "results": [], "results_omitted": 0}}}})
+time.sleep(answer.get("sleep", 0))
+out = answer.get("stdout", "")
+sys.stdout.write(out if isinstance(out, str) else json.dumps(out))
+sys.stderr.write(answer.get("stderr", ""))
+sys.exit(answer.get("exit", 0))
+"""
+
+
+def _git(root: Path, *arguments: str) -> str:
+    identity = ["-c", "user.name=test", "-c", "user.email=test@example.invalid"]
+    completed = subprocess.run(
+        ["git", *identity, "-c", "commit.gpgsign=false", *arguments],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return completed.stdout.strip()
+
+
+def _checkout(root: Path) -> Path:
+    for name, content in _FILES.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _ = path.write_text(content, encoding="utf-8")
+    _ = _git(root, "init", "-q")
+    _ = _git(root, "add", "-A")
+    _ = _git(root, "commit", "-qm", "base")
+    return root.resolve()
+
+
+def _curd(key: str, writes: list[str], provides: list[str], needs: list[str]) -> dict[str, object]:
+    return {
+        "key": key,
+        "outcome": f"Deliver {key}",
+        "scope": {"paths": sorted({name.partition("#")[0] for name in writes})},
+        "writes": [{"name": name, "state": "existing"} for name in writes],
+        "provides": provides,
+        "needs": needs,
+        "outputs": [f"{key} output"],
+        "criteria": [{"description": f"{key} works", "check": f"Check {key}"}],
+    }
+
+
+_POINTER = "src/app/publish.py#publish_pointer"
+_COMMANDS = "src/app/commands.py#COMMANDS"
+_DEFAULT_CURDS = [
+    _curd("reader", [_COMMANDS, "src/web/view.ts#render"], [], [_POINTER]),
+    _curd("writer", [_POINTER, _COMMANDS], [_POINTER], []),
+]
+
+
+def _plan_file(tmp_path: Path, repo: Path, curds: list[dict[str, object]] | None = None) -> Path:
+    version = supported_version_for(PlannerRequest)
+    assert version is not None
+    request = PlannerRequest(
+        contract_version=version,
+        request_id="view-request",
+        kind=PlannerRequestKind.DECOMPOSE,
+        objective="Publish the pointer",
+    )
+    curds = _DEFAULT_CURDS if curds is None else curds
+    plan = {"objective": request.objective, "curds": curds}
+    result = normalize_planner_result(
+        cast(dict[str, object], json.loads(canonical_bytes(request))),
+        {"kind": "planner_result", "payload": {"disposition": "complete", "plan": plan}},
+        base_checkout=str(repo),
+        plan_id="view-plan",
+        curd_ids={str(curd["key"]): f"curd-{curd['key']}" for curd in curds},
+    )
+    path = tmp_path / "planner-result.json"
+    _ = path.write_text(json.dumps(_canonical_output(result)), encoding="utf-8")
+    return path
+
+
+def _bin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake: dict[str, object] | None) -> Path:
+    """Make a PATH that holds Git and, when ``fake`` is given, the fake tool."""
+    directory = tmp_path / "bin"
+    directory.mkdir(exist_ok=True)
+    git = shutil.which("git")
+    assert git is not None
+    if not (directory / "git").exists():
+        (directory / "git").symlink_to(git)
+    if fake is not None:
+        tool = directory / "code-review-graph"
+        _ = tool.write_text(_FAKE.format(python=sys.executable), encoding="utf-8")
+        tool.chmod(0o755)
+        _ = (directory / "fake.json").write_text(json.dumps(fake), encoding="utf-8")
+    monkeypatch.setenv("PATH", str(directory))
+    return directory
+
+
+def _fresh(repo: Path, **extra: object) -> dict[str, object]:
+    head = _git(repo, "rev-parse", "HEAD")
+    status = {"built_at_commit": head, "current_sha": head, "build_incomplete": False}
+    return {"status": {"stdout": status}, **extra}
+
+
+def _result(
+    repo: Path, path: str, symbol: str | None, line: int, **extra: object
+) -> dict[str, object]:
+    file_path = str(repo / path)
+    return {
+        "kind": "File" if symbol is None else "Function",
+        "qualified_name": file_path if symbol is None else f"{file_path}::{symbol}",
+        "file_path": file_path,
+        "line_start": line,
+        "call_site": {"line": line},
+        **extra,
+    }
+
+
+def _answer(*results: dict[str, object], omitted: int = 0) -> dict[str, object]:
+    return {"stdout": {"status": "ok", "results": list(results), "results_omitted": omitted}}
+
+
+def _view(plan: Path, repo: Path, capsys: pytest.CaptureFixture[str]) -> str:
+    _ = capsys.readouterr()
+    code = commands.main(["plan-view", str(plan), "--base", str(repo)])
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    return captured.out
+
+
+def _notices(view: str) -> list[str]:
+    return [line for line in view.splitlines() if MISSING in line]
+
+
+def _before_callers(view: str) -> str:
+    return re.split(r"\n(?=Caller)", view)[0]
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    return _checkout(tmp_path / "repo")
+
+
+def test_view_gives_the_reason_for_each_dependency_and_exclusion(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    _ = _bin(tmp_path, monkeypatch, None)
+    view = _view(plan, repo, capsys)
+    first, second = view.split("2. curd-writer: Deliver writer")
+    assert "1. curd-reader: Deliver reader" in first
+    assert "Waits for curd-writer: needs publish_pointer." in first
+    assert "Waits for: nothing." in second
+    assert "Not at the same time as curd-writer: both edit COMMANDS." in first
+    assert "Not at the same time as curd-reader: both edit COMMANDS." in second
+    assert "waves" not in view
+
+
+def test_view_lists_the_files_the_host_did_not_check(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    _ = _bin(tmp_path, monkeypatch, None)
+    view = _view(plan, repo, capsys)
+    assert "Not checked (a write claims the whole file): src/web/view.ts" in view
+
+
+def test_view_adds_the_file_when_two_symbols_share_a_name(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = "src/app/caller.py#publish_pointer"
+    writer = _curd("writer", [_POINTER], [_POINTER], [])
+    reader = _curd("reader", [], [], [_POINTER])
+    reader["writes"] = [{"name": other, "state": "new"}]
+    reader["scope"] = {"paths": ["src/app/caller.py"]}
+    plan = _plan_file(tmp_path, repo, [writer, reader])
+    _ = _bin(tmp_path, monkeypatch, None)
+    view = _view(plan, repo, capsys)
+    assert "needs publish_pointer (src/app/publish.py)." in view
+
+
+def test_view_lists_only_the_callers_that_no_curd_writes(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    save = "src/app/publish.py#Store.save"
+    plan = _plan_file(
+        tmp_path,
+        repo,
+        [
+            _curd("writer", [_POINTER, save], [], []),
+            _curd("other", ["src/app/commands.py", "src/app/caller.py#Box"], [], []),
+        ],
+    )
+    fake = _fresh(
+        repo,
+        publish_pointer=_answer(
+            _result(repo, "src/app/caller.py", "main", 2),
+            _result(repo, "src/app/caller.py", "main", 3),
+            _result(repo, "src/app/publish.py", "Store.save", 7),
+            _result(repo, "src/app/caller.py", "Box.open", 9),
+            _result(repo, "src/app/commands.py", None, 1),
+            _result(repo, "src/app/loader.py", None, 4),
+            omitted=5,
+        ),
+        **{
+            "Store.save": _answer(
+                _result(repo, "src/app/caller.py", "guess", 11, target_resolution="unresolved")
+            )
+        },
+    )
+    directory = _bin(tmp_path, monkeypatch, fake)
+    view = _view(plan, repo, capsys)
+    callers = view[view.index("Callers that no curd writes") :]
+    assert "publish_pointer" in callers
+    assert callers.count("src/app/caller.py#main") == 1
+    assert "src/app/loader.py (module level) line 4" in callers
+    assert "Store.save" in callers
+    assert "src/app/caller.py#guess line 11 (matched by name only)" in callers
+    assert "Box.open" not in callers
+    assert "src/app/commands.py" not in callers
+    assert "src/app/publish.py#Store.save" not in callers
+    assert "5 more call sites" in callers
+    assert not _notices(view)
+    log = (directory / "calls.log").read_text().splitlines()
+    calls = [cast(list[str], json.loads(line)) for line in log]
+    assert {call[0] for call in calls} == {"status", "query"}
+    assert ["query", "callers_of", f"{repo}/{_POINTER.replace('#', '::')}", "--repo", str(repo)] in calls
+
+
+def test_view_queries_no_new_test_or_prose_name(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    added = _curd("writer", [], [], [])
+    added["writes"] = [{"name": "src/app/publish.py#added", "state": "new"}]
+    added["scope"] = {"paths": ["src/app/publish.py"]}
+    plan = _plan_file(tmp_path, repo, [added])
+    directory = _bin(tmp_path, monkeypatch, _fresh(repo))
+    view = _view(plan, repo, capsys)
+    assert "Callers: no curd changes an existing source symbol." in view
+    assert not _notices(view)
+    assert not (directory / "calls.log").exists()
+
+
+def test_view_says_when_the_graph_does_not_hold_a_symbol(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_COMMANDS], [], [])])
+    fake = _fresh(repo, COMMANDS={"stdout": {"status": "not_found", "results": []}})
+    _ = _bin(tmp_path, monkeypatch, fake)
+    view = _view(plan, repo, capsys)
+    assert "Callers not known (the graph does not hold the name): COMMANDS" in view
+    assert not _notices(view)
+
+
+_STALE = {"built_at_commit": "0" * 40, "current_sha": "1" * 40, "build_incomplete": False}
+
+
+@pytest.mark.parametrize(
+    ("case", "reason"),
+    [
+        ("absent", "code-review-graph is not installed"),
+        ("stale", "out of date"),
+        ("never_built_commit", "out of date"),
+        ("incomplete", "build is not complete"),
+        ("no_graph", "No graph found"),
+        ("query_fails", "exit status 1"),
+        ("garbage", "cannot be read"),
+        ("wrong_shape", "cannot be read"),
+        ("too_long", "too much output"),
+        ("slow", "did not answer in time"),
+    ],
+)
+def test_view_gives_one_notice_when_the_caller_list_is_missing(
+    tmp_path: Path,
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    case: str,
+    reason: str,
+) -> None:
+    from easy_cheese.skills.mold import caller_list
+
+    plan = _plan_file(tmp_path, repo)
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo))
+    complete = _view(plan, repo, capsys)
+    head = _git(repo, "rev-parse", "HEAD")
+    main = _answer(_result(repo, "src/app/caller.py", "main", 2))
+    fake: dict[str, object] | None = _fresh(repo, publish_pointer=main)
+    if case == "absent":
+        fake = None
+        (tmp_path / "bin" / "code-review-graph").unlink()
+    elif case == "stale":
+        fake = {"status": {"stdout": _STALE}}
+    elif case == "never_built_commit":
+        fake = {"status": {"stdout": {"built_at_commit": None, "current_sha": head}}}
+    elif case == "incomplete":
+        status = {"built_at_commit": head, "current_sha": head, "build_incomplete": True}
+        fake = {"status": {"stdout": status}}
+    elif case == "no_graph":
+        fake = {"status": {"exit": 1, "stderr": "No graph found at x. Run build first.\n"}}
+    elif case == "query_fails":
+        fake = _fresh(repo, publish_pointer=main, COMMANDS={"exit": 1})
+    elif case == "garbage":
+        fake = _fresh(repo, publish_pointer={"stdout": "not json"})
+    elif case == "wrong_shape":
+        fake = _fresh(repo, publish_pointer={"stdout": {"status": "ok", "results": [1]}})
+    elif case == "too_long":
+        monkeypatch.setattr(caller_list, "MAX_OUTPUT_BYTES", 200)
+        fake = _fresh(repo, publish_pointer={"stdout": "x" * 1000})
+    elif case == "slow":
+        monkeypatch.setattr(caller_list, "CALL_SECONDS", 1.0)
+        fake = _fresh(repo, publish_pointer={"sleep": 30})
+    _ = _bin(tmp_path, monkeypatch, fake)
+    view = _view(plan, repo, capsys)
+    assert len(_notices(view)) == 1, view
+    assert reason in _notices(view)[0]
+    assert "src/app/caller.py#main" not in view
+    assert _before_callers(view) == _before_callers(complete)
+
+
+def test_view_changes_no_file(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    before = plan.read_bytes()
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo))
+    view = _view(plan, repo, capsys)
+    assert plan.read_bytes() == before
+    assert _git(repo, "status", "--porcelain", "--ignored") == ""
+    assert not view.lstrip().startswith("{")
+
+
+def test_view_rejects_a_result_with_no_plan(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    version = supported_version_for(PlannerRequest)
+    assert version is not None
+    request = PlannerRequest(
+        contract_version=version,
+        request_id="blocked-request",
+        kind=PlannerRequestKind.DECOMPOSE,
+        objective="Publish the pointer",
+    )
+    payload = {
+        "disposition": "blocked",
+        "unresolved_work": [{"description": "All of it", "scope": "omitted_work"}],
+        "reason": "The store is missing",
+    }
+    result = normalize_planner_result(
+        cast(dict[str, object], json.loads(canonical_bytes(request))),
+        {"kind": "planner_result", "payload": payload},
+        base_checkout=str(repo),
+        plan_id=None,
+        curd_ids={},
+    )
+    path = tmp_path / "blocked.json"
+    _ = path.write_text(json.dumps(_canonical_output(result)), encoding="utf-8")
+    code = commands.main(["plan-view", str(path), "--base", str(repo)])
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "no plan" in captured.err
+    assert "The store is missing" in captured.err
+    assert captured.out == ""
+
+
+@pytest.mark.parametrize("content", ["{}", "not json"])
+def test_view_rejects_a_file_that_is_not_a_planner_result(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str], content: str
+) -> None:
+    path = tmp_path / "bad.json"
+    _ = path.write_text(content, encoding="utf-8")
+    code = commands.main(["plan-view", str(path), "--base", str(repo)])
+    assert code == 2
+    assert capsys.readouterr().out == ""
+
+
+def test_built_archive_shows_both_reason_lines(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    _ = _bin(tmp_path, monkeypatch, None)
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "skills/mold/scripts/mold.pyz"), "plan-view", str(plan), "--base", str(repo)],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "needs publish_pointer" in run.stdout
+    assert "both edit COMMANDS" in run.stdout
+
+
+def _documented_commands(name: str) -> list[str]:
+    pattern = re.compile(rf"mold\.pyz {name} [^`\n]*(?:\\\n[^`\n]*)*")
+    return [
+        match.group(0)
+        for path in sorted((ROOT / "skills/mold").rglob("*.md"))
+        for match in pattern.finditer(path.read_text(encoding="utf-8"))
+    ]
+
+
+@pytest.mark.parametrize("name", ["normalize-planner", "plan-view"])
+def test_mold_docs_pass_the_base_checkout(name: str) -> None:
+    documented = [line for line in _documented_commands(name) if ".json" in line]
+    assert documented, f"the Mold docs must show how to run {name}"
+    for line in documented:
+        assert "--base" in line, line

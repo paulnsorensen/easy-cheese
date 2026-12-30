@@ -52,6 +52,7 @@ COMMAND_BUNDLES: dict[str, tuple[str, ...]] = {
     'pasteurize-route': ('pasteurize',),
     'paths': ('age', 'cook', 'cure'),
     'phase-decision': ('cook',),
+    'plan-view': ('mold',),
     'planner-brief': ('mold',),
     'post-reply': ('affinage',),
     'pr-plan-to-branches': ('cook',),
