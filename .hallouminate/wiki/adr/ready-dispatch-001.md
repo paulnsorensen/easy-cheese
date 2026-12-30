@@ -35,6 +35,9 @@ One curd at a time goes through these steps:
 
 An undeclared change of a shared name, or a failed check, sends the curd back to start again from the merged code.
 One refusal names every shared name and every curd that shares one, and the curd waits for all of them.
+For the rest of the run, each curd that a refusal names counts as a writer of the shared name.
+Two writers of one name do not run together, and the comparison sees the name as a claim of each other curd.
+The refusal does not declare the name for the curd in the merge turn. Only the approved plan does that, so two curds that one refusal names are still compared.
 Two reworks are automatic. The third refusal stops the curd, and Cook asks the user.
 
 A host that cannot learn that one sub-agent ended uses waves.

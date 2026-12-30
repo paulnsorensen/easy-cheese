@@ -412,6 +412,16 @@ def test_a_shared_name_found_at_a_merge_counts_for_the_rest_of_the_run() -> None
     assert "count it as part of the `writes` of both, for exclusions and for the compare step" in rework
 
 
+def test_a_refusal_does_not_declare_a_name_for_the_curd_that_merges() -> None:
+    """AC-12: otherwise two curds that one refusal names can merge uncompared."""
+    turn = _fan_section("Merge turn")
+    compare = turn.split("**Compare.**", 1)[1].split("**Combine.**", 1)[0]
+    rework = turn.split("**Rework.**", 1)[1]
+
+    assert "For each name that its `writes` in the approved plan do not declare" in compare
+    assert "it counts only for the other curds, never as declared by the curd that you merge" in rework
+
+
 def test_a_conflict_is_resolved_in_the_worktree_before_the_checks() -> None:
     """AC-21: a conflict fixed after the checks would merge unchecked code."""
     turn = _fan_section("Merge turn")

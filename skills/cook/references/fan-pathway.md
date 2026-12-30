@@ -387,7 +387,7 @@ When several curds wait, take them in plan order.
 `execute_fan` runs these steps itself; a host that dispatches the sub-agents runs them by hand.
 
 1. **Compare.** List what the curd changed, from the point where its worktree started: each function, method, class or constant of a Python file, and each other source file as a whole.
-   For each name that its `writes` do not declare, look at the other curds that are active or that merged after this worktree opened.
+   For each name that its `writes` in the approved plan do not declare, look at the other curds that are active or that merged after this worktree opened.
    When one of them declared or changed the same name, send the curd back.
 2. **Combine.** When another curd merged after this worktree opened, bring the merged code into the worktree with `git rebase <orchestrator-branch>`.
    Resolve a text conflict here, before the checks: use `/melt`, or regenerate the file when a tool generates it.
@@ -404,6 +404,7 @@ Make one refusal of all shared names: name every other curd and every shared nam
 Put the cause in the new brief: the curds and the shared names, or the failed check.
 For a shared name, also record in the run state that both curds write it.
 For the rest of the run, count it as part of the `writes` of both, for exclusions and for the compare step.
+In the compare step, it counts only for the other curds, never as declared by the curd that you merge.
 Cook, Press and Age then run again for that curd.
 The limit is two reworks for each curd, for either cause.
 On the third refusal, stop the curd and the curds that depend on it, let the others finish, and ask the user what to do.
