@@ -84,7 +84,9 @@ def test_pasteurize_reads_the_rule_in_a_phase_that_a_diagnosis_only_run_keeps() 
 def test_cook_reports_the_result() -> None:
     body = _flat(SKILLS / "cook" / "SKILL.md")
     hand_off = body[body.index("6. **Hand off**") : body.index("## Fan pathway")]
-    assert "(bug fix: find same cause elsewhere)" in hand_off, "the hand-off step must order the search"
+    # The body is the one text that every run reads. A live run that had only "find" here
+    # reported the other instance but did not recommend its repair.
+    assert "(bug fix: recommend same-cause fixes)" in hand_off, "the hand-off step must order the recommendation"
     assert "[package report](references/package-report.md)" in body
     report = (SKILLS / "cook" / "references" / "package-report.md").read_text(encoding="utf-8")
     assert "### Same cause elsewhere (bug fix)" in report
