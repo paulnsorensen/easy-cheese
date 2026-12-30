@@ -39,7 +39,7 @@ This file defines only how the report shows that policy.
 - <bullet — known unknown, deferred decision, or anything you'd want a reviewer to look at>
 
 ### Same cause elsewhere (bug fix)
-- <path:line>: <evidence> — recommended follow-up: <one line>
+- <path:line>: <the code that shows the cause> — recommended follow-up: <one line>. Not changed: the repair is your decision.
 - none found: <the search that you ran>
 
 ### Baseline (if any recorded)
@@ -79,6 +79,9 @@ This file defines only how the report shows that policy.
 
 For a bug fix, search for other likely instances of the same cause: the same call, pattern, or assumption in other code.
 Report each with its path and evidence as a recommended follow-up, in this section and in the reply.
+The evidence is the code that shows the cause. "The same bug" is not evidence.
+In the reply, name the repair that you recommend for each one, and say that the user decides.
+A report that an instance was left alone or is out of scope, without a recommended repair, does not keep this rule.
 Do not report code that lacks the cause. When you find none, say so and name the search.
 Change none outside the contract. That repair is the user's decision.
 A Pasteurize handoff's `same_cause` line is that search: report it and do not repeat it.

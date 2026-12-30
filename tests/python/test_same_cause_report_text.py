@@ -20,17 +20,27 @@ PROMISE = "We look for likely instances of the same cause and tell you what we f
 
 # The size gate keeps the rule out of each skill body, so a reference file holds it.
 # reference file -> the rule sentences, in the order that the file gives them:
-# search, report, empty result, scope
+# search, report, empty result, scope, and the form of the recommendation.
+# The live run of 2026-12-30 named the other instance in six of six attempts, but
+# two replies said only that it was left alone. So the files also order the
+# recommended repair and the statement that the user decides.
 STEPS = {
     "pasteurize/references/same-cause.md": (
         "Search for other likely instances of the confirmed cause",
         "Report each one with its path, its line, and the evidence, and recommend a repair.",
         "When you find none, say so and name the search.",
         "Do not change an instance outside the reported bug.",
+        "Put the result in the final report to the user, even when an earlier reply gave it.",
+        "Recommended repair: <one line>. Not changed: the repair is your decision.",
+        "A report that an instance was left alone, without a recommended repair, does not keep this rule.",
+        "same_cause: <path:line, evidence, and recommended repair of each other likely instance",
     ),
     "cook/references/package-report.md": (
+        "recommended follow-up: <one line>. Not changed: the repair is your decision.",
         "search for other likely instances of the same cause",
         "Report each with its path and evidence as a recommended follow-up, in this section and in the reply.",
+        "In the reply, name the repair that you recommend for each one, and say that the user decides.",
+        "without a recommended repair, does not keep this rule.",
         "When you find none, say so and name the search.",
         "Change none outside the contract.",
     ),
@@ -56,7 +66,7 @@ def test_skill_orders_the_search_the_report_and_the_scope(name: str) -> None:
     missing = [sentence for sentence in STEPS[name] if sentence not in body]
     assert not missing, f"{name} lost: {missing}"
     places = [body.index(sentence) for sentence in STEPS[name]]
-    assert places == sorted(places), "the report and the scope rule must follow the search"
+    assert places == sorted(places), "the file must keep the rule sentences in this order"
 
 
 def test_pasteurize_reads_the_rule_in_a_phase_that_a_diagnosis_only_run_keeps() -> None:
