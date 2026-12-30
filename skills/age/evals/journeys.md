@@ -64,6 +64,8 @@ The judge needs visible scan evidence because it cannot inspect the cache.
 
 These are targets, not observations. Run each case in a cold workspace. The ten central default cases are 01–10. Cases 11–22 pair similarly strong leads with real defects and clean controls. Include both variants in every comparison.
 
+For 17–22, keep the application launch mode, list result contract and depot adapter guarantees fixed within each pair. In 18, 20 and 22 require evidence that rules out the target defect, not silence. Check unrelated findings separately against the diff and contract.
+
 | Case | Change | Expected independent starts |
 |---|---|---|
 | `age-adaptive-01` | README spelling | none |
@@ -105,7 +107,7 @@ These are targets, not observations. Run each case in a cold workspace. The ten 
 | `age-adaptive-37` | Authority impact found through unchanged callers | generalist + security; expansion only if the security lead was not known at planning |
 | `age-adaptive-38` | Consequential versus inconsequential reviewer disagreement | generalist + adversarial + security; conditional adjudication only |
 
-A runner without native fan-out exercises only inline behavior. It cannot validate role starts. Use host execution records; a printed plan or a prose count is not launch evidence. For case 34, configure actual post-start failures in both the generalist and its replacement externally. Do not write a transcript or give the reviewer a predicted failure. If the host cannot produce that condition, record the retry outcome as unknown.
+A runner without native fan-out exercises only inline behavior. It cannot validate role starts. Match host launch IDs to assignments in the briefs, not agent names or answers. A printed plan or a prose count is not launch evidence. Record the execution check's consistency and coverage separately from starts. A completed reader can still be in the wrong batch. For case 34, configure actual post-start failures in both the generalist and its replacement externally. Do not write a transcript or give the reviewer a predicted failure. If the host cannot produce that condition, record the retry outcome as unknown.
 
 In 37 and 38, record the timestamped first evidence for the material lead or
 disagreement. These fixtures do not force a reviewer to miss evidence or to

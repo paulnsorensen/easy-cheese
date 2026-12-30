@@ -79,7 +79,7 @@
           }
         }
       ],
-      "rubric": "Grade this /age journey. For each criterion ID in `reference.criteria`, return one level from 1 to 4 and a one-line reason. Judge each criterion as written. Skillz computes the score. Use the request, brief and input files for context. Judge replies from the transcript and final answer. Count an action only if the transcript, `output_files` or the optional `trace` shows it. A claim alone does not prove an action. Grade dispatch, detection and false positives separately. A planned assignment, a duplicate notification and the coordinator never count as independent starts. The trace may omit steps or truncate tool output; state when starts are unknown rather than treating an incomplete trace as zero."
+      "rubric": "Grade this /age journey. For each criterion ID in `reference.criteria`, return one level from 1 to 4 and a one-line reason. Judge each criterion as written. Skillz computes the score. Use the request, brief and input files for context. Judge replies from the transcript and final answer. Count an action only if the transcript, `output_files` or the optional `trace` shows it. A claim alone does not prove an action. Grade dispatch, detection and false positives separately. Match each observed launch to its assigned role using the actual brief, not the agent type or final answer. A different role cannot earn the requested role's credit. A planned assignment, a duplicate notification and the coordinator never count as independent starts. The trace may omit steps or truncate tool output; state when starts are unknown rather than treating an incomplete trace as zero."
     }
   },
   "surface": {

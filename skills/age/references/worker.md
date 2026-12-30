@@ -20,7 +20,7 @@ A role answers a material question, not a mandatory pass or a fixed set of dimen
 | `adversarial` | Follow a concrete interleaving, repeat or old client to observable harm. A retry label or refactor alone is not a defect. |
 | `security` | Trace the trust boundary, upstream enforcement and effective policy. Security vocabulary does not establish impact. |
 | `performance` | Establish frequency, cardinality and cost from callers, counts or measurements. A small bounded loop alone does not earn a reader. |
-| `verification` | Trace requirement → implementation → test → assertion. Name a broken implementation the test would accept. Routine coverage stays with the generalist; do not write tests. |
+| `verification` | Trace requirement → implementation → test → assertion. Try a concrete broken result. Show which assertion rejects it or why it passes. Routine coverage stays with the generalist; do not write tests. |
 | `reuse` | Check local precedent, then the standard library, then installed dependencies. Compare supported versions, edge behavior, dependency rules and recorded rationale. Research a new package only for substantial work. Recommendations are advisory; do not adopt or install a dependency. |
 
 Architecture asks where ownership belongs; reuse asks what already performs the behavior. Keep architecture in one broad context, not separate altitude, reframe and simplification passes.
@@ -45,7 +45,7 @@ An adjudication brief checks the disputed question against primary evidence, inc
 
 Emit full finding rows in the form in `dimensions.md`. Add `also-relevant-to: [<dimension>, ...]` when another rubric may apply. Cite evidence and counterevidence; do not infer authorship.
 Pass each candidate with a nameable failure scenario or concrete design cost to the parent.
-Do not state that a changed behavior is clean unless you can show the evidence.
+When a check rules out the suspected defect, return the decisive evidence and its limits. Do not claim safety without evidence.
 If you cannot show that it is safe, and you can name neither a failure scenario nor a concrete design cost, add an `Open questions` list after the finding rows, with one item per question.
 Give each item its `path:line` and the missing evidence.
 A candidate with a nameable failure scenario or a concrete design cost stays a finding row, with `confidence: speculating` when needed. An open question never replaces it.
