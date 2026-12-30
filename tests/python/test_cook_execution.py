@@ -1149,6 +1149,77 @@ def test_execute_bound_plan_resumes_from_persisted_results(
     assert counts == first_counts
 
 
+@pytest.mark.parametrize("held", [True, False], ids=["held", "retryable"])
+def test_execute_bound_plan_resumes_linear_review(tmp_path: Path, held: bool) -> None:
+    root = tmp_path / "linear"
+    fixture = _full_fixture(root, partial=False, curds=(_curd("root"),))
+    result_ref = _write_ref(
+        tmp_path, b"verified\n", artifact_id="result", role="evidence",
+        filename="result.txt", media_type="text/plain",
+    )
+    evidence = EvidenceRef("result.txt", EvidenceKind.SOURCE, result_ref)
+    calls: list[str] = []
+    dispute_reason = "This behavior requires a user decision." if held else None
+
+    def writer(context: Mapping[str, object]) -> CurdResultWriterView:
+        calls.append("writer")
+        return _writer(context)
+
+    def review(request: ReviewRequest) -> ReviewResultWriterView:
+        if "review" in calls:
+            calls.append("review")
+            return _review(request)
+        calls.append("review")
+        return ReviewResultWriterView(ReviewDisposition.FINDINGS, [ReviewFindingWriterView(
+            ReviewSeverity.HIGH, ReviewDimension.CORRECTNESS, "Defect",
+            ("result.txt",), FixCostNow.CONTAINED, dispute_reason=dispute_reason,
+        )])
+
+    def diagnosis(request: DiagnosisRequest) -> DiagnosisResultWriterView:
+        calls.append("diagnosis")
+        return _diagnosis(request)
+
+    kwargs: ExecuteBoundPlanKwargs = {
+        "artifact_root": root, "repository_root": tmp_path,
+        "dispatch_writer": writer, "dispatch_review": review,
+        "dispatch_diagnosis": diagnosis, "evidence": {evidence.evidence_id: evidence},
+    }
+    first = _execute(fixture, **kwargs)
+    resumed = _execute(fixture, **kwargs)
+
+    assert not first.whole_task_complete
+    assert first.completed_curds == ()
+    if not held:
+        assert calls == ["writer", "review", "writer", "review"]
+        assert resumed.whole_task_complete
+        assert resumed.completed_curds == ("root",)
+        assert resumed.stop_evidence_refs == ()
+        return
+
+    assert calls == ["writer", "review"]
+    assert first.fan_next_step == resumed.fan_next_step == "hold"
+    assert not resumed.whole_task_complete
+    assert resumed.completed_curds == ()
+    assert first.remediation_request_ref is resumed.remediation_request_ref is None
+    assert first.execution_results == resumed.execution_results
+    assert first.execution_result_refs == resumed.execution_result_refs
+    assert first.stop_evidence_refs == resumed.stop_evidence_refs
+    (review_ref,) = resumed.stop_evidence_refs
+    assert review_ref.role == "review"
+    assert resumed.outcome_ref is not None
+    assert first.outcome_ref == resumed.outcome_ref
+    outcome = cast(dict[str, object], json.loads(Path(urlsplit(resumed.outcome_ref.uri).path).read_bytes()))
+    assert outcome["fan_next_step"] == "hold"
+    assert outcome["stop_evidence_refs"] == json.loads(canonical_bytes((review_ref,)))
+    raw = Path(urlsplit(review_ref.uri).path).read_bytes()
+    typed_review = validate_contract(raw, ReviewResult, _version(ReviewResult)).value
+    assert isinstance(typed_review, ReviewResult)
+    assert resumed.execution_results[0] == (typed_review,)
+    (finding,) = typed_review.findings
+    assert finding.dispute_reason == dispute_reason
+    assert tuple(item.evidence_id for item in finding.evidence) == ("result.txt",)
+
+
 def _linear_rerun_kwargs(tmp_path: Path, root: Path, writer: object) -> ExecuteBoundPlanKwargs:
     result_artifact = _write_ref(
         tmp_path, b"verified\n", artifact_id="result", role="evidence",
