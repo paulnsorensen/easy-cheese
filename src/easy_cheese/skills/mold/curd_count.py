@@ -10,7 +10,7 @@ but do NOT drive the count: they are facets of one coherent change, not
 independent curds, so counting them inflates the recommendation
 toward fan-out for specs that are emphatically not decomposable (issue #111).
 
-Decision rule: goal count and blast radius provide an advisory Cook wave-mode
+Decision rule: goal count and blast radius provide an advisory Cook mode
 hint. Curd-count is sizing-only: it names the recommended skill, reports
 landing and signals, and never authorizes execution or constructs a handoff.
 Finalization is the sole authority publisher; it decides whether a canonical
@@ -81,7 +81,7 @@ def _recommend(
 ) -> tuple[str, str | None, str]:
     """Return (recommended_skill, mode, rationale).
 
-    `mode` is "parallel" or "linear" as an internal wave-plan hint, else
+    `mode` is "parallel" or "linear" as an internal Cook mode hint, else
     None (no fan-out signal for this pick)."""
     if candidate_curds >= PARALLEL_THRESHOLD:
         return (

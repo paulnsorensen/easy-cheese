@@ -8,7 +8,7 @@ of the conversation's token budget.
 
 Curd-count reports candidate sizing and the recommended downstream skill. The
 digest includes goal, quality-gate, and decision signals; landing metadata; and
-an advisory Cook wave-plan mode. It has no handoff field and does not construct
+an advisory Cook mode hint. It has no handoff field and does not construct
 an execution command. Finalization alone evaluates all required evidence and
 publishes a canonical Cook handoff when the result is ready.
 
@@ -16,9 +16,9 @@ The recommendation names the skill only. The count is advisory sizing: it never
 authorizes Cook, bypasses finalization, or turns a saved non-ready result into a
 runnable handoff.
 
-A decomposition of `PARALLEL_THRESHOLD` (2) or more curds signals a parallel
-Cook wave-plan; below that, high blast radius signals a linear chain. The
-decomposer stays authoritative—the count is a pre-dispatch hint, not the mode
+A decomposition of `PARALLEL_THRESHOLD` (2) or more curds signals parallel
+mode; below that, high blast radius signals a linear chain. The
+typed plan stays authoritative: the count is a pre-dispatch hint, not the mode
 gate. `/ultracook` is retired as a top-level skill choice.
 
 ## Procedure

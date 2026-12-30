@@ -7,8 +7,10 @@ The retired Curd-block parser is not a third active validation home.
 
 ## The Curd
 
-A Curd is the unit of independent parallel work in `/cook`'s fan pathway — one
-behaviour, file-disjoint from its siblings. It appears at two stages:
+A Curd is the unit of independent parallel work in `/cook`'s fan pathway: one
+behaviour. In a typed `CurdPlan`, curds can share a file, and two curds that
+write the same name exclude each other. The legacy manifest check still requires
+file-disjoint curds. The legacy curd appears at two stages:
 
 - **Decomposition stage** — `{behavior, acceptance_criterion,
   test_target, files}`. Validated for *behavioural* invariants: a single

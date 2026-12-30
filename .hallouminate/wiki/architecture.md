@@ -81,7 +81,7 @@ work, so Press is not a user-selected step
 | `/age` | Seventeen-dimension review → severity-grouped findings |
 | `/cure` | Apply selected findings as focused fixes |
 | `/plate` | Write and verify final artifacts, validate, commit, and publish one PR or a stack |
-| `/ultracook` | Retired (PR #317) — a compatibility redirect to `/cook`. The fresh-context isolation and file-disjoint parallel fan it once ran now live in `/cook`'s fan pathway |
+| `/ultracook` | Retired (PR #317) — a compatibility redirect to `/cook`. The fresh-context isolation and parallel fan it once ran now live in `/cook`'s fan pathway |
 
 Workflow skills call source-code backends directly through the shared
 `skills/cheese/references/code-intelligence-routing.md` contract. The retired
@@ -90,8 +90,8 @@ policy now lives in that shared reference. `/cook`'s fan pathway — which
 absorbed the now-retired `/ultracook` (PR #316 moved ownership; PR #317
 retired the entry point to a redirect stub) — chains cook (with a per-curd Press loop) → age ↔ cure, then an
 integrated acceptance check → age ↔ cure non-interactively in fresh-context isolation; its parallel mode
-(formerly `/cheese-factory`) fans file-disjoint curds through `src/fanout/`
-into reviewable PRs (`AGENTS.md:42-49`; see
+(formerly `/cheese-factory`) fans curds through `src/fanout/`
+into reviewable PRs; curds that write the same name exclude each other (`AGENTS.md:42-49`; see
 [architecture/ultracook-agent-topology](./architecture/ultracook-agent-topology.md)).
 
 ## Portability is the design center
