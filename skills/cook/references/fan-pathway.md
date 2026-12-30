@@ -375,7 +375,7 @@ Two curds exclude each other when both write the same name; the `exclusions` of 
   Say once that the run uses waves, and give the reason.
 
 - **Sequential fallback.**
-  Run the same curds one at a time, in plan order, when the host cannot run sub-agents in parallel or cannot give each curd its own worktree.
+  Run the same curds one at a time, in the same start order, when the host cannot run sub-agents in parallel or cannot give each curd its own worktree.
   Say once that the run is sequential, and give the reason.
   Never let two writers use one checkout at the same time.
   Record `topology: sequential` in the `agent_resolution` block and state the reason.
@@ -386,7 +386,7 @@ Merge one curd at a time, on every host.
 When several curds wait, take them in plan order.
 `execute_fan` runs these steps itself; a host that dispatches the sub-agents runs them by hand.
 
-1. **Compare.** List what the curd changed, from the point where its worktree started: each function or class of a Python file, and each other source file as a whole.
+1. **Compare.** List what the curd changed, from the point where its worktree started: each function, method, class or constant of a Python file, and each other source file as a whole.
    For each name that its `writes` do not declare, look at the other curds that are active or that merged after this worktree opened.
    When one of them declared or changed the same name, send the curd back.
 2. **Combine.** When another curd merged after this worktree opened, bring the merged code into the worktree with `git rebase <orchestrator-branch>`.
@@ -400,6 +400,8 @@ When several curds wait, take them in plan order.
 **Rework.** A curd that you send back starts again from the merged code, after the other curd is merged or has ended.
 Tear down its old worktree and create a new one.
 Put the cause in the new brief: both curds and the shared name, or the failed check.
+For a shared name, also record in the run state that both curds write it.
+For the rest of the run, count it as part of the `writes` of both, for exclusions and for the compare step.
 Cook, Press and Age then run again for that curd.
 The limit is two reworks for each curd, for either cause.
 On the third refusal, stop the curd and the curds that depend on it, let the others finish, and ask the user what to do.

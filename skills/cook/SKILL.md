@@ -116,7 +116,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 Start all ready curds in one message, at most four, one worktree each.
 As each ends, merge it (compare, combine, check, merge) and start what is ready.
 On a third refusal, ask the user.
-If the host cannot see one agent end, run waves; if it runs one, use plan order. Say why once.
+If the host cannot see one agent end, run waves; if it runs one, keep the start order. Say why once.
 Read [the pathway](references/fan-pathway.md).
 
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.

@@ -54,8 +54,13 @@ The 9% leaves out the cost of reworks. One curd can use up to three full attempt
 
 A rework can hide a fault in the curd that merged first, so the outcome lists every rework.
 
-The run journal also holds the start, merge and rework events.
-A run that an older version started has no events, so it cannot resume; start a fresh run.
+The run journal also holds the start, merge and rework events, and its own digest.
+The journal is written before the checkpoint manifest, so a crash between the two writes does not end the run.
+A run with curd checkouts that an older version started has no events, so it cannot resume; start a fresh run.
+A run in a shared checkout that an older version started can resume.
+
+The journal names a merge before it starts.
+If a merge changes the shared checkout and then fails, the next resume stops and names the commit to return to.
 
 A host must now supply `combine` and `restart`, and a check of each curd, when it gives each curd its own checkout.
 Nothing in this repository calls `execute_bound_plan`; the host does. The Cook text and the engine must therefore change together.

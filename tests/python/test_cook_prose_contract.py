@@ -378,6 +378,16 @@ def test_a_host_that_cannot_see_one_curd_end_falls_back_and_says_so_once() -> No
     assert "Say why once." in _read(SKILL)
 
 
+def test_one_curd_at_a_time_uses_the_same_start_order() -> None:
+    """The engine has one order, so a hand-run host must not use another one."""
+    serial = _fan_section("Ready dispatch").split("- **Sequential fallback.**", 1)[1]
+
+    assert "one at a time, in the same start order," in serial
+    assert "if it runs one, keep the start order." in _read(SKILL)
+    for text in (serial, _read(SKILL)):
+        assert "plan order" not in text
+
+
 def test_the_merge_turn_compares_combines_and_checks_before_it_merges() -> None:
     """A check of code that lacks the other merged curds proves nothing about the merge."""
     turn = _fan_section("Merge turn")
@@ -387,6 +397,16 @@ def test_the_merge_turn_compares_combines_and_checks_before_it_merges() -> None:
     assert "The limit is two reworks for each curd, for either cause." in turn
     assert "On the third refusal, stop the curd" in turn
     assert "ask the user what to do" in turn
+    compare = turn.split("**Compare.**", 1)[1].split("**Combine.**", 1)[0]
+    assert "each function, method, class or constant of a Python file" in compare
+
+
+def test_a_shared_name_found_at_a_merge_counts_for_the_rest_of_the_run() -> None:
+    """AC-22: without the record, the same two curds collide again in the redo."""
+    rework = _fan_section("Merge turn").split("**Rework.**", 1)[1]
+
+    assert "record in the run state that both curds write it" in rework
+    assert "count it as part of the `writes` of both, for exclusions and for the compare step" in rework
 
 
 def test_a_conflict_is_resolved_in_the_worktree_before_the_checks() -> None:
