@@ -94,6 +94,8 @@ Supply exact base/head, diff, role or question, evidence anchors, relevant calle
 Name `worker.md`, `grading.md`, `dimensions.md` and any applicable rubric by resolved path. Tell readers not to load `/age`.
 Launch the generalist and known specialists together in the returned batches, within actual host capacity. Do not serialize unrelated work when the host permits parallel starts. Reserve every slot before starting, including a retry.
 Readers return findings, evidence and open leads. They do not dispatch more readers.
+Wait for every started reader before closing the round. Use the host's wait or result mechanism for background work. A launch acknowledgement is not a result.
+Match each result or failure to its host launch ID. While a result is pending, do not reconcile, expand or hand off. If a reader fails or the host cannot return its result, mark that work incomplete, cover what you can inline and disclose the gap. Never restart a reader to recover a missing receipt.
 
 ## Expansion
 
@@ -107,6 +109,7 @@ An expansion lead that arrives after this round stays inline or open. A new cons
 ## Reconciliation and disputes
 
 The parent checks the cited evidence, applies the shared severity rubric and deduplicates by root cause without losing distinct consequences. Use `dimension-boundaries.md` for overlaps.
+For each reader finding, check the changed behavior against the contract. Retain the evidence and consequence when merging rows. For a simpler equivalent, explain what it replaces, why the behavior matches and what cost it avoids.
 A shared line can contain distinct problems; one problem can span several locations.
 Do not start a routine findings verifier or give a cheap reader veto power.
 If a consequential factual or severity disagreement would change action, seek fresh independent judgment only in the available expansion round, within capacity and budget. Brief the disputed question neutrally with primary evidence and counterevidence. Do not name the preferred answer or send another reader's conclusions. Accept agreement and inconsequential differences without extra starts.
@@ -115,10 +118,11 @@ Copy each open question into `## Confidence` as not verified, using the form in 
 
 ## Output and dispatch observations
 
-Before reporting, check observed execution with `python3 skills/age/scripts/age.pyz review-plan-check`. Pipe `{"plan": <full plan>, "observations": <observations or null>}` on stdin for the first pass. For expansion add the exact `prior` object supplied to the router. Keep the result in memory; write no check requests or receipts into the locked tree.
+After collecting each round's results, run `python3 skills/age/scripts/age.pyz review-plan-check` before reconciliation, expansion or reporting. Pipe `{"plan": <full plan>, "observations": <observations or null>}` on stdin for the first pass. For expansion add the exact `prior` object supplied to the router. Keep the result in memory; write no check requests or receipts into the locked tree.
+Exit code 0 means the checker ran, not that every reader finished. Inspect `status`, `unfulfilled_assignment_ids`, `spent` and `coverage_complete`. If coverage is incomplete, do not expand or claim full coverage. If the command fails, correct the input from the original evidence or stop and name the failure.
 Capture the plan's `plan_digest` at launch. If no workers start, capture it when you record the known zero starts. Include it in every non-null observation from the host or a report. Keep first-pass and expansion records with their own digests. On resume, use the captured digest; never fill it in from the current plan. The checker rejects a missing, malformed or mismatched digest before it counts starts or coverage.
-Match each host launch ID to its assignment, round and completion or error. Count repeated notifications once.
-Keep this mapping in host evidence outside the locked tree. Cite it under `## Agent resolution` and mark gaps explicitly.
+Count each host launch ID once, even after repeated notifications. Keep the mapping to round, assignment and outcome outside the locked tree.
+Under `## Agent resolution`, cite the host evidence for each start and outcome by role. Mark gaps explicitly. Do not copy private receipts into the report.
 A refusal before launch consumes no start. A confirmed start counts even if the reader later fails.
 Keep missing launch evidence unknown. Neither a plan nor an attempted call proves a start.
 Observations have `assignment_ids`, `one_message`, `source` (`host` or `reported`), `retries` (one assignment ID per extra attempt; `[]` only for known zero retries), and `completed_ids` (only completed assignments). Use null when observations are unavailable; never infer retry counts or completions.

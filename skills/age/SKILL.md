@@ -25,7 +25,7 @@ Every new review starts at **Phase entry**, even for tiny diffs, inline work or 
 Replace `skills/age/` with this `SKILL.md`'s directory to run `scripts/age.pyz`. Use separate direct `python3` calls with the resolved path. No aliases, wrappers or command variables. Confirm each step before the next. Never batch with setup or probe ahead, even with `--help`.
 
 - Before grading: decide specialist questions, run `age-route` or reuse the owning Affinage plan, then run `review-lock`. Only after success start permitted `dispatch_batches`.
-- Before reporting: run `review-plan-check` on actual observations, even for zero or unknown starts.
+- Before reconciliation: wait for each reader's result or failure. Run `review-plan-check` even for zero or unknown starts.
 - If blocked, name the failed step and report incomplete review.
 
 ## Phase entry
@@ -67,7 +67,7 @@ Read [harness portability](../cheese/references/harness-portability.md) for help
 
 ## Review effort and scope
 
-Use fresh readers. `normal` (default) requires a whole-change generalist unless every hunk is proven cosmetic. `deep` keeps that reader and extends review. Reject `--effort quick`; offer `normal` or `deep`.
+Use fresh-context reviewers. `normal` (default) requires a whole-change generalist unless every hunk is proven cosmetic. `deep` keeps that reader and extends review. Reject `--effort quick`; offer `normal` or `deep`.
 `--overall` covers every subject without one launch per subject. `--full` changes visibility only.
 
 ## Review dimensions
@@ -107,11 +107,11 @@ If `.cheese/glossary/<slug>.md` exists, read it as naming context; cite a writte
    Check decision records. Cite a still-applicable accepted trade-off as context, not a finding. Do not reopen it.
    Do not raise a finding for a gate failure that matches the recorded `baseline:` block; report only new or changed failures.
    See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md).
-4. Reconcile by root cause and grade by severity. Report every defect supported by evidence.
+4. Before reconciling each round, run `python3 skills/age/scripts/age.pyz review-plan-check` on actual observations per `references/fan-out.md`. Check cumulative spend and `coverage_complete`.
+   Reconcile by root cause and grade by severity. Keep every supported finding and its evidence.
    Use `references/fan-out.md` § Expansion only for new material questions or consequential disputes, at most once. Never start a routine verifier.
    Keep disputed rows visible at their original severity but out of fixes. Keep open questions under `## Confidence`.
    Group rows by severity (`## Blocker → ## High → ## Medium → ## Low`) and order by file.
-   Run `python3 skills/age/scripts/age.pyz review-plan-check` with the actual observations for each round as described in `references/fan-out.md`. Reconcile cumulative spend or report incomplete coverage before writing.
 5. Write all rows without preamble to `.cheese/age/<slug>-body.md`, even without `--full`.
    First review or caller-owned without prior disputes: `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
    Age re-review or caller-owned replacement with prior disputes: run `findings recheck` first. See `references/handoff-detail.md` § Re-review.
