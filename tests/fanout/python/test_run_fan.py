@@ -1286,11 +1286,15 @@ class TestReadyDispatch:
     def test_a_dependent_starts_while_a_slow_curd_runs(self, tmp_path: Path) -> None:
         plan = _plan(_curd("a"), _curd("b"), _curd("c", ("b",)))
         merges = _Merges()
+        slow_runs = threading.Event()
 
         def cook(curd: SemanticCurd) -> CurdResult:
             # `a` ends only after `c`, which needs `b`, is merged.
             if curd.curd_id == "a":
+                slow_runs.set()
                 assert merges.merged["c"].wait(20.0), "c did not start beside a"
+            else:
+                assert slow_runs.wait(20.0), "a did not start"
             return _passed_cook(curd)
 
         outcome = run_fan(plan, merges.bind(
