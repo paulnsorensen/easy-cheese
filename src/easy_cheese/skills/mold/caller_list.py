@@ -21,6 +21,7 @@ from typing import IO, cast
 
 from easy_cheese.shared.source_facts import (
     PYTHON_SUFFIXES,
+    SourceFactsError,
     collect_source_facts,
     read_definition_names,
     read_symbol_lines,
@@ -60,6 +61,8 @@ class SymbolCallers:
     omitted: int
     empty: str
     """What to say when no caller is left to list."""
+    gap: str
+    """Why the listed callers may not be all of them, or an empty string."""
 
 
 @dataclass(frozen=True)
@@ -86,6 +89,14 @@ def changed_code(plan: CurdPlan, root: Path) -> tuple[tuple[str, ...], tuple[str
 
 def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerList:
     """Ask the graph of the checkout at ``root`` for the callers of ``names``."""
+    try:
+        return _ask_graph(plan, root, names)
+    except SourceFactsError as exc:
+        # The plan needs no caller list, so a failed read only costs the list.
+        raise CallerListMissing(str(exc)) from exc
+
+
+def _ask_graph(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerList:
     program = shutil.which(TOOL)
     if program is None:
         raise CallerListMissing(f"{TOOL} is not installed")
@@ -130,7 +141,7 @@ def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerLi
         members = sorted(
             member
             for member in facts[path].symbols or ()
-            if member.startswith(f"{symbol}.") and member.rpartition(".")[2] in defined
+            if member.startswith(f"{symbol}.") and _graph_name(member) in defined
         )
         queried = (name, *(f"{path}#{member}" for member in members))
         answers: list[dict[str, object]] = []
@@ -142,15 +153,36 @@ def find_callers(plan: CurdPlan, root: Path, names: tuple[str, ...]) -> CallerLi
                 answers.append(answer)
         if not answers:
             continue
-        bare = (split_name(item)[1] or "" for item in queried)
-        if any(defined.get(part.rpartition(".")[2], 0) > 1 for part in bare):
-            empty = "not known: the file defines this name more than once"
-        elif len(answers) < len(queried) or any(map(_is_doubtful, answers)):
+        repeated = any(
+            defined.get(_graph_name(split_name(item)[1] or ""), 0) > 1
+            for item in queried
+        )
+        unread = facts[path].symbols is None
+        if repeated:
+            gap = "the file defines this name more than once"
+        elif unread:
+            gap = "the members of this name were not looked up"
+        elif len(answers) < len(queried):
+            gap = "the graph does not hold every member"
+        else:
+            gap = ""
+        if repeated:
+            empty = f"not known: {gap}"
+        elif unread:
+            empty = f"none found; {gap}"
+        elif gap or any(map(_is_doubtful, answers)):
             empty = "none found; the graph can miss callers"
         else:
             empty = "none"
-        symbols.append(_symbol_callers(name, answers, root, written, lines, empty))
+        symbols.append(
+            _symbol_callers(name, answers, root, written, lines, empty, gap)
+        )
     return CallerList(tuple(symbols), tuple(unknown))
+
+
+def _graph_name(symbol: str) -> str:
+    """The graph names a definition by its nearest class only."""
+    return ".".join(symbol.split(".")[-2:])
 
 
 def _is_doubtful(answer: dict[str, object]) -> bool:
@@ -233,6 +265,7 @@ def _symbol_callers(
     written: set[tuple[str, str | None]],
     lines: _Lines,
     empty: str,
+    gap: str,
 ) -> SymbolCallers:
     callers: dict[tuple[str, str | None], Caller] = {}
     total = 0
@@ -250,7 +283,7 @@ def _symbol_callers(
             # The graph gives one result for each call site.
             if key not in callers or callers[key].name_only:
                 callers[key] = caller
-    return SymbolCallers(name, tuple(callers.values()), total, empty)
+    return SymbolCallers(name, tuple(callers.values()), total, empty, gap)
 
 
 def _caller(item: object, root: Path, lines: _Lines) -> tuple[Caller, tuple[str, ...]]:

@@ -438,16 +438,26 @@ def test_a_heading_after_a_fence_stays_visible(
     assert list(read_symbols(repository, "HEAD", "notes.md") or {}) == ["Later"]
 
 
-def test_definition_names_count_every_function_and_class(tmp_path: Path) -> None:
+def test_definition_names_carry_the_nearest_class(tmp_path: Path) -> None:
     module = (
         "def helper():\n    pass\n\n\ndef outer():\n    def helper():\n        pass\n\n\n"
-        + "class Box:\n    size = 1\n\n    async def open(self):\n        pass\n"
+        + "class Box:\n    size = 1\n\n    async def open(self):\n        def helper():\n"
+        + "            pass\n\n    class Lid:\n        def open(self):\n            pass\n"
     )
     repository = _checkout(tmp_path / "repo", {"a.py": module, "b.py": "def (\n"})
 
     names = read_definition_names(repository, "HEAD", "a.py")
 
-    assert names == {"helper": 2, "outer": 1, "Box": 1, "open": 1}
+    # A function in a function keeps no name of the outer function.
+    assert names == {
+        "helper": 2,
+        "outer": 1,
+        "Box": 1,
+        "Box.open": 1,
+        "Box.helper": 1,
+        "Box.Lid": 1,
+        "Lid.open": 1,
+    }
     assert read_definition_names(repository, "HEAD", "b.py") is None
 
 

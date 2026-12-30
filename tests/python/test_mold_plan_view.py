@@ -626,3 +626,105 @@ def test_view_does_not_read_lines_of_an_edited_test_file_at_head(
     view = _view(plan, repo, capsys)
     assert not _notices(view), view
     assert "tests/test_publish.py#caller line 2" in view, view
+
+
+def test_view_keeps_the_plan_when_git_cannot_read_the_status(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    # A required filter with no program, and a file that Git must read again.
+    attributes = repo / ".git/info/attributes"
+    _ = attributes.write_text("*.py filter=absent\n", encoding="utf-8")
+    _ = _git(repo, "config", "filter.absent.clean", "absent-filter-program")
+    _ = _git(repo, "config", "filter.absent.required", "true")
+    os.utime(repo / "src/app/publish.py", (1, 1))
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo))
+    view = _view(plan, repo, capsys)
+    notices = _notices(view)
+    assert len(notices) == 1 and "cannot read the status" in notices[0], view
+    assert "needs publish_pointer" in view, view
+
+
+def _commit(repo: Path, name: str, content: str) -> None:
+    _ = (repo / name).write_text(content, encoding="utf-8")
+    _ = _git(repo, "add", "-A")
+    _ = _git(repo, "commit", "-qm", name)
+
+
+def test_view_tells_the_methods_of_two_classes_apart(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    body = "class {}:\n    def save(self):\n        pass\n"
+    _commit(repo, "src/app/two.py", body.format("Store") + "\n\n" + body.format("Other"))
+    plan = _plan_file(tmp_path, repo, [_curd("writer", ["src/app/two.py#Store.save"], [], [])])
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo))
+    view = _view(plan, repo, capsys)
+    assert "    - none" in view.splitlines(), view
+
+
+_GAP = "    - more callers can be missing: "
+_BRANCH = "    class Store:\n        def save(self):\n            pass\n"
+
+
+@pytest.mark.parametrize(
+    ("written", "saved", "reason"),
+    [
+        ("src/app/branched.py#Store", _answer(), "the file defines this name more than once"),
+        (
+            "src/app/publish.py#Store",
+            {"stdout": {"status": "not_found"}},
+            "the graph does not hold every member",
+        ),
+    ],
+)
+def test_view_says_that_a_listed_caller_may_not_be_the_only_one(
+    written: str,
+    saved: dict[str, object],
+    reason: str,
+    tmp_path: Path,
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _commit(repo, "src/app/branched.py", f"FAST = True\n\nif FAST:\n{_BRANCH}else:\n{_BRANCH}")
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [written], [], [])])
+    caller = _result(repo, "src/app/caller.py", "main", 2)
+    fake = _fresh(repo, **{"Store": _answer(caller), "Store.save": saved})
+    _ = _bin(tmp_path, monkeypatch, fake)
+    view = _view(plan, repo, capsys)
+    assert f"  Store:\n    - src/app/caller.py#main line 2\n{_GAP}{reason}\n" in view, view
+
+
+def test_view_adds_no_line_for_the_ordinary_doubt_of_the_tool(
+    tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", [_POINTER], [], [])])
+    answer = _answer(_result(repo, "src/app/caller.py", "main", 2))
+    cast(dict[str, object], answer["stdout"])["confidence"] = "callers can be missing here"
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, publish_pointer=answer))
+    view = _view(plan, repo, capsys)
+    assert "src/app/caller.py#main line 2" in view, view
+    assert _GAP not in view, view
+
+
+@pytest.mark.parametrize(
+    ("found", "line"),
+    [
+        (False, "    - none found; the members of this name were not looked up"),
+        (True, f"{_GAP}the members of this name were not looked up"),
+    ],
+)
+def test_view_says_that_it_reads_no_member_outside_python(
+    found: bool,
+    line: str,
+    tmp_path: Path,
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    plan = _plan_file(tmp_path, repo, [_curd("writer", ["src/web/view.ts#render"], [], [])])
+    results = [_result(repo, "src/app/caller.py", "main", 2)] if found else []
+    _ = _bin(tmp_path, monkeypatch, _fresh(repo, render=_answer(*results)))
+    view = _view(plan, repo, capsys)
+    assert line in view.splitlines(), view
+    assert "    - none" not in view.splitlines(), view

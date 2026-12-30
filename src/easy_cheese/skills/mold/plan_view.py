@@ -114,8 +114,10 @@ def _caller_lines(plan: CurdPlan, root: Path, short: _Short) -> list[str]:
             lines.append(
                 f"    - {symbol.omitted} more call sites that code-review-graph did not return"
             )
-        elif not symbol.callers:
+        if not symbol.callers and not symbol.omitted:
             lines.append(f"    - {symbol.empty}")
+        elif symbol.gap:
+            lines.append(f"    - more callers can be missing: {symbol.gap}")
     if found.unknown:
         unknown = ", ".join(short(name) for name in found.unknown)
         lines.append(f"Callers not known (the graph does not hold the name): {unknown}")

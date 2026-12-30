@@ -180,18 +180,25 @@ def read_symbol_lines(
 def read_definition_names(
     repository: str, revision: str, path: str
 ) -> Mapping[str, int] | None:
-    """Count the functions and classes of each bare name, at any depth.
+    """Count the functions and classes of each name, at any depth.
 
-    ``None`` means that ``path`` is not a Python file that can be read.
+    A name carries only its nearest class, as in ``Box.open``. ``None`` means
+    that ``path`` is not a Python file that can be read.
     """
     module = _python_module(repository, revision, path)
     if module is None:
         return None
-    return Counter(
-        node.name
-        for node in ast.walk(module)
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
-    )
+    names: Counter[str] = Counter()
+    # A stack, not recursion: a long expression makes a deep tree.
+    pending: list[tuple[ast.AST, str]] = [(module, "")]
+    while pending:
+        node, owner = pending.pop()
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names[f"{owner}{node.name}"] += 1
+            if isinstance(node, ast.ClassDef):
+                owner = f"{node.name}."
+        pending.extend((child, owner) for child in ast.iter_child_nodes(node))
+    return names
 
 
 def read_uncommitted(repository: str) -> tuple[str, ...]:
