@@ -414,6 +414,33 @@ def test_final_automatic_lock_keeps_held_deferral(
     )
 
 
+@pytest.mark.parametrize(("selection", "defer", "excluded"), [
+    ("all", "1", [1]),
+    ("skip 3", "1,3", [1, 3]),
+])
+def test_brief_all_and_bare_skip_allow_held_deferrals(
+    disputed_report: Path, selection: str, defer: str, excluded: list[int],
+) -> None:
+    if selection == "skip 3":
+        with disputed_report.open("a") as report:
+            _ = report.write("- **[correctness:high]** `src/read.py:30` — A failed read leaks the handle.\n")
+    lock, locked = _run_age(disputed_report, "parse-selection", "--selection", "2", "--defer", defer, "--lock")
+    assert (locked["resolved_ids"], locked["excluded_ids"], locked["held_ids"]) == ([2], excluded, [1])
+
+    archive = Path(__file__).resolve().parents[2] / "skills/cure/scripts/cure.pyz"
+    words = [
+        "-IB", str(archive), "findings", "render-brief", "--report", str(disputed_report),
+        "--selection", selection, "--pick", str(locked["pick"]), "--json",
+    ]
+    rendered = subprocess.run(
+        [sys.executable, *words], cwd=disputed_report.parent,
+        check=True, capture_output=True, text=True, timeout=25,
+    )
+    events = _pair("lock", lock, locked) + _pair("brief", shlex.join(["python3", *words]), rendered.stdout)
+    result = observe_selection(events)
+    assert (result["lock_ok"], result["brief_pick_matches"], result["brief_ok"]) == (True, True, True)
+
+
 @pytest.mark.parametrize("codex", [False, True])
 def test_unproven_second_lock_keeps_the_handoff_ambiguous(codex: bool) -> None:
     lock = _pair("lock", LOCK, LOCKED, codex=codex)

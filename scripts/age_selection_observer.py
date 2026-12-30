@@ -262,8 +262,9 @@ def _matches_selection(value: str, rows: _Rows, *, prior: bool = False) -> bool:
     value = value.strip().lower()
     if (ids := _explicit_ids(value)) is not None:
         return sorted(ids.difference(rows.held)) == rows.resolved
+    ordinary_exclusions = set(rows.excluded).difference(rows.held)
     if value == "all":
-        return prior or not rows.excluded
+        return prior or not ordinary_exclusions
     symbolic = False
     requested: set[int] = set()
     skipped: set[int] = set()
@@ -289,12 +290,12 @@ def _matches_selection(value: str, rows: _Rows, *, prior: bool = False) -> bool:
     actual = set(rows.resolved)
     if 0 in skipped or 0 in requested or not actual.isdisjoint(skipped):
         return False
-    # A brief resolves against the whole report. Only a prior lock can
-    # account for other omissions from an implicit all or an inclusive range.
+    # The report already holds disputed rows out. Only a prior lock can
+    # explain another omission not requested by a skip.
     if not symbolic and not requested and not ranges:
         if not skipped:
             return not actual
-        return prior or set(rows.excluded) <= skipped
+        return prior or ordinary_exclusions <= skipped
     excluded = set(rows.held).union(rows.excluded if prior else ())
     through = 0
     for lo, hi in sorted(ranges):
