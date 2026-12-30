@@ -21,6 +21,7 @@ import attrs
 from easy_cheese_schemas import (
     ArtifactRef,
     BoundedScope,
+    CurdDisposition,
     CurdPlan,
     CurdResult,
     CurdResultWriterView,
@@ -1279,18 +1280,25 @@ def _execute_fan_locked(
         artifacts, run_id, plan, root, repository_identity,
         isolated=curd_checkouts is not None,
     )
+    # A narrowed execution must not discard results for excluded curds.
+    journal_results = dict(results or {})
+    reusable = {
+        curd_id: journal_results[curd_id]
+        for curd_id in selected
+        if curd_id in journal_results and journal_results[curd_id].disposition is CurdDisposition.PASSED
+    }
     if not fan_run_exists(artifacts, run_id):
         # A one-curd run without checkouts writes the journal but no manifest.
         if curd_checkouts is not None and journal_path.exists():
             raise _changed_checkouts(isolated=True)
-        if results:
+        if reusable:
             raise ContractValidationError("accepted results require a checkpoint manifest")
     # A curd without a reused result cooks again, which rewrites or deletes its
     # files. The manifest must not pin them while the run is active; the final
     # manifest collects them again.
     kept = {f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")} | {
         f"{run_id}/curd/{curd_id}/{name}"
-        for curd_id in results or () for name in ("state", "context")
+        for curd_id in reusable for name in ("state", "context")
     }
     committed_refs = [
         ref for ref in checkpoint.refs
@@ -1304,14 +1312,15 @@ def _execute_fan_locked(
         dispatch_diagnosis=dispatch_diagnosis, dispatch_acceptance=dispatch_acceptance,
         dispatch_press=dispatch_press,
         committed_refs=committed_refs, journal_path=journal_path,
-        journal_results=dict(results or {}),
+        journal_results=journal_results,
         acceptance_refs=[ref for ref in committed_refs if ref.role == "acceptance-result"],
         curd_checkouts=curd_checkouts,
         integrated=set(checkpoint.integrated),
     )
     adapters.checkpoint_manifest()
     for curd in plan.curds:
-        if curd.curd_id not in selected or results is None or curd.curd_id not in results:
+        accepted = reusable.get(curd.curd_id)
+        if accepted is None:
             continue
         restored = _load_scope_context(
             artifacts, run_id, plan, curd, indexed[curd.curd_id]
@@ -1320,7 +1329,6 @@ def _execute_fan_locked(
             raise ContractValidationError(
                 f"accepted result {curd.curd_id} has no matching adapter context"
             )
-        accepted = results[curd.curd_id]
         if (restored.result.result_id, restored.result.source_plan_ref, restored.result.source_curd_ref) != (
             accepted.result_id, accepted.source_plan_ref, accepted.source_curd_ref,
         ):
@@ -1375,7 +1383,7 @@ def _execute_fan_locked(
         integrate=adapters.integrate if curd_checkouts is not None else None,
     )
     _recover_excluded_holds(context, plan, indexed, selected)
-    outcome = run_fan_locked(plan, context, selected=selected, results=results)
+    outcome = run_fan_locked(plan, context, selected=selected, results=reusable)
     refs: list[ArtifactRef] = list(adapters.acceptance_refs)
     journal_path = adapters.journal_path
     if journal_path.exists():

@@ -97,12 +97,6 @@ def execute_bound_plan(
         ),
     )
     recorded, held_review = _load_execution_results(resolved_artifact_root, execution_id, plan)
-    # A held review is replayed below. For ordinary retries only reuse passes.
-    reusable = {
-        curd_id: recorded[curd_id]
-        for curd_id in selected
-        if curd_id in recorded and recorded[curd_id].disposition is CurdDisposition.PASSED
-    }
     fan_outcome = None
     remediation_state_refs: tuple[ArtifactRef, ...] = ()
     if held_review is not None:
@@ -129,7 +123,7 @@ def execute_bound_plan(
             dispatch_acceptance=dispatch_acceptance,
             dispatch_press=dispatch_press,
             non_behavior_curds=non_behavior_curds,
-            results=reusable,
+            results=recorded,
             curd_checkouts=curd_checkouts,
         )
         execution_results = ((), fan_outcome.results)
@@ -138,6 +132,11 @@ def execute_bound_plan(
             for state in fan_outcome.scope_states.values()
         )
     else:
+        reusable = {
+            curd_id: recorded[curd_id]
+            for curd_id in selected
+            if curd_id in recorded and recorded[curd_id].disposition is CurdDisposition.PASSED
+        }
         pending = tuple(curd_id for curd_id in selected if curd_id not in reusable)
         branches: workflow.ExecutionResults = ((), ())
         if pending:

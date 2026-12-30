@@ -770,6 +770,7 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
     ("leaf", "narrowed"),
     ("postmerge", "narrowed"),
     ("leaf", "combined"),
+    ("leaf", "sibling"),
     ("postmerge", "combined"),
 ])
 @pytest.mark.parametrize("mixed", [False, True], ids=["held-only", "mixed"])
@@ -782,11 +783,17 @@ def test_execute_fan_holds_disputed_findings_across_resume(
         filename="result.txt", media_type="text/plain",
     )
     evidence = EvidenceRef("result.txt", EvidenceKind.SOURCE, result_ref)
+    sibling_resume = resume == "sibling"
     fixture = _full_fixture(
-        root, coverage_ids=("root", "leaf"), partial=resume in ("narrowed", "combined"),
+        root,
+        coverage_ids=("root", "leaf"),
+        partial=resume in ("narrowed", "combined", "sibling"),
+        curds=(_curd("root"), _curd("leaf", dependencies=("root",)), _curd("sibling"))
+        if sibling_resume else None,
     )
+    narrowed_ids = ("root", "sibling") if sibling_resume else ("root",)
     narrowed: _FullFixture = {
-        **fixture, "coverage": attrs.evolve(fixture["coverage"], curd_ids=("root",)),
+        **fixture, "coverage": attrs.evolve(fixture["coverage"], curd_ids=narrowed_ids),
     }
     writer_calls: list[Mapping[str, object]] = []
     review_requests: list[ReviewRequest] = []
@@ -803,7 +810,7 @@ def test_execute_fan_holds_disputed_findings_across_resume(
     def review(request: object) -> object:
         review_request = cast(ReviewRequest, request)
         review_requests.append(review_request)
-        if resume in ("interrupted", "combined") and [item.review_id for item in review_requests].count(review_with_hold) > 1:
+        if resume in ("interrupted", "combined", "sibling") and [item.review_id for item in review_requests].count(review_with_hold) > 1:
             return _review(request)
         if review_request.review_id != review_with_hold:
             return _review(request)
@@ -829,7 +836,7 @@ def test_execute_fan_holds_disputed_findings_across_resume(
         "dispatch_acceptance": _passing_acceptance(evidence),
         "evidence": {"result.txt": evidence},
     }
-    if resume in ("interrupted", "mismatched", "combined"):
+    if resume in ("interrupted", "mismatched", "combined", "sibling"):
         def interrupt_review_write(path: Path, data: bytes) -> None:
             if f'"review_id":"{review_with_hold}"'.encode() in data:
                 raise PublicationError("interrupted after saving adapter review")
@@ -858,13 +865,22 @@ def test_execute_fan_holds_disputed_findings_across_resume(
             assert len(writer_calls) == 1
             assert diagnosis_requests == []
             return
-    if resume == "combined":
+    narrowed_review_refs: tuple[ArtifactRef, ...] = ()
+    if resume in ("combined", "sibling"):
         subset = _execute(narrowed, **kwargs)
         assert subset.fan_next_step == "hold"
         assert subset.remediation_request_ref is None
         assert tuple(ref.role for ref in subset.stop_evidence_refs) == ("review",)
+        narrowed_review_refs = subset.stop_evidence_refs
+        assert subset.completed_curds == narrowed_ids
+        assert tuple(ref.artifact_id for ref in subset.execution_result_refs) == tuple(
+            f"cook-request/result/{curd_id}" for curd_id in narrowed_ids
+        )
+        if sibling_resume:
+            review_ids.append("cook-plan/revision/1/result/3/review/1")
+            fixture["coverage"] = attrs.evolve(fixture["coverage"], curd_ids=("root", "leaf", "sibling"))
         assert [item.review_id for item in review_requests] == review_ids
-        assert len(writer_calls) == 2
+        assert len(writer_calls) == len(review_ids) - int(scope_id == "postmerge")
         assert diagnosis_requests == []
     result = _execute(fixture, **kwargs)
     symptoms = [item.symptom for item in diagnosis_requests]
@@ -878,6 +894,8 @@ def test_execute_fan_holds_disputed_findings_across_resume(
     assert summary.result == "blocked"
     assert summary.applied_count == int(mixed)
     (review_ref,) = (ref for ref in result.stop_evidence_refs if ref.role == "review")
+    if sibling_resume:
+        assert narrowed_review_refs == (review_ref,)
     raw = Path(urlsplit(review_ref.uri).path).read_bytes()
     typed_review = cast(ReviewResult, validate_contract(raw, ReviewResult, _version(ReviewResult)).value)
     held_finding = typed_review.findings[0]
@@ -891,8 +909,9 @@ def test_execute_fan_holds_disputed_findings_across_resume(
     assert receipt.disputed_finding_keys == (finding_key(held_finding),)
     assert receipt.review_ref == review_ref
     assert typed_review.event_identity is not None
+    held_request = next(request for request in review_requests if request.review_id == review_with_hold)
     assert typed_review.event_identity.expected_request == (
-        f"sha256:{hashlib.sha256(canonical_bytes(review_requests[-1])).hexdigest()}"
+        f"sha256:{hashlib.sha256(canonical_bytes(held_request)).hexdigest()}"
     )
 
     cure_writers = [call for call in writer_calls if "confirmed_diagnosis" in call]
@@ -914,7 +933,7 @@ def test_execute_fan_holds_disputed_findings_across_resume(
     assert resumed.stop_evidence_refs == result.stop_evidence_refs
     assert resumed.remediation_state_refs == result.remediation_state_refs
     assert (len(writer_calls), [item.review_id for item in review_requests], len(diagnosis_requests)) == (
-        (1 if scope_id == "root" else 2) + int(mixed), review_ids, int(mixed)
+        (1 if scope_id == "root" else 2) + int(mixed) + int(sibling_resume), review_ids, int(mixed)
     )
 
     if resume == "narrowed":
