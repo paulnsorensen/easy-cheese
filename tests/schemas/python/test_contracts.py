@@ -492,6 +492,44 @@ def test_landing_layer_errors_accepts_a_name_that_one_stack_can_order(
     assert landing_layer_errors(_shared(*pair), Landing(shape=shape, layers=layers)) == ()
 
 
+@pytest.mark.parametrize(
+    ("shape", "layers"),
+    [
+        (FLAT, [["seed", "left"], ["right", "last"]]),
+        (FLAT, [["right", "last"], ["seed", "left"]]),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]]),
+        (DIAMOND, [["seed"], ["left"], ["right"], ["last"]]),
+    ],
+)
+def test_landing_layer_errors_flags_a_dependency_between_separate_prs(
+    shape: LandingShape, layers: list[list[str]]
+) -> None:
+    needs_left = plan(_curd("seed"), _curd("left"), _curd("right", "left"), _curd("last"))
+
+    assert landing_layer_errors(needs_left, Landing(shape=shape, layers=layers)) == (
+        "landing-layer-split-dependency curd 'right' depends on 'left', "
+        + f"but {shape.value} puts them in pull requests that do not build on each other",
+    )
+
+
+@pytest.mark.parametrize(
+    ("shape", "layers"),
+    [
+        (FLAT, [["seed", "left", "right", "last"]]),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]]),
+        (LandingShape.STACKED_LINEAR, [["seed"], ["left"], ["right"], ["last"]]),
+    ],
+)
+def test_landing_layer_errors_accepts_a_dependency_on_a_pr_below(
+    shape: LandingShape, layers: list[list[str]]
+) -> None:
+    joined = plan(
+        _curd("seed"), _curd("left", "seed"), _curd("right", "seed"), _curd("last", "left", "right")
+    )
+
+    assert landing_layer_errors(joined, Landing(shape=shape, layers=layers)) == ()
+
+
 def test_parse_landing_mapping_reports_every_unknown_key_once() -> None:
     with pytest.raises(ValueError) as info:
         _ = parse_landing_mapping({"shape": "single", "extra": 1, "bogus": 2})

@@ -293,3 +293,19 @@ def test_separate_pull_requests_that_write_one_name_are_refused_before_any_write
         _ = host.run(started.append)
 
     assert started == []
+
+
+def test_a_dependency_between_separate_pull_requests_is_refused_before_any_writer(
+    tmp_path: Path,
+) -> None:
+    """`tail` needs a name that `top` creates, so it cannot start from the trunk."""
+    host = _layered_host(tmp_path)
+    _land(host, "orthogonal_flat", [["low", "top"], ["tail"]])
+    started: list[object] = []
+
+    with pytest.raises(
+        ContractValidationError, match="landing-layer-split-dependency curd 'tail' depends on 'top'"
+    ):
+        _ = host.run(started.append)
+
+    assert started == []

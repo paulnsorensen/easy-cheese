@@ -942,13 +942,14 @@ def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
 
     Reads the declared ``dependencies`` and ``exclusions``, never final-state
     behavior. Empty ``landing.layers`` means the spec named no layers and yields
-    no errors. Each error starts with one of four tokens:
+    no errors. Each error starts with one of five tokens:
     ``landing-layer-unknown-curd`` (a layer names a curd the plan lacks),
     ``landing-layer-missing-curd`` (a plan curd appears in no layer),
-    ``landing-layer-order`` (a curd depends on a curd in a later layer), or
-    ``landing-layer-shared-write`` (two curds write one name, but land in pull
-    requests that do not build on each other). ``Landing`` already forbids a curd
-    id in two layers, so the first layer that names an id is the only one.
+    ``landing-layer-order`` (a curd depends on a curd in a later layer),
+    ``landing-layer-split-dependency`` (a curd depends on a curd in a pull request
+    that its own does not build on), or ``landing-layer-shared-write`` (two curds
+    write one name, but land in such pull requests). ``Landing`` already forbids a
+    curd id in two layers, so the first layer that names an id is the only one.
     """
     if not landing.layers:
         return ()
@@ -962,6 +963,7 @@ def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
                 unknown_errors.append(
                     f"landing-layer-unknown-curd landing.layers names unknown curd {curd_id!r}"
                 )
+    apart = f"but {landing.shape.value} puts them in pull requests that do not build on each other"
     missing_errors: list[str] = []
     order_errors: list[str] = []
     for curd in plan.curds:
@@ -973,15 +975,21 @@ def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
             continue
         for dependency in curd.dependencies:
             layer_of_dependency = layer_index.get(dependency)
-            if layer_of_dependency is not None and layer_of_dependency > layer_of_curd:
+            if layer_of_dependency is None:
+                continue
+            if _land_apart(landing, layer_of_curd, layer_of_dependency):
+                order_errors.append(
+                    f"landing-layer-split-dependency curd {curd.curd_id!r} depends on "
+                    + f"{dependency!r}, {apart}"
+                )
+            elif layer_of_dependency > layer_of_curd:
                 order_errors.append(
                     f"landing-layer-order curd {curd.curd_id!r} in layer {layer_of_curd + 1} "
                     + f"depends on {dependency!r} in layer {layer_of_dependency + 1}"
                 )
     shared_errors = [
         f"landing-layer-shared-write curds {item.curd_id!r} and {item.other_curd_id!r} both "
-        + f"write {item.name!r}, but {landing.shape.value} puts them in pull requests "
-        + "that do not build on each other"
+        + f"write {item.name!r}, {apart}"
         for item in plan.exclusions
         if item.curd_id in layer_index
         and item.other_curd_id in layer_index

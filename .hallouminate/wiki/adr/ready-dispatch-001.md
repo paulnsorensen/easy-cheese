@@ -28,6 +28,7 @@ The order is the longest remaining chain, then the most exclusions, then plan or
 When the spec lands the plan as a stack, two curds that write one name run in layer order.
 The upper curd waits for the merge of the lower one, because the lower pull request must not hold code of the upper one.
 Cook refuses a plan whose shape puts two such curds in pull requests side by side.[^landing]
+It also refuses a dependency between two such pull requests, because neither one holds the code of the other.
 This covers declared names only. An undeclared overlap can still put the layers in the wrong order, and Plate then publishes one pull request and says why.
 
 The method doubles the unpredicted edits of the same place, so one merge turn guards each merge.[^guard]
