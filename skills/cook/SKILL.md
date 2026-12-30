@@ -113,10 +113,10 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 
 ## Fan pathway
 
-Plan for the stated host. Start all ready curds in one message, at most four at a time, one worktree each.
-When one ends, merge it alone (compare, combine, check, merge), then at once start what became ready.
-Send a refused curd back at most twice; ask the user on the third refusal.
-If the host cannot learn that one sub-agent ended, run waves. Without parallel agents or separate worktrees, run sequentially in plan order. Say why once.
+Start all ready curds in one message, at most four, one worktree each.
+As each ends, merge it (compare, combine, check, merge) and start what is ready.
+On a third refusal, ask the user.
+If the host cannot see one agent end, run waves; if it runs one, use plan order. Say why once.
 Read [the pathway](references/fan-pathway.md).
 
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
@@ -124,7 +124,7 @@ Read [the pathway](references/fan-pathway.md).
 **Curded.** Require a bound `spec_ref`, `planner_result_ref`, `plan_ref`, and exact `MoldCookCoverage` from a ready Mold finalization. The host validates them before `execute_bound_plan` dispatches any writer.
 Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the fan state machine until clean, stalled, or blocked.
 Each curd's Cook loop runs its own Press loop.
-After the last merge, run Cook's integrated acceptance check on the merged tip.
+Then run the integrated acceptance check on the merged tip.
 No global post-merge Press runs.
 Incomplete fan work never emits `next: press`; stalls route to Mold remediation planning.
 

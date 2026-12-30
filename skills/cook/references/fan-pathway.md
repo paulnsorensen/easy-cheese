@@ -403,6 +403,7 @@ Put the cause in the new brief: both curds and the shared name, or the failed ch
 Cook, Press and Age then run again for that curd.
 The limit is two reworks for each curd, for either cause.
 On the third refusal, stop the curd and the curds that depend on it, let the others finish, and ask the user what to do.
+Ask as [`ask-user-question.md`](../../cheese/references/ask-user-question.md) defines.
 Report every rework, because a rework can hide a fault in the curd that merged first.
 
 ## Recovery and aggregate gates

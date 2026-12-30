@@ -359,7 +359,7 @@ def test_a_host_starts_ready_curds_without_waiting_for_the_others() -> None:
 
     assert "put one spawn call for each ready curd in one message" in ready
     assert "When one curd ends, merge it in the merge turn, then at once start each curd that is now ready." in ready
-    assert "then at once start what became ready" in skill
+    assert "As each ends, merge it (compare, combine, check, merge) and start what is ready." in skill
     for text in (_read(REFERENCES / "fan-pathway.md"), skill):
         assert "before the next wave" not in text
         assert "barrier" not in text
