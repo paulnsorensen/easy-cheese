@@ -158,8 +158,7 @@ class _Journal:
             )
 
 
-@pytest.fixture(name="watched")
-def _watched(monkeypatch: pytest.MonkeyPatch) -> _Journal:  # pyright: ignore[reportUnusedFunction]
+def _watch_journal(monkeypatch: pytest.MonkeyPatch) -> _Journal:
     journal = _Journal()
 
     def watching(path: Path, content: bytes) -> None:
@@ -1100,8 +1099,9 @@ def test_a_combine_that_leaves_out_merged_code_stops_the_run(tmp_path: Path) -> 
 
 @pytest.mark.parametrize("other", ["changed-and-merged", "changed-and-running", "declared"])
 def test_an_undeclared_shared_symbol_stops_the_merge(
-    tmp_path: Path, watched: _Journal, other: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, other: str
 ) -> None:
+    watched = _watch_journal(monkeypatch)
     left = _curd("left")
     if other == "declared":
         left = attrs.evolve(left, writes=(SymbolWrite("src/shared.py#one", SymbolState.EXISTING),))
@@ -1227,8 +1227,9 @@ def test_a_check_that_raises_is_not_a_failed_check(tmp_path: Path) -> None:
 
 
 def test_the_third_refusal_asks_the_user_after_an_interruption(
-    tmp_path: Path, watched: _Journal
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    watched = _watch_journal(monkeypatch)
     others = ("a", "b", "c")
     host = _Host.build(
         tmp_path, *map(_curd, others), _curd("right"), _curd("after", dependencies=("right",)),

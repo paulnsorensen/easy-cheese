@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
+import pytest
 from easy_cheese_schemas import canonical_bytes
 from easy_cheese_schemas.contracts import (
     CurdPlan,
@@ -35,9 +36,8 @@ from tests.python.test_cook_execution import (
 from tests.python.test_cook_parallel_waves import (
     TIMEOUT,
     _Host,  # pyright: ignore[reportPrivateUsage]
-    _Journal,  # pyright: ignore[reportPrivateUsage]
     _set_function,  # pyright: ignore[reportPrivateUsage]
-    _watched,  # noqa: F401 # pyright: ignore[reportPrivateUsage, reportUnusedImport]
+    _watch_journal,  # pyright: ignore[reportPrivateUsage]
 )
 
 MOLD = Path(__file__).resolve().parents[2] / "skills/mold/scripts/mold.pyz"
@@ -116,8 +116,9 @@ def _approve(host: _Host, planner: PlannerResult) -> CurdPlan:
 
 
 def test_a_planned_change_runs_without_waiting_for_a_slow_curd(
-    tmp_path: Path, watched: _Journal
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    watched = _watch_journal(monkeypatch)
     host = _Host.build(tmp_path, _curd("unplanned"))
     host.add_shared("load", "save")
     plan = _approve(host, _normalize(tmp_path / "plan", host.repo, [
