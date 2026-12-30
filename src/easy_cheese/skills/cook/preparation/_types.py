@@ -9,7 +9,7 @@ import attrs
 from easy_cheese_schemas import ArtifactRef, PlannerUncertainty
 from easy_cheese_schemas.mold_cook import MoldCookCoverage
 from easy_cheese.shared import workflow
-from easy_cheese.shared.fanout.run_fan import ScopeRemediationSummary
+from easy_cheese.shared.fanout.run_fan import RunEvent, ScopeRemediationSummary
 
 
 @attrs.define(frozen=True)
@@ -33,3 +33,7 @@ class CookExecutionOutcome:
     scope_summaries: Mapping[str, ScopeRemediationSummary] = attrs.field(
         factory=dict[str, ScopeRemediationSummary]
     )
+    reworks: tuple[RunEvent, ...] = ()
+    """Every refused merge, in the order in which it happened."""
+    user_questions: tuple[str, ...] = ()
+    """What the user must decide about each curd that Cook stopped."""

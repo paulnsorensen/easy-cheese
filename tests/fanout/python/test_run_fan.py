@@ -6,6 +6,7 @@ cover AC-9..14 and AC-19..21.
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast, get_args
@@ -54,7 +55,7 @@ from easy_cheese_schemas import (
 
 from easy_cheese.shared.fanout import remediation
 from easy_cheese.shared.fanout import run_fan as run_fan_module
-from easy_cheese.shared.fanout.scheduler import WaveDecision
+from easy_cheese.shared.fanout.scheduler import ReadyDecision, WaitingCurd
 from easy_cheese.shared.remediation_artifacts import path_component
 from easy_cheese.shared.fanout.remediation_store import (
     StateStoreError,
@@ -77,6 +78,9 @@ from easy_cheese.shared.fanout.run_fan import (
     FanExecutionOutcome,
     RemediationEventContext,
     ReviewDispatchOutcome,
+    RunEvent,
+    RunEventKind,
+    RunHistory,
     run_fan,
 )
 from easy_cheese.shared.fanout.run_fan import (  # private helpers under test
@@ -1233,15 +1237,127 @@ class TestRecording:
         ]
 
     def test_stuck_schedule_raises(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        # L1: a wave with only waiting curds is an error, never a silent stop.
+        # L1: a run with only waiting curds is an error, never a silent stop.
         plan = _plan(_curd("a"))
-        stuck = WaveDecision(ready=(), blocked=(), remaining=("a",), complete=False)
-        def stuck_schedule(*_args: object, **_kwargs: object) -> WaveDecision:
+        stuck = ReadyDecision(ready=(), blocked=(), waiting=(WaitingCurd("a", "needs b"),))
+        def stuck_schedule(*_args: object, **_kwargs: object) -> ReadyDecision:
             return stuck
 
-        monkeypatch.setattr(run_fan_module, "schedule_wave", stuck_schedule)
-        with pytest.raises(RuntimeError, match="no schedulable curd.*: a"):
+        monkeypatch.setattr(run_fan_module, "next_ready", stuck_schedule)
+        with pytest.raises(RuntimeError, match="no schedulable curd.*: a needs b"):
             _ = run_fan(plan, _context(tmp_path, lambda _scope, _round: _clean_review()))
+
+
+class _Merges:
+    """A host merge turn that refuses the listed attempts of a curd."""
+
+    def __init__(self, refused: dict[str, int] | None = None) -> None:
+        self.history: RunHistory = RunHistory()
+        self.refused: dict[str, int] = refused or {}
+        self.merged: dict[str, threading.Event] = {
+            name: threading.Event() for name in ("a", "b", "c", "d")
+        }
+
+    def start(self, curd: SemanticCurd) -> None:
+        self.history.events.append(RunEvent(RunEventKind.START, curd.curd_id))
+
+    def merge(self, curd: SemanticCurd) -> RunEvent | None:
+        done = len(self.history.of(RunEventKind.REWORK, curd.curd_id))
+        if done < self.refused.get(curd.curd_id, 0):
+            event = RunEvent(
+                RunEventKind.REWORK, curd.curd_id, reason=f"check {done + 1} failed"
+            )
+            self.history.events.append(event)
+            return event
+        self.history.events.append(RunEvent(RunEventKind.MERGE, curd.curd_id))
+        self.merged[curd.curd_id].set()
+        return None
+
+    def bind(self, context: FanContext) -> FanContext:
+        return attrs.evolve(
+            context, history=self.history, start=self.start, merge=self.merge
+        )
+
+    def log(self) -> list[tuple[str, str]]:
+        return [(event.kind.value, event.curd_id) for event in self.history.events]
+
+
+class TestReadyDispatch:
+    def test_a_dependent_starts_while_a_slow_curd_runs(self, tmp_path: Path) -> None:
+        plan = _plan(_curd("a"), _curd("b"), _curd("c", ("b",)))
+        merges = _Merges()
+
+        def cook(curd: SemanticCurd) -> CurdResult:
+            # `a` ends only after `c`, which needs `b`, is merged.
+            if curd.curd_id == "a":
+                assert merges.merged["c"].wait(20.0), "c did not start beside a"
+            return _passed_cook(curd)
+
+        outcome = run_fan(plan, merges.bind(
+            _context(tmp_path, lambda _s, _r: _clean_review(), cook=cook)
+        ))
+
+        assert outcome.next_step == "done"
+        log = merges.log()
+        assert log.index(("start", "c")) == log.index(("merge", "b")) + 1
+        assert log[-1] == ("merge", "a")
+        assert [item.source_curd_ref.curd_id for item in outcome.results] == ["a", "b", "c"]
+
+    def test_a_redo_clears_the_state_of_the_refused_attempt(self, tmp_path: Path) -> None:
+        plan = _plan(_curd("a"))
+        merges = _Merges({"a": 2})
+        rounds: list[int] = []
+        reviews: list[int] = []
+        states: list[bool] = []
+        state = scope_state_path(tmp_path, _curd_scope("run-1", plan, "a"))
+
+        def cook(curd: SemanticCurd) -> CurdResult:
+            states.append(state.exists())
+            return _passed_cook(curd)
+
+        def press(_curd: SemanticCurd, request: PressRequest) -> PressRoundResult:
+            rounds.append(request.round_number)
+            return _GREEN
+
+        def age(scope: RemediationScopeKey, review_round: int) -> ReviewResult:
+            if scope.scope_kind is RemediationScopeKind.CURD:
+                reviews.append(review_round)
+            return _clean_review()
+
+        outcome = run_fan(plan, merges.bind(_context(tmp_path, age, cook=cook, press=press)))
+
+        assert outcome.next_step == "done"
+        assert states == [False, False, False]
+        assert rounds == reviews == [1, 1, 1]
+        assert [event.reason for event in outcome.reworks] == ["check 1 failed", "check 2 failed"]
+        assert outcome.user_questions == ()
+
+    def test_the_third_refusal_stops_the_curd_and_its_dependents(self, tmp_path: Path) -> None:
+        plan = _plan(_curd("a"), _curd("b", ("a",)), _curd("c"))
+        merges = _Merges({"a": 3})
+        cooked: list[str] = []
+
+        def cook(curd: SemanticCurd) -> CurdResult:
+            cooked.append(curd.curd_id)
+            return _passed_cook(curd)
+
+        context = merges.bind(_context(tmp_path, lambda _s, _r: _clean_review(), cook=cook))
+        outcome = run_fan(plan, context)
+
+        assert sorted(cooked) == ["a", "a", "a", "c"]
+        assert [item.disposition for item in outcome.results] == [
+            CurdDisposition.BLOCKED, CurdDisposition.BLOCKED, CurdDisposition.PASSED,
+        ]
+        assert outcome.results[1].unresolved_work == ("a",)
+        assert outcome.next_step == "mold"
+        (question,) = outcome.user_questions
+        assert "curd a" in question and "check 3 failed" in question
+
+        # A resume keeps the count, so it neither cooks nor merges the curd again.
+        kept = {item.source_curd_ref.curd_id: item for item in outcome.results[2:]}
+        resumed = run_fan(plan, context, results=kept)
+        assert sorted(cooked) == ["a", "a", "a", "c"]
+        assert resumed.user_questions == outcome.user_questions
 
 
 class TestRunLock:

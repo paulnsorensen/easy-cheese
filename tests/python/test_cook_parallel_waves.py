@@ -1,4 +1,4 @@
-"""Acceptance checks for Cook waves whose ready curds run at the same time.
+"""Acceptance checks for Cook runs whose ready curds run at the same time.
 
 Every run goes through ``execute_bound_plan`` with real Git worktrees. Barriers
 and events order the threads, so no check depends on elapsed time. A timeout
@@ -7,7 +7,9 @@ only ends a run that would otherwise hang.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import subprocess
 import threading
 from collections.abc import Mapping
@@ -19,19 +21,24 @@ from urllib.request import url2pathname
 import attrs
 import pytest
 
-import fromargs
-
 import easy_cheese.shared.workflow as workflow
 from easy_cheese.shared import worktree
 from easy_cheese.shared.fanout.acceptance_types import (
+    AcceptanceCheckResult,
     PressOutcome,
     PressRequest,
     PressRoundResult,
 )
-from easy_cheese.shared.fanout.run_fan import MAX_PARALLEL_CURDS, PressDispatcher
+from easy_cheese.shared.fanout.run_fan import (
+    AcceptanceChecker,
+    PressDispatcher,
+)
+from easy_cheese.shared.fanout.scheduler import MAX_PARALLEL_CURDS
+from easy_cheese.shared.publication import atomic_write
 from easy_cheese.shared.remediation_artifacts import path_component
 from easy_cheese.skills.cook import execute_bound_plan
-from easy_cheese.skills.cook.preparation import CookExecutionOutcome
+from easy_cheese.skills.cook.preparation import CookExecutionOutcome, fan_execute
+from easy_cheese_schemas import canonical_bytes
 from easy_cheese_schemas.contracts import (
     Criterion,
     CriterionDisposition,
@@ -42,6 +49,8 @@ from easy_cheese_schemas.contracts import (
     EvidenceKind,
     EvidenceRef,
     FixCostNow,
+    RemediationScopeKey,
+    RemediationScopeKind,
     ReviewDimension,
     ReviewDisposition,
     ReviewFindingWriterView,
@@ -49,6 +58,8 @@ from easy_cheese_schemas.contracts import (
     ReviewResultWriterView,
     ReviewSeverity,
     SemanticCurd,
+    SymbolState,
+    SymbolWrite,
 )
 from easy_cheese_schemas.schema_runtime import ContractValidationError
 from tests.python.test_cook_execution import (
@@ -71,7 +82,7 @@ RUN_ID = "cook-plan-cook-request"
 
 
 class _HostCrash(BaseException):
-    """Stands in for a host that dies while a wave runs."""
+    """Stands in for a host that dies during a run."""
 
 
 def _curd_id(context: Mapping[str, object]) -> str:
@@ -93,6 +104,7 @@ class _Worktrees:
 
     repo: Path
     integrated: list[str] = attrs.field(factory=list)
+    merged: dict[str, threading.Event] = attrs.field(factory=dict)
 
     def open(self, curd: SemanticCurd) -> Path:
         path = self.repo / ".claude" / "worktrees" / f"agent-{curd.curd_id}"
@@ -100,13 +112,63 @@ class _Worktrees:
             _ = worktree.create(curd.curd_id, "main", repo=str(self.repo))
         return path
 
+    def restart(self, curd: SemanticCurd) -> Path:
+        path = f".claude/worktrees/agent-{curd.curd_id}"
+        if (self.repo / path).exists():
+            worktree.teardown(
+                path, f"worktree-agent-{curd.curd_id}", repo=str(self.repo)
+            )
+        return self.open(curd)
+
+    def combine(self, curd: SemanticCurd, checkout: Path) -> None:
+        assert checkout == self.path(curd.curd_id).resolve()
+        _git(checkout, "merge", "--no-edit", "main")
+
     def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
-        expected = self.open(curd).resolve()
-        assert checkout == expected
-        _ = worktree.harvest(
-            f"worktree-agent-{curd.curd_id}", "main", repo=str(self.repo)
-        )
+        assert checkout == self.path(curd.curd_id).resolve()
+        _git(self.repo, "merge", "--ff-only", f"worktree-agent-{curd.curd_id}")
         self.integrated.append(curd.curd_id)
+        self.after_merge(curd.curd_id).set()
+
+    def path(self, curd_id: str) -> Path:
+        return self.repo / ".claude" / "worktrees" / f"agent-{curd_id}"
+
+    def after_merge(self, curd_id: str) -> threading.Event:
+        """Return the event that the merge of ``curd_id`` sets."""
+        return self.merged.setdefault(curd_id, threading.Event())
+
+
+@attrs.define
+class _Journal:
+    """Watch the real journal writes, so that a test can wait for a refusal."""
+
+    changed: threading.Condition = attrs.field(factory=threading.Condition)
+    reworks: int = 0
+
+    def note(self, content: bytes) -> None:
+        payload = cast("dict[str, list[dict[str, object]]]", json.loads(content))
+        with self.changed:
+            self.reworks = sum(item["kind"] == "rework" for item in payload.get("events", []))
+            self.changed.notify_all()
+
+    def await_reworks(self, count: int) -> None:
+        with self.changed:
+            assert self.changed.wait_for(lambda: self.reworks >= count, TIMEOUT), (
+                f"the run journal holds {self.reworks} refusals, not {count}"
+            )
+
+
+@pytest.fixture(name="watched")
+def _watched(monkeypatch: pytest.MonkeyPatch) -> _Journal:  # pyright: ignore[reportUnusedFunction]
+    journal = _Journal()
+
+    def watching(path: Path, content: bytes) -> None:
+        atomic_write(path, content)
+        if path.name == f"{path_component(RUN_ID)}.json":
+            journal.note(content)
+
+    monkeypatch.setattr(fan_execute, "atomic_write", watching)
+    return journal
 
 
 def _commit_writer(context: Mapping[str, object]) -> CurdResultWriterView:
@@ -125,6 +187,17 @@ def _commit_writer(context: Mapping[str, object]) -> CurdResultWriterView:
             DeliverableWriterView(f"{curd_id}-result", relative, "text/x-python"),
         ),
     )
+
+
+def _set_function(checkout: Path, name: str, value: str) -> None:
+    """Change and commit one function of ``src/shared.py``."""
+    path = checkout / "src" / "shared.py"
+    text, count = re.subn(
+        rf"(def {name}\(\):\n    return ).*", rf"\g<1>{value!r}", path.read_text(encoding="utf-8")
+    )
+    assert count == 1
+    _ = path.write_text(text, encoding="utf-8")
+    _git(checkout, "commit", "-am", f"change {name}")
 
 
 @attrs.define
@@ -171,6 +244,7 @@ class _Host:
         diagnosis: workflow.DiagnosisDispatch = _diagnosis,
         press: PressDispatcher = _green_press,
         isolated: bool = True,
+        acceptance: AcceptanceChecker | None = None,
     ) -> CookExecutionOutcome:
         return execute_bound_plan(
             request_id="cook-request",
@@ -183,7 +257,7 @@ class _Host:
             dispatch_writer=writer,
             dispatch_review=review,
             dispatch_diagnosis=diagnosis,
-            dispatch_acceptance=_passing_acceptance(self.evidence),
+            dispatch_acceptance=acceptance or _passing_acceptance(self.evidence),
             dispatch_press=press,
             evidence={"result.txt": self.evidence},
             curd_checkouts=self.checkouts if isolated else None,
@@ -200,6 +274,26 @@ class _Host:
             for item in payload["results"]
         ]
 
+    def events(self) -> list[tuple[str, str]]:
+        """Return the recorded starts, merges and reworks in order."""
+        path = self.root / "execution" / f"{path_component(RUN_ID)}.json"
+        payload = cast("dict[str, list[dict[str, str]]]", json.loads(path.read_bytes()))
+        return [(item["kind"], item["curd_id"]) for item in payload["events"]]
+
+    def add_shared(self, *functions: str) -> None:
+        """Commit a source file whose functions every curd can change."""
+        path = self.repo / "src" / "shared.py"
+        path.parent.mkdir(exist_ok=True)
+        text = "\n\n".join(f"def {name}():\n    return 'base'\n\n\n" for name in functions)
+        _ = path.write_text(text, encoding="utf-8")
+        _git(self.repo, "add", "src/shared.py")
+        _git(self.repo, "commit", "-m", "add shared")
+
+    def shared(self) -> dict[str, str]:
+        """Return what each function of the merged ``src/shared.py`` returns."""
+        text = (self.repo / "src" / "shared.py").read_text(encoding="utf-8")
+        return dict(re.findall(r"def (\w+)\(\):\n    return '(\w+)'", text))
+
     def manifest_ids(self) -> list[str]:
         path = self.root / "execution" / f"{path_component(RUN_ID)}-manifest.json"
         payload = cast("dict[str, list[dict[str, str]]]", json.loads(path.read_bytes()))
@@ -214,7 +308,7 @@ class _Host:
         return {Path(line).stem for line in listed.splitlines()}
 
 
-def test_ready_curds_of_one_wave_overlap(tmp_path: Path) -> None:
+def test_ready_curds_overlap(tmp_path: Path) -> None:
     host = _Host.build(tmp_path, _curd("left"), _curd("right"))
     meeting = threading.Barrier(2)
     roots: dict[str, object] = {}
@@ -232,7 +326,7 @@ def test_ready_curds_of_one_wave_overlap(tmp_path: Path) -> None:
     assert host.sources() == {"left", "right"}
 
 
-def test_dependents_start_after_their_prerequisites_are_integrated(tmp_path: Path) -> None:
+def test_dependents_start_after_their_prerequisites_are_merged(tmp_path: Path) -> None:
     host = _Host.build(
         tmp_path, _curd("join", dependencies=("left", "right")), _curd("left"), _curd("right"),
     )
@@ -247,7 +341,11 @@ def test_dependents_start_after_their_prerequisites_are_integrated(tmp_path: Pat
 
     assert result.fan_next_step == "done"
     assert seen == {"left": set(), "right": set(), "join": {"left", "right"}}
-    assert host.checkouts.integrated == ["left", "right", "join"]
+    assert host.checkouts.integrated[-1] == "join"
+    events = host.events()
+    assert events.index(("start", "join")) > max(
+        events.index(("merge", "left")), events.index(("merge", "right"))
+    )
 
 
 def test_a_failed_curd_blocks_only_its_dependents(tmp_path: Path) -> None:
@@ -299,17 +397,19 @@ def test_a_host_bug_keeps_the_finished_sibling_for_resume(tmp_path: Path) -> Non
         _ = host.run(writer, press=press)
 
     assert host.journal() == [("buggy", "passed"), ("steady", "passed")]
-    assert host.checkouts.integrated == []
+    assert "buggy" not in host.checkouts.integrated
 
     resumed = host.run(writer)
 
     assert resumed.fan_next_step == "done"
     assert sorted(cooked) == ["buggy", "join", "steady"]
-    assert host.checkouts.integrated == ["buggy", "steady", "join"]
+    integrated = host.checkouts.integrated
+    assert sorted(integrated) == ["buggy", "join", "steady"]
+    assert integrated.index("steady") < integrated.index("join")
     assert host.sources() == {"buggy", "steady", "join"}
 
 
-def test_resume_after_a_partial_wave_reviews_every_curd(tmp_path: Path) -> None:
+def test_resume_after_a_crash_reviews_every_curd(tmp_path: Path) -> None:
     host = _Host.build(tmp_path, _curd("kept"), _curd("lost"))
     meeting = threading.Barrier(2)
     contexts: list[Mapping[str, object]] = []
@@ -379,11 +479,12 @@ def test_a_resume_cannot_change_where_the_curds_write(
         assert host.sources() == {"kept", "lost", "join"}
 
 
-def test_a_resume_finishes_the_interrupted_wave_first(tmp_path: Path) -> None:
+def test_a_resume_starts_a_ready_curd_beside_the_interrupted_one(tmp_path: Path) -> None:
     host = _Host.build(
         tmp_path, _curd("kept"), _curd("lost"), _curd("join", dependencies=("kept",))
     )
     meeting = threading.Barrier(2)
+    join_started = threading.Event()
     seen: dict[str, set[str]] = {}
 
     def crashing(context: Mapping[str, object]) -> object:
@@ -395,13 +496,17 @@ def test_a_resume_finishes_the_interrupted_wave_first(tmp_path: Path) -> None:
     def writer(context: Mapping[str, object]) -> object:
         checkout = Path(cast(str, context["repository_root"]))
         seen[_curd_id(context)] = {path.stem for path in checkout.glob("src/*.py")}
+        if _curd_id(context) == "join":
+            join_started.set()
+        else:
+            _await(join_started)
         return _commit_writer(context)
 
     with pytest.raises(_HostCrash):
         _ = host.run(crashing)
 
     assert host.run(writer).fan_next_step == "done"
-    assert seen == {"lost": set(), "join": {"kept", "lost"}}
+    assert seen == {"lost": set(), "join": {"kept"}}
 
 
 def test_the_callbacks_of_a_curd_can_find_its_checkout(tmp_path: Path) -> None:
@@ -498,6 +603,7 @@ def test_a_resume_of_one_curd_cannot_change_where_it_writes(
         _ = host.run(isolated=not isolated)
     assert host.checkouts.integrated == []
 
+
 def test_uncommitted_work_stops_the_run_until_it_is_committed(tmp_path: Path) -> None:
     host = _Host.build(tmp_path, _curd("left"), _curd("right"))
     # The guard must not depend on how the user configures `git status`.
@@ -506,6 +612,7 @@ def test_uncommitted_work_stops_the_run_until_it_is_committed(tmp_path: Path) ->
     def writer(context: Mapping[str, object]) -> object:
         view = _commit_writer(context)
         if _curd_id(context) == "right":
+            _await(host.checkouts.after_merge("left"))
             _git(Path(cast(str, context["repository_root"])), "reset", "HEAD~1")
         return view
 
@@ -618,7 +725,7 @@ def test_a_crash_after_the_merge_never_merges_twice(tmp_path: Path) -> None:
         _ = host.run()
     with pytest.raises(ContractValidationError, match="repository identity mismatch"):
         _ = host.run()
-    assert host.checkouts.integrated == ["first"]
+    assert len(host.checkouts.integrated) == 1
 
 
 def test_worktrees_inside_the_repository_do_not_stop_a_resume(tmp_path: Path) -> None:
@@ -648,22 +755,29 @@ def test_worktrees_inside_the_repository_do_not_stop_a_resume(tmp_path: Path) ->
     assert host.checkouts.integrated == ["done", "join"]
 
 
-def test_a_conflict_resolved_inside_integrate_finishes_the_run(tmp_path: Path) -> None:
+def test_a_conflict_is_resolved_in_the_checkout_before_the_checks(tmp_path: Path) -> None:
     host = _Host.build(
         tmp_path, _curd("left"), _curd("right"), _curd("join", dependencies=("right",))
     )
-    conflicts: list[str] = []
+    log: list[tuple[str, str]] = []
     crash = [True]
+    right_opened = threading.Event()
 
     class Resolving(_Worktrees):
         @override
-        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
-            try:
-                _Worktrees.integrate(self, curd, checkout)
-            except fromargs.CliError:
-                conflicts.append(curd.curd_id)
-                _git(self.repo, "cherry-pick", "-X", "theirs", f"worktree-agent-{curd.curd_id}")
-                self.integrated.append(curd.curd_id)
+        def combine(self, curd: SemanticCurd, checkout: Path) -> None:
+            with pytest.raises(subprocess.CalledProcessError):
+                _Worktrees.combine(self, curd, checkout)
+            log.append(("conflict", (checkout / "shared.txt").read_text(encoding="utf-8")[:7]))
+            _ = (checkout / "shared.txt").write_text("left and right\n", encoding="utf-8")
+            _git(checkout, "commit", "-am", "resolve")
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if scope.scope_kind is RemediationScopeKind.CURD:
+            text = (host.checkouts.path(scope.scope_id) / "shared.txt").read_text(encoding="utf-8")
+            log.append((f"check {scope.scope_id}", text))
+            assert "right" not in (host.repo / "shared.txt").read_text(encoding="utf-8")
+        return _passing_acceptance(host.evidence)(scope, round_number)
 
     def writer(context: Mapping[str, object]) -> object:
         checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
@@ -671,6 +785,11 @@ def test_a_conflict_resolved_inside_integrate_finishes_the_run(tmp_path: Path) -
             if crash.pop() if crash else False:
                 raise _HostCrash
             return _commit_writer(context)
+        if curd_id == "right":
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        else:
+            _await(right_opened)
         _ = (checkout / "shared.txt").write_text(f"{curd_id}\n", encoding="utf-8")
         _git(checkout, "add", "shared.txt")
         _git(checkout, "commit", "-m", f"share {curd_id}")
@@ -678,12 +797,12 @@ def test_a_conflict_resolved_inside_integrate_finishes_the_run(tmp_path: Path) -
 
     host.checkouts = Resolving(host.repo)
     with pytest.raises(_HostCrash):
-        _ = host.run(writer)
+        _ = host.run(writer, acceptance=acceptance)
 
-    assert host.run(writer).fan_next_step == "done"
-    assert conflicts == ["right"]
+    assert host.run(writer, acceptance=acceptance).fan_next_step == "done"
+    assert log == [("conflict", "<<<<<<<"), ("check right", "left and right\n")]
     assert host.checkouts.integrated == ["left", "right", "join"]
-    assert (host.repo / "shared.txt").read_text(encoding="utf-8") == "right\n"
+    assert (host.repo / "shared.txt").read_text(encoding="utf-8") == "left and right\n"
 
 
 def test_a_host_error_starts_no_queued_curd(tmp_path: Path) -> None:
@@ -712,7 +831,7 @@ def test_a_host_error_starts_no_queued_curd(tmp_path: Path) -> None:
     assert all(name in notes for name in names[1:MAX_PARALLEL_CURDS])
 
 
-def test_a_failed_integration_retries_only_that_curd(tmp_path: Path) -> None:
+def test_a_failed_merge_retries_only_that_curd(tmp_path: Path) -> None:
     host = _Host.build(tmp_path, _curd("first"), _curd("second"))
     attempts: list[str] = []
 
@@ -724,17 +843,22 @@ def test_a_failed_integration_retries_only_that_curd(tmp_path: Path) -> None:
                 raise RuntimeError("merge conflict")
             _Worktrees.integrate(self, curd, checkout)
 
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "second":
+            _await(host.checkouts.after_merge("first"))
+        return _commit_writer(context)
+
     host.checkouts = Flaky(host.repo)
     with pytest.raises(RuntimeError, match="merge conflict"):
-        _ = host.run()
-    result = host.run()
+        _ = host.run(writer)
+    result = host.run(writer)
 
     assert result.fan_next_step == "done"
     assert attempts == ["first", "second", "second"]
     assert host.sources() == {"first", "second"}
 
 
-def test_a_wide_wave_never_exceeds_the_limit(tmp_path: Path) -> None:
+def test_a_wide_plan_never_exceeds_the_limit(tmp_path: Path) -> None:
     host = _Host.build(tmp_path, *(_curd(f"c{index}") for index in range(MAX_PARALLEL_CURDS * 2)))
     meeting = threading.Barrier(MAX_PARALLEL_CURDS)
     lock = threading.Lock()
@@ -765,23 +889,18 @@ def test_records_follow_plan_order_when_curds_finish_in_any_order(
     tmp_path: Path, last: str
 ) -> None:
     host = _Host.build(tmp_path, _curd("left"), _curd("right"))
-    sibling_journaled = threading.Event()
+    first = "right" if last == "left" else "left"
 
     def writer(context: Mapping[str, object]) -> object:
         if _curd_id(context) == last:
-            _await(sibling_journaled)
+            _await(host.checkouts.after_merge(first))
         return _commit_writer(context)
 
-    def review(request: object) -> ReviewResultWriterView:
-        # Cook journals a passed curd before its first review.
-        sibling_journaled.set()
-        return _review(request)
-
-    result = host.run(writer, review=review)
+    result = host.run(writer)
 
     assert result.completed_curds == ("left", "right")
     assert host.journal() == [("left", "passed"), ("right", "passed")]
-    assert host.checkouts.integrated == ["left", "right"]
+    assert host.checkouts.integrated == [first, last]
     scopes = [cast("list[str]", json.loads(key))[2] for key in result.scope_summaries]
     assert scopes == ["left", "right", "postmerge"]
     assert [item for item in host.manifest_ids() if item.endswith("/state")] == [
@@ -868,3 +987,360 @@ def test_a_shared_checkout_runs_one_curd_at_a_time(tmp_path: Path) -> None:
 
     assert result.fan_next_step == "done"
     assert calls == [("left", True, False), ("right", True, False)]
+
+
+def test_merge_turns_never_overlap(tmp_path: Path) -> None:
+    names = ("one", "two", "three")
+    host = _Host.build(tmp_path, *map(_curd, names), _curd("join", dependencies=names))
+    meeting = threading.Barrier(len(names))
+    reviewed = {name: threading.Event() for name in (*names, "join")}
+    log: list[tuple[str, str]] = []
+
+    class Timed(_Worktrees):
+        @override
+        def combine(self, curd: SemanticCurd, checkout: Path) -> None:
+            log.append(("combine starts", curd.curd_id))
+            _Worktrees.combine(self, curd, checkout)
+            log.append(("combine ends", curd.curd_id))
+
+        @override
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            log.append(("merge starts", curd.curd_id))
+            # The other curds are done, so a second turn would start now.
+            for name in names:
+                _await(reviewed[name])
+            _Worktrees.integrate(self, curd, checkout)
+            log.append(("merge ends", curd.curd_id))
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "join":
+            log.append(("start", "join"))
+        else:
+            _ = meeting.wait(TIMEOUT)
+        return _commit_writer(context)
+
+    def review(request: object) -> ReviewResultWriterView:
+        reviewed[_reviewed_curd(request)].set()
+        return _review(request)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if scope.scope_kind is RemediationScopeKind.CURD:
+            log.append(("check", scope.scope_id))
+        return _passing_acceptance(host.evidence)(scope, round_number)
+
+    host.checkouts = Timed(host.repo)
+    assert host.run(writer, review=review, acceptance=acceptance).fan_next_step == "done"
+
+    first, second, third, join = host.checkouts.integrated
+    assert join == "join"
+    merge = ["merge starts", "merge ends"]
+    full = ["combine starts", "combine ends", "check", *merge]
+    assert log == [
+        *((step, first) for step in merge),
+        *((step, second) for step in full),
+        *((step, third) for step in full),
+        ("start", "join"),
+        *((step, "join") for step in merge),
+    ]
+
+
+def test_a_curd_is_checked_with_the_code_merged_since_it_opened(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened = threading.Event()
+    checks: list[tuple[str, set[str], set[str]]] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "right":
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        else:
+            _await(right_opened)
+        return _commit_writer(context)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if scope.scope_kind is RemediationScopeKind.CURD:
+            checkout = host.checkouts.path(scope.scope_id)
+            checks.append((
+                scope.scope_id, {path.stem for path in checkout.glob("src/*.py")}, host.sources()
+            ))
+        return _passing_acceptance(host.evidence)(scope, round_number)
+
+    assert host.run(writer, acceptance=acceptance).fan_next_step == "done"
+    assert checks == [("right", {"left", "right"}, {"left"})]
+    assert host.sources() == {"left", "right"}
+
+
+def test_a_combine_that_leaves_out_merged_code_stops_the_run(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened = threading.Event()
+
+    class Forgetful(_Worktrees):
+        @override
+        def combine(self, curd: SemanticCurd, checkout: Path) -> None:
+            return None
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "right":
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        else:
+            _await(right_opened)
+        return _commit_writer(context)
+
+    working = host.checkouts
+    host.checkouts = Forgetful(host.repo)
+    with pytest.raises(ContractValidationError, match="without the merged code"):
+        _ = host.run(writer)
+    assert host.sources() == {"left"}
+
+    host.checkouts = working
+    assert host.run(writer).fan_next_step == "done"
+    assert working.integrated == ["right"]
+
+
+@pytest.mark.parametrize("other", ["changed-and-merged", "changed-and-running", "declared"])
+def test_an_undeclared_shared_symbol_stops_the_merge(
+    tmp_path: Path, watched: _Journal, other: str
+) -> None:
+    left = _curd("left")
+    if other == "declared":
+        left = attrs.evolve(left, writes=(SymbolWrite("src/shared.py#one", SymbolState.EXISTING),))
+    host = _Host.build(tmp_path, left, _curd("right"))
+    host.add_shared("one", "two")
+    plan_path = Path(url2pathname(urlsplit(host.fixture["plan_ref"].uri).path))
+    approved = plan_path.read_bytes()
+    right_opened, left_changed = threading.Event(), threading.Event()
+    reworks: list[object] = []
+    presses: list[int] = []
+    reviews: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        if curd_id == "right":
+            reworks.append(context.get("rework"))
+            right_opened.set()
+            _await(left_changed)
+            if other == "changed-and-merged":
+                _await(host.checkouts.after_merge("left"))
+            _set_function(checkout, "one", f"right{len(reworks)}")
+            return _writer(context)
+        _await(right_opened)
+        if other == "declared":
+            _set_function(checkout, "two", "left")
+        else:
+            _set_function(checkout, "one", "left")
+        left_changed.set()
+        return _writer(context)
+
+    def press(curd: object, request: PressRequest) -> PressRoundResult:
+        if cast(SemanticCurd, curd).curd_id == "right":
+            presses.append(request.round_number)
+        elif other != "changed-and-merged":
+            watched.await_reworks(1)
+        return _green_press(curd, request)
+
+    def review(request: object) -> ReviewResultWriterView:
+        reviews.append(cast(ReviewRequest, request).coverage_targets[0])
+        return _review(request)
+
+    result = host.run(writer, press=press, review=review)
+
+    assert result.fan_next_step == "done"
+    (rework,) = result.reworks
+    assert (rework.curd_id, rework.other_curd_id, rework.names) == (
+        "right", "left", ("src/shared.py#one",)
+    )
+    assert all(name in rework.reason for name in ("right", "left", "src/shared.py#one"))
+    # The redo knows the cause, starts after the other curd, and keeps no old state.
+    assert reworks == [None, [rework.reason]]
+    ending = [("rework", "right"), ("merge", "left")]
+    assert host.events()[2:] == [
+        *(reversed(ending) if other == "changed-and-merged" else ending),
+        ("start", "right"), ("merge", "right"),
+    ]
+    assert presses == [1, 1]
+    assert reviews.count("right-criterion") == 2
+    assert host.shared()["one"] == "right2"
+    assert plan_path.read_bytes() == approved
+
+
+def test_a_failed_check_with_the_merged_code_sends_the_curd_back(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened = threading.Event()
+    reworks: list[object] = []
+    checks: list[tuple[str, int]] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "right":
+            reworks.append(context.get("rework"))
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        else:
+            _await(right_opened)
+        return _commit_writer(context)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if scope.scope_kind is not RemediationScopeKind.CURD:
+            return _passing_acceptance(host.evidence)(scope, round_number)
+        checks.append((scope.scope_id, round_number))
+        return AcceptanceCheckResult(
+            False, "baseline-1", new_failures=("joint-check",), evidence=(host.evidence,)
+        )
+
+    result = host.run(writer, acceptance=acceptance)
+
+    assert result.fan_next_step == "done"
+    (rework,) = result.reworks
+    assert (rework.curd_id, rework.other_curd_id) == ("right", None)
+    assert "joint-check" in rework.reason and "left" in rework.reason
+    assert reworks == [None, [rework.reason]]
+    # The redo opened after the merge of `left`, so nothing new needs a check.
+    assert checks == [("right", 1)]
+    assert host.events()[2:] == [
+        ("merge", "left"), ("rework", "right"), ("start", "right"), ("merge", "right"),
+    ]
+
+
+def test_a_check_that_raises_is_not_a_failed_check(tmp_path: Path) -> None:
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    right_opened = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        if _curd_id(context) == "right":
+            right_opened.set()
+            _await(host.checkouts.after_merge("left"))
+        else:
+            _await(right_opened)
+        return _commit_writer(context)
+
+    def acceptance(scope: RemediationScopeKey, round_number: int) -> AcceptanceCheckResult:
+        if scope.scope_kind is RemediationScopeKind.CURD:
+            raise RuntimeError("the test runner is gone")
+        return _passing_acceptance(host.evidence)(scope, round_number)
+
+    result = host.run(writer, acceptance=acceptance)
+
+    assert result.fan_next_step == "mold"
+    assert result.reworks == ()
+    assert host.journal() == [("left", "passed"), ("right", "blocked")]
+    assert host.sources() == {"left"}
+
+
+def test_the_third_refusal_asks_the_user_after_an_interruption(
+    tmp_path: Path, watched: _Journal
+) -> None:
+    others = ("a", "b", "c")
+    host = _Host.build(
+        tmp_path, *map(_curd, others), _curd("right"), _curd("after", dependencies=("right",)),
+    )
+    host.add_shared(*others)
+    committed = threading.Barrier(len(others) + 1)
+    interrupted = threading.Event()
+    cooked: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        cooked.append(curd_id)
+        if curd_id != "right":
+            _set_function(checkout, curd_id, curd_id)
+            _ = committed.wait(TIMEOUT)
+            return _writer(context)
+        attempt = len(cast("list[str]", context.get("rework", [])))
+        if attempt == 0:
+            _ = committed.wait(TIMEOUT)
+        _set_function(checkout, others[attempt], "right")
+        return _writer(context)
+
+    def press(curd: object, request: PressRequest) -> PressRoundResult:
+        curd_id = cast(SemanticCurd, curd).curd_id
+        if curd_id == "a":
+            watched.await_reworks(1)
+        elif curd_id in ("b", "c") and not interrupted.is_set():
+            watched.await_reworks(2)
+            raise _HostCrash
+        elif curd_id == "c":
+            watched.await_reworks(3)
+        return _green_press(curd, request)
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(writer, press=press)
+    assert host.events().count(("rework", "right")) == 2
+    interrupted.set()
+
+    result = host.run(writer, press=press)
+
+    assert result.fan_next_step == "mold"
+    assert [event.other_curd_id for event in result.reworks] == ["a", "b", "c"]
+    (question,) = result.user_questions
+    assert "curd right" in question
+    assert all(f"src/shared.py#{name}" in question for name in others)
+    assert host.journal() == [
+        ("a", "passed"), ("b", "passed"), ("c", "passed"), ("right", "blocked"),
+        ("after", "blocked"),
+    ]
+    assert host.shared() == {"a": "a", "b": "b", "c": "c"}
+    assert cooked.count("right") == 3 and "after" not in cooked
+
+    again = host.run(writer, press=press)
+
+    assert again.user_questions == result.user_questions
+    assert cooked.count("right") == 3
+
+
+def test_a_resume_repeats_no_merged_curd(tmp_path: Path) -> None:
+    host = _Host.build(
+        tmp_path, _curd("join", dependencies=("first",)), _curd("first"), _curd("last")
+    )
+    cooked: list[str] = []
+    interrupted = threading.Event()
+
+    def writer(context: Mapping[str, object]) -> object:
+        curd_id = _curd_id(context)
+        cooked.append(curd_id)
+        if curd_id != "first" and not interrupted.is_set():
+            _await(host.checkouts.after_merge("first"))
+            raise _HostCrash
+        return _commit_writer(context)
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(writer)
+    before = host.events()
+    assert before.count(("merge", "first")) == 1
+    assert host.journal() == [("first", "passed")]
+    interrupted.set()
+
+    result = host.run(writer)
+
+    after = host.events()
+    assert after[:len(before)] == before
+    assert ("start", "first") not in after[len(before):]
+    assert sorted(item for item in after if item[0] == "merge") == [
+        ("merge", "first"), ("merge", "join"), ("merge", "last"),
+    ]
+    assert cooked.count("first") == 1
+    assert result.completed_curds == ("join", "first", "last")
+    assert host.journal() == [("join", "passed"), ("first", "passed"), ("last", "passed")]
+
+
+def test_a_run_without_recorded_events_does_not_resume(tmp_path: Path) -> None:
+    """An older journal does not say which curds are merged."""
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"))
+    assert host.run().fan_next_step == "done"
+    execution = host.root / "execution"
+    path = execution / f"{path_component(RUN_ID)}.json"
+    payload = cast("dict[str, object]", json.loads(path.read_bytes()))
+    del payload["events"]
+    old = json.dumps(payload).encode()
+    _ = path.write_bytes(old)
+    manifest_path = execution / f"{path_component(RUN_ID)}-manifest.json"
+    manifest = cast("dict[str, object]", json.loads(manifest_path.read_bytes()))
+    references = cast("list[dict[str, object]]", manifest["references"])
+    for reference in references:
+        if reference["artifact_id"] == f"{RUN_ID}/results":
+            reference["digest"] = f"sha256:{hashlib.sha256(old).hexdigest()}"
+            reference["size_bytes"] = len(old)
+    manifest["commit_marker"] = hashlib.sha256(canonical_bytes(references)).hexdigest()
+    _ = manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ContractValidationError, match="predates the run events"):
+        _ = host.run()

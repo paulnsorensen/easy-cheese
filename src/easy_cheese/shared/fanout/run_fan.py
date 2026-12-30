@@ -1,6 +1,6 @@
 """Fan remediation orchestrator (mini-spec Sec6, Sec7, Sec9, Sec11, Sec12).
 
-`run_fan` owns wave scheduling, initial-state creation, per-scope state
+`run_fan` owns curd scheduling, initial-state creation, per-scope state
 persistence, resume cursors, remediation routing, and blocked-dependency
 propagation. It drives a typed dispatch seam -- a Cook worker, an Age reviewer,
 and a Cure worker -- and never counts Cure passes or reads a phase from prose;
@@ -19,22 +19,28 @@ A prepared-only dispatch intent blocks with zero applied findings and an
 unknown outcome. A completed intent replays its recorded evidence before the
 remaining gates.
 
-With ``FanContext.integrate``, the ready curds of one dependency wave run at the
-same time, up to ``MAX_PARALLEL_CURDS``. The wave is a barrier: the next wave
-starts only after every curd of this wave has a result and every passed curd is
-integrated. A resume finishes the interrupted wave first. Callbacks run on worker
-threads when a wave holds two or more curds. Outputs follow plan order, never the
-order in which curds finish.
+One coordinator owns the schedule. Each time that a curd is merged or ends, it
+starts every curd that can now run. With ``FanContext.merge``, up to
+``MAX_PARALLEL_CURDS`` curds run at the same time on worker threads, and passed
+curds merge one at a time on a separate worker, so a long check delays no other
+curd. Without it the curds share one checkout and run one at a time on the
+caller's thread. Outputs follow plan order, never the order in which curds
+finish.
+
+A merge can refuse a curd. The curd then runs again on the current merged code.
+The third refusal ends the curd, and the outcome names what the user must decide.
 """
 from __future__ import annotations
 
 import json
-import threading
 import traceback
-from collections.abc import Callable, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor, wait
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from concurrent.futures import FIRST_COMPLETED, Executor, Future, ThreadPoolExecutor, wait
+from enum import Enum
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, ParamSpec, TypeVar, cast
+
+from typing_extensions import override
 
 import attrs
 
@@ -88,7 +94,7 @@ from easy_cheese.shared.fanout.remediation_store import (
     run_lock,
     scope_state_path,
 )
-from easy_cheese.shared.fanout.scheduler import schedule_wave
+from easy_cheese.shared.fanout.scheduler import MAX_PARALLEL_CURDS, next_ready
 from easy_cheese.shared.publication import PublicationError, atomic_write
 from easy_cheese.shared.remediation_artifacts import (
     REMEDIATION_STATE_ROLE,
@@ -102,8 +108,8 @@ AcceptanceChecker = Callable[[RemediationScopeKey, int], AcceptanceCheckResult]
 
 # Host programming errors propagate; they never become a blocked scope.
 _HOST_BUGS = (TypeError, AttributeError, NameError, AssertionError, KeyError)
-# At most four curds run at the same time (routing-policy.md, fan mode).
-MAX_PARALLEL_CURDS = 4
+# The third refused merge ends a curd, so it cooks at most three times.
+MAX_REWORKS = 2
 _MAX_REASON = 2048
 _TRACEBACK_FRAMES = 6
 _DIGEST_SUFFIX_LENGTH = 12
@@ -162,6 +168,92 @@ AgeReviewer = Callable[[RemediationEventContext], ReviewDispatchOutcome]
 CureWorker = Callable[[RemediationEventContext], CureDispatchOutcome]
 
 
+class RunEventKind(Enum):
+    START = "start"
+    MERGE = "merge"
+    REWORK = "rework"
+
+
+@attrs.frozen
+class RunEvent:
+    """One entry of the run journal.
+
+    A merge names the source code that the curd changed. A rework is a refused
+    merge: ``reason`` says why, and for shared source code ``other_curd_id`` and
+    ``names`` say with whom and where.
+    """
+
+    kind: RunEventKind
+    curd_id: str
+    names: tuple[str, ...] = ()
+    other_curd_id: str | None = None
+    reason: str = ""
+
+
+@attrs.define
+class RunHistory:
+    """The ordered events of one run, and all run state that follows from them."""
+
+    events: list[RunEvent] = attrs.field(factory=lambda: cast(list[RunEvent], []))
+
+    def of(self, kind: RunEventKind, curd_id: str | None = None) -> tuple[RunEvent, ...]:
+        return tuple(
+            event for event in tuple(self.events)
+            if event.kind is kind and curd_id in (None, event.curd_id)
+        )
+
+    def latest(self) -> dict[str, RunEvent]:
+        """Map each curd to its last event."""
+        return {event.curd_id: event for event in tuple(self.events)}
+
+    def merged(self) -> frozenset[str]:
+        return frozenset(event.curd_id for event in self.of(RunEventKind.MERGE))
+
+    def needs_restart(self, curd_id: str) -> bool:
+        """Report whether the last attempt was refused, so its checkout is stale."""
+        event = self.latest().get(curd_id)
+        return event is not None and event.kind is RunEventKind.REWORK
+
+    def held(self) -> dict[str, str]:
+        """Map each refused curd to the curd that it waits for."""
+        return {
+            curd_id: event.other_curd_id for curd_id, event in self.latest().items()
+            if event.kind is RunEventKind.REWORK and event.other_curd_id is not None
+        }
+
+    def run_writes(self) -> dict[str, set[str]]:
+        """Map curds to the undeclared writes that a refused merge revealed."""
+        writes: dict[str, set[str]] = {}
+        for event in self.of(RunEventKind.REWORK):
+            for curd_id in (event.curd_id, event.other_curd_id):
+                if curd_id is not None and event.names:
+                    writes.setdefault(curd_id, set()).update(event.names)
+        return writes
+
+    def merged_since_open(self, curd_id: str) -> tuple[RunEvent, ...]:
+        """Return the merges that the curd's checkout did not start with.
+
+        A resumed curd starts again in the checkout that it already had, so the
+        first start after the last refusal opened it.
+        """
+        opened: int | None = None
+        events = tuple(self.events)
+        for index, event in enumerate(events):
+            if event.curd_id != curd_id:
+                continue
+            if event.kind is RunEventKind.REWORK:
+                opened = None
+            elif event.kind is RunEventKind.START and opened is None:
+                opened = index
+        if opened is None:
+            return ()
+        return tuple(event for event in events[opened:] if event.kind is RunEventKind.MERGE)
+
+
+class MergeCheckFault(Exception):
+    """A check callback raised during a merge. ``__cause__`` holds its error."""
+
+
 @attrs.frozen
 class ScopeRemediationSummary:
     """Deterministic remediation summary for one fan scope."""
@@ -179,9 +271,12 @@ class ScopeRemediationSummary:
 class FanContext:
     """Everything `run_fan` needs beyond the plan: identity, root, and dispatch.
 
-    ``integrate`` publishes a passed curd to later waves, and it turns on parallel
-    waves. Set it only when each curd has its own checkout and every callback is
-    safe on a worker thread. It must be idempotent, because a resume calls it again.
+    ``merge`` publishes one passed curd to the curds that start later, and it
+    turns on parallel curds. Set it only when each curd has its own checkout and
+    every callback is safe on a worker thread. It returns ``None`` after the
+    merge. To refuse the merge it returns the rework event. In both cases it has
+    already added its event to ``history``. ``start`` runs before each Cook
+    dispatch, on the thread of the curd.
     """
 
     run_id: str
@@ -195,7 +290,9 @@ class FanContext:
     press_exempt: frozenset[str] = frozenset()
     result_sink: Callable[[CurdResult], None] | None = None
     checkpoint_sink: Callable[[], None] | None = None
-    integrate: Callable[[SemanticCurd], None] | None = None
+    history: RunHistory = attrs.field(factory=RunHistory)
+    start: Callable[[SemanticCurd], None] | None = None
+    merge: Callable[[SemanticCurd], RunEvent | None] | None = None
     max_rounds: int = 8
 
 
@@ -209,6 +306,9 @@ class FanExecutionOutcome:
     post-merge review are clean, ``mold`` when coverage or remediation is
     incomplete. Press runs inside each per-curd Cook dispatch, never after the merge.
     ``remediation_scopes`` names every scope that stalled and needs Mold.
+    ``reworks`` lists every refused merge in the order in which it happened.
+    ``user_questions`` says what the user must decide about each curd that
+    stopped after its last refused merge.
     """
 
     results: tuple[CurdResult, ...]
@@ -219,6 +319,8 @@ class FanExecutionOutcome:
     stop_evidence_refs: tuple[ArtifactRef, ...] = ()
     remediation_request_ref: ArtifactRef | None = None
     scope_summaries: Mapping[str, ScopeRemediationSummary] = attrs.field(factory=lambda: cast(Mapping[str, ScopeRemediationSummary], {}))
+    reworks: tuple[RunEvent, ...] = ()
+    user_questions: tuple[str, ...] = ()
 
 
 def _plan_ref(plan: CurdPlan) -> SourcePlanRef:
@@ -875,29 +977,46 @@ def _remediate_curd(
     return _result_after_remediation(fan.plan, curd, cook_result, final)
 
 
-def _seed_resumed_scopes(fan: _FanRun) -> None:
-    """Give every recorded PASSED curd a terminal state before scheduling."""
+def _resume_curd(fan: _FanRun, curd: SemanticCurd, result: CurdResult) -> None:
+    """Give a recorded PASSED curd a terminal state without a new Cook dispatch."""
+    progress = _replay_press_rounds(fan.context, curd)
+    if curd.curd_id not in fan.context.press_exempt and not progress.settled:
+        _finish_curd(fan, curd, result, progress)
+        return
+    final = _remediate_curd(fan, curd, result)
+    if final is not result:
+        fan.record(curd.curd_id, final)
+
+
+def _seed_resumed_scopes(fan: _FanRun) -> list[SemanticCurd]:
+    """Load the finished curds, and return the PASSED ones that are not merged.
+
+    Their Press and review work can be unfinished, so they take a place like any
+    other curd.
+    """
     known = {curd.curd_id for curd in fan.plan.curds}
     unknown = sorted(set(fan.recorded) - known)
     if unknown:
         raise ValueError("results contains unknown curd ids: " + ", ".join(unknown))
     root = fan.context.artifact_directory
+    history = fan.context.history
+    unfinished: list[SemanticCurd] = []
     for curd in fan.plan.curds:
         result = fan.recorded.get(curd.curd_id)
         if result is None:
+            if _is_stopped(fan, curd):
+                _stop_refused_curd(fan, curd)
             continue
         if result.disposition is CurdDisposition.PASSED:
-            progress = _replay_press_rounds(fan.context, curd)
-            if curd.curd_id not in fan.context.press_exempt and not progress.settled:
-                _finish_curd(fan, curd, result, progress)
-                continue
-            final = _remediate_curd(fan, curd, result)
-            if final is not result:
-                fan.record(curd.curd_id, final)
+            if curd.curd_id in history.merged():
+                _resume_curd(fan, curd, result)
+            else:
+                unfinished.append(curd)
             continue
         path = scope_state_path(root, _curd_scope(fan.context.run_id, fan.plan, curd.curd_id))
         if path.exists():
             fan.note_scope_state(load_state(root, path))
+    return unfinished
 
 
 def run_fan(
@@ -991,7 +1110,11 @@ def _press_round_files(
     )
     found: list[tuple[Path, dict[str, object]]] = []
     for path in sorted(role_dir.glob("*.json")):
-        record = cast("dict[str, object]", json.loads(path.read_bytes()))
+        try:
+            record = cast("dict[str, object]", json.loads(path.read_bytes()))
+        except FileNotFoundError:
+            # Another curd cleared its own round after the listing.
+            continue
         if record.get("curd_id") == curd.curd_id:
             found.append((path, record))
     found.sort(key=lambda item: cast(int, item[1]["round_number"]))
@@ -1024,7 +1147,7 @@ def _clear_press_rounds(context: FanContext, curd: SemanticCurd) -> None:
         path.unlink()
 
 
-def _press_fault(
+def _callback_fault(
     fan: _FanRun, curd: SemanticCurd, source: str, round_number: int, error: Exception
 ) -> CurdResult:
     scope = _curd_scope(fan.context.run_id, fan.plan, curd.curd_id)
@@ -1072,7 +1195,7 @@ def _press_curd(
         except _HOST_BUGS:
             raise
         except Exception as error:
-            return _press_fault(fan, curd, "press-callback", request.round_number, error)
+            return _callback_fault(fan, curd, "press-callback", request.round_number, error)
         progress.round_number = request.round_number
         halt: str | None = None
         if result.outcome is PressOutcome.GREEN:
@@ -1106,7 +1229,7 @@ def _press_curd(
         except _HOST_BUGS:
             raise
         except Exception as error:
-            return _press_fault(fan, curd, "cook-correction", request.round_number, error)
+            return _callback_fault(fan, curd, "cook-correction", request.round_number, error)
         if cook_result.disposition is not CurdDisposition.PASSED:
             return cook_result
 
@@ -1121,12 +1244,17 @@ def _finish_curd(
 
     A resumed curd passes its replayed `progress`; a fresh Cook starts at zero.
     """
-    context = fan.context
     if cook_result.disposition is CurdDisposition.PASSED:
         cook_result = _press_curd(fan, curd, cook_result, progress or _PressProgress())
     if cook_result.disposition is CurdDisposition.PASSED:
         fan.record(curd.curd_id, _remediate_curd(fan, curd, cook_result))
         return
+    _end_curd(fan, curd, cook_result)
+
+
+def _end_curd(fan: _FanRun, curd: SemanticCurd, result: CurdResult) -> None:
+    """Record a curd that did not pass, with a terminal blocked scope state."""
+    context = fan.context
     scope = _curd_scope(context.run_id, fan.plan, curd.curd_id)
     blocked_state = attrs.evolve(
         initial_state(scope, state_id=f"{curd.curd_id}-state"),
@@ -1138,80 +1266,211 @@ def _finish_curd(
         scope_state_path(context.artifact_directory, scope),
         blocked_state,
     )
-    fan.record(curd.curd_id, cook_result)
+    fan.record(curd.curd_id, result)
 
 
-def _run_wave(fan: _FanRun, ready: Sequence[SemanticCurd]) -> None:
-    """Run every ready curd of one wave and return after the last one settles.
+def _refusal_reason(fan: _FanRun, curd: SemanticCurd) -> str:
+    refusals = fan.context.history.of(RunEventKind.REWORK, curd.curd_id)
+    causes = "; ".join(f"({index}) {event.reason}" for index, event in enumerate(refusals, start=1))
+    return f"the merge of {curd.curd_id} was refused {len(refusals)} times: {causes}"[:_MAX_REASON]
 
-    When a curd raises, no further curd starts. The running curds finish and
-    record their results, so a resume keeps them. The first error in plan order
-    then propagates.
-    """
-    # A clear scans every curd's files, so it must finish before any curd writes.
-    for curd in ready:
-        _clear_press_rounds(fan.context, curd)
-    limit = 1 if fan.context.integrate is None else MAX_PARALLEL_CURDS
-    width = min(limit, len(ready))
-    if width < 2:
-        for curd in ready:
-            _finish_curd(fan, curd, fan.context.cook(curd))
-        return
-    stop = threading.Event()
 
-    def drive(curd: SemanticCurd) -> None:
-        if stop.is_set():
-            return
+def _is_stopped(fan: _FanRun, curd: SemanticCurd) -> bool:
+    """Report whether Cook refused the curd more often than it may redo it."""
+    return len(fan.context.history.of(RunEventKind.REWORK, curd.curd_id)) > MAX_REWORKS
+
+def _stop_refused_curd(fan: _FanRun, curd: SemanticCurd) -> None:
+    reason = _refusal_reason(fan, curd)
+    _end_curd(fan, curd, _blocked_result(fan.plan, curd, reason=reason, unresolved=(reason,)))
+
+
+def _user_questions(fan: _FanRun) -> tuple[str, ...]:
+    return tuple(
+        f"Decide how to continue with curd {curd.curd_id}: {_refusal_reason(fan, curd)}"
+        for curd in fan.plan.curds
+        if _is_stopped(fan, curd)
+    )
+
+
+def _cook_curd(fan: _FanRun, curd: SemanticCurd) -> None:
+    """Run one curd from its Cook dispatch to its recorded result."""
+    context = fan.context
+    _clear_press_rounds(context, curd)
+    if context.history.needs_restart(curd.curd_id):
+        # The state describes code that was never merged. Clear it before
+        # `start` records the new attempt, so that a crash repeats the clearing.
+        scope = _curd_scope(context.run_id, fan.plan, curd.curd_id)
+        scope_state_path(context.artifact_directory, scope).unlink(missing_ok=True)
+    if context.start is not None:
+        context.start(curd)
+    _finish_curd(fan, curd, context.cook(curd))
+
+
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
+
+
+class _CallerThread(Executor):
+    """Run each call at once on the thread that submits it."""
+
+    @override
+    def submit(
+        self, fn: Callable[_P, _T], /, *args: _P.args, **kwargs: _P.kwargs
+    ) -> Future[_T]:
+        future: Future[_T] = Future()
         try:
-            _finish_curd(fan, curd, fan.context.cook(curd))
-        except BaseException:
-            stop.set()
-            raise
-
-    with ThreadPoolExecutor(max_workers=width, thread_name_prefix="cook-curd") as pool:
-        try:
-            futures = [pool.submit(drive, curd) for curd in ready]
-            _ = wait(futures)
-        finally:
-            stop.set()
-    errors = [error for future in futures if (error := future.exception()) is not None]
-    if errors:
-        for other in errors[1:]:
-            errors[0].add_note(f"another curd of this wave also failed: {other!r}")
-        raise errors[0]
+            future.set_result(fn(*args, **kwargs))
+        except BaseException as error:
+            future.set_exception(error)
+        return future
 
 
-def _integrate_passed(fan: _FanRun) -> None:
-    """Publish every passed curd in plan order, before its dependents start."""
-    if fan.context.integrate is None:
-        return
-    for curd in fan.plan.curds:
-        result = fan.recorded.get(curd.curd_id)
-        if result is not None and result.disposition is CurdDisposition.PASSED:
-            fan.context.integrate(curd)
+@attrs.define
+class _Coordinator:
+    """The only owner of the schedule. Its methods run on the caller's thread."""
 
+    fan: _FanRun
+    curds: Executor
+    merges: Executor
+    unfinished: list[SemanticCurd]
+    """Resumed curds that passed Cook and wait for a place."""
+    running: dict[str, Future[None]] = attrs.field(factory=lambda: cast(dict[str, Future[None]], {}))
+    merging: dict[str, Future[RunEvent | None]] = attrs.field(
+        factory=lambda: cast(dict[str, Future[RunEvent | None]], {})
+    )
+    errors: dict[str, BaseException] = attrs.field(
+        factory=lambda: cast(dict[str, BaseException], {})
+    )
 
-def _run_waves(fan: _FanRun) -> None:
-    """Schedule dependency waves until every in-scope curd has a result."""
-    curds = {curd.curd_id: curd for curd in fan.plan.curds}
-    while True:
-        _integrate_passed(fan)
-        decision = schedule_wave(fan.plan, fan.recorded, selected=fan.selected)
-        if decision.complete:
+    def run(self) -> None:
+        """Schedule until every in-scope curd has a result and is merged.
+
+        After an error nothing more starts. The running curds finish and record
+        their results, so a resume keeps them. The first error in plan order
+        then propagates.
+        """
+        while True:
+            waiting = () if self.errors else self._start_work()
+            active = cast(
+                tuple[Future[object], ...], (*self.running.values(), *self.merging.values())
+            )
+            if not active:
+                break
+            _ = wait(active, return_when=FIRST_COMPLETED)
+            self._settle()
+        errors = [
+            self.errors[curd.curd_id] for curd in self.fan.plan.curds
+            if curd.curd_id in self.errors
+        ]
+        if errors:
+            for other in errors[1:]:
+                errors[0].add_note(f"another curd also failed: {other!r}")
+            raise errors[0]
+        if waiting:
+            raise RuntimeError("no schedulable curd; still waiting: " + "; ".join(waiting))
+
+    def _merged(self) -> frozenset[str]:
+        if self.fan.context.merge is not None:
+            return self.fan.context.history.merged()
+        # In a shared checkout the code of a finished curd is already in place.
+        pending = {*self.running, *(curd.curd_id for curd in self.unfinished)}
+        return frozenset(self._passed()) - pending
+
+    def _passed(self) -> tuple[str, ...]:
+        recorded = dict(self.fan.recorded)
+        return tuple(
+            curd.curd_id for curd in self.fan.plan.curds
+            if curd.curd_id in recorded
+            and recorded[curd.curd_id].disposition is CurdDisposition.PASSED
+        )
+
+    def _start_work(self) -> tuple[str, ...]:
+        """Start all work that can start, and say why the other curds wait."""
+        fan = self.fan
+        self._start_merge()
+        limit = 1 if fan.context.merge is None else MAX_PARALLEL_CURDS
+        while self.unfinished and len(self.running) < limit:
+            curd = self.unfinished.pop(0)
+            self.running[curd.curd_id] = self.curds.submit(
+                _resume_curd, fan, curd, fan.recorded[curd.curd_id]
+            )
+        curds = {curd.curd_id: curd for curd in fan.plan.curds}
+        while True:
+            decision = next_ready(
+                fan.plan, dict(fan.recorded), tuple(self.running), self._merged(),
+                fan.context.history.run_writes(), selected=fan.selected,
+                held=fan.context.history.held(), limit=limit,
+            )
+            if not decision.blocked:
+                break
+            # A blocked curd blocks its own dependents on the next call.
+            for blocked in decision.blocked:
+                reason = "dependency did not pass: " + ", ".join(blocked.blocked_by)
+                fan.record(blocked.curd_id, _blocked_result(
+                    fan.plan, curds[blocked.curd_id], reason=reason,
+                    unresolved=blocked.blocked_by,
+                ))
+        for curd_id in decision.ready:
+            self.running[curd_id] = self.curds.submit(_cook_curd, fan, curds[curd_id])
+        return tuple(f"{item.curd_id} {item.reason}" for item in decision.waiting)
+
+    def _start_merge(self) -> None:
+        """Start the merge of the first waiting curd in plan order, if none runs."""
+        merge = self.fan.context.merge
+        if merge is None or self.merging:
             return
-        for blocked in decision.blocked:
-            reason = "dependency did not pass: " + ", ".join(blocked.blocked_by)
-            result = _blocked_result(
-                fan.plan, curds[blocked.curd_id], reason=reason, unresolved=blocked.blocked_by
-            )
-            fan.record(blocked.curd_id, result)
-        if not decision.ready and not decision.blocked:
-            raise RuntimeError(
-                "no schedulable curd; unresolved dependencies remain for: "
-                + ", ".join(decision.remaining)
-            )
-        # A wave with only blocked curds loops again to propagate them.
-        _run_wave(fan, [curds[curd_id] for curd_id in decision.ready])
+        done = {
+            *self._merged(), *self.running, *(curd.curd_id for curd in self.unfinished)
+        }
+        passed = self._passed()
+        for curd in self.fan.plan.curds:
+            if curd.curd_id in passed and curd.curd_id not in done:
+                self.merging[curd.curd_id] = self.merges.submit(merge, curd)
+                return
+
+    def _settle(self) -> None:
+        """Take the outcome of each curd and merge that has ended."""
+        for curd_id in _ended(self.running):
+            error = self.running.pop(curd_id).exception()
+            if error is not None:
+                self.errors[curd_id] = error
+        for curd in self.fan.plan.curds:
+            future = self.merging.get(curd.curd_id)
+            if future is None or not future.done():
+                continue
+            del self.merging[curd.curd_id]
+            error = future.exception()
+            if isinstance(error, MergeCheckFault) and isinstance(error.__cause__, Exception):
+                attempt = len(self.fan.context.history.of(RunEventKind.REWORK, curd.curd_id)) + 1
+                _end_curd(self.fan, curd, _callback_fault(
+                    self.fan, curd, "merge-check", attempt, error.__cause__
+                ))
+            elif error is not None:
+                self.errors[curd.curd_id] = error
+            elif future.result() is not None:
+                self._rework(curd)
+
+    def _rework(self, curd: SemanticCurd) -> None:
+        """Forget the refused attempt, so that the curd starts again or stops."""
+        _ = self.fan.recorded.pop(curd.curd_id, None)
+        scope = _curd_scope(self.fan.context.run_id, self.fan.plan, curd.curd_id)
+        _ = self.fan.scope_states.pop(_scope_key(scope), None)
+        if _is_stopped(self.fan, curd):
+            _stop_refused_curd(self.fan, curd)
+
+
+def _ended(futures: Mapping[str, Future[None]]) -> Iterable[str]:
+    return [curd_id for curd_id, future in futures.items() if future.done()]
+
+
+def _run_curds(fan: _FanRun, unfinished: list[SemanticCurd]) -> None:
+    """Run every in-scope curd to a result."""
+    curds = (
+        _CallerThread() if fan.context.merge is None
+        else ThreadPoolExecutor(MAX_PARALLEL_CURDS, thread_name_prefix="cook-curd")
+    )
+    with curds, ThreadPoolExecutor(1, thread_name_prefix="cook-merge") as merges:
+        _Coordinator(fan, curds, merges, unfinished).run()
 
 
 def _run_postmerge(fan: _FanRun) -> RemediationState:
@@ -1282,8 +1541,7 @@ def _run_fan_locked(
     _reject_legacy_press_roles(context)
     fan = _FanRun(plan, context, selected, dict(results or {}))
     _require_press_dispatcher(fan)
-    _seed_resumed_scopes(fan)
-    _run_waves(fan)
+    _run_curds(fan, _seed_resumed_scopes(fan))
     ordered_results = fan.ordered_results()
     all_passed = bool(ordered_results) and all(
         result.disposition is CurdDisposition.PASSED for result in ordered_results
@@ -1314,6 +1572,8 @@ def _run_fan_locked(
             scope_key: _scope_summary(state)
             for scope_key, state in scope_states.items()
         },
+        reworks=context.history.of(RunEventKind.REWORK),
+        user_questions=_user_questions(fan),
     )
 
 

@@ -1006,6 +1006,47 @@ def _passing_acceptance(evidence: EvidenceRef) -> AcceptanceChecker:
     return acceptance
 
 
+def test_curd_checkouts_require_an_acceptance_check(tmp_path: Path) -> None:
+    """A merge runs the checks of the curd, so Cook must not start without them."""
+    fixture = _full_fixture(tmp_path / "run", partial=False)
+    called: list[str] = []
+
+    class Checkouts:
+        def open(self, curd: SemanticCurd) -> Path:
+            called.append(curd.curd_id)
+            return tmp_path
+
+        def restart(self, curd: SemanticCurd) -> Path:
+            return self.open(curd)
+
+        def combine(self, curd: SemanticCurd, checkout: Path) -> None:
+            called.append(f"{curd.curd_id} {checkout}")
+
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            called.append(f"{curd.curd_id} {checkout}")
+
+    def writer(_context: Mapping[str, object]) -> CurdResultWriterView:
+        called.append("writer")
+        raise AssertionError
+
+    with pytest.raises(ContractValidationError, match="requires dispatch_acceptance"):
+        _ = execute_bound_plan(
+            request_id="cook-request",
+            spec_ref=fixture["spec_ref"],
+            planner_result_ref=fixture["planner_ref"],
+            plan_ref=fixture["plan_ref"],
+            coverage=fixture["coverage"],
+            artifact_root=tmp_path / "run",
+            repository_root=tmp_path,
+            dispatch_writer=writer,
+            dispatch_review=_review,
+            dispatch_diagnosis=_diagnosis,
+            dispatch_press=_green_press,
+            curd_checkouts=Checkouts(),
+        )
+    assert called == []
+
+
 def test_execute_bound_plan_resumes_from_persisted_results(
     tmp_path: Path,
 ) -> None:

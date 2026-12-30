@@ -59,8 +59,9 @@ def execute_bound_plan(
 ) -> CookExecutionOutcome:
     """Execute the selected, validated plan without a handoff envelope.
 
-    Pass ``curd_checkouts`` to give each curd its own checkout and to run the ready
-    curds of a wave at the same time. It always selects the fan path.
+    Pass ``curd_checkouts`` to give each curd its own checkout and to run every
+    ready curd at the same time, up to four. It always selects the fan path, and it
+    requires ``dispatch_acceptance``.
     """
     resolved_artifact_root = Path(artifact_root).resolve()
     plan = validate_bound_execution(
@@ -172,6 +173,8 @@ def execute_bound_plan(
         remediation_request_ref=fan_outcome.remediation_request_ref if fan_outcome else None,
         execution_result_refs=result_refs,
         scope_summaries=fan_outcome.scope_summaries if fan_outcome else {},
+        reworks=fan_outcome.reworks if fan_outcome else (),
+        user_questions=fan_outcome.user_questions if fan_outcome else (),
     )
     outcome_ref = persist_value(
         resolved_artifact_root,
@@ -233,6 +236,8 @@ def _outcome_payload(outcome: CookExecutionOutcome) -> dict[str, object]:
             }
             for scope_id, summary in outcome.scope_summaries.items()
         },
+        "reworks": outcome.reworks,
+        "user_questions": outcome.user_questions,
     }
 
 
