@@ -92,10 +92,12 @@ Keep the plan immutable. Its effort is a starting point. For each brief, choose 
 Start every reviewer prompt with the line `Review mode: severity-report`, in the first pass and expansion.
 Supply exact base/head, diff, role or question, evidence anchors, relevant callers, contracts, test commands, applicable trusted rules and allowed scope. Send primary evidence, not peer conclusions. Give the generalist the entire diff and Architecture the relevant module and caller context. Other scopes are starting points, not barriers to tracing a material risk.
 Name `worker.md`, `grading.md`, `dimensions.md` and any applicable rubric by resolved path. Tell readers not to load `/age`.
-Launch the generalist and known specialists together in the returned batches, within actual host capacity. Do not serialize unrelated work when the host permits parallel starts. Reserve every slot before starting, including a retry.
+Launch the generalist and known specialists together in the returned batches, within actual host capacity. Reserve every slot before starting, including a retry.
+Run independent calls in parallel when possible. Prefer calls that return results directly. Before a background launch, confirm how to retrieve the result in this review. If no permitted call can return a result, cover the work inline and disclose unmet independence.
 Readers return findings, evidence and open leads. They do not dispatch more readers.
-Wait for every started reader before closing the round. Use the host's wait or result mechanism for background work. A launch acknowledgement is not a result.
-Match each result or failure to its host launch ID. While a result is pending, do not reconcile, expand or hand off. If a reader fails or the host cannot return its result, mark that work incomplete, cover what you can inline and disclose the gap. Never restart a reader to recover a missing receipt.
+Match each result or failure to its host launch ID. A launch acknowledgement or progress update is not a result. Use the host's wait or result mechanism until every start is accounted for. Never return a review while results are pending.
+If a reader fails or its result becomes unavailable, mark that work incomplete, cover what you can inline and disclose the gap. Never restart a reader to recover a missing receipt.
+Close every round with the [execution check](#output-and-dispatch-observations) before reconciliation, expansion or handoff, even if no reader ran.
 
 ## Expansion
 
@@ -125,7 +127,7 @@ Count each host launch ID once, even after repeated notifications. Keep the mapp
 Under `## Agent resolution`, cite the host evidence for each start and outcome by role. Mark gaps explicitly. Do not copy private receipts into the report.
 A refusal before launch consumes no start. A confirmed start counts even if the reader later fails.
 Keep missing launch evidence unknown. Neither a plan nor an attempted call proves a start.
-Observations have `assignment_ids`, `one_message`, `source` (`host` or `reported`), `retries` (one assignment ID per extra attempt; `[]` only for known zero retries), and `completed_ids` (only completed assignments). Use null when observations are unavailable; never infer retry counts or completions.
+For non-null observations use only these fields: `plan_digest` (captured above), `assignment_ids`, `one_message`, `source` (`host` or `reported`), `retries` (one assignment ID per extra attempt; `[]` only for known zero retries) and `completed_ids` (only completed assignments). Use null when observations are unavailable; never infer retry counts or completions.
 List unique `assignment_ids` in actual dispatch-batch order. Set `one_message` true only when one nonempty batch was started in one message; use false for zero or multiple. A message-form mismatch is evidence, not authority to relaunch. `coverage_complete` checks independent assignments, not inline work or authenticity.
 Reconcile every first-pass, expansion, adjudication and retry start against cumulative `spent`. On resume, recover the original lock, plans and observations. Missing receipts, unknown spend and unfulfilled assignments mean incomplete coverage, not successful dispatch. A consistency check does not authenticate host evidence. Report self-reported and unobserved events separately. Do not relaunch to repair a receipt or message-form mismatch.
 Under `## Agent resolution`, record each plan location (the expansion packet when used), policy version, input digest, planned assignments and check status, plus observed starts by phase and role, completed check keys with citations and cumulative spend. Keep one `dispatched: <n> workers, one message: <true|false>` line for first-pass observations, not a planned count. Use zero and false only for a known zero starts. Mark unobserved values explicitly.

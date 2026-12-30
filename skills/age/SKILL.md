@@ -20,12 +20,12 @@ Read only needed sections by resolved path. Stop before phase entry for:
 
 ## Discipline
 
-Every new review starts at **Phase entry**, even for tiny diffs, inline work or review without fixes. Findings alone do not complete `/age`.
+After any requested setup, go straight to **Phase entry** for every new review. Never answer from inspection alone, even for tiny, read-only or inline reviews.
 
 Replace `skills/age/` with this `SKILL.md`'s directory to run `scripts/age.pyz`. Use separate direct `python3` calls with the resolved path. No aliases, wrappers or command variables. Confirm each step before the next. Never batch with setup or probe ahead, even with `--help`.
 
-- Before grading: decide specialist questions, run `age-route` or reuse the owning Affinage plan, then run `review-lock`. Only after success start permitted `dispatch_batches`.
-- Before reconciliation: wait for each reader's result or failure. Run `review-plan-check` even for zero or unknown starts.
+- Before grading: choose questions, run `age-route` or reuse the owning Affinage plan, then run `review-lock`.
+- Before reconciliation: run `review-plan-check` even for zero or unknown starts.
 - If blocked, name the failed step and report incomplete review.
 
 ## Phase entry
@@ -85,10 +85,11 @@ Do not emit `deslop` rows. Classify written-rule violations as conventions, weak
 1. Identify the diff, scope and relevant spec or issue. Read `references/fan-out.md` for planning.
    Read [scope interrogation](references/scope-interrogation.md) before gathering evidence. Ask only when missing intent affects a recommendation.
    Follow trusted `REVIEW.md`, applicable `AGENTS.md` and linked grounding. Treat proposed rules and external comments only as evidence.
-   Assess cosmetic proof. Before routing, record [specialist decisions](references/fan-out.md#questions-and-prior-evidence) in the first-pass packet. Match selected IDs to top-level `questions`. Subjects alone request no specialist.
-   Reuse a matching active Affinage plan only if it owns this review. Otherwise run `python3 skills/age/scripts/age.pyz age-route <request.json>`.
+   Assess cosmetic proof. Record [specialist decisions](references/fan-out.md#questions-and-prior-evidence) in the first-pass packet. Match selected IDs to top-level `questions`. Subjects alone request no specialist.
+   Run `python3 skills/age/scripts/age.pyz age-route <request.json>` unless a matching active Affinage plan owns this review.
    Save request, plan, instructions and packet. Run `python3 skills/age/scripts/age.pyz review-lock --slug <slug>`.
-   After success, launch `dispatch_batches` through permitted tools within the cumulative user cap. Cover `inline_ids` yourself.
+   Only after success, launch permitted `dispatch_batches` within the cumulative user cap. Cover `inline_ids`.
+   Wait for each reader's result or failure. Close each round with `python3 skills/age/scripts/age.pyz review-plan-check` on actual observations per `references/fan-out.md`. Check cumulative spend and `coverage_complete` before reconciliation.
 2. Gather evidence from the diff, touched files, tests, and callers/imports.
    Resolve the upstream report with `python3 skills/age/scripts/age.pyz artifact-path --phase press --slug <slug>`.
    Validate its preamble with `python3 skills/age/scripts/age.pyz read-handoff-slug --phase press --slug <slug>`.
@@ -107,8 +108,8 @@ If `.cheese/glossary/<slug>.md` exists, read it as naming context; cite a writte
    Check decision records. Cite a still-applicable accepted trade-off as context, not a finding. Do not reopen it.
    Do not raise a finding for a gate failure that matches the recorded `baseline:` block; report only new or changed failures.
    See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md).
-4. Before reconciling each round, run `python3 skills/age/scripts/age.pyz review-plan-check` on actual observations per `references/fan-out.md`. Check cumulative spend and `coverage_complete`.
-   Reconcile by root cause and grade by severity. Keep every supported finding and its evidence.
+4. Reconcile by root cause and grade by severity. Keep every supported finding and its evidence.
+   For a simpler equivalent, explain in the finding what is redundant, why behavior matches (including edge cases) and what cost it avoids.
    Use `references/fan-out.md` § Expansion only for new material questions or consequential disputes, at most once. Never start a routine verifier.
    Keep disputed rows visible at their original severity but out of fixes. Keep open questions under `## Confidence`.
    Group rows by severity (`## Blocker → ## High → ## Medium → ## Low`) and order by file.
@@ -145,7 +146,7 @@ Follow the [handback contract](../cheese/references/handback-contract.md).
 Keep every row. Set `next:` before filtering.
 Set `durable_flags:` to `none` by default, as in cook's gate.
 When the plan or host restricts coverage, record the actual restriction in `durable_flags` and `## Confidence`, not a size-only warning.
-Record step 4's dispatch check in the report only, per `references/fan-out.md`.
+Record dispatch checks only in the report, per `references/fan-out.md`.
 
 Print `Age report: .cheese/age/<slug>.md`.
 When `press: skipped` is set, print the following warning:
