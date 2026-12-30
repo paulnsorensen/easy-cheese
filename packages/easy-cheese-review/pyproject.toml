@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "easy-cheese-review"
-version = "0.2.0"
+version = "0.3.0"
 description = "Review evidence and rules for easy-cheese reviewers: the severity rubric, the dimension rubrics, an ast-grep rule pack, and deterministic diff facts."
 readme = "README.md"
 license = "MIT"
@@ -25,8 +25,8 @@ classifiers = [
 # The package is pure Python. The ast-grep binary is optional at run time:
 # without it, the scan returns no hits, `tests` is still computed, and
 # `compat`, `dependencies`, and `scope` are `unknown` with a reason.
-# easy-cheese-schemas 4.0.0 and older fail to import on Python 3.11.
-dependencies = ["easy-cheese-schemas>=4.0.1,<5", "typing-extensions>=4.12.2"]
+# Use the schemas release that separates current review dimensions from historical labels.
+dependencies = ["easy-cheese-schemas>=5.0.0,<6", "typing-extensions>=4.12.2"]
 
 [project.urls]
 Homepage = "https://github.com/paulnsorensen/easy-cheese"

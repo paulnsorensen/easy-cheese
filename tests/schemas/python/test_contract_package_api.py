@@ -107,7 +107,7 @@ def test_top_level_package_exposes_stable_contract_api() -> None:
     assert "SUPPORTED_CONTRACT_VERSIONS" not in schemas.__all__
     assert not hasattr(schemas, "REGISTERED_CONTRACTS")
     assert not hasattr(schemas, "SUPPORTED_CONTRACT_VERSIONS")
-    assert schemas.__version__ == "4.0.1"
+    assert schemas.__version__ == "5.0.0"
 
 
 def test_review_vocabularies_separate_current_writers_from_historical_readers() -> None:
@@ -236,7 +236,7 @@ def test_installed_wheel_exposes_exact_bundled_fixtures(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
     )
-    wheel = next(wheel_dir.glob("easy_cheese_schemas-4.0.1-*.whl"))
+    wheel = next(wheel_dir.glob("easy_cheese_schemas-5.0.0-*.whl"))
     environment = tmp_path / "venv"
     venv.EnvBuilder(with_pip=True).create(environment)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -271,8 +271,8 @@ from importlib import metadata
 from pathlib import Path
 import easy_cheese_schemas as schemas
 
-assert schemas.__version__ == "4.0.1"
-assert metadata.version("easy-cheese-schemas") == "4.0.1"
+assert schemas.__version__ == "5.0.0"
+assert metadata.version("easy-cheese-schemas") == "5.0.0"
 assert Path(schemas.__file__).resolve().is_relative_to(Path(__import__("sys").prefix))
 for name in ("AGENTS.md", "CLAUDE.md"):
     assert not Path(schemas.__file__).with_name(name).exists(), name
