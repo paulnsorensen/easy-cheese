@@ -63,7 +63,7 @@ Forward `--hard` to `/plate`; Age never fires that gate.
 Write the markdown first.
 Then run `python3 skills/age/scripts/age.pyz html-report --report .cheese/age/<slug>.md --slug <slug>`.
 
-Read [harness portability](../cheese/references/harness-portability.md) for helpers, dispatch, GitHub and handoffs. Slash commands are host renderings.
+Read [harness portability](../cheese/references/harness-portability.md) for helpers, dispatch, GitHub and handoffs. Slash commands are host renderings, not the control model.
 
 ## Review effort and scope
 
