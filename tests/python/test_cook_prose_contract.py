@@ -345,3 +345,63 @@ def test_a_stalled_curd_is_reported_in_prose_before_any_route_or_question() -> N
     assert "state the selected option and the next dispatch in prose before the dispatch" in section
     assert "Never act on an answer silently." in answer
     assert "state the selected option and the next action in one visible prose sentence" in answer
+
+
+def _fan_section(heading: str) -> str:
+    fan = _read(REFERENCES / "fan-pathway.md")
+    return fan.split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_a_host_starts_ready_curds_without_waiting_for_the_others() -> None:
+    """AC-14: a slow curd must not hold back a curd that no longer needs it."""
+    ready = _fan_section("Ready dispatch")
+    skill = _read(SKILL)
+
+    assert "put one spawn call for each ready curd in one message" in ready
+    assert "When one curd ends, merge it in the merge turn, then at once start each curd that is now ready." in ready
+    assert "then at once start what became ready" in skill
+    for text in (_read(REFERENCES / "fan-pathway.md"), skill):
+        assert "before the next wave" not in text
+        assert "barrier" not in text
+
+
+def test_a_host_that_cannot_see_one_curd_end_falls_back_and_says_so_once() -> None:
+    """AC-14: the fallback is allowed, but the user must learn about it."""
+    ready = _fan_section("Ready dispatch")
+    waves = ready.split("- **Wave fallback.**", 1)[1].split("- **", 1)[0]
+    serial = ready.split("- **Sequential fallback.**", 1)[1]
+
+    assert "cannot learn that one sub-agent ended while others still run" in waves
+    assert "Say once that the run uses waves, and give the reason." in waves
+    assert "cannot run sub-agents in parallel" in serial
+    assert "Say once that the run is sequential, and give the reason." in serial
+    assert "Say why once." in _read(SKILL)
+
+
+def test_the_merge_turn_compares_combines_and_checks_before_it_merges() -> None:
+    """A check of code that lacks the other merged curds proves nothing about the merge."""
+    turn = _fan_section("Merge turn")
+    steps = [turn.index(f"**{step}.**") for step in ("Compare", "Combine", "Check", "Merge")]
+
+    assert steps == sorted(steps)
+    assert "The limit is two reworks for each curd, for either cause." in turn
+    assert "On the third refusal, stop the curd" in turn
+    assert "ask the user what to do" in turn
+
+
+def test_a_conflict_is_resolved_in_the_worktree_before_the_checks() -> None:
+    """AC-21: a conflict fixed after the checks would merge unchecked code."""
+    turn = _fan_section("Merge turn")
+    combine = turn.split("**Combine.**", 1)[1].split("**Check.**", 1)[0]
+    fan = _read(REFERENCES / "fan-pathway.md")
+
+    assert "before the checks: use `/melt`, or regenerate the file when a tool generates it" in combine
+    assert "Never resolve it in the shared checkout." in combine
+    assert "inside `integrate`, with `/melt`" not in fan
+
+
+def test_a_plan_that_names_files_is_built_by_mold_against_a_checkout() -> None:
+    """Cook's own normalizer reads no checkout, so it refuses such a plan."""
+    ingress = _fan_section("Direct Mold-to-Cook ingress")
+
+    assert "Mold's `normalize-planner --base <checkout>` step" in ingress

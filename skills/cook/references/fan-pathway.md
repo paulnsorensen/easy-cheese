@@ -1,12 +1,12 @@
 # /cook — Fan pathway mechanics
 
-This file defines the full mechanics for `/cook`'s wave-fan pathway.
+This file defines the full mechanics for `/cook`'s fan pathway.
 
 It covers the existing-handoffs guard, typed Planner-to-Cook-to-Cure execution, mode selection, publication topology, and the optional milknado seam.
 
-It also covers wave dispatch, worktree harvest, recovery, and resolution provenance.
+It also covers ready dispatch, the merge turn, worktree harvest, recovery, and resolution provenance.
 
-`SKILL.md` defines the three-shape gate and wave cap.
+`SKILL.md` defines the three-shape gate and the limit of four curds.
 
 This file defines the executable pathway after that gate.
 
@@ -82,7 +82,7 @@ Do not create a preflight helper.
    `load_curd_plan` rejects YAML or Markdown frontmatter as the wrong artifact format.
    Never pass a decoded JSON mapping straight to `validate_curd_plan`.
 
-3. Schedule `CurdPlan.curds` in topological waves that respect dependencies.
+3. Start each curd of `CurdPlan.curds` when its dependencies are merged and no excluded curd is active.
    A blocked prerequisite produces a deterministic blocked `CurdResult` for its dependents.
    Never use declaration order instead of the plan's dependency graph.
 
@@ -105,28 +105,33 @@ Do not create a preflight helper.
    `dispatch_acceptance` runs the integrated acceptance check.
    `non_behavior_curds` names the curd ids exempt from Press.
 
-   `curd_checkouts` gives each curd its own Git worktree, and it turns on parallel waves.
+   `curd_checkouts` gives each curd its own Git worktree, and it turns on parallel curds.
    It selects the fan path even for a plan with one curd.
+   It needs `dispatch_acceptance`, which checks a curd before its merge; without it, the run fails before any dispatch.
    `open(curd)` returns the worktree of the curd, and returns the same worktree after a resume.
    The engine opens one worktree at a time, so do slow setup in the writer, not in `open`.
    The writer context names the worktree in `repository_root`, and the writer must commit its work there.
    Until `integrate` runs, the code of the curd exists only in its worktree.
    Press, the Age of the curd, and its diagnosis must therefore work in that worktree, not in the shared checkout.
    Press receives the curd; the `result/<n>/` part of a review or diagnosis ID gives the position of the curd in the plan, from 1.
-   `integrate(curd, checkout)` brings the commits of a passed curd into the shared checkout.
-   The engine calls `integrate` in plan order after the wave settles, once for each curd.
-   It stops the run when the worktree has uncommitted work; commit that work, then resume.
-   Resolve a merge conflict inside `integrate`, with `/melt`, and return only when the commits are in the shared checkout.
+   `combine(curd, checkout)` brings the merged code of the shared checkout into the worktree, as `git rebase` or `git merge` does.
+   Resolve a text conflict there, with `/melt`, or regenerate a generated file, and return only when the result is committed.
+   The engine then checks the curd through `dispatch_acceptance` with the scope of that curd, so run that check in the worktree.
+   `integrate(curd, checkout)` brings the commits of the curd into the shared checkout, and does no other work.
+   `restart(curd)` drops the refused work and returns a fresh worktree of the merged code; a repeated call must be safe.
+   After a refusal, the writer context holds the reasons in `rework`; put them in the brief of the writer.
+   The engine stops the run when a worktree has uncommitted work; commit that work, then resume.
    A commit that you add to the shared checkout outside `integrate` makes the engine refuse the resume.
    The dispatch callbacks can run on several threads at once, so they must be thread-safe.
    Without `curd_checkouts`, all writers share one checkout and `execute_fan` runs one curd at a time.
    A resume must keep the choice of its first run; the engine refuses a resume that adds or drops `curd_checkouts`.
 
-5. `run_fan` schedules the validated plan in topological waves.
-   With `curd_checkouts`, the ready curds of a wave overlap, at most four at a time.
-   The wave is a barrier: dependents start after every curd of the wave settles.
-   A resume finishes the interrupted wave before it starts the next one.
-   When one curd raises a host error, its running siblings finish and keep their results, and then the error propagates.
+5. `run_fan` starts every curd that can run, and it does not wait for the others.
+   With `curd_checkouts`, at most four curds run at a time, and one merge turn at a time merges the finished curds.
+   When a curd ends, the engine merges it and at once starts each curd that is now ready.
+   A resume never repeats a merged curd.
+   When one curd raises a host error, the engine starts no more curds; its running siblings finish and keep their results, and then the error propagates.
+   The outcome lists each rework in `reworks` and each open decision in `user_questions`; report both to the user.
    A blocked prerequisite produces a deterministic blocked `CurdResult` for its dependents.
    Never use declaration order instead of the plan's dependency graph.
    A failed review starts a host-controlled Review → Diagnosis transition.
@@ -172,7 +177,7 @@ Use `status: ok`, because `gated` and `halt` stop the chain.
 
 ## Mode selection
 
-Select linear or wave-fan mode deterministically.
+Select linear or fan mode deterministically.
 
 Do not use deliberation to select the mode.
 
@@ -331,6 +336,7 @@ A stalled or blocked scope stops its loop and routes to Mold.
 
 Count one Press dispatch per behavior curd for each Press round.
 There is no global Press dispatch.
+A rework repeats the full chain of its curd, at most twice.
 Non-behavior curds add no Press dispatch.
 Count the integrated acceptance check once per post-merge round.
 
@@ -338,21 +344,23 @@ Exclude wiring dispatches.
 
 Wiring rows exist in the manifest, not the curd block.
 
-## Wave dispatch
+## Ready dispatch
 
-A wave is every curd whose dependencies have all passed and are harvested.
+A curd is ready when every curd it depends on is merged and no active curd excludes it.
+A curd is active from its start until its merge or its end.
+Two curds exclude each other when both write the same name; the `exclusions` of the plan list these pairs.
 
-- **Start the wave together.**
+- **Start all ready curds together.**
   When the host dispatches the sub-agents itself, put one spawn call for each ready curd in one message.
-  One blocking spawn call per message makes the wave serial.
+  One blocking spawn call per message makes the run serial.
   Give each sub-agent the absolute path of its own worktree.
 
 - **Run at most four curds at a time.**
-  When more than four curds are ready, start the first four in plan order.
-  Start the remaining curds in the next message, still in the same wave.
+  When more than four curds are ready, start first the curd with the longest chain of dependents, then the curd with the most exclusions, then follow plan order.
+  Start the next one as soon as a place is free.
 
-- **Treat the wave as a barrier.**
-  Start the next wave only after every curd of this wave has a result and every passed curd is harvested.
+- **Do not wait for the other curds.**
+  When one curd ends, merge it in the merge turn, then at once start each curd that is now ready.
   A slow or failed curd does not cancel its siblings.
 
 - **Advance curds independently.**
@@ -361,10 +369,41 @@ A wave is every curd whose dependencies have all passed and are harvested.
 - **Record in plan order.**
   Report results in plan order, not in the order in which the curds finish.
 
+- **Wave fallback.**
+  Some hosts cannot learn that one sub-agent ended while others still run.
+  On such a host, start up to four ready curds together, wait for all of them, merge each one, then start the next group.
+  Say once that the run uses waves, and give the reason.
+
 - **Sequential fallback.**
   Run the same curds one at a time, in plan order, when the host cannot run sub-agents in parallel or cannot give each curd its own worktree.
+  Say once that the run is sequential, and give the reason.
   Never let two writers use one checkout at the same time.
   Record `topology: sequential` in the `agent_resolution` block and state the reason.
+
+## Merge turn
+
+Merge one curd at a time, on every host.
+When several curds wait, take them in plan order.
+`execute_fan` runs these steps itself; a host that dispatches the sub-agents runs them by hand.
+
+1. **Compare.** List what the curd changed, from the point where its worktree started: each function or class of a Python file, and each other source file as a whole.
+   For each name that its `writes` do not declare, look at the other curds that are active or that merged after this worktree opened.
+   When one of them declared or changed the same name, send the curd back.
+2. **Combine.** When another curd merged after this worktree opened, bring the merged code into the worktree with `git rebase <orchestrator-branch>`.
+   Resolve a text conflict here, before the checks: use `/melt`, or regenerate the file when a tool generates it.
+   Never resolve it in the shared checkout.
+3. **Check.** Run the checks of the curd in its worktree, on the combined code.
+   When a check fails, send the curd back.
+   When a check cannot run, do not count it as a failed check; report the fault.
+4. **Merge.** Harvest the commits into the orchestrator branch, then start what became ready.
+
+**Rework.** A curd that you send back starts again from the merged code, after the other curd is merged or has ended.
+Tear down its old worktree and create a new one.
+Put the cause in the new brief: both curds and the shared name, or the failed check.
+Cook, Press and Age then run again for that curd.
+The limit is two reworks for each curd, for either cause.
+On the third refusal, stop the curd and the curds that depend on it, let the others finish, and ask the user what to do.
+Report every rework, because a rework can hide a fault in the curd that merged first.
 
 ## Recovery and aggregate gates
 
@@ -391,7 +430,7 @@ A wave is every curd whose dependencies have all passed and are harvested.
   The host finalizes the blocked `CurdResult` and continues to harvest the other results.
 
 - **Aggregate-gate conflict.**
-  After you harvest all wave results, run the project gates over the merged tree.
+  After you harvest every passed curd, run the project gates over the merged tree.
   When the gate output exceeds one screen, dispatch a `gate-runner` (`cheap` / `low`, no-write) and read its failures-plus-counts digest instead of the log.
   Distinguish a real cross-curd conflict from harmless generated drift.
   A real cross-curd conflict occurs when curds pass individually but collide in aggregate.
@@ -422,24 +461,24 @@ A wave is every curd whose dependencies have all passed and are harvested.
   Use `python3 skills/cook/scripts/cook.pyz worktree create --slug <id> --base <orchestrator-branch>`.
   The command returns `{path, branch}`.
 
-- Create every worktree of the wave before you start its first sub-agent.
-  Then start the curds as `## Wave dispatch` defines.
+- Create the worktree of a curd just before you start its sub-agent, so that it holds all the merged code.
+  Then start the curds as `## Ready dispatch` defines.
 
 - Run the disposition-specific chain for each curd.
-  The phases of one curd stay sequential; the curds of one wave overlap.
+  The phases of one curd stay sequential; the curds overlap.
   Persist one normalized `CurdResult` for each curd.
   Each behavior curd runs its own Press loop inside Cook.
   Non-behavior curds skip Press.
 
-- After every curd of the wave returns, harvest the commits of each passed curd, in plan order.
-  Create the worktrees of the next wave only after that harvest.
-  Then tear down each harvested curd worktree.
+- When a curd passes, run its merge turn as `## Merge turn` defines.
+  Then tear down the harvested curd worktree.
   Keep the worktree and branch of a blocked curd until a remediation plan replaces the curd or the user abandons the run.
   They hold the only copy of its commits.
 
 - Harvest with `python3 skills/cook/scripts/cook.pyz worktree harvest --branch <curd-branch> --onto <orchestrator-branch>`.
-  On conflict, invoke `/melt`; a `curd_checkouts` host does this inside `integrate`.
-  If `/melt` cannot resolve the conflict, use per-curd PRs.
+  Harvest copies single commits, so the curd branch must hold no merge commit; combine with `git rebase` for this reason.
+  After a correct combine step, harvest finds no conflict.
+  If `/melt` cannot resolve a conflict in the combine step, use per-curd PRs.
   The worktrees share one object store.
   Therefore, this operation does not require `git fetch`.
 
@@ -454,7 +493,7 @@ A wave is every curd whose dependencies have all passed and are harvested.
   Cook owns the terminal `/plate` dispatch in every route.
   Never dispatch `/plate` during the run.
 
-After each wave settles, persist the typed `PlannerResult`, `CurdResult` values, diagnosis bindings, and gate evidence in the handoff artifact.
+After each merge, persist the typed `PlannerResult`, `CurdResult` values, diagnosis bindings, reworks, and gate evidence in the handoff artifact.
 
 These records support recovery and publication provenance.
 
@@ -462,7 +501,7 @@ They do not create a second workflow state machine.
 
 ## --resume <slug>
 
-`--resume <slug>` re-enters a crashed wave-fan run.
+`--resume <slug>` re-enters a crashed fan run.
 
 It loads the latest typed handoff from `.cheese/cook/<slug>.md` and its referenced artifacts.
 
@@ -472,11 +511,13 @@ Also fail fast if its referenced `PlannerResult` or `CurdPlan` is missing, malfo
 
 Use `resolve_artifact` to resolve the references.
 
-Run `validate_curd_plan` again before selecting the next dependency wave.
+Run `validate_curd_plan` again before you start more curds.
 
 Verify that every retained commit or artifact reference still exists.
 
-Resume only curds whose typed result is incomplete.
+Resume only curds whose typed result is incomplete or not merged.
+
+Keep the count of reworks. A curd that its third refusal stopped stays stopped until the user decides.
 
 Never infer progress from an old phase name.
 
@@ -530,6 +571,8 @@ Do not publish a terminal age that omits `next`.
 A saved parent spec or early curd mini-spec is not execution authority. Start Cook only after the user selects the scope and route. A clear standalone task can use Cook's fast path without Mold finalization.
 
 For bound curd work, Mold finalization returns `ready` only with a validated `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and `coverage`. It stores a durable result path, not a handoff pointer. `saved-not-ready` records unmet requirements and holds; do not dispatch a writer from that result. An explicit whole-request stop or unresolved spec hold blocks direct execution.
+
+A plan that names files goes through Mold's `normalize-planner --base <checkout>` step. That step reads the checkout to derive dependencies and exclusions. Cook's `normalize` reads no checkout, so it cannot build such a plan.
 
 Before any writer starts, run `cook.pyz validate-result --result <path> --artifact-root <root>`, where `<root>` is the parent of the `results/` directory that holds the `--result` file; a non-zero exit refuses execution. The host then calls `easy_cheese.skills.cook.execute_bound_plan` with the exact finalized values and the same artifact root. The shared validator resolves the spec and contracts, checks digests, matches the planner to the plan, and checks exact coverage. Complete planning selects every curd. Partial planning keeps the canonical `PlannerResult.unresolved_work` unchanged and selects only a dependency-closed curd set. A changed spec, scope, or plan needs a new bound selection.
 

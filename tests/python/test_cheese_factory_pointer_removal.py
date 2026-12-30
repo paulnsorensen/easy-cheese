@@ -39,16 +39,16 @@ def test_cheese_factory_absent_from_all_skills() -> None:
     assert not offenders, f"/cheese-factory reintroduced under skills/: {offenders}"
 
 
-WAVE_PLAN = re.compile(r'"12 ACs -> 5 curds, 2 waves,[^"]*"')
+DISPATCH_PLAN = re.compile(r'"12 ACs -> 5 curds, 4 at a time,[^"]*"')
 
 
 def test_cook_announces_the_dispatch_count_and_starts() -> None:
-    """The wave plan shows a projected dispatch count and asks no question."""
+    """The dispatch plan shows a projected dispatch count and asks no question."""
     body = _text(COOK_SKILL)
-    match = WAVE_PLAN.search(body)
-    assert match, "cook wave-plan phrasing missing a dispatch-count clause"
+    match = DISPATCH_PLAN.search(body)
+    assert match, "cook dispatch-plan phrasing missing a dispatch-count clause"
     assert re.search(r"up to \d+ agent dispatches", match.group(0)), (
-        f"wave plan has no 'up to N agent dispatches' clause: {match.group(0)!r}"
+        f"dispatch plan has no 'up to N agent dispatches' clause: {match.group(0)!r}"
     )
     assert "Go?" not in body
     assert "Ask only with `--safe`." in body
@@ -56,12 +56,12 @@ def test_cook_announces_the_dispatch_count_and_starts() -> None:
 
 def test_routing_policy_cook_gate_matches_cook_skill_phrasing() -> None:
     """Drift guard: routing-policy's cook-gate row must carry the identical
-    wave-plan phrasing as skills/cook/SKILL.md, not a hand-copied variant."""
-    cook_match = WAVE_PLAN.search(_text(COOK_SKILL))
-    policy_match = WAVE_PLAN.search(_text(ROUTING_POLICY))
-    assert cook_match and policy_match, "wave-plan phrasing missing from one of the two docs"
+    dispatch-plan phrasing as skills/cook/SKILL.md, not a hand-copied variant."""
+    cook_match = DISPATCH_PLAN.search(_text(COOK_SKILL))
+    policy_match = DISPATCH_PLAN.search(_text(ROUTING_POLICY))
+    assert cook_match and policy_match, "dispatch-plan phrasing missing from one of the two docs"
     assert cook_match.group(0) == policy_match.group(0), (
-        "wave-plan phrasing drifted between skills/cook/SKILL.md and "
+        "dispatch-plan phrasing drifted between skills/cook/SKILL.md and "
         "skills/cheese/references/routing-policy.md"
     )
 
