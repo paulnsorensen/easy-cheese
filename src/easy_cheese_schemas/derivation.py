@@ -305,24 +305,36 @@ def _shared_claim(
         or other_symbol is None
     ):
         return path
-    parts, other_parts = symbol.split("."), other_symbol.split(".")
-    common = [
-        part
-        for part, _ in takewhile(
-            lambda pair: pair[0] == pair[1], zip(parts, other_parts)
-        )
-    ]
-    if not common:
-        return None
-    shared = ".".join(common)
+    if (contained := shared_name(first, second)) is not None:
+        return contained
     # Two members of one class are separate, unless the base lacks the class.
     # Then their writers take turns, as writers of a new file do (AC-5), even
     # when another curd creates the class.
-    contains = len(common) == min(len(parts), len(other_parts))
-    held = any(f"{name}.".startswith(f"{shared}.") for name in file.symbols)
-    if contains or not held:
+    shared = _common(symbol, other_symbol)
+    if shared and not any(f"{name}.".startswith(f"{shared}.") for name in file.symbols):
         return f"{path}#{shared}"
     return None
+
+
+def shared_name(first: str, second: str) -> str | None:
+    """Return the name that holds both names, or ``None`` when they are separate.
+
+    A whole file holds its symbols, and a class holds its members.
+    """
+    path, symbol = split_name(first)
+    other_path, other_symbol = split_name(second)
+    if path != other_path:
+        return None
+    if symbol is None or other_symbol is None:
+        return path
+    shared = _common(symbol, other_symbol)
+    return f"{path}#{shared}" if shared in (symbol, other_symbol) else None
+
+
+def _common(symbol: str, other: str) -> str:
+    """Return the leading parts that both dotted symbols have."""
+    pairs = zip(symbol.split("."), other.split("."))
+    return ".".join(part for part, _ in takewhile(lambda pair: pair[0] == pair[1], pairs))
 
 
 __all__ = [
@@ -330,5 +342,6 @@ __all__ = [
     "FileFacts",
     "derive_order",
     "named_paths",
+    "shared_name",
     "split_name",
 ]

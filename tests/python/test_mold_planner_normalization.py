@@ -29,7 +29,7 @@ from easy_cheese_schemas.contracts import (
     SymbolWrite,
     canonical_bytes,
 )
-from easy_cheese_schemas.derivation import derive_order
+from easy_cheese_schemas.derivation import derive_order, shared_name
 from easy_cheese_schemas.planner import materialize_planner_result
 from easy_cheese_schemas.schema_runtime import supported_version_for
 
@@ -732,3 +732,21 @@ def test_archive_follows_head_not_the_working_tree_for_links(tmp_path: Path) -> 
     assert committed_link.returncode == 2, committed_link.stderr
     assert _LINK.format("alias") in committed_link.stderr
     assert uncommitted_link.returncode == 0, uncommitted_link.stderr
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "shared"),
+    [
+        ("a.py#load", "a.py#load", "a.py#load"),
+        ("a.py", "a.py#load", "a.py"),
+        ("a.py#Store", "a.py#Store.read", "a.py#Store"),
+        ("a.py#Store.read", "a.py#Store.write", None),
+        ("a.py#Store", "a.py#Storefront", None),
+        ("a.py#load", "b.py#load", None),
+    ],
+)
+def test_a_name_holds_its_members_in_both_directions(
+    first: str, second: str, shared: str | None
+) -> None:
+    assert shared_name(first, second) == shared
+    assert shared_name(second, first) == shared
