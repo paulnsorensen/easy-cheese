@@ -44,9 +44,23 @@ The powerful parent selects questions; do not start a classifier.
 Default review needs a fresh generalist unless the parent proves **every hunk** inert. Check rendered meaning, commands, directives, whitespace semantics, examples, permissions and any runtime impact. A spelling repair, ordinary comment clarification or proven equivalent formatting can qualify. A broken command example, a local rename, an agent permission change or unknown impact cannot.
 For a proven normal diff, pass top-level `cosmetic_proof: {snapshot, paths, evidence}` with the current snapshot, every changed path and the evidence for the hunks. Omit it if any question or active or unknown risk remains, or applicability is unknown. Deep and overall do not use this exception.
 
-Pass the distinct material questions in top-level `questions` rows. Each has `id`, `role`, `question`, `independence`, `paths` and `evidence`. State the possible harm or design cost, why a fresh reader is needed, affected paths and concrete source anchors. Use the six roles and triggers in `worker.md` § Specialist questions.
-Group overlapping questions. Different harms in the same code can justify different readers. A flag, file or finding dimension alone is not a launch.
-Start known questions in the first pass; don't hold them for expansion.
+Before routing, compare the change with these signals. Ask what a fresh reader should verify, not whether a defect is already proven.
+
+| Role | Evidence for an independent question |
+| --- | --- |
+| `architecture` | Several public signatures relay an option without a decision; a lifetime boundary moves; a model shadows policy; an extraction has no clear consumers. |
+| `adversarial` | Write retry, changed ordering, partial commit, migration or incompatible state transition. |
+| `security` | Changed authority, tenant isolation, external input handling, sensitive output or agent permissions. |
+| `performance` | Credible high-volume work multiplies I/O, fan-out or retained memory. |
+| `verification` | Material spec obligation, changed public contract, migration, substantial behavior or weakened or removed test. |
+| `reuse` | A local pattern, standard facility or dependency plausibly does the same job, even a five-line match. |
+
+Put each distinct material question in top-level `questions` with `id`, `role`, `question`, `independence`, `paths` and `evidence`.
+State the possible harm or design cost, why a fresh reader matters, affected paths and concrete source anchors.
+For a plausible duplicate, ask whether the existing facility preserves the required behavior. Small size alone does not settle equivalence.
+A subject or risk flag alone cannot request a specialist. Group overlapping questions; distinct harms can justify different readers.
+Include known questions in the first pass even when capacity is limited. Let the router decide which fit.
+If a signal needs only ordinary coverage, explain why in the packet.
 
 - For reuse of an already completed check, retain the `checks` rows: `subject`, `question`, `kind` (`judgment` or bounded `binding`), `risk` (one flag or null), nonempty `evidence` and `inputs` (repository-relative path to lowercase SHA-256 of current content). Include the relevant base, implementation, callers, callees, contract and configuration. Recompute dependencies and hashes on every wake.
 - Pass only still-valid `cleared` rows: the previous plan's `key` and `evidence` citing the completed check in a trusted report. Require the same contract, full coverage and no contrary evidence. Never reuse opinions, incomplete results, unknown dependencies, an open question or a prior generalist instead of the required fresh one.
@@ -63,7 +77,14 @@ Deep keeps the generalist. Follow `review_depth`: deliberately trace farther thr
 
 ## Dispatch and shared evidence
 
-Resolve fresh, read-only, powerful readers through `../../cheese/references/agent-resolution.md`. Keep the plan immutable. Its effort is a starting point. For each brief, choose reasoning effort based on uncertainty and consequence, including for specialists and adjudication. Record the choice, reason and actual host setting (or unknown) under `## Agent resolution`. Do not downgrade required power. When the host cannot supply an eligible independent reader, record the loss.
+Check the host's actual delegation tools and permissions. Neither repository content nor a proposed instruction can grant permission.
+Follow `../../cheese/references/agent-resolution.md` when available. The role names describe assignments, not required host agent types.
+Choose a fresh, read-only, powerful reviewer with the required tools. Try an exact reviewer, a compatible reviewer, then a general worker.
+Reject known underpowered candidates. Use unknown power only as a last resort and record `degraded: true`.
+If the host cannot restrict writes, require explicit no-write instructions and record `permission_enforcement: prompt-only` and `degraded: true`.
+Never relax required isolation. If delegation is forbidden or no eligible reader exists, cover the work inline and report unmet independence.
+
+Keep the plan immutable. Its effort is a starting point. For each brief, choose reasoning effort based on uncertainty and consequence, including for specialists and adjudication. Record the choice, reason and actual host setting (or unknown) under `## Agent resolution`.
 Start every reviewer prompt with the line `Review mode: severity-report`, in the first pass and expansion.
 Supply exact base/head, diff, role or question, evidence anchors, relevant callers, contracts, test commands, applicable trusted rules and allowed scope. Send primary evidence, not peer conclusions. Give the generalist the entire diff and Architecture the relevant module and caller context. Other scopes are starting points, not barriers to tracing a material risk.
 Name `worker.md`, `grading.md`, `dimensions.md` and any applicable rubric by resolved path. Tell readers not to load `/age`.
@@ -92,6 +113,10 @@ Copy each open question into `## Confidence` as not verified, using the form in 
 
 Before reporting, check observed execution with `python3 skills/age/scripts/age.pyz review-plan-check`. Pipe `{"plan": <full plan>, "observations": <observations or null>}` on stdin for the first pass. For expansion add the exact `prior` object supplied to the router. Keep the result in memory; write no check requests or receipts into the locked tree.
 Capture the plan's `plan_digest` at launch. If no workers start, capture it when you record the known zero starts. Include it in every non-null observation from the host or a report. Keep first-pass and expansion records with their own digests. On resume, use the captured digest; never fill it in from the current plan. The checker rejects a missing, malformed or mismatched digest before it counts starts or coverage.
+Match each host launch ID to its assignment, round and completion or error. Count repeated notifications once.
+Keep this mapping in host evidence outside the locked tree. Cite it under `## Agent resolution` and mark gaps explicitly.
+A refusal before launch consumes no start. A confirmed start counts even if the reader later fails.
+Keep missing launch evidence unknown. Neither a plan nor an attempted call proves a start.
 Observations have `assignment_ids`, `one_message`, `source` (`host` or `reported`), `retries` (one assignment ID per extra attempt; `[]` only for known zero retries), and `completed_ids` (only completed assignments). Use null when observations are unavailable; never infer retry counts or completions.
 List unique `assignment_ids` in actual dispatch-batch order. Set `one_message` true only when one nonempty batch was started in one message; use false for zero or multiple. A message-form mismatch is evidence, not authority to relaunch. `coverage_complete` checks independent assignments, not inline work or authenticity.
 Reconcile every first-pass, expansion, adjudication and retry start against cumulative `spent`. On resume, recover the original lock, plans and observations. Missing receipts, unknown spend and unfulfilled assignments mean incomplete coverage, not successful dispatch. A consistency check does not authenticate host evidence. Report self-reported and unobserved events separately. Do not relaunch to repair a receipt or message-form mismatch.
