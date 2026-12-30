@@ -154,6 +154,7 @@ class _StartedMerge:
     head: str
     identity: str
 
+
 @attrs.define
 class _FanAdapters:
     """Host-owned Cook, acceptance-check, Age, and Cure adapters for one fan run."""
