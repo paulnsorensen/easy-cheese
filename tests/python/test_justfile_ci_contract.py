@@ -333,17 +333,26 @@ def test_ci_jobs_pin_tools() -> None:
         assert any("uv tool install rust-just==1.58.0" in run for run in runs)
 
 
-def _validate_job_steps() -> dict[str, list[dict[str, object]]]:
-    """Return the steps of each job of validate.yml."""
-    jobs = cast(
-        dict[str, dict[str, object]],
+def _validate_workflow() -> dict[object, object]:
+    """Return validate.yml as a mapping."""
+    return cast(
+        dict[object, object],
         yaml.safe_load(
             (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
-        )["jobs"],
+        ),
     )
+
+
+def _validate_jobs() -> dict[str, dict[str, object]]:
+    """Return each job of validate.yml."""
+    return cast(dict[str, dict[str, object]], _validate_workflow()["jobs"])
+
+
+def _validate_job_steps() -> dict[str, list[dict[str, object]]]:
+    """Return the steps of each job of validate.yml."""
     return {
         name: cast(list[dict[str, object]], job.get("steps", []))
-        for name, job in jobs.items()
+        for name, job in _validate_jobs().items()
     }
 
 
@@ -461,3 +470,136 @@ def test_browser_recipe_uses_the_browser_directory_of_its_caller() -> None:
         recipe,
     )
     assert len(fallback) == 2, recipe
+
+# The check names of validate.yml that the `main-protection` ruleset requires
+# (`gh api repos/paulnsorensen/easy-cheese/rulesets/16331465`). A renamed or
+# deleted job leaves a required check that never reports, and every pull
+# request then waits on it.
+REQUIRED_CHECK_NAMES = {
+    "validate": "validate skills",
+    "validate-frontmatter": "validate frontmatter",
+    "test": "test melt + shared + fan-out scripts",
+    "fanout-bats": "test fan-out bats (macOS)",
+    "typecheck": "type-check python",
+    "lint": "lint markdown, yaml, python",
+    "pr-title": "conventional commits pr title",
+}
+
+# Each check of a job outside `test`, with the form in which `just ci` runs it
+# again in the `test` job: a dependency of the `ci` recipe, or a full line of
+# the `test` recipe. `None` marks a check that the gate does not run.
+# The repeats stay because each of these jobs is a required check name. Delete
+# a job only after the ruleset drops its name.
+SIDE_JOB_CHECKS: dict[str, dict[str, str | None]] = {
+    "validate": {
+        "python3 .github/scripts/test_validate_skills.py -v": "{{python}} .github/scripts/test_validate_skills.py -v",
+        "python3 .github/scripts/validate_skills.py": "{{python}} .github/scripts/validate_skills.py",
+    },
+    # The recipe runs every check family, and `frontmatter` is one of them.
+    "validate-frontmatter": {
+        "python3 .github/scripts/validate_skills.py --checks frontmatter": "{{python}} .github/scripts/validate_skills.py",
+    },
+    "fanout-bats": {
+        "bats tests/fanout/bash/test_pr_plan_to_branches.bats": "uv run --no-project --with-requirements requirements/runtime.txt --with pip==26.2.1 --with pyyaml==6.0.2 bats tests/fanout/bash/test_pr_plan_to_branches.bats",
+    },
+    "typecheck": {"just typecheck": "typecheck"},
+    "lint": {
+        "just lint-md": "lint-md",
+        "just lint-yaml": "lint-yaml",
+        "just lint-py": "lint-py",
+        "just lint-py-dead-code": "lint-py-dead-code",
+    },
+    "pr-title": {"uses amannn/action-semantic-pull-request": None},
+}
+
+# The setup of those jobs. Every other action or `run` line counts as a check.
+SETUP_ACTIONS = {
+    "actions/checkout",
+    "actions/setup-node",
+    "actions/setup-python",
+    "astral-sh/setup-uv",
+}
+SETUP_LINE_STARTS = (
+    "pip install ",
+    "sudo apt-get ",
+    "uv tool install ",
+    "npm install ",
+)
+SETUP_LINES = {'echo "$HOME/.local/bin" >> "$GITHUB_PATH"', "set -euo pipefail"}
+# An operator joins a second command to a line, so such a line is not setup.
+# The parenthesis covers `$(`, `<(`, and `>(`.
+SHELL_OPERATORS = (";", "&", "|", "`", "(", "\\")
+# A setting that can make a `run` line verify nothing, such as the shell
+# `true {0}` or the variable `JUST_DRY_RUN`.
+RUN_OVERRIDES = ("shell", "env", "working-directory")
+
+
+def test_validate_workflow_keeps_every_required_check_name() -> None:
+    """Each required check name is a job that no filter or condition can skip."""
+    workflow = _validate_workflow()
+    # YAML reads the key `on` as the boolean true. A path or branch filter on
+    # a pull request leaves required checks that never report.
+    assert workflow[True] == {
+        "pull_request": None,
+        "merge_group": None,
+        "push": {"branches": ["main"]},
+    }
+    jobs = _validate_jobs()
+    for key, name in REQUIRED_CHECK_NAMES.items():
+        job = jobs[key]
+        assert job["name"] == name
+        # A skipped required job counts as a passed check. The title check
+        # alone has a condition: only a pull request has a title.
+        condition = "github.event_name == 'pull_request'" if key == "pr-title" else None
+        assert job.get("if") == condition, key
+        # A matrix appends its values to the check name.
+        for setting in ("needs", "continue-on-error", "strategy"):
+            assert setting not in job, (key, setting)
+
+
+def _step_checks(step: dict[str, object]) -> list[str]:
+    """Return each action and `run` line of a step that is not setup."""
+    action = str(step.get("uses", "")).split("@")[0]
+    checks = [f"uses {action}"] if action and action not in SETUP_ACTIONS else []
+    for text in str(step.get("run", "")).splitlines():
+        line = text.strip()
+        if not line or line.startswith("#") or line in SETUP_LINES:
+            continue
+        # A setup line with an operator can hide a check or end the step.
+        plain = not any(operator in line for operator in SHELL_OPERATORS)
+        if not (plain and line.startswith(SETUP_LINE_STARTS)):
+            checks.append(line)
+    return checks
+
+
+def test_side_jobs_run_only_the_recorded_gate_checks() -> None:
+    """A side job keeps its checks, adds no repeat, and the gate runs each one."""
+    lines = (ROOT / "justfile").read_text(encoding="utf-8").splitlines()
+    gate = next(line for line in lines if line.startswith("ci:")).split()[1:]
+    recipe = _test_recipe_commands()
+    workflow = _validate_workflow()
+    for name, job in _validate_jobs().items():
+        if name == "test":
+            continue
+        # A job that calls a reusable workflow has no step to read.
+        assert "uses" not in job, name
+        # A setting above the steps changes every `run` line below it.
+        for setting in ("env", "defaults"):
+            assert setting not in workflow, setting
+            assert setting not in job, (name, setting)
+        expected = SIDE_JOB_CHECKS.get(name, {})
+        found: list[str] = []
+        for step in cast(list[dict[str, object]], job["steps"]):
+            checks = _step_checks(step)
+            # The title action reads its token from `env`, so only a `run`
+            # check forbids the overrides.
+            overrides = RUN_OVERRIDES if "run" in step else ()
+            for setting in ("if", "continue-on-error", *overrides) if checks else ():
+                assert setting not in step, (name, setting)
+            found += checks
+        # A missing line loses a required check; a new line repeats the gate.
+        assert sorted(found) == sorted(expected), name
+        for check, gate_form in expected.items():
+            # The gate runs a `just` check as a dependency of the `ci` recipe.
+            if gate_form is not None:
+                assert gate_form in (gate if check.startswith("just ") else recipe), check
