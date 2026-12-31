@@ -43,9 +43,8 @@ Keep its `record.revision_id` as `<base>` ([§ Base revision](../cheese/referenc
 
 ## Inputs
 
-Read explicit spec paths verbatim.
-Resolve a bare slug to `path` from `python3 skills/cook/scripts/cook.pyz artifact-path specs <slug>`.
-A Mold spec path or finalized direct inputs enter through § Mold-to-Cook ingress.
+Read explicit spec paths verbatim; resolve slugs via `python3 skills/cook/scripts/cook.pyz artifact-path specs <slug>` → `path`.
+For Mold inputs follow § Mold-to-Cook ingress.
 Flags:
 
 - `--auto` names the default: after the in-Cook Press loop, Cook chains `/age → /cure → /plate` without a question.
@@ -67,15 +66,17 @@ Optional context payload:
 
 ### Standalone fast-path
 
-`/cook` bypasses `/mold` only when the inputs, outputs, scope, and verification are clear.
-The task must name a bug or call site in one or two files and have a failing test or an expected-output check.
-No leverage trigger may fire; see `../cheese/references/routing-policy.md` § Leverage triggers.
-When a trigger fires or an ambiguity check fails, change no file: name the trigger or gap, hand the task to `/mold`, and offer no way around it.
+**Clarity check:** named bug or call site in 1–2 files; clear inputs, outputs and scope; failing test or expected-output check. No leverage trigger may fire (`../cheese/references/routing-policy.md` § Leverage triggers).
+
+Only fresh standalone work passing this skips `/mold`. Send Mold other new tasks, gaps and triggers:
+
+- **No clear plan**, even after long discussion: Mold plans curds, recommends one plan and waits once.
+- **Clear plan** in chat or a validated handoff: `/cook it` selects it. Keep decisions and exclusions. Mold saves the amended spec and steps, then strictly validates both. Stop unless verified. If amended, report one line before code or test edits: `Saved <change> spec (<path>) and execution steps; strict validation passed.` No recap or vote.
 
 ## Flow
 
-1. **Contract** — Before editing, tell the user the behavior, non-goals, scope and gate command.
-   With it, print an input block, or `input block skipped: no new parameter`. No block, no code.
+1. **Contract** — Before edits, state behavior, scope, non-goals and gate command. Selected plans: put this in the proof only.
+   Use an input block or `input block skipped: no new parameter`. No block, no code.
    Give each new parameter separate `negative`, `too large` and `empty` lines, if its type allows them, plus any other kind that no criterion names.
    Never merge kinds, such as `any number`:
    `<parameter> <kind>: <result>, from "<quote>"`. Quote the spec, the user or code that decides that result, such as "at most" for a range.
@@ -93,7 +94,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    - cannot: <condition> (unproven: <gap>; reduced claim: <what holds>)
    ```
 
-   Print the shape-check block from `../mold/references/shape-check.md`, or the line `shape check skipped: single-module change` per `shape-check.md` § When to skip. No block, no code.
+   Print the shape-check block from `../mold/references/shape-check.md`, or the line `shape check skipped: single-module change` when allowed. No block, no code.
    If `.cheese/glossary/<slug>.md` exists, use its canonical terms.
 2. **Implement** — Save behavior tests in the project suite, not just one-off checks. For a threshold, test below, at and above it.
    Reproduce Press findings without changing the existing test.
@@ -115,19 +116,18 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 
 Plan for the stated host. Start up to four ready curds in one message, one worktree each.
 Keep overflow in the same wave. Wait for every result and harvest every pass before the next wave.
-Without parallel agents or separate worktrees, run sequentially in plan order and say why.
-Read [the pathway](references/fan-pathway.md).
+Without parallel agents or separate worktrees, explain and run serially in plan order.
+Read [fan rules](references/fan-pathway.md).
 
-**Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
+For big work give a one-line estimate: "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches." Start. Ask only with `--safe`.
+Use one coder for un-curded work or one low- or medium-blast-radius curd.
 
-**Curded.** Require a bound `spec_ref`, `planner_result_ref`, `plan_ref`, and exact `MoldCookCoverage` from a ready Mold finalization. The host validates them before `execute_bound_plan` dispatches any writer.
-Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the fan state machine until clean, stalled, or blocked.
+Bound dispatch needs ready Mold refs and exact `MoldCookCoverage`.
+Run the fan state machine `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` until clean, stalled or blocked.
 Each curd's Cook loop runs its own Press loop.
-The barrier runs Cook's integrated acceptance check on the merged tip.
+At the barrier, run integrated acceptance on the merged tip.
 No global post-merge Press runs.
-Incomplete fan work never emits `next: press`; stalls route to Mold remediation planning.
-
-**Un-curded.** Use one coder. For big work, announce "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches." and start. Ask only with `--safe`.
+Incomplete fans never emit `next: press`. Mold plans remediation for stalls.
 
 Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 
@@ -257,8 +257,7 @@ See [commands](references/commands.md).
 
 ## Mold-to-Cook ingress
 
-A saved Mold spec is not execution authority. Start Cook only when the user requests the selected scope and route.
-A standalone task, including `--spec` alone, may skip finalization.
-Refuse a non-`ready` `--result` file; a ready one passes `cook.pyz validate-result` before `execute_bound_plan`.
-Follow [the pathway](references/fan-pathway.md) § Direct Mold-to-Cook ingress.
+Require a build request, not “looks good” or a saved spec. Only standalone work skips finalization.
+For Full or bound curds require a `ready` `--result` and `cook.pyz validate-result` before `execute_bound_plan`.
+Follow [direct ingress](references/fan-pathway.md#direct-mold-to-cook-ingress).
 On a change here, run [the scenarios](references/evals.md).

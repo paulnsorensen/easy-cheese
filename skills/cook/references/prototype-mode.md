@@ -73,7 +73,7 @@ Announce a newly fired id before the Spike step.
 
 ## Stabilize
 
-Stabilize converts the prototype into normal Cook work.
+Stabilize requests a plan. Neither that choice nor answers to design or input questions authorize Cook to edit code or tests.
 
 1. Draft the acceptance criteria from the behavior the user accepted in the prototype log.
    Each criterion traces to a log entry.
@@ -81,17 +81,17 @@ Stabilize converts the prototype into normal Cook work.
    Every route names the prototype log path (`.cheese/cook/<slug>.md`) and the prototype branch in the handoff text that the user sees.
    - **No fired trigger** — invoke `/mold` in agent-invoked mini-spec mode ([`../../mold/references/mini-spec-mode.md`](../../mold/references/mini-spec-mode.md)) as a visible handoff.
      Record the prototype log path in `## Provenance`.
-     If the user declines Cook consent, keep the prototype branch and the saved draft.
-     Then stop Stabilize and return to the prototype menu.
    - **A fired trigger** — stop and route to `/mold` at Light tier.
      Pass the prototype log path and the branch as prior evidence.
-     Mold confirms each consequential fork before Cook continues.
-3. Run the normal Cook Flow from **Contract** against the spec, with the prototype tree as the start state.
-4. Write a test for each criterion.
+     Mold confirms each consequential fork with the user.
+3. **Wait for Cook consent.** After resolving choices, Mold shows the validated mini-spec (or higher-tier spec), plan, prototype log path and branch together. It asks one direct question: "Start Cook on this plan?" End the turn. Skip this offer only if the user already explicitly selected Cook for this plan.
+   On decline, say that the saved draft and prototype branch stay. Change nothing and return to the prototype menu.
+4. Only after the user selects Cook, run the normal Cook Flow from **Contract** against the spec, with the prototype tree as the start state.
+5. Write a test for each criterion.
    Check that each test fails without the prototype behavior where that is cheap.
    Run it against the base commit, or disable the behavior and restore it afterward.
-5. Remove spike debris that no criterion needs, such as debug output and unused paths.
-6. Continue with **Validate**, **Taste-test**, and **Hand off** as the Flow defines.
+6. Remove spike debris that no criterion needs, such as debug output and unused paths.
+7. Continue with **Validate**, **Taste-test**, and **Hand off** as the Flow defines.
    The handoff slug `artifact:` names the minted spec.
    Pass `--body-file` with a body that keeps the full `## Prototype log` section.
 

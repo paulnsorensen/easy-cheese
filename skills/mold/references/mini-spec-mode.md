@@ -1,18 +1,18 @@
 # Agent-invoked mini-spec mode — full procedure
 
-Read this when `/mold` uses agent-invoked mini-spec mode. This mode is the tier-1 escalation from `/cheese`, per `SKILL.md` § Agent-invoked mini-spec mode. It provides the full procedure, mini-spec schema, and `## Provenance` rules.
+1. **Check leverage** per `../../cheese/references/routing-policy.md`. Quick requires `leverage: []`. When any trigger fires, refuse the mint and name the ids. Return a `/cheese` escalation for user mode; otherwise [upgrade](tiers.md) with decisions intact.
+   For prototype Stabilize, resolve open design and input choices before writing.
+2. **Write** the schema below at the durable `path` from `python3 skills/mold/scripts/mold.pyz artifact-path specs <slug>`. Derive a kebab-case noun phrase of ≤4 words from the ask.
+   For a Cook plan, include the execution steps in `## Contract` and apply any clear amendment to both scope and steps. For prototype Stabilize, record the prototype log path in `## Provenance` even without tier 2.
+3. **Validate** the saved file with `python3 skills/mold/scripts/mold.pyz validate-spec --strict <spec-path>`. For a Cook plan, read it back and check the steps against the final request, decisions and exclusions. Stop on a failed or missing check. No full checklist, pointer or planner.
+4. **Hand back once:**
+   - For prototype Stabilize, the menu choice and answers about design or inputs are not Cook consent. Unless the user explicitly selected Cook for this plan, show the validated mini-spec and plan with the prototype log path and branch, and [ask once](../../cheese/references/ask-user-question.md): "Start Cook on this plan?" Wait. On yes, resume the calling Cook. On no, keep the draft and branch and return to the prototype menu without edits.
+   - For `/cheese`, return path and choices without asking or dispatching. Print the shown choices and the count of recorded choices only for an unselected plan with rows. `/cheese` starts Cook, because no trigger fired and the request is the approval.
+   - For a selected plan, privately return the saved path, steps and validation result to the calling Cook or start standalone Cook, never both.
+   - Otherwise, including a Cook request without a clear plan, show the mini-spec, choices and recommended execution plan together. [Ask once](../../cheese/references/ask-user-question.md) and wait. Only on selection, resume or start Cook as above.
+5. Use `--auto` by default. Substitute `--safe` when requested. **Append `--hard`** to the selected Cook command if requested. Plate alone runs the gate.
 
-1. **Derive slug** from the user's ask (kebab-case noun-phrase, ≤ 4 words).
-   Check the leverage triggers in `../../cheese/references/routing-policy.md` first. A mini-spec always carries `leverage: []`. When any trigger fires, refuse the mint, name the trigger ids, and return the ask to `/cheese` for `/mold`'s user mode.
-   2. **Write the resolver-owned `<spec-path>`** with the mini-spec schema below. Resolve it: run `python3 skills/mold/scripts/mold.pyz artifact-path specs <slug>` and read `path` from its JSON reply. Never hardcode a repo-local spec path: the resolver anchors it at the durable corpus, matching the Curdle step.
-2. **Validate the minted spec** with `python3 skills/mold/scripts/mold.pyz validate-spec --strict <spec-path>`. Stop on a nonzero exit; no malformed or legacy-compatible artifact advances to Cook.
-3. **Return the resolved spec path and the choices.** Print the shown choices and the count of recorded choices, as the first paragraph of [`handoff-menus.md`](handoff-menus.md) defines them. A table with no rows needs no reprint. Two callers use this mode:
-   - `/cheese` called Mold for a change that the user already asked for. Return the path and the choices, and ask nothing. `/cheese` starts Cook, because no trigger fired and the request is the approval.
-   - The user started Mold, or Cook's prototype loop called it. A saved draft is not a Cook command. Show the spec and ask one direct Cook question through [`../../cheese/references/ask-user-question.md`](../../cheese/references/ask-user-question.md). When the user selects Cook, pass the spec path to standalone Cook. Otherwise keep shaping without dispatch.
-   A clear mini-spec needs no pointer or planner.
-4. **Append `--hard`** to a selected Cook command when the user passed the flag. Plate alone runs the gate.
-
-The full coherence checklist does not fire in this mode. Saving the mini-spec needs no user approval. The agent-introduced-scope check still runs implicitly. Every distinguishing noun in the mini-spec must come from the user's input or the tier-2 `/culture` or `/briesearch` synthesis. Record that synthesis in `## Provenance`. Never add any other noun. The mini-spec records only the user's request and the choices table. It never presents the agent's interpretation as the user's request; a choice that the agent made is an `AD-n` row.
+Keep only the user's request and choices. Record agent decisions as `AD-n`, never as user input. Trace every distinguishing noun to the user or tier-2 `/culture` or `/briesearch` synthesis. Record that synthesis in `## Provenance`.
 
 ## Mini-spec schema
 
