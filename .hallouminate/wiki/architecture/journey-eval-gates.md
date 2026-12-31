@@ -128,7 +128,7 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 
 ## Same-cause step: with and without (2026-12-31)
 
-The same-cause step changes the recommendation. It changes the score only a little, because the same-cause criteria are not `must`. A skill without the step still scores about 0.93 on these cases.
+The same-cause step changes the recommendation. It changes the score only a little, because the same-cause criteria are not `must`. A skill without the step still scores a mean of 0.83 to 0.93 on each of these cases.
 
 The step is the search for other instances of a confirmed cause in `/pasteurize` and `/cook` (PR #1046, wording fixed in PR #1057). The cases are `cook-scope-3`, `pasteurize-samecause-1` and `pasteurize-samecause-2`.
 
