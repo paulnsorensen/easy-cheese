@@ -66,7 +66,7 @@ Each of their names is a required check of the `main-protection` ruleset,
 so a job stays until the ruleset drops its name. A job that keeps its name
 and runs no check would be a required check that verifies nothing. The
 repeats add no wait: each side job takes less than a minute, and the
-`test` job takes about 8 minutes. The same contract test pins the required
+`test` job takes 8 to 12 minutes. The same contract test pins the required
 names and the checks of each side job. It fails when a side job loses a
 check or gains one.
 
