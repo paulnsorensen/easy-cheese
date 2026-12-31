@@ -89,7 +89,9 @@ and the `validate` job runs every family. The second ran the bats file
 that the `test` recipe also runs; its check name said macOS, but the job
 ran on Ubuntu. The ruleset dropped both names first, and the jobs were
 deleted after that. In the other order, every pull request waits for a
-required check that never reports.
+required check that never reports. No CI job passes `--checks` to
+`validate_skills.py` now. The option stays for a local run of one check
+family, and `test_validate_skills.py` still tests it.
 
 The [overlap analyzer retirement](./adr/skill-overlap-ratchet-005.md) removes
 the Rust test leg. To look for repeated prose in local `skills/*/SKILL.md`
