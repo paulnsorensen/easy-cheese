@@ -77,10 +77,10 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 ## Execution gate
 
-Mold may save a validated spec or mini-spec without a vote. Only a request to build that plan selects Cook. “Hand it to Mold” limits an earlier `/cook` to planning. A saved spec, silence, “looks good”, `--auto`, Stabilize or design answers alone never select Cook.
+Mold may save a validated parent spec or early curd mini-spec without an approval turn. Never start Cook from a saved spec, silence, “looks good”, `--auto`, Stabilize or design answers alone. The user must select the exact curd or parent plan. “Hand it to Mold” limits an earlier `/cook` to planning.
 
 - **Clear plan on entry.** A build request selects the plan settled in chat or a validated handoff. Ask only about a consequential fork, then resume. Apply clear amendments. Keep decisions and exclusions. Reuse only matching inputs. No recap or Cook menu.
-- **No clear plan on entry.** Plan the curds, show one recommended plan and wait once for selection. Assess clarity at the build request, not after design answers.
+- **No clear plan at the build request.** Plan the curds, recommend one plan and wait once for selection. Design answers do not select it.
 
 Before Cook, save the selected spec or mini-spec and steps (Light: `## Approach`; bound: typed plan). Run `validate-spec --strict` alone on the saved file. Read it back and check the steps against the final scope. Stop on missing or failed checks. Pass checked steps and validator JSON to Cook.
 
