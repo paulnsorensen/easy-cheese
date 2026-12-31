@@ -53,7 +53,7 @@ This binds only the router; an invoked skill follows its own rules.
    A live directive answers only the informed trust gate for a clean legacy result.
    [`references/continue-resume.md`](references/continue-resume.md) owns the resume gates.
 1. **Think silently.** Use Culture reasoning to identify the outcome, possible owners and decisive evidence.
-2. **Classify** with the [shared entry policy](references/classification.md). For resume, follow `## --continue` instead.
+2. **Classify** with the [shared entry policy](references/classification.md). For resume, follow the `--continue` section instead.
    Named skills consult the policy directly on a mismatch, without invoking `/cheese`.
 3. **Design.** Dispatch a `mold` intent to `/mold`'s user mode.
 4. **Cook preparation.** Follow [escalation](references/escalation.md) in order, once. Keep selected builds with Cook.
