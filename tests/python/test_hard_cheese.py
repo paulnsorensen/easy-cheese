@@ -260,6 +260,26 @@ def test_cap_exhaustion_blocks_chain(skill_body: str) -> None:
     assert "non-zero" in text_lower or "exit 1" in text_lower or "exit `1`" in text_lower
 
 
+def test_retry_limit_record_matches_the_gate(skill_body: str) -> None:
+    """Owner ruling of 2026-12-22: the retry limit stays an instruction with
+    no deterministic control, and the gate did not change. The decision page
+    must say both, so that "guidance" cannot read as "does not stop".
+    """
+    decision = (
+        REPO_ROOT / ".hallouminate/wiki/decisions/one-gate-before-build.md"
+    ).read_text(encoding="utf-8")
+    kept = decision.split("## What the owner kept", 1)[1].split("\n## ", 1)[0]
+    limit = next(
+        line for line in kept.splitlines() if "`/hard-cheese` retry limit" in line
+    )
+    assert "no deterministic control" in limit
+    assert "`/plate --hard` does not publish" in limit
+    assert "**Process an exhausted limit.**" in skill_body
+    assert "Stop downstream chains." in skill_body
+    composition = (HARD / "references" / "composition.md").read_text(encoding="utf-8")
+    assert "| `FAILED` | non-zero | Do not publish. Stop the chain. |" in composition
+
+
 def test_artifact_frontmatter_required_fields(skill_body: str) -> None:
     """Spec: artifact frontmatter must travel with attribution, rubric,
     divergence note, diff anchors, status, and attempt count so the audit

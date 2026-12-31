@@ -2,6 +2,7 @@
 
 ## Log
 
+- 2026-12-31 · owner-ruling:2026-12-22 · curated · decisions/one-gate-before-build.md, architecture/hard-cheese-gate-contract.md · the `/hard-cheese` retry limit has no deterministic control and still stops publication at `FAILED`; the earlier sentence "guidance, not a control" read as if the limit did not stop.
 - 2026-12-25 · offline:pr-571 · curated · adr/skill-overlap-ratchet-005.md, tooling.md · recorded the manual workflow and Rust analyzer retirement; the local repeated-prose report is advisory, and the reference checks stay in place.
 - 2026-12-21 · leverage-scale · new-page · analytics/mold-questions-per-run.md · questions per Mold run before the choice scale (median 3, mean 3.43, n=7 Claude runs 2026-10-18 to 2026-12-20), query text, link to issue 978 for the after-count.
 - 2026-12-21 · leverage-scale · merged · decisions/leverage-is-the-ceremony-axis.md · the consequential-fork definition now points at the choice scale for Mold and Culture; Open item links the before-count.
