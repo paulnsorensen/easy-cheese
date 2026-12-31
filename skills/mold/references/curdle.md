@@ -102,14 +102,16 @@ The table holds one row per choice. `F-n` is a question the user answered. `AD-n
 
 ## Acceptance
 
-Write acceptance criteria in **EARS form** by default:
+Write acceptance criteria in **EARS form** by default. Use the second form for a failure case:
 ```
 WHEN <trigger> THE SYSTEM SHALL <response>
+IF <condition>, THEN THE SYSTEM SHALL <response>
 ```
+For the other forms, see [`decision-ledger.md` § EARS requirements](decision-ledger.md#ears-requirements).
 If the trigger cannot be stated precisely (e.g. pure internal utilities with no external event), use prose with a `[prose-fallback]` marker.
 
 - AC-1: WHEN <trigger> THE SYSTEM SHALL <response>  (<fork-id>, <G-n>)
-- AC-2: WHEN <trigger> THE SYSTEM SHALL <response>  (<fork-id>, <G-n>)
+- AC-2: IF <condition>, THEN THE SYSTEM SHALL <response>  (<fork-id>, <G-n>)
 
 ## Acceptance demonstration
 
