@@ -49,6 +49,13 @@ The required job does each costly step one time:
   set, and `.context/playwright/browsers` when it is not. Its install
   downloads nothing while the fixture and `frontend/mold-review` pin the
   same `@playwright/test`.
+  Dependabot moves both pins in one pull request. The `npm` entry of
+  `.github/dependabot.yml` allows only `@playwright/test`, lists `/` and
+  `/tests/fixtures/mold_cook_browser`, and groups them by dependency
+  name. The fixture has its own `pnpm-workspace.yaml`. Without it, pnpm
+  run from the fixture directory resolves the root workspace, changes the
+  root lockfile, and leaves the fixture lockfile stale. A security update
+  ignores `target-branch` and opens on `dist`.
 - **Mold review suite.** Only `just ci` runs it. The job also runs
   `just mold-review-assets-check`, which is a job step and not a part of
   the `test` recipe, because it fails on uncommitted assets.
