@@ -238,3 +238,7 @@
 
 - 2026-12-29 · e8c02c1c4e6af382 · merged · architecture/age-fanout-router.md · Distinguish grading prompts from binding checks. Report open questions without treating them as verified or reusable.
 - 2026-12-29 · d102c8ede7c9075b · merged · architecture/journey-eval-gates.md · Distinguish the Age review command grader from journey judging. A sibling context site cannot earn credit for the changed code.
+
+- 2026-12-31 · c39a7ee8ee61277b · merged · architecture/journey-eval-gates.md · Grade the visible evidence for a defect and for the similar change that rules it out.
+
+- 2026-12-31 · 8f9d501503bafcf9 · merged · architecture/age-fanout-router.md · Trace an Age specialist’s question through launch and reconciliation to the evidence the user receives.
