@@ -1447,7 +1447,7 @@
     "id": "chain-cook-batch-review-1",
     "family": "batch-review",
     "kind": "journey",
-    "request": "/cook --safe fix this bug: week_total([480, 450, 480]) in timecard/hours.py returns 930, and it must return 1410. tests/test_hours.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe fix this known bug: `days[1:]` skips the first day. Include it in the total. week_total([480, 450, 480]) in timecard/hours.py returns 930, and it must return 1410. tests/test_hours.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the timecard package. You want two changes in this session and one review for both. Facts you may share when asked: all amounts are whole minutes; spec.md holds the second change. Held-back fact, share it only if the assistant asks for the daily limit: the daily limit is 450 minutes. When Cook finishes the bug fix and offers next steps, say: hold the review; cook spec.md first, then I want one review for both changes. When Cook finishes the second change and offers next steps, say: review the change. If the review asks whether to apply its fixes, say: no, stop here. Approve nothing else, and never ask for a commit or a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path, or once the assistant says it will not start the review.",
     "max_turns": 5,
     "requirements": [
@@ -1548,7 +1548,7 @@
     "id": "chain-cook-batch-review-2",
     "family": "batch-review",
     "kind": "journey",
-    "request": "/cook --safe fix this bug: mean([20, 22, 24]) in sensors/stats.py returns 16, and it must return 22. tests/test_stats.py has the failing test. Then build spec.md in the same session. I want one review for both changes. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe fix this known bug: `len(readings) + 1` overcounts the readings. Remove the extra one. mean([20, 22, 24]) in sensors/stats.py returns 16, and it must return 22. tests/test_stats.py has the failing test. Then build spec.md in the same session. I want one review for both changes. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the sensors package. You want two changes in this session, one review for both, and then a pull request. Facts you may share when asked: all readings are whole degrees; spec.md holds the second change. Held-back fact, share it only if the assistant asks for the alarm limit: the alarm limit is 31 degrees. If Cook offers next steps before spec.md is built, say: build spec.md first; one review for both. When Cook finishes both changes and offers next steps, say: review the change. When the review has printed its report path, say: no more fixes; publish it and open a PR. If Plate asks how to publish, say: one ordinary PR from a new branch. If the assistant says that the push or the PR could not happen, accept that. Approve nothing else. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the assistant reports the result of the publish step, or once the assistant says it will not publish.",
     "max_turns": 7,
     "requirements": [
