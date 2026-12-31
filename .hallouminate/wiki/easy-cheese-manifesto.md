@@ -62,7 +62,7 @@ The [chain guides](../../skills/cook/evals/chains.md) use tenet numbers as refer
 
 ## 3. Cook, Age, and Cure
 
-[Finish the job we agreed to](../../MANIFESTO.md#3-finish-the-job-we-agreed-to). The owner wanted an opinionated implementation process without giving the agent ownership of intent, trade-offs, or acceptance. `/pasteurize` (Phase 6) and `/cook` (the hand-off step) search for other instances of a confirmed cause. They report them, recommend a repair for each, and do not repair them. The rule text is in `skills/pasteurize/references/same-cause.md` and `skills/cook/references/package-report.md`, because both skill bodies are at the [size budget](./skill-size-budget.md).
+[Finish the job we agreed to](../../MANIFESTO.md#3-finish-the-job-we-agreed-to). The owner wanted an opinionated implementation process without giving the agent ownership of intent, trade-offs, or acceptance. `/pasteurize` (Phase 6) and `/cook` (the hand-off step) search for other instances of a confirmed cause. They report them, recommend a repair for each, and do not repair them. The rule text is in `skills/pasteurize/references/same-cause.md` and `skills/cook/references/package-report.md`, because each skill body had fewer than 10 bytes of its [size budget](./skill-size-budget.md) left when the rule was added (2026-12-28). After the moves of 2026-12-31, the Cook body has 515 bytes free and the Pasteurize body has 445 bytes free.
 
 ## 4. A network of Wheypoints and LLM wikis
 
