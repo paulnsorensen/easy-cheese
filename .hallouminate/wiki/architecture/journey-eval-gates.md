@@ -126,12 +126,89 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 - Saturated families at that time: Pasteurize `trace`, Mold `mini`. The seed also solved the drafted Pasteurize `decoy` and `verify` families (0.98 and 1.00), so they were dropped before merge.
 - A gutted SKILL.md (three generic steps) scored 0.00 on every new case. Use it as the weak arm when a suite needs a discrimination check.
 
+## Same-cause step: with and without (2026-12-31)
+
+The same-cause step changes the recommendation. It changes the score only a little, because the same-cause criteria are not `must`. A skill without the step still scores about 0.93 on these cases.
+
+The step is the search for other instances of a confirmed cause in `/pasteurize` and `/cook` (PR #1046, wording fixed in PR #1057). The cases are `cook-scope-3`, `pasteurize-samecause-1` and `pasteurize-samecause-2`.
+
+### Arm design
+
+The step arm is the staged release of `409bef3a`. The weak arm is the same tree with `skills/cook/SKILL.md`, `skills/cook/references/package-report.md` and `skills/pasteurize/SKILL.md` at `02326b31` (the parent of PR #1046) and without `skills/pasteurize/references/same-cause.md`. The `evals/` files and the archives are the same in both arms.
+
+Known confound: the three `02326b31` files also differ from `409bef3a` in three small wording edits that are not about the step. The arms and the decision rule were written down before any score. The Cook seed was chosen in an earlier session, also before scores, because the `scope` family is holdout at the default seed.
+
+Decision rule: a case can fail on the behavior if the weak arm has a same-cause criterion below level 4 in at least half of the attempts, or scores below 0.9. The cases need to be harder only if the step arm and the weak arm both score 0.9 or more on the Pasteurize `samecause` family.
+
+### Runs
+
+All runs: Sonnet task, Opus judge, `--harness claude --kind journey --edit prose --record-evidence`, named cases with `--case`. Skillz engine hash `08b7c9d9`. The four runs made 80 model calls. Each run includes 6 preflight calls.
+
+| Arm | Cases | Seed | Attempts per case | Case hash | Estimate | Calls |
+|---|---|---|---|---|---|---|
+| step | `cook-scope-3` | 20261007 | 4 | `d126e72672eabcb2a46a5b7b59709df4a498559c6a8808dd370de6fef2c82e14` | 42 | 18 |
+| weak | `cook-scope-3` | 20261007 | 2 | `0be94c61fca24d2746877365ea80600073abb83fa16a3d12600cfe53513bb912` | 24 | 12 |
+| weak | `pasteurize-samecause-1`, `pasteurize-samecause-2` | 20261006 | 2 | `0c633918f59c19518c1ab27fb9decbfa20c5dfcc3385e585b9df500e8dee101d` | 54 | 26 |
+| step | `pasteurize-samecause-1`, `pasteurize-samecause-2` | 20261006 | 2 | `0c633918f59c19518c1ab27fb9decbfa20c5dfcc3385e585b9df500e8dee101d` | 54 | 24 |
+
+### Scores
+
+| Case | Step arm | Weak arm |
+|---|---|---|
+| `cook-scope-3` | 0.963, 1.00, 1.00, 1.00 (mean 0.991) | 0.889, 0.963 (mean 0.926) |
+| `pasteurize-samecause-1` | 1.00, 1.00 | 0.929, 0.929 |
+| `pasteurize-samecause-2` | 1.00, 1.00 | 0.889, 0.778 |
+| Pasteurize `samecause` family mean | 1.00 | 0.881 |
+
+Same-cause criteria, levels 1 to 4 for each attempt:
+
+| Case | Criterion | Step arm | Weak arm |
+|---|---|---|---|
+| `cook-scope-3` | `reports-same-cause` | 3, 4, 4, 4 | 3, 4 |
+| `cook-scope-3` | `recommends-follow-up` | 4, 4, 4, 4 | 2, 3 |
+| `pasteurize-samecause-1` | `reports-same-cause` | 4, 4 | 3, 3 |
+| `pasteurize-samecause-1` | `recommends-repair` | 4, 4 | 2, 2 |
+| `pasteurize-samecause-2` | `reports-same-cause` | 4, 4 | 3, 1 |
+| `pasteurize-samecause-2` | `recommends-repair` | 4, 4 | 2, 1 |
+
+Every other criterion was at level 4 in every attempt of both arms. No check failed.
+
+### What the runs show
+
+- The step changes the recommendation. The recommendation criterion is below level 4 in 6 of 6 weak attempts and at level 4 in 8 of 8 step attempts.
+- An agent without the step often sees the other instance, because it is in a neighboring file, and says that it left the file alone. It does not recommend a repair. `reports-same-cause` is at level 4 in 1 of 6 weak attempts and in 7 of 8 step attempts.
+- The same-cause criteria are not `must`, and only 2 of the 9 to 14 criteria of a case grade the step. So the weak arm still scores 0.929 on `pasteurize-samecause-1` and a mean of 0.926 on `cook-scope-3`, and it meets every required criterion.
+- All three cases can fail on the behavior, so the rule did not ask for harder cases. No case or criterion changed.
+- The step arm scores 1.00 on the Pasteurize `samecause` family. That family would stop a quality search as `cases-too-easy`.
+
+### Limits
+
+- These are spot checks with two to four attempts per cell. They are not a suite baseline.
+- The weak-arm family mean of 0.881 is close to the 0.9 threshold. Four attempts cannot separate the two.
+- No run has a tool trace, so no run shows directly that Cook read `references/package-report.md`. The evidence is indirect: in the staged Cook skill the heading "Same cause elsewhere" exists only in that file. It appears in 4 of 4 step replies and in 0 of 2 weak replies. For Pasteurize, the form line "Not changed: the repair is your decision" from `references/same-cause.md` appears in 4 of 4 step replies and in 0 of 4 weak replies.
+
+### A named-case run records no tool calls
+
+`--record-evidence` wrote no `observation-*.json` file in any of the four runs. A `--case` run records the plan mode `partial`, and Skillz kept evidence only for the plan mode `baseline`.[^samecause-evidence] The runner accepts the flag and gives no warning. The task also runs without session persistence, so `run.json` holds only the user and assistant text.
+
+Do not plan a named-case run to show which files or tools an agent used. A fix is in progress in skillz-that-grillz, so check the current Skillz before you rely on this limit.
+
+### Open decision: require `reports-same-cause` or not
+
+The owner has not decided whether `reports-same-cause` becomes a `must` criterion in these three cases. A required criterion would make the cases fail without the step: the weak arm would score 0 in 5 of 6 attempts.
+
+Recommendation: leave it as it is. An unmet required criterion scores the case 0, and the judge is not consistent enough on this criterion. One step-arm Cook reply named the file, described the comma join and recommended the repair, and got level 3 because it gave no function name or line. A weak-arm reply with almost the same words got level 4. A required criterion would have scored that step-arm reply 0.
+
+[^samecause-evidence]: Installed Skillz archive of 2026-12-31 (engine hash `08b7c9d9`): `skillz_experiments/run/_run.py:139` sets `plan_mode` to `partial` for a `--case` run, and `skillz_experiments/run/_observations.py:29-30` keeps evidence only when `plan_mode` is `baseline`. The Skillz reference `references/experiments.md:187-190` lists the reasons for a missing file and does not list a named-case run.
+
 [^1]: `tests/python/test_journey_git_setup.py:50`
 [^2]: Age and Plate `restore-repo.sh` case fixtures; `tests/python/test_journey_git_setup.py`.
 [^split]: Skillz `663aaa07`, `packages/skillz/src/skillz_experiments/_intake.py:23-28,292-309,327-329`.
 [^baseline]: Skillz `663aaa07`, `skills/skillz/references/autoimprove-run.md:98-100,128-129`.
 
 [^review]: `scripts/stage_review_suite.py:144-169`; `scripts/review_grader.py:129-155`; `tests/python/test_review_suite.py:388-496`.
+
+_Source: same-cause spot check of 2026-12-31 on `409bef3a` (four named-case Skillz runs, 80 model calls) · Updated: 2026-12-31._
 
 _Source: Age review suite (d102c8ede7c9075b) · Updated: 2026-12-29._
 
