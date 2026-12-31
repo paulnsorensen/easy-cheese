@@ -1,11 +1,14 @@
 ---
 name: mold
-description: Turn a high-leverage design decision into a validated spec through grounded dialogue. Use it when a leverage trigger fires (auth, irreversible effects, concurrency, contracts, destructive ops, a new slice, a cross-slice dependency, an invariant gap) or when the user asks for a spec or design. Typical phrases include "let's design X", "shape this into a spec", "what should the API for Z look like", and "/mold". A feature ask with zero fired triggers is a `/cook` mini-spec, not a mold; route it through `/cheese`. Do NOT use it for free-form discussion without artifact intent (`/culture`), direct implementation (`/cook`), or research-only questions (`/briesearch`).
+description: Turn a known goal into a validated spec. Use when a leverage trigger fires or the user requests a spec or design. Trigger on "let's design X", "shape this into a spec", "what should the API for Z look like", or "/mold". A feature ask with zero fired triggers is a `/cook` mini-spec, not by itself a request for design.
 license: MIT
 metadata: {dispatches-agents: true}
 ---
 
 # /mold
+
+For new requests outside design or specification (e.g. fixing a failure or just talking) or with unclear ownership, follow [entry routing](../cheese/references/classification.md) once.
+Keep Cook preparation and diagnosis for a spec in this Flow.
 
 Use `references/tiers.md`: **Quick** writes a mini-spec, **Light** covers open forks, **Full** runs the whole Flow. Check **Execution gate** before Bounds. For an already selected plan, record routine output from this Flow and its references in artifacts instead of printing it. Surface blockers and decisions that still need the user.
 
@@ -34,7 +37,7 @@ Every non-goal and explicit dialogue deferral becomes a `[FOLLOW-UP?]` follow-up
 | Shape | The goal is known but approach is open | Compare viable options (Do Nothing always included) |
 | Sketch | Interfaces or module boundaries matter | Lock responsibilities and seams |
 | Grill | A favoured approach needs stress-testing | Steelman each item, then put every design-changing call to the user as a fork |
-| Diagnose | A symptom, failure, or trace is supplied | Build a Loop → reproduce → hypothesize → confirm root cause |
+| Diagnose | A spec needs the cause of a failure | Build a Loop → reproduce → hypothesize → confirm root cause |
 
 Modes: references/modes.md. Evals: references/evals.md. Canvas: [review-canvas.md](references/review-canvas.md).
 

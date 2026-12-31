@@ -1,17 +1,15 @@
 ---
 name: culture
-description: Models problems and trade-offs without writing code or specifications. Use when a workflow needs silent reasoning, or the user asks for "/culture", "no writes", "rubber-duck this", or "these bugs feel connected". Not for specs (/mold), code (/cook), or bug diagnosis and fixes (/pasteurize).
+description: Models problems and trade-offs without writing code or specifications. Use when a workflow needs silent reasoning, or the user asks for "/culture", "no writes", "rubber-duck this", or "these bugs feel connected".
 license: MIT
 ---
 
 # /culture
 
-Two modes; the invocation context, not a user flag, selects the mode:
+For new requests beyond discussion (e.g. implementing a settled plan) or with unclear ownership, follow [entry routing](../cheese/references/classification.md) once.
 
-1. **Internal mode (default).** Another workflow skill invokes `/culture` silently as a thinking pass: restate the question, list assumptions, name options, run a quick shape check, pick the next action. Only the decision, with its record ledger, reaches the user. Callers include `/cheese` step 1 and the `/cheese` **tier-2 escalation** (`skills/cheese/SKILL.md` § Escalation; its synthesis lands in the mini-spec's `## Provenance`).
-2. **User-facing mode.** The user wants to think, not build. Hold the question open across turns rather than force convergence, record what settles (`## Record ledger`), and end with a durable `/wheypoint`. Reach this mode when the user said "no writes" / "rubber-duck this" / "just talk", asked to think through a problem ("these bugs feel connected", "I want to understand before fixing"), brought a vague idea with no settled part, or `/mold` returned the session here because not enough is known.
-
-Do not use the user-facing mode when the user wants a written spec (`/mold`), implementation (`/cook`), a bug diagnosis or fix (`/pasteurize`), review (`/age`), or external evidence gathering (`/briesearch`).
+1. **Internal mode (default).** When another skill asks for a thinking pass, run the Flow silently. Return the decision and ledger. For Cheese tier 2, the synthesis goes in the mini-spec's `## Provenance`.
+2. **User-facing mode.** For “just talk”, “no writes”, a vague idea with no settled part or a question Mold returned, keep the discussion open until the user ends it.
 
 ## Conversational navigation (prototype)
 
@@ -23,6 +21,7 @@ For behavioral evaluation, use [the pressure scenarios](references/problem-altit
 
 ## Invariant
 
+An explicit no-write limit overrides every persistence step below: keep the ledger in chat and skip the wheypoint.
 `/culture` writes no production code and no spec, and does not commit changes, open PRs, or mutate project state. In **user-facing mode** it writes only knowledge: the `## Record ledger` entries, and one `/wheypoint` at session end (`## Handoff slug`), never during the dialogue. The user declares the session over — the agent never declares convergence on the user's behalf; it may ask whether the thread feels settled. In **internal mode** it writes nothing at all and hands its ledger back to the caller. Work leaves a user-facing session only through `## Handoff`.
 
 ## Flow
@@ -64,17 +63,15 @@ Beyond source-code routing there are culture-specific tools:
 Missing optional tools should not interrupt the conversation.
 
 ## Handoff slug
-**Every** user-facing session ends by writing a durable wheypoint, so the modeling is resumable. Invoke `/wheypoint <focus>`; its `SKILL.md` owns the slug contract, compaction, and secret redaction.
+Unless writes are forbidden, end each user-facing session with a durable wheypoint so the user can resume. Invoke `/wheypoint <focus>`; its `SKILL.md` owns the slug contract, compaction, and secret redaction.
 
 Culture-relevant `next:` values: `culture` or `hold` to resume the modeling in a later session (defer convergence), `mold` (known goal, open shape: route to spec), `cook` (clear ask, route to implementation), or `done` when the user judges the thread genuinely closed. When the next step is blocked on a human decision, set `status: gated:` rather than a `next:` value.
 
 ## Handoff
 
-**Pipeline:** **[culture]** → mold → cook (⇄ press) → age → cure → plate
+Mid-session handoffs:
 
-Three exits can happen mid-session (manifesto: a piece that is ready and authorized during shaping starts at once; Culture routes to Mold for a spec or to Cook's prototype mode for a prototype):
-
-- **A settled part.** When the user calls one part settled, offer `/cook` for that part in your next reply, while the other questions stay open. Do not make it wait for the rest or for the session end. On yes, load `/cook` with a packet for that part only, its check, and the questions that stay open. The session continues after Cook.
+- **A settled part.** When the user settles one part, offer `/cook` in your next reply unless they already asked to build it. On request or acceptance, start Cook immediately with a packet for just that part, its check and the questions that stay open. Resume discussion afterward.
 - **Try it.** A request to build and iterate or “try it and see” goes straight to `/cook --prototype` without asking again. A request for a spec about a prototype goes to Mold.
 - **A written spec.** When the user asks for the next step and a shape is still undecided, recommend `/mold` for a written spec as that step. Do not make the user pick the shape first; Mold puts that fork to them.
 
@@ -87,7 +84,7 @@ Follow any change of intent. For a requested or accepted trial, send `/cook --pr
 
 Before you load any next skill, tell the user in your reply each open gap, risk, and assumption that the packet carries. Skill arguments are not a reply.
 
-At session end, write the durable wheypoint first (invoke `/wheypoint`), then — when the conversation reveals real work — ask via the shared handoff gate in [`../cheese/references/handoff-gate.md`](../cheese/references/handoff-gate.md). Any structured confirm reaching this gate must satisfy the freshness rule in [`../cheese/references/ask-user-question.md`](../cheese/references/ask-user-question.md) — only a fork already discussed conversationally this session may reach a structured question here. Lead each option with the verb (what the user wants to *do* next); the skill command is the backing detail. Every handoff carries a compact context packet so the downstream skill can dispatch without losing the discussion:
+At session end, write the wheypoint first if permitted. If work remains and the user hasn't selected the next step, ask via the [handoff gate](../cheese/references/handoff-gate.md). Apply the [freshness rule](../cheese/references/ask-user-question.md): only a fork already discussed conversationally this session may reach a structured question. Lead each option with the verb; the skill command is the backing detail. Every handoff carries a compact context packet:
 
 ```yaml
 handoff_context:
@@ -106,7 +103,7 @@ handoff_context:
 Default options (pick at most three of these plus a stop):
 
 - **Shape this into a written spec** *(recommended when the goal is known and a shape is still undecided)* — `/mold` with the context packet, or `/mold .cheese/notes/<slug>.md` when a notes slug exists.
-- **Implement it** *(recommended when the ask is clear and unambiguous)* — `/cook` with the context packet as the accepted contract. Cook builds, reviews, fixes, and opens the pull request without another question.
+- **Implement it** *(recommended for a clear ask)* — `/cook` with the context packet. Preserve the user's selection; Cook checks plan clarity and readiness.
 - **Research more first** *(when the conversation hit a factual gap external docs could close)* — `/briesearch`.
 - **Pause / resume later** — dispatch none; the session wheypoint already captured the state, so resume any time with `/cheese --continue <slug>`.
 

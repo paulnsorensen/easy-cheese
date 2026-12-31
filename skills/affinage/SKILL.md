@@ -4,19 +4,18 @@ description: >
   Triage a GitHub PR's review comments, CI failures, and merge conflicts through the /age lens.
   Use when the user says "address the PR feedback", "fix the review comments on PR 123",
   "fix CI on my PR", "resolve this PR's merge conflicts", or "/affinage".
-  Do not use for a diff without a PR. Use /age instead.
-  Do not use for local Git conflicts without a PR. Use /melt instead.
+  Not for fresh diff reviews or local Git conflicts.
 license: MIT
 metadata: {dispatches-agents: true}
 ---
 
 # /affinage
 
-Grade PR claims through the `/age` lens. Send accepted claims to `/cure`.
+For new requests outside PR triage (e.g. local rebase conflicts) or with unclear ownership, follow [entry routing](../cheese/references/classification.md) once.
 
 Explain each review decision separately, even in a preview:
 
-- **Gate.** Say why it applies. Standalone (no `handoff_context`) requires a fresh `/age` unless `--no-age`. Chained skips it because the caller already ran Age.
+- **Gate.** Say why it applies. Standalone requires a fresh `/age` unless `--no-age`. Chained skips it only when `handoff_context` confirms the caller ran Age. Routing alone does not count.
 - **Effort.** Name the trigger: 10 or more unresolved threads or failing, red or flaky CI raises effort one level, up to deep. Surface affects coverage. These inputs do not authorize dispatch.
 - **Work.** Reuse unchanged, verified checks. For each open cause, cite changed dependencies or missing proof and name the owner: inline check or independent reviewer. Check duplicate claims once inline. Keep a separate reply for each thread.
 - **Width.** Report coverage assignments, proposed starts and actual starts separately. Include conditional verification and whether a gap sweep applies. Only explicitly requested deep effort calls for a sweep.
@@ -199,9 +198,6 @@ Use `status: halt: <reason>` when `gh` or `pr-status` fails.
 Omit empty sections.
 
 ## Handoff
-
-**Pipeline:** culture → mold → cook (⇄ press) → age → cure → plate.
-`/affinage` runs parallel to `/age` and sends findings to `/cure`.
 
 By default, affinage acts without a prompt.
 Ask only when the `ask` list from `findings recommend` is not empty, findings conflict, or `--safe` is active.

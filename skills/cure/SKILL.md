@@ -1,13 +1,13 @@
 ---
 name: cure
-description: Apply selected fixes from an /age report, findings list, or CI failure. Run the project gates and return a verified result. Use when the user wants selected findings resolved. Do not use for review, test authoring, or publication.
+description: Applies selected fixes from an /age report, a findings list or a CI failure summary. Use for "apply these findings", "fix items 1 and 3" or "/cure". Not for review, test authoring or publication.
 license: MIT
 metadata: {dispatches-agents: true}
 ---
 
 # /cure
 
-Use this skill after `/age`, failed validation, or a request to fix selected review findings.
+For new requests outside scoped fixes (e.g. fresh review or PR triage) or with unclear ownership, follow [entry routing](../cheese/references/classification.md) once.
 
 ## Phase entry
 

@@ -4,15 +4,13 @@ description: >
   Turn finished local work into a commit, an ordinary pull request, or a pull request stack.
   Use this skill to commit changes or to publish a branch. Use it to open or update a pull request.
   Use it to create, sync, restack, or submit a pull request stack. You can also run /plate.
-  This skill owns all staging, commits, pushes, pull request creation, and stack changes.
-  GitHub inspection, reviews, comments, CI, issues, releases, and repository administration are outside this skill.
-  Use the gh CLI directly for that work.
+  Not for GitHub inspection, review or PR triage.
 license: MIT
 ---
 
 # /plate
 
-Plate completes local work before review. It finishes required artifacts, validates, commits safely, and selects the correct publication path.
+For new requests outside staging, commits, publication or stack changes (e.g. acting on PR feedback, CI or conflicts) or with unclear ownership, follow [entry routing](../cheese/references/classification.md) once.
 
 ## Phase entry
 
@@ -31,8 +29,7 @@ Check ownership before you select a mode.
 
 - `/plate` never performs code-quality review. It never computes a review surface for its own sake. Review is `/age`.
 - GitHub inspection, reviews, comments, CI, merges, issues, workflows, releases, search, and administration are outside `/plate`.
-  Use the `gh` CLI directly when no local publication transaction is necessary.
-  Use `/affinage` to act on pull request feedback or CI failures.
+  For GitHub-only work without a workflow owner, leave Plate. Use the `gh` CLI directly when no local publication transaction is necessary.
 - A request that only reads or assesses GitHub or diff state leaves `/plate` before any mode is selected; routing it here is a plate-owned failure.
 - Destructive deletion, history rewrites, unsafe force-pushes, and protected-branch changes require explicit user authorization.
 
