@@ -28,7 +28,9 @@ For a manual re-run, Press accepts this invocation and hands off to Age on GREEN
 /press <slug> [--auto] [--hard] [--open-pr]
 ```
 
+For a manual request explicitly limited to tests, apply **no-chain**. If the Cook slug is missing, ask for it and stop before phase entry.
 After phase entry, Press reads `.cheese/cook/<slug>.md` for the Cook handoff.
+On a tests-only rerun, report a missing handoff or baseline and stop before testing. Never start Cook to supply it.
 
 `--auto` selects the autonomous chain. See `## Auto mode`.
 
@@ -65,7 +67,7 @@ See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md)
 4. **Shape** — On the first run of an attack, run `python3 skills/press/scripts/press.pyz test-shape --base <revision>`. Use the acceptance-evidence revision from the Cook report. Fix each finding in a Press test, or record why it stands. Record a finding on a test that Press did not write under `## Review follow-ups`. The check reads Python tests only. For other tests, apply the rules by hand and record `test-shape: manual`. After a shape fix, run the attack again. Record that outcome and test digest as the attack evidence. A replay uses this final version of the attack and skips this step.
 5. **Classify** — Select `green`, `finding`, `coverage_gap`, `invalid_evidence`, or `production_changed`.
 6. **Report** — Write `.cheese/press/<slug>.md`. Include the question, the selected attack, why it threatens the claim, the attempts, evidence, test shape, and review follow-ups.
-7. **Hand off** — Send GREEN to `/age`. Send a finding or `coverage_gap` to Cook.
+7. **Hand off** — Follow **Handoff** below. No-chain takes precedence over `--auto`.
 
 Use [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md) for source changes and [`../cheese/references/harness-portability.md`](../cheese/references/harness-portability.md) for portability.
 Slash commands are host renderings, not the control model.
@@ -83,7 +85,7 @@ Dispatch `/age <slug> --auto` after `ready for /age` or `follow-up recommended`.
 
 Stop after `blocked`, `halt: correction-cap`, or `halt: coverage-gap`. Do not dispatch Age.
 
-Honor the no-chain directive when the caller supplies it. Write the Press handoff and stop. Do not start another phase. Cook's fan pathway owns this directive. The retired `/ultracook` orchestrator previously owned it. Test for the directive itself. Do not test for the source name. See [`../cook/references/auto-mode.md`](../cook/references/auto-mode.md).
+Honor the no-chain directive when the caller supplies it. Cook's fan pathway owns this directive. Test for the directive itself. Do not test for the source name. See [Cook auto mode](../cook/references/auto-mode.md).
 
 ## Output
 
@@ -144,6 +146,10 @@ Cook counts the rounds. Cook passes the round number and attack identity in the 
 
 **Pipeline:** culture → mold → cook (⇄ press) → age → cure → plate
 
+On every **no-chain** outcome, write the normal handoff, return evidence and stop. `next:` records the route only.
+Show no menu. Do not dispatch Age or Cook, fix production code or publish.
+
+Otherwise, follow the normal chain:
 When Cook dispatched Press, return the handoff to Cook and stop.
 After a manual GREEN re-run, use the shared [handoff gate](../cheese/references/handoff-gate.md). Start the review with `/age <slug>`.
 

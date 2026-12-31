@@ -6,8 +6,9 @@ Use this reference for the approval before a build, for publication ownership, a
 
 The user approves the work once, before Cook writes code:
 
-- A direct request for a small clear change is the approval, when no leverage trigger fires.
-- A Mold spec needs the user's choice to start Cook.
+- A direct request for a small change that passes [Cook's check](../../cook/SKILL.md#standalone-fast-path) is the approval.
+- A request to build a settled plan is already the choice to start Cook. A saved spec alone is not.
+  Follow [Mold's execution gate](../../mold/SKILL.md#execution-gate) without a second vote.
 
 After that approval, Cook, Press, Age, Cure, and Plate run without a question between them.
 The run stops only for a blocker or for a decision that the user owns, such as a held Age finding.
@@ -177,7 +178,7 @@ Examples of when to attach a `handoff_context:` block:
 - `/age -> /cure` selection ids travel as context, not as a `--select` flag.
 - `/culture -> /cook` carries the compact contract that emerged from discussion.
 - `/melt -> upstream skill` carries the interrupted operation and original skill invocation.
-- `/cheese -> <target>` carries `wiki_hits` grounded from the wiki corpus at routing time.
+- `/cheese -> <target>` carries `wiki_hits` from routing. Show them without a block for standalone Affinage.
 
 `wiki_hits` contains `{page, line, why}` entries from the repository wiki corpus.
 Use it when hallouminate is present.

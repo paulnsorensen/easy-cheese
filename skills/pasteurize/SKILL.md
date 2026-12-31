@@ -1,17 +1,15 @@
 ---
 name: pasteurize
 description: >
-  Diagnose and fix a hard bug. Build a reliable reproduction, name the cause,
-  add a regression test, and apply the minimum fix. Use when the user reports
-  a bug, a failure, a flaky test, a performance regression, an error, or a
-  wrong result whose cause is unknown. Use when the user pastes a symptom, a
-  stack trace, or failing test output. Use for "why is X broken", "it stopped
-  working", "it got slower", or "this looks wrong". Do not use for a
-  review-only diff, for feature design, or for a fix whose cause is known.
+  Diagnose and fix a bug whose cause is unknown. Use for a failure, flaky test, performance regression,
+  wrong result, stack trace or failing test output. Trigger on "why is X broken", "it stopped working",
+  "it got slower", or "this looks wrong". Not for a review-only diff, feature design or a known fix.
 license: MIT
 ---
 
 # /pasteurize
+
+For new requests outside diagnosis (e.g. a known fix) or with unclear ownership, follow [entry routing](../cheese/references/classification.md) once.
 
 ## Discipline
 
@@ -41,11 +39,8 @@ Resolve the specification store with `artifact-path specs`, and read its notes a
 
 ## Inputs
 
-`<input>` is the reported symptom.
-Accept a bug report, a stack trace, failing test output, or an artifact path.
-Accept an investigation request from Affinage, Cheese, or Cook.
-
-An investigation request uses these fields:
+`<input>`: a bug report, stack trace, failing test output or artifact path.
+Investigation requests from Affinage, Cheese or Cook use these fields:
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -284,8 +279,6 @@ Set `next: mold` when the diagnosis requires an architectural specification.
 Set `next: done` when an external cause needs no repository change, or when the user asked for a diagnosis only.
 
 ## Handoff
-
-**Pipeline:** cheese -> **pasteurize** -> cook --auto (⇄ press) -> age -> cure -> plate
 
 For `status: ok` with `next: cook`, write the report and slug, then start `/cook .cheese/pasteurize/<slug>.md --auto` in the same turn.
 Pass the path, because Cook reads a bare slug as a specification.

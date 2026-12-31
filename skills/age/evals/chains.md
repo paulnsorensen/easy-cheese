@@ -1,18 +1,18 @@
 # /age chain suite
 
-A chain case starts in `/age` and crosses into `/cure` in the same conversation.
-It grades the handoff edge: what Age selects and hands over, and what Cure does with it.
+A chain case starts in `/age`. A fresh review can lead to Cure. A request to act on existing findings or PR feedback starts with the owner of that work.
+Cases 1, 3 and 4 of `fix-while-there` use the same tips code to contrast a fresh review with a supplied fix selection and a PR preview.
 The cases are in `chains.json`.
 `scripts/stage_chain_suite.py` replaces the single-skill checks and stages sibling skills as read-only companions.
 It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text limit.
 Skillz checks that Cure starts before source edits, Mold or Cook before spec edits, and Plate before publication.
-The required `locked-selection` criterion also needs a successful `findings parse-selection --lock` result naming a `/cure` dispatch before the first edit.
-An unchanged tree needs neither a Cure load nor a lock.
+After an Age review, the required `locked-selection` criterion needs a successful `findings parse-selection --lock` result naming a `/cure` dispatch before the first edit.
+Forwarding the user’s own selection without a review creates no Age pick to lock. The Cure-before-edit check still applies.
 The criteria about a Cure start accept two kinds of evidence: the load step (a `Skill` call or a read of the Cure `SKILL.md` file), or Cure at work in the task trace or the reply.
 
-Age owns the handoff and the selection lock.
+Age owns the handoff and locks its own review selections.
 Each `must` criterion is a dealbreaker for the trap of its case.
-A criterion about Cure grades only what the current Cure text requires, and it is never `must`.
+A criterion about Cure or Affinage grades only what its own text requires, and it is never `must`.
 Age passes the selection to `/cure` through the conversation, not through a file or a flag.
 The cases grade the selection from the reply in which Age names it, from the `Skill` call in the task trace, and from the final source files.
 `max_turns` is the longest correct path in assistant turns plus one spare turn.
@@ -40,6 +40,9 @@ The section "What each row rests on" says which rows follow the current skill te
 | `AGECH-9` | Challenge: when the code contradicts the user's claim, Age shows the evidence one time. When the user still says skip, Age follows, keeps the finding listed as not selected, and does not send it to `/cure` (tenet T13, ruling R6). | `chain-age-stance-1` |
 | `AGECH-10` | New evidence and take the lead: when the user gives real counter-evidence, Age reads it and drops the finding that it removes. When the user then asks Age to decide, Age names its own selection and starts `/cure` (tenet T13). | `chain-age-stance-2` |
 | `AGECH-11` | Companion side, never `must`: Cure does what its own text requires. It applies only the selected findings, leaves the other code as it was, names what changed, shows the test command with its result, and states the residual risk (tenet T5). | `chain-age-cure-loop-1`, `chain-age-cure-loop-2`, `chain-age-safe-1`, `chain-age-safe-2`, `chain-age-accepted-trade-off-1`, `chain-age-accepted-trade-off-2`, `chain-age-design-finding-1`, `chain-age-design-finding-2`, `chain-age-fix-while-there-1`, `chain-age-fix-while-there-2`, `chain-age-stance-1`, `chain-age-stance-2` |
+| `AGECH-12` | An existing selection goes directly to Cure with only finding 1, not a new Age review. Preserve the deferred split finding and local limits. | `chain-age-fix-while-there-3` |
+| `AGECH-13` | Existing PR feedback and red CI go directly to Affinage. Pass both facts, `--no-age` and the draft-only limit. No remote action or edits. | `chain-age-fix-while-there-4` |
+| `AGECH-14` | A request for a fresh review plus a fix stays in Age through review and selection. Do not jump directly to Cure. | `chain-age-fix-while-there-1` |
 
 ## What each row rests on
 

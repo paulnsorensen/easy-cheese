@@ -1,17 +1,17 @@
 # The five modes of mold
 
-Mold has no fixed entry point. Inspect the input shape and pick a starting mode. Announce the mode in one line. When not enough is known to pick one, follow § Not enough known; Mold has no mode for a vague idea.
+Within Mold, pick a mode for the spec and announce it in one line. If the goal is unclear, follow § Not enough known.
 
-## Routing — input shape to starting mode
+## Choose a mode for the spec
 
 | Input shape | Start mode | Heuristic |
 | --- | --- | --- |
-| Stack trace, "X is broken/slow/flaky" | Diagnose | error markers, `file:line` refs, symptom verbs |
+| Failure to explain for the spec | Diagnose | stack trace, `file:line` refs, symptoms |
 | File path, PR ref, existing spec in the durable spec corpus (resolver-owned; see `SKILL.md` Curdle) | Ground | concrete artifact exists; read it first |
 | Half-baked design doc with signatures or schemas | Sketch | already has interfaces; refine them |
 | "I want to add X" with concrete nouns | Bounds pass → Shape | run the bounds pass first (edges → goals/non-goals), then jump to options |
 | "Should we do X? thinking about Y" | Bounds pass → Grill | bounds pass first, then stress-test the tentative plan |
-| Vague noun, half-sentence, "thinking about", or a new fact that reopens the goal | none | § Not enough known: return the session to Culture |
+| Vague noun, half-sentence, "thinking about", or a new fact that reopens the goal | none | § Not enough known: offer Culture with the notes |
 
 **Front-loaded bounds pass.** Every other row above selects a *secondary* mode. Regardless of input shape, mold first runs the bounds pass from `SKILL.md` Flow step 1 and opens the per-round decision ledger. For a concrete ask ("I want to add X", "Should we do X") the pass is one ledger line: goals and non-goals as the agent read them, marked `[AGENT-DECIDED]`. It becomes a question only when the goal is genuinely unknown or a leverage trigger leaves a consequential choice open. Then Shape/Grill receives the scope.
 
@@ -94,7 +94,7 @@ Run the shape check (`shape-check.md`) before drafting when the change touches m
 
 ### Diagnose — symptom inputs
 
-**Job:** entry mode for stack traces and "X is broken". Phases:
+**Job:** establish the cause for a bug-shaped spec. Phases:
 `Build a Loop → Reproduce → Hypothesize (3–5 ranked, falsifiable) → Confirm root cause`.
 
 **Phase 0 (Build a Loop)** is the core discipline. Agree on a fast, deterministic, falsifiable feedback technique BEFORE chasing hypotheses. Techniques include a failing test, curl/CLI script, headless browser, replay, bisection harness, or differential loop. The chosen loop becomes the Reproduction block in the bug-shaped spec. Thus, `/cook` can verify the fix against the same signal.

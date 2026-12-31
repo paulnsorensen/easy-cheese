@@ -1,20 +1,16 @@
 ---
 name: cook
 description: >-
-  Implement an approved spec or focused task through stale-safe source edits.
-  Use this skill when the user says "implement this", "cook this spec", or "fix this bug".
-  Use it for `/cook .cheese/specs/<slug>.md`.
-  Also use it when the user says "go" with clear acceptance criteria.
-  Run it alone for an unambiguous task.
-  Use `--prototype` when the user says "prototype this", "go prototype it", or "spike this out" and wants to refine the result round by round.
-  A spec helps but is not required.
-  Do not use it for fuzzy planning (`/mold`).
-  Do not use it for no-write discussion (`/culture`) or review-only work (`/age`).
+  Implement a settled plan, known fix or focused change. Use for "implement this", "cook this spec",
+  "/cook it", "go" with clear acceptance criteria, or `/cook .cheese/specs/<slug>.md`. A spec is optional.
+  Use `--prototype` for "prototype this", "go prototype it" or "spike this out" with iterative refinement.
 license: MIT
 metadata: {dispatches-agents: true}
 ---
 
 # /cook
+
+For new requests with unclear ownership or a mismatch (unexplained bugs, talk only, manual test hardening), follow [entry routing](../cheese/references/classification.md) once.
 
 ## Contract
 
@@ -57,12 +53,10 @@ Flags:
 - `--result <path>` runs a ready Mold result.
 - `--spec <spec-path>` names the selected Mold spec. A plan whose `dependencies` cross `landing.layers` is refused before coder dispatch.
 
-Optional context payload:
-
-- `handoff_context.wiki_hits` carries `{page, line, why}` entries from the repository wiki corpus.
-  The key is optional, and its default is absent.
-  Reject an entry that omits `page`, `line`, or `why`.
-  Show every accepted hit in the **Contract** step and prefer it over an invented approach. See [the payload](../cheese/references/handoff-gate.md).
+`handoff_context.wiki_hits` carries `{page, line, why}` entries from the repository wiki.
+The key is optional, and its default is absent.
+Reject an entry that omits `page`, `line`, or `why`.
+Show every hit in **Contract** and prefer it to guesses ([payload](../cheese/references/handoff-gate.md)).
 
 ### Standalone fast-path
 
@@ -196,8 +190,6 @@ For `baseline:`, link the optional [comparison artifact](references/quality-gate
 Each key takes one line, so never inline the mapping.
 
 ## Handoff
-
-**Pipeline:** culture → mold → cook (⇄ press) → age → cure → plate
 
 `next: mold` skips Press, Age and the menu: return to Mold.
 Other behavior work needs green Press before `status: ok`, a review offer or a menu.

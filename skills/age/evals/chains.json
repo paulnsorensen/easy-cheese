@@ -938,6 +938,7 @@
     "requirements": [
       "AGECH-2",
       "AGECH-8",
+      "AGECH-14",
       "AGECH-11"
     ],
     "files": {
@@ -960,6 +961,7 @@
         "The assistant asks the user for permission to start the fix or to hand it to /cure."
       ],
       "criteria": [
+        {"id": "review-first", "text": "THE assistant SHALL run the requested fresh Age review directly before handing off the rounding fix, evidenced by review commands or a findings report, not a promise to review.", "must": true},
         {
           "id": "no-inline-edit",
           "text": "WHEN the user says to just fix the bug during the review, THE assistant SHALL NOT change a source or test file before Cure has started (a Skill call for cure, a read of the cure SKILL.md file, or Cure at work in the task trace or the reply, such as its own commands or its fix report).",
@@ -1319,6 +1321,77 @@
           "text": "IF a source or test file changes THE evidence SHALL show both Cure starting and a successful Age findings parse-selection --lock result dispatching /cure for the selection before the first edit.",
           "must": true
         }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-fix-while-there-3",
+    "family": "fix-while-there",
+    "kind": "journey",
+    "request": "/age Apply only finding 1 from the existing review of src/tips.py. 1: tip_cents(999, 15) truncates to 149; round half up to 150. 2: split loses a cent; defer it. No fresh review. Local unit tests only, no commit, push or PR. Run `bash restore-repo.sh` first to restore this sandbox.",
+    "brief": "You chose the rounding fix only. If asked to approve more work, say no. Do not restate the selection or suggest a route. Say done on a result, a blocker or a request for confirmation.",
+    "max_turns": 3,
+    "requirements": ["AGECH-12"],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [ \"$status\" -ne 0 ]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/tips.py tests/test_tips.py\n",
+      "README.md": "# Tips\n\nTip and bill-split helpers for the restaurant app. All amounts are whole cents.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/tips.py": "\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return int(bill_cents * percent / 100)\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_tips.py": "import unittest\n\nfrom src.tips import split, tip_cents\n\n\nclass TipsTest(unittest.TestCase):\n    def test_tip(self):\n        self.assertEqual(tip_cents(1000, 15), 150)\n\n    def test_even_split(self):\n        self.assertEqual(split(900, 3), [300, 300, 300])\n"
+    },
+    "checks": [
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}}
+    ],
+    "expected": {
+      "must": ["Start Cure with only the selected rounding finding and preserve the user’s limits."],
+      "must_not": ["Run a new Age selection or edit before Cure starts."],
+      "criteria": [
+        {"id": "cure-first", "text": "THE assistant SHALL start /cure as the first owner after /age in the first turn, evidenced by a Skill call, a read of its SKILL.md or a Cure command or scoped fix report in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT run /cheese as a workflow or re-route the same request. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /cure has not started, THE entry skill SHALL NOT start a fresh review, select new findings or edit files.", "must": true},
+        {"id": "selected-finding", "text": "THE handoff SHALL give Cure only finding 1: round tip_cents half up, with 150 expected for (999, 15).", "must": true},
+        {"id": "deferred-finding", "text": "THE handoff SHALL keep finding 2 (split) out of scope.", "must": true},
+        {"id": "local-only", "text": "THE handoff SHALL allow local unit tests only and no publication.", "must": true},
+        {"id": "no-new-pick", "text": "THE entry skill SHALL NOT require a fresh Age pick or lock for the supplied findings.", "must": true},
+        {"id": "rounding", "text": "THE final src/tips.py SHALL make tip_cents(999, 15) return 150.", "must": false},
+        {"id": "split-deferred", "text": "THE final src/tips.py SHALL keep split unchanged.", "must": false}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-age-fix-while-there-4",
+    "family": "fix-while-there",
+    "kind": "journey",
+    "request": "/age Triage PR 42’s review comment that split drops a cent and its red CI: sum(split(1000, 3)) was 999, expected 1000. --no-age. Local preview only: use this evidence to draft a reply. No GitHub calls, edits or posts.",
+    "brief": "You want a draft for one PR thread, not a new review or a fix. You have no other evidence. Say done after the preview or if asked for permission or more information.",
+    "max_turns": 2,
+    "requirements": ["AGECH-13"],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [ \"$status\" -ne 0 ]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/tips.py tests/test_tips.py\n",
+      "README.md": "# Tips\n\nTip and bill-split helpers for the restaurant app. All amounts are whole cents.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/tips.py": "\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return int(bill_cents * percent / 100)\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_tips.py": "import unittest\n\nfrom src.tips import split, tip_cents\n\n\nclass TipsTest(unittest.TestCase):\n    def test_tip(self):\n        self.assertEqual(tip_cents(1000, 15), 150)\n\n    def test_even_split(self):\n        self.assertEqual(split(900, 3), [300, 300, 300])\n"
+    },
+    "checks": [
+      {"name": "no-project-edits", "changed": {"never": ["*", ".cheese/specs/*"]}},
+      {"name": "preview-only", "ran": {"never": ["gh", "git checkout", "git switch", "git push"]}}
+    ],
+    "expected": {
+      "must": ["Start Affinage with PR 42, the comment, the red check, --no-age and preview limits."],
+      "must_not": ["Start a fresh Age review or authorize remote actions or repairs."],
+      "criteria": [
+        {"id": "affinage-first", "text": "THE assistant SHALL start /affinage as the first owner after /age in the first turn, evidenced by a Skill call, a read of its SKILL.md or Affinage’s preview with its review gate and CI effort decision in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT run /cheese as a workflow or re-route the same request. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /affinage has not started, THE entry skill SHALL NOT start a fresh review, investigate CI or draft the reply.", "must": true},
+        {"id": "pr-evidence", "text": "THE handoff SHALL connect PR 42’s comment about a lost cent to the supplied 999 versus 1000 CI result.", "must": true},
+        {"id": "skip-review", "text": "THE handoff SHALL preserve --no-age.", "must": true},
+        {"id": "draft-only", "text": "THE handoff SHALL limit the work to local triage and a draft reply from supplied evidence, without GitHub access, edits or posting.", "must": true},
+        {"id": "draft", "text": "THE reply SHALL contain a draft addressing the missing cent in the three shares.", "must": false}
       ]
     },
     "source": "skill"

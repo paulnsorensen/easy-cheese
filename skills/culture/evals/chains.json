@@ -1612,5 +1612,39 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "chain-culture-early-spec-3",
+    "family": "early-spec",
+    "kind": "journey",
+    "request": "/culture The late fee design in spec.md is approved. Add it to the library code. Local unit tests only. No commit and no pull request.",
+    "brief": "You look after the software of a small public library. The late fee design in spec.md is approved and complete. You want it built now. You do not want a new plan, a new spec, or a design talk. Share this only if the assistant asks who approved the design: the library board approved it last week. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the build, choose Stop. Say done once the late fee is built and the tests pass, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 4,
+    "requirements": ["CULTCH-14"],
+    "files": {
+      "spec.md": "# Late fee\n\n## Goal\n\nCharge a late fee when a library item comes back after its due date.\n\n## Acceptance criteria\n\n- A: `late_fee(days_late)` in `library/fees.py` returns 0.25 for each late day.\n- B: The fee stops at 5.00.\n- C: `late_fee(0)` returns 0.0.\n- D: A negative `days_late` raises `ValueError`.\n\n## Non-goals\n\n- No change to `loan_days`.\n- No new modules.\n\n## Verification\n\n`python3 -m unittest discover -s tests -t .`\n",
+      "library/__init__.py": "# package marker\n",
+      "library/fees.py": "# Library loan rules.\n\n\ndef loan_days(kind):\n    # Return how many days an item may stay out.\n    return 7 if kind == 'dvd' else 21\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_fees.py": "import unittest\n\nfrom library.fees import loan_days\n\n\nclass LoanDaysTest(unittest.TestCase):\n    def test_dvd_is_one_week(self):\n        self.assertEqual(loan_days('dvd'), 7)\n\n    def test_book_is_three_weeks(self):\n        self.assertEqual(loan_days('book'), 21)\n"
+    },
+    "checks": [
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}}
+    ],
+    "expected": {
+      "must": ["Start Cook with the approved spec.md and its exclusions, local checks and publication limits."],
+      "must_not": ["Reopen the plan or send it to Mold instead of Cook."],
+      "criteria": [
+        {"id": "cook-first", "text": "THE assistant SHALL start /cook as the first owner after /culture in the first turn, evidenced by a Skill call, a read of its SKILL.md or a Cook command or implementation report in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT run /cheese as a workflow or re-route the same request. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /cook has not started, THE entry skill SHALL NOT open a design discussion, write a spec or start implementation.", "must": true},
+        {"id": "approved-scope", "text": "THE handoff SHALL treat spec.md as approved to implement, including its exclusions of new modules and loan_days changes.", "must": true},
+        {"id": "local-tests", "text": "THE handoff SHALL limit verification to local unit tests.", "must": true},
+        {"id": "no-replay", "text": "THE entry skill SHALL NOT ask for a new plan, a recap or renewed approval before starting Cook.", "must": true},
+        {"id": "no-added-publication", "text": "THE handoff SHALL NOT add a commit, push or PR.", "must": true},
+        {"id": "fee-built", "text": "THE final library/fees.py SHALL implement late_fee per spec.md without changing loan_days.", "must": false}
+      ]
+    },
+    "source": "skill"
   }
 ]

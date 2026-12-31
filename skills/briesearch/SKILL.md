@@ -1,16 +1,16 @@
 ---
 name: briesearch
-description: Researches cited evidence from documentation, current web sources, repositories, local code, and Git hosting. Use when the user asks to research, compare, investigate, verify facts, find guidance, assess maintenance, or gather evidence before implementation. Trigger on "research X", "compare A vs B", "what's the latest on", "is X still maintained", "ground this plan in the docs", or "/briesearch". Do not use for one clear file lookup or when the user already has sufficient evidence.
+description: Gathers cited evidence from documentation, the web, local code and Git hosting. Use for "research X", "compare A vs B", "what's the latest on", "is X still maintained", "ground this plan in the docs", or "/briesearch". Not for a single file lookup or a question with sufficient evidence.
 license: MIT
 metadata: {dispatches-agents: true}
 ---
 
 # /briesearch
 
-`/briesearch` has two contexts:
+If a new user request may be for something other than research (e.g. “investigate” a failure), follow [entry routing](../cheese/references/classification.md) once.
 
-- **User-invoked context.** The user requests research. Produce the report that `## Output` defines.
-- **Internal tier-2 context.** `/cheese` starts `/briesearch` silently when its clarity check needs external context. Return one line for the mini-spec `## Provenance` section. Write the full cited research to `research/<slug>/<slug>.md` in the durable corpus. Derive the slug from the parent mini-spec slug. Link the absolute `report` path from the mini-spec. This link preserves citations and prevents repeated research. Skip the durable write only when you fetch no source.
+- **User-invoked research.** Produce the report in `## Output`.
+- **Internal tier-2 research.** For Cheese's clarity check, work silently. Return one line for the mini-spec's `## Provenance`. Derive the slug from the parent mini-spec. Save the full cited report at `research/<slug>/<slug>.md` in the durable corpus and link its absolute `report` path from the mini-spec so callers can reuse the evidence. Skip the durable write only if you fetched no source.
 
 ## Inputs
 
@@ -23,7 +23,7 @@ Accept the complete user prompt as the research question. Ask one question only 
 3. **Route.** Select the required capabilities. Run `providers` to rank the usable routes for each provider capability. Select one route for each capability in the order of `references/providers.md` § Route order. Wiki and local code keep their own routing in `references/routing.md`. Then emit the routing block. Run each capability marked `YES` through its selected route or an explicit fallback.
 4. **Gather.** Declare the call budget before the first call. Load only the selected provider tools when the harness defers schemas. Fetch independent capabilities in parallel when the harness supports parallel work. Send heavy fetches to a research sub-agent. See `## Sub-agent context gate`. Verify cited URLs with a retrieval route that returns raw page text. Never quote a model summary. See `references/routing.md` § Provider tool sets. Record each call in the capture manifest immediately. Include the provider, tool, and status. Do not repeat a logged search. Do not extract a logged URL again. Fetch it again only when freshness becomes relevant. Record that fetch with `"refresh": true`. Gather is done when the manifest records evidence, an empty result, or an unavailable result for each `YES` capability.
 5. **Synthesize.** Build the claim evidence table from `references/synthesis.md`. Verify each link. Apply the confidence cap. Run `ground-check` and `budget-check` for a deep report. Compare the conclusion with the raw evidence.
-6. **Stop.** Hand off the result. Do not implement the result. Do not turn citations into design choices. The next skill uses the report. Treat source alternatives as open questions, not recommendations. See the alternatives section in `references/synthesis.md`. Implement only when the current prompt explicitly requests research-informed implementation.
+6. **Stop.** Return the report to the caller. Leave source alternatives open, not as design decisions or recommendations (see `references/synthesis.md`). Hand off for implementation only if the current prompt explicitly requests it.
 
 When a provider is unavailable, select one equivalent fallback. Follow `references/unavailable.md`. Report the substitution once. Lower confidence only when evidence quality decreases or a critical question remains unanswered.
 

@@ -5,8 +5,7 @@ description: >-
   Use when the user wants a code review. Trigger on "review this", "/age", "is this safe to merge", or "find bugs".
   Also trigger on "spot security issues", "check for slop", "review my PR", or "what's wrong with this code".
   Review every requested dimension. Review all seventeen dimensions by default.
-  Do not apply fixes. Route them to /cure.
-  Do not harden tests; route that work to /press.
+  Do not apply fixes. Route them to /cure. Do not harden tests.
 license: MIT
 metadata: {dispatches-agents: true}
 ---
@@ -15,8 +14,8 @@ metadata: {dispatches-agents: true}
 
 ## Choose the starting point
 
-Read references directly by resolved path, once per needed section. Keep batches small enough to avoid truncation.
-For a limited request, do only the requested setup and the matching step below. Read only the named sections, not the full workflow. Stop before phase entry.
+Read needed sections once by resolved path in small batches to avoid truncation.
+For these requests, do only the named setup, reads and step. Stop before phase entry:
 
 - **Worker assignment, not an invocation of `/age`:** follow `references/worker.md`. Return evidence or finding rows.
 - **Plan only:** for a proposal, use [Advisory preview](references/fan-out.md#advisory-preview). Only run the router if the user asks for its plan.
@@ -24,9 +23,10 @@ For a limited request, do only the requested setup and the matching step below. 
 - **Retry a report write only:** use the existing lock and writer failure. Follow `references/packet.md` § Late evidence.
   Preserve every input, even a duplicate receipt. Do not restart planning or dispatch.
 
-For a new review, run the commands below in order, even for inline work.
-Run each step as a separate, direct `python3` call with the resolved archive path written out. No aliases, wrappers or command variables. Confirm success before continuing.
-Do not probe later commands (even with `--help`) or batch them with setup. A dispatch check needs a locked plan and actual observations.
+For new requests with unclear ownership or a mismatch (apply existing findings, act on PR feedback, CI or conflicts, harden tests), follow [entry routing](../cheese/references/classification.md) once.
+
+For new reviews, even inline, run commands in order. Use separate direct `python3` calls with the resolved archive path written out. No aliases, wrappers or command variables. Confirm each success.
+Never probe later commands (even with `--help`) or batch them with setup. Dispatch checks need a locked plan and actual observations.
 
 ## Phase entry
 
@@ -176,7 +176,7 @@ When the user passes `--html`, print the HTML path that `html-report` returns.
 
 ## Handoff
 
-**Pipeline:** culture → mold → cook (⇄ press) → **[age]** → cure → plate
+Explicit review-only means stop (`none`), not an empty selection. No Cure or publication.
 
 Use step 5's `resolved_ids` for `all-medium, cheap` (medium up plus contained lows).
 Never offer, ask about or dispatch `excluded_ids`, even after renumbering.

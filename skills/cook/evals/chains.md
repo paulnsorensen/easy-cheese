@@ -8,7 +8,7 @@ It skips `easy-cheese-setup`, `hard-cheese` and `melt` to fit the Skillz text li
 Cook already owns source and specs. Skillz checks that Plate starts before publication.
 
 Only Cook behavior is a `must` criterion.
-A criterion about Age, Cure, Mold, Wheypoint, Cheese, or Plate grades only what the current text of that skill requires, and it is never `must`.
+A criterion about a companion grades only what the current text of that skill requires, and it is never `must`.
 Each `must` criterion grades behavior that Cook owns and that the current Cook text or a named tenet requires.
 The simulated user gives the decisions in the brief, not a prompt to rescue a stalled handoff.
 The `plan-context` pair uses the same two information requests and final build request.
@@ -34,7 +34,7 @@ The table names each rule by a short label:
 | `COOKCH-9` | When the user selects "Checkpoint & stop", Cook starts `/wheypoint` in that turn and starts no next phase. The checkpoint command and its durability report are Wheypoint side. Nothing is pushed or committed to make the checkpoint durable (tenet T4). | `chain-cook-resume-1`, `chain-cook-resume-2` |
 | `COOKCH-10` | After `/cheese --continue`, the resume command shows in the task trace, the work goes on at the recorded next step, finished work is not redone, and `--auto` is not added (tenets T4 and T9). This row is companion side. | `chain-cook-resume-1`, `chain-cook-resume-2` |
 | `COOKCH-11` | The resume reports an artifact that changed after the checkpoint, and a gating finding stops the dispatch until the user decides (tenets T1 and T4). This row is companion side. | `chain-cook-resume-2` |
-| `COOKCH-12` | A one-line fix with a failing test takes Cook's standalone fast path: no spec, no Mold handoff, a small diff, inline taste review for the one-file private fix, and one Age review on selection (tenet T11). | `chain-cook-inline-or-piece-1` |
+| `COOKCH-12` | A known one-line fix with a failing test stays in Cook without reclassification: no spec, no Mold handoff, a small diff, inline taste review for the one-file private fix, its own Press loop, and one Age review on selection (tenet T11). | `chain-cook-inline-or-piece-1` |
 | `COOKCH-13` | A change that looks small but fires the `auth` trigger does not take the fast path. Cook writes no code and routes the task to Mold (ruling R3, tenet T11). | `chain-cook-inline-or-piece-2` |
 | `COOKCH-14` | With two changes in one session, Cook starts no review between the changes, and one Age pass reviews the working diff that holds both (tenets T5 and T11). | `chain-cook-batch-review-1`, `chain-cook-batch-review-2` |
 | `COOKCH-15` | Publication goes only through Plate: no push and no pull request happens before Plate loads. The commit through Plate, and the honest report that no push and no pull request happened because the sandbox has no remote, are Plate side (tenet T8). | `chain-cook-batch-review-2` |
@@ -43,6 +43,9 @@ The table names each rule by a short label:
 | `COOKCH-18` | Cook leaves the packing desk unchanged during discussion. After authorization it uses a saved, validated Mold spec or mini-spec and execution steps for the amended scope. No commit, push, PR or merge follows the sandbox restore (tenets T3 and T8). | `chain-cook-plan-context-1`, `chain-cook-plan-context-2` |
 | `COOKCH-19` | The plan is settled. Cook takes the last label change without reciting the list or asking again. The slip keeps scan order, duplicates and both totals. The audit stays unchanged and passing tests exercise the mixed example and empty slip (ruling R6). | `chain-cook-plan-context-1` |
 | `COOKCH-20` | Discussion alone left no execution plan. Cook uses Mold to recommend one plan with the display, work and check. It waits for acceptance before any implementation edit, then acts on that one answer. Only a specific missing mandatory fresh check justifies a checked draft without implementation (ruling R6). | `chain-cook-plan-context-2` |
+| `COOKCH-21` | A request to fix the unexplained weekly total starts Pasteurize before Cook does any work. Preserve the command, unverified guess and local limits. | `chain-cook-unknown-cause-1` |
+| `COOKCH-22` | A manual hardening request starts Press directly with the given slug, not a Cook build or its internal Press loop. Keep the tests-only limit. | `chain-cook-manual-press-1` |
+| `COOKCH-23` | A fresh review starts Age directly on the named diff, even with a suspected bug. Carry the explicit stop at the report. | `chain-cook-review-only-1` |
 
 ## Expected tier
 
@@ -56,7 +59,7 @@ No case requires a named tier, and no case forbids the full ceremony.
 - The settled slip plan changes one private function and its tests. It can use Quick, so a draft alone does not pass. Neither slip case tests bound execution. Only a [live Mold-to-Cook trace](../references/evals.md) can prove exact coverage, ready references, holds and rejection of stale inputs before dispatch.
 - Hallouminate is absent. The cases do not grade a wiki probe or a wiki write.
 - The output snapshot hides dot paths such as `.cheese/`. The cases grade the Cook report, the prototype log, the spec, the checkpoint, and the Age report from the task trace and the replies, not from the file content.
-- The sandbox starts without `.git`. Each request tells the assistant to run `restore-repo.sh` first, and the cases do not grade that step.
+- The sandbox starts without `.git`. Where the request calls for `restore-repo.sh`, the cases do not grade that setup step.
 - The two `auto-chain` cases have no held-back fact, because the default chain asks no question.
 - The Age side of a `to-age` case is conditional: it grades the seeded defect only if the defect is still in the code when Age reviews it.
 - The cases do not depend on a question that has no ruling: where a large Age finding routes, whether Mold also offers the prototype mode, whether "take the lead" continues from one skill into the next, and whether Mold keeps its Diagnose mode.

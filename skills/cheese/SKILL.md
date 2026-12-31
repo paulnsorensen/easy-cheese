@@ -26,7 +26,7 @@ Optional flags:
 - `--open-pr` — let a review that the user started open a new PR, or publish when it fixed nothing. `/cook` opens its PR without this flag.
   `/plate` accepts no `--open-pr` flag of its own.
 - `--continue <slug-or-note-path>` — resume an in-flight pipeline from a handoff slug or note.
-- `--hard` — propagate to `/plate`, which runs the final artifact-writing gate before `/hard-cheese` and publication.
+- `--hard` — alone, request `/hard-cheese`. On a pipeline, propagate to `/plate` for the check after final artifacts and before publication.
 - `--reground` — use with `--continue` only. Adversarially re-check the handoff claims before phase dispatch.
 
 If `$ARGUMENTS` is missing, ask one clarifying question through the host routing guide.
@@ -52,16 +52,13 @@ This binds only the router; an invoked skill follows its own rules.
    Only an answer to the open question clears `status: gated:`.
    A live directive answers only the informed trust gate for a clean legacy result.
    [`references/continue-resume.md`](references/continue-resume.md) owns the resume gates.
-1. **Think first (silent).** Model the problem internally per `skills/culture/SKILL.md` — restate the ask, list candidate targets, name the deciding signal. Output is the classification that drives step 2.
-2. **Classify** — match `$ARGUMENTS` against the intent shapes in `references/classification.md`. Pick the highest-confidence shape; below the threshold, route to `clarify` (handled by the tier-3 escalation in step 4).
-3. **Clarity check (`cook` intents only).** Run Cook's fast-path check for a `cook` intent.
-   Dispatch a `mold` intent to `/mold`'s user mode instead.
-   Direct `plate` intents bypass this check.
-4. **Escalate when needed.** Tier 1 dispatches the chosen target.
-   It uses `/mold`'s agent mode when `/cook --auto` needs a specification.
-   Tier 2 invokes `/culture` or `/briesearch` internally, then repeats the clarity check.
-   Tier 3 blocks on a single targeted host-routed question.
-   Classify the answer again.
+1. **Think silently.** Use Culture reasoning to identify the outcome, possible owners and decisive evidence.
+2. **Classify** with the [shared entry policy](references/classification.md). For resume, follow the `--continue` section instead.
+   Named skills consult the policy directly on a mismatch, without invoking `/cheese`.
+3. **Design.** Dispatch a `mold` intent to `/mold`'s user mode.
+4. **Cook preparation.** Follow [escalation](references/escalation.md) in order, once. Keep selected builds with Cook.
+   Only at its fresh standalone step: Run Cook's fast-path check for a `cook` intent.
+   A failed check changes preparation, not approval or routing confidence.
 5. **Ground the wiki when hallouminate is present and the route is escalated.** Derive a query from the input.
    Skip this step on the fast path.
    Make at most one grounding call against the wiki corpus.
@@ -70,9 +67,10 @@ This binds only the router; an invoked skill follows its own rules.
    That reference matches the capability, because each host prefixes the names differently.
    Use the probe shape in `skills/mold/references/grounding.md`.
    Add the best hits to `handoff_context.wiki_hits` as `[{page, line, why}]`.
-   See [`references/handoff-gate.md`](references/handoff-gate.md) section Context payloads.
+   For standalone Affinage, show them as evidence instead; a handoff block would imply prior review.
+   See [context payloads](references/handoff-gate.md).
    When no wiki corpus exists, use [`references/optional-plugins.md`](references/optional-plugins.md).
-6. **Self-check** — run the coherence questions in `references/coherence-check.md`. If any fails, downgrade to `clarify` (tier 3) or `research`.
+6. **Self-check** with [the coherence checklist](references/coherence-check.md). Keep preparation and safety stops with the owner.
 7. **Announce** — print the short block (Intent / Reason / Target, then wiki hits) per `## Output`.
 8. **Dispatch.** Without `--safe`, announce then dispatch the skill with its packet in the same turn.
    Do not ask whether to start.
@@ -86,20 +84,6 @@ See [`references/harness-portability.md`](references/harness-portability.md) for
 Prefer bundled or repository helpers.
 Do not use `${CLAUDE_SKILL_DIR}` in invocation paths.
 The handoff blocks below are the portable contract; slash commands are host renderings, not the control model.
-
-## Intent shapes
-
-The full classification table — including all intent shapes, signals, disambiguation rules, and edge cases — lives in `references/classification.md`.
-
-## Escalation
-
-Only a `cook` intent runs Cook's fast-path check and the three escalation tiers.
-Dispatch a `mold` intent to `/mold`'s user mode.
-`--safe` gates only the final dispatch.
-[`references/escalation.md`](references/escalation.md) owns the tier rules and the specification discovery check.
-
-Every other intent bypasses this escalation.
-Its target skill owns its own escalation.
 
 ## Rejected-directions check
 
@@ -131,8 +115,7 @@ Ambiguity, unresolved lineage, integrity failures, and `status: gated:` stop aut
 Read [`references/continue-resume.md`](references/continue-resume.md) before dispatch.
 For a `next:` list, parse the required `order:` through the same reference.
 
-Dispatch `/<next> <slug>`. A `cook` phase runs its default chain.
-The durable pipeline is `culture -> mold -> cook -> press -> age -> cure -> plate`.
+Dispatch the validated `/<next> <slug>`, not a fixed pipeline. Cook owns its Press loop.
 An approved Mold handoff routes to `/cook`.
 A Full or planned handoff reruns `/mold` finalize first.
 It carries its durable specification pointer in the typed `spec_ref` field.
@@ -144,15 +127,9 @@ Press findings reach Cook as a correction handoff (`next: cook`).
 
 ## Confidence and the clarify gate
 
-Confidence is `low | medium | high`. Route directly at `medium` or better.
-Below that, route to tier 3 (`clarify`):
-
-- Ask exactly one question through the host routing guide in [`references/handoff-gate.md`](references/handoff-gate.md).
-- Offer the two most-likely targets as alternatives plus `Stop`.
-- Re-enter `/cheese` with the answer.
-
-For a `cook` intent, the Cook fast-path clarity check adds a second layer.
-See `## Escalation`.
+For `low` confidence after the silent pass, use `clarify`. Tier 3 blocks on a single targeted host-routed question.
+Offer the two most likely targets plus `Stop`, or ask for the specific missing input.
+Use the answer to resolve the original request. Do not ask for approval of a clear route.
 
 ## Preferred tools and fallbacks
 
@@ -197,36 +174,32 @@ The receipt still prints, with `target=clarify` and the actual probe count.
 
 ## Handoff
 
+For new builds and bug fixes within the user's limits:
 Dispatch `/cook` and `/pasteurize` with `--auto` by default.
 Forward `--open-pr` only when the user supplied it.
 `/age` needs it, or `--auto`, to open a new PR.
 Forward `--hard` on every route that accepts it, including the retired `/ultracook` redirect.
-Under `--safe`, the auto variant stays the pre-selected recommended target.
+Never add automation to diagnosis only, prototypes, review, or a resume.
+A route alone grants no permission to edit, post, commit or publish.
 
-Default targets per intent:
+Use the [shape index](references/classification.md#shape-index) for targets. Under `--safe`, recommend the default first and offer an in-scope alternative:
 
-- **clarify** — single targeted question; no skills run until the answer arrives.
-- **research** — `/briesearch` (recommended). No auto variant.
-- **rubber-duck** — `/culture` (recommended). Reached when the user opted out of writes, asked to think through a problem, or brought a vague idea with no settled part. No auto variant.
-- **mold** — `/mold` (recommended). Safe-mode alternative: `/briesearch first` when external evidence is missing.
-- **cook** — default: `/cook --auto <slug-or-path>`.
-  Safe-mode alternatives are `/cook <slug-or-path> --safe` and `/mold first`.
-  Use `/mold first` when scope is borderline.
-  A large or decomposable specification starts cook's fan pathway automatically.
-- **prototype** — `/cook --prototype <idea>` (recommended). No auto variant.
+- **cook** — `/cook <slug-or-path> --safe`, or `/mold first` for open scope. Cook owns fan-out.
+- **debug** — `/pasteurize --safe <input>`.
+- **mold** — `/briesearch first` for missing external evidence.
+- **age** — `/age --scope <path>` for a named glob.
+
+Dispatch details:
+
 - **ultracook (retired)** — `/ultracook <slug-or-path>` resolves to `/cook <slug-or-path>`, carrying forward `--open-pr`/`--resume`/`--auto`/`--safe`/`--hard`.
 - **plate** — `/plate` handles commits, ordinary pull requests, and pull request stacks.
   `/plate` decides the topology of a new pull request without asking. See [`topology.md`](../plate/references/topology.md).
-- **debug** — default: `/pasteurize --auto <input>`. Safe-mode alternatives: `/pasteurize --safe <input>`, `/culture` only when the user wants no-write diagnosis or asks to think through the problem before fixing it.
 - **affinage** — `/affinage <pr>` (recommended).
   Use bare `/affinage` when the input names no pull request.
   Send `--auto` only with an explicit `--stake <floor>` value.
   Safe-mode alternative: `/age <pr>` when the user wants a fresh review instead.
-- **age** — `/age <ref>` (recommended). Safe-mode alternative: `/age --scope <path>` when the user named a path glob.
-- **age-then-cure** — `/age <slug>` (recommended). Safe-mode alternative: `/cure <slug>` when a fresh report already exists.
 
-Pre-select only the highest-confidence target.
-Run the captured dispatch packet immediately after a non-stop choice.
+After a non-stop choice, run the captured dispatch packet immediately.
 
 ## Rules
 
@@ -241,8 +214,8 @@ See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md)
 
 ## References
 
-- `references/classification.md` — intent shapes, signals, disambiguation rules.
-- `references/coherence-check.md` — pre-dispatch self-checks that downgrade misroutes.
+- `references/classification.md` — shared entry policy for the router and named skills.
+- `references/coherence-check.md` — pre-dispatch checks for evidence and limits.
 - [`references/handoff-gate.md`](references/handoff-gate.md) — cross-harness post-selection dispatch contract (shared across workflow skills).
 - [`references/handback-contract.md`](references/handback-contract.md) — the one preamble, status vocabulary, and dispatch/handback boundary inventory every phase speaks.
 - `references/escalation.md` — full escalation-tier mechanics and the spec-discovery check.
