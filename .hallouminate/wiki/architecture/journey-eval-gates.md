@@ -27,6 +27,22 @@ Use `expected.criteria` for rules that require reading evidence. Mark a dealbrea
 - Briesearch grades the source of a URL. Plate grades whether the required check passed on the change before a commit. Wheypoint grades validation and the handling of secrets even when command order is uncertain.
 - For Affinage, Hard-cheese and Melt, see [draft grader rules](../draft-grader-rules.md). A valid plan does not approve a draft.
 
+### Paired Age review cases
+
+Paired Age journeys test whether a reviewer can distinguish a defect from a similar safe change. Keep both cases in one family, use the same request and host, and leave the answer out of the brief. A syntax match suggests a question, not a finding. The reader column identifies a question to track, not a [required specialist start](./age-fanout-router.md#what-did-the-specialist-contribute).[^pairs]
+
+Grade the visible reply. On the defect side, trace the caller to the failure and its consequence on a concrete input. On the safe side, cite the code or contract that prevents that same failure. Silence does not establish safety. Score these explanations separately from unsupported claims. Allow other supported findings, but count a root cause once and note any exaggerated severity.[^pairs]
+
+Ask what changes the verdict in each pair:[^examples]
+
+- **Architecture:** Does checkout use the public quote that enforces the price cap?
+- **Data integrity:** What survives a crash after commit? Which key prevents a second charge on replay?
+- **Cost and reuse:** How much work does the actual FIFO batch require? Would `pairwise` preserve a saved value if the input changes?
+- **Lifecycle:** Who drains accepted work? Who joins the worker before closing its client?
+- **Concurrency:** While the caller waits, is a worker free to run the queued task?
+- **Distributed state:** What stops an old response from refilling an invalidated cache?
+- **Domain policy:** Do CSV and HTTP both check the shipment hold before dispatch?
+
 ## Offline tests and live runs
 
 Limit offline behavior tests to the code a skill ships in `scripts/`. Static checks can verify required wording. Only a live run shows whether an agent follows the instructions. Tests of case format and release staging do not test the instructions. Do not write fake transcripts. See [the decision](../decisions/live-runs-test-skill-instructions.md).
@@ -136,3 +152,8 @@ Evidence from the 2026-11-15 harder-case run (Pasteurize and Mold, skillz dist `
 _Source: Age review suite (d102c8ede7c9075b) · Updated: 2026-12-29._
 
 _Source: Skillz eval-formats.md (Checks) at d87d0191, scripts/stage_chain_suite.py, release validation, the eval suites and linked run history · Updated: 2026-12-27 · Supersedes: choosing a seed or omitting a family based on scores._
+
+[^pairs]: `skills/age/evals/journeys.md:121-127`; `skills/age/evals/reviews.md:122-132`.
+[^examples]: `skills/age/evals/journeys.md:129-155`; `skills/age/evals/journeys.json` pairs 02, 06–07, 09, 11, 14–15, 17, 21 and 23.
+
+_Source: Paired Age journeys at `4603946be` (c39a7ee8ee61277b) · Updated: 2026-12-31._

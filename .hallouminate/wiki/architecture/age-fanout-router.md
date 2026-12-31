@@ -37,6 +37,28 @@ Keep v4 deployed until a matched comparison measures real launches, detection,
 reconciliation, false positives and total cost. A valid plan and consistent
 observations do not prove a worker started.
 
+### What did the specialist contribute?
+
+In the Age v5 candidate, a risk flag or subject alone cannot start a specialist.
+Compare the risk in the packet with the locked request. Did the parent explain
+why ordinary coverage sufficed, omit a needed question, or request an independent
+check? Follow the question ID to its assignment and dispatch batch. A cap can
+keep work inline. A refusal before launch is not a start. Missing launch
+evidence means **unknown**, not zero.[^trace]
+
+Match the actual brief to the host launch ID and terminal result. Count a
+confirmed start even if the reader failed. A checked plan cannot show what
+reached the user. Compare each reader's evidence with the generalist's, then
+trace what the report and visible reply kept, corrected or dropped. Repeating
+the same finding corroborates it; it is not a new catch.[^trace]
+
+For each side of a [paired case](./journey-eval-gates.md#paired-age-review-cases),
+compare a fresh generalist alone with a generalist plus the specialist on the
+same diff, host and model settings. Compare v5 with v4 separately. Count gains,
+lost findings, false alarms and total time, tokens and cost, including retries
+and incomplete attempts. Compare delivered reviews, not a workflow score that
+requires the very starts the control disables.[^comparison]
+
 _Source: candidate `age-review-plan.v5`, `skills/age/references/fan-out.md`,
 `src/easy_cheese/skills/age/review_lock.py`, `skills/age/evals/reviews.md` ·
 Updated: 2026-12-29 · Does not supersede the deployed policy._
@@ -308,3 +330,8 @@ _Source: easy-cheese-schemas 4.0.0 review vocabulary (curd `ec-schema-v4` of spe
 _Source: deployment reference correction for [PR #729](https://github.com/paulnsorensen/easy-cheese/pull/729) · Updated: 2026-09-28 · Supersedes: extensionless launcher references from the initial Wedge proposal._
 
 [^launch]: src/easy_cheese/shared/fanout/age_route.py:780-795; skills/age/references/fan-out.md:94.
+
+[^trace]: `skills/age/references/fan-out.md:66-89,99-108,119-145`; `skills/age/evals/journeys.md:111-117,125-127`.
+[^comparison]: `skills/age/evals/reviews.md:97-137`; `skills/age/evals/journeys.json:2180-2192`.
+
+_Source: Age v5 candidate comparison at `4603946be` (8f9d501503bafcf9) · Updated: 2026-12-31 · Does not supersede the deployed policy._
