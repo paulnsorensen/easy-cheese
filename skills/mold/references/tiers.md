@@ -44,4 +44,4 @@ A request to keep it short is not the `quick` knob. When a fired trigger keeps t
 
 ## Relationship to `/cheese`
 
-`/cheese` enters mini-spec mode directly at tier 1 when the clarity check passes. Mold's Quick tier writes the same validated draft without a separate approval turn. A `mold` intent from `/cheese` still enters user mode and tiers itself here. Route selection and the Cook request stay separate; the agent coherence self-check in [`handshake.md`](handshake.md) is the only execution gate.
+`/cheese` enters mini-spec mode directly at tier 1 when the clarity check passes. Mold's Quick tier writes the same validated draft without a separate approval turn. A `mold` intent from `/cheese` still enters user mode and tiers itself here. Apply the [execution gate](../SKILL.md#execution-gate) at every tier. The user's build decision does not replace the checks for that tier.

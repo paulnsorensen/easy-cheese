@@ -527,11 +527,13 @@ Do not publish a terminal age that omits `next`.
 
 ## Direct Mold-to-Cook ingress
 
-A saved parent spec or early curd mini-spec is not execution authority. Start Cook only after the user selects the scope and route. A clear standalone task can use Cook's fast path without Mold finalization.
+A saved parent spec or early curd mini-spec is not execution authority. Check the user's request against the selected scope and route. Use a validated handoff as context, not consent. If the plan is unclear, follow Mold's [execution gate](../../mold/SKILL.md#execution-gate) first.
+
+Resume once with the checked inputs. A clear Quick or Light standalone spec needs no planner. For Full or bound work, reuse a matching ready result or have Mold finish planning and finalization. Never substitute `--spec` alone for a missing or invalid bound result.
 
 For bound curd work, Mold finalization returns `ready` only with a validated `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and `coverage`. It stores a durable result path, not a handoff pointer. `saved-not-ready` records unmet requirements and holds; do not dispatch a writer from that result. An explicit whole-request stop or unresolved spec hold blocks direct execution.
 
-Before any writer starts, run `cook.pyz validate-result --result <path> --artifact-root <root>`, where `<root>` is the parent of the `results/` directory that holds the `--result` file; a non-zero exit refuses execution. The host then calls `easy_cheese.skills.cook.execute_bound_plan` with the exact finalized values and the same artifact root. The shared validator resolves the spec and contracts, checks digests, matches the planner to the plan, and checks exact coverage. Complete planning selects every curd. Partial planning keeps the canonical `PlannerResult.unresolved_work` unchanged and selects only a dependency-closed curd set. A changed spec, scope, or plan needs a new bound selection.
+Before any bound writer starts, run `cook.pyz validate-result --result <path> --artifact-root <root>`, where `<root>` is the parent of the `results/` directory that holds the `--result` file; a non-zero exit refuses execution. The host then calls `easy_cheese.skills.cook.execute_bound_plan` with the exact finalized values and the same artifact root. The shared validator resolves the spec and contracts, checks digests, matches the planner to the plan, and checks exact coverage. Complete planning selects every curd. Partial planning keeps the canonical `PlannerResult.unresolved_work` unchanged and selects only a dependency-closed curd set. A changed spec, scope, or plan needs a new binding. Stop on stale inputs; never infer consent to a smaller scope.
 
 Runner setup remains a separate, bounded host authority. Retain an explicit response to exact authorization limits, then run only an allowed command against an allowed fixture path. Pass the retained authorization, response, and successful setup evidence references to `execute_bound_plan`. Setup authority cannot clear a feature hold or authorize feature writes.
 

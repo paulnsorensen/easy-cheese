@@ -182,7 +182,7 @@ than only a helper function:
 
 - classify explicit mode before inference and reject malformed declared
   pointers/projections without task fallback;
-- plan Full work on invocation, with no scope or plan approval step;
+- require one build decision when no plan is clear, not a second one for a selected plan;
 - materialize a Full plan once and recompute coverage when the acknowledged
   remainder changes;
 - keep holds across every resubmission and permit execution only from `ready`;

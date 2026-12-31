@@ -26,15 +26,15 @@ A changed child contract gets a new revision and a new execution decision. Do no
 
 ## Cook selection
 
-Show the child contract, dependencies, changed files or intended footprint, and remaining parent work. Ask one route question through [`ask-user-question.md`](../../cheese/references/ask-user-question.md) only when the user wants Cook:
+If the user already chose this child and its route, do not repeat the offer. Otherwise show the child contract, dependencies, intended footprint and remaining parent work. Ask one route question through [`ask-user-question.md`](../../cheese/references/ask-user-question.md) only when the user wants Cook and the destination is unresolved:
 
 - **Cook here in isolation:** dispatch the selected child spec to one isolated coder or worktree. Bound curd execution also passes ready direct finalization refs. Keep Mold's parent dialogue state with the orchestrator.
 - **Cook in another worktree:** give the user a command naming the child spec and its revision or digest. For local worktrees with a shared corpus, run `python3 skills/mold/scripts/mold.pyz artifact-path specs <child-slug>` and show `/cook --spec <path>`, where `<path>` is the `path` field of its JSON reply. For a destination without that corpus, supply the complete validated spec as a portable file and show `/cook --spec <copied-spec-path>`. The destination takes the user's Cook request as its own invocation. Never give a bare slug or a local-only path as if it worked in a cloud worktree.
 - **Keep shaping:** dispatch none. The child remains a validated draft.
 
-A direct Cook selection starts Cook only when the displayed child and route are unambiguous. The selection covers the scope or plan, not the dispatch route. Record the selected route beside the child in the parent `## Curds` section. Execute only that route. A route change needs a new user selection, even when the scope and plan stay unchanged.
+Start Cook only when the child and route are unambiguous. If the user names only the child, the selection covers the scope or plan, not the dispatch route. Record the selected route beside the child in the parent `## Curds` section. Execute only that route. A route change needs a new user selection, even when the scope and plan stay unchanged.
 
-For **Cook here in isolation**, follow [`curdle.md`](curdle.md) § Finalization for bound curd work. Dispatch only ready `spec_ref`, `planner_result_ref`, `plan_ref`, and exact coverage. If finalization returns `saved-not-ready`, show its holds and do not dispatch bound execution. A clear standalone child can use `/cook --spec <path>` without machine finalization. A new plan or changed scope needs a new Cook selection.
+For **Cook here in isolation**, follow [`curdle.md`](curdle.md) § Finalization for bound curd work. Dispatch only ready `spec_ref`, `planner_result_ref`, `plan_ref`, and exact coverage. If finalization returns `saved-not-ready`, show its holds and do not dispatch bound execution. A clear standalone child can use `/cook --spec <path>` without machine finalization. Revalidate changed inputs. Do not ask again for routine ordering or grouping.
 
 For **Cook in another worktree**, provide the validated spec and command without starting local Cook or publishing local execution refs. The destination treats the user's Cook request as its own invocation. `--auto` may chain phases after Cook begins; it never starts Cook by itself.
 

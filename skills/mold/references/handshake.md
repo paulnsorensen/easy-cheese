@@ -1,10 +1,12 @@
 # The execution handshake
 
-Mold may save a draft spec without the self-check. A runnable Cook handoff requires the agent coherence self-check. Mold shows the scope or plan as information only. The user picks the route and starts Cook; a Cook request asks for no further reply.
+Mold may save a draft spec without the self-check. A runnable Cook handoff requires the agent coherence self-check. Apply the [execution gate](../SKILL.md#execution-gate): if no clear plan came with the build request, present one and wait once. For a plan the user already asked to build, record the checklist, narrowing delta and scope audit in the work record instead of printing them again.
+
+Use prior user decisions as evidence, including user statements preserved in a validated handoff. Neither a summary nor a build request answers an open fork or clears a hold. Surface only unresolved decisions and blockers.
 
 ## Agent key — coherence self-check
 
-Print this checklist before a runnable handoff. Save a draft with named holds when a box is unresolved; write each unresolved hold into the spec's `execution_holds:` frontmatter list and remove it only when it is resolved. A save cannot waive execution readiness:
+Complete this checklist before a runnable handoff. Print it when offering Cook. Save a draft with named holds when a box is unresolved; write each unresolved hold into the spec's `execution_holds:` frontmatter list and remove it only when it is resolved. A save cannot waive execution readiness:
 
 ```
 Coherence self-check before Cook handoff:
@@ -49,7 +51,7 @@ These are not soft suggestions. They hard-block a runnable handoff until address
 
 ## Scope audit table
 
-The agent-introduced scope, non-goals, entity-referent, and follow-up audits below populate **one table, presented once, before execution**. Each row carries a default disposition. Mold may save the displayed defaults without a confirm; the user can veto them. Rows marked `needs your verb` require a decision before execution. A row needs its own explicit verb only when it fires a leverage trigger (`../../cheese/references/routing-policy.md` § Leverage triggers), adds or cuts scope, or is an unresolved ALIAS / NEW ENTITY binding. A row fires a trigger when the term, bullet, or noun it names would itself fire one of the eight ids if kept: an auth knob fires `auth`, a new export fires `contract`, a new domain fires `new-slice`. A `scope` row whose kept term adds work beyond the user's ask adds scope. A `non-goal` row marked `[AGENT-INTRODUCED]` cuts scope. Both are step 4 on [the choice scale](../../cheese/references/leverage-scale.md) (kind `scope`). Such a row renders `needs your verb` in its Default cell, with the trigger id or `scope` in its Leverage cell. A row that only restates the ask or binds a code referent keeps its default. Saving the draft never settles it. The grep and semantic search that populate the rows still run; the per-row approval round does not.
+The agent-introduced scope, non-goals, entity-referent, and follow-up audits below populate **one table, presented once, before execution** when offering Cook. For a selected plan, record it and show only outstanding rows. Each row carries a default disposition. Mold may save the displayed defaults without a confirm; the user can veto them. Rows marked `needs your verb` require a decision before execution. A row needs its own explicit verb only when it fires a leverage trigger (`../../cheese/references/routing-policy.md` § Leverage triggers), adds or cuts scope, or is an unresolved ALIAS / NEW ENTITY binding. A row fires a trigger when the term, bullet, or noun it names would itself fire one of the eight ids if kept: an auth knob fires `auth`, a new export fires `contract`, a new domain fires `new-slice`. A `scope` row whose kept term adds work beyond the user's ask adds scope. A `non-goal` row marked `[AGENT-INTRODUCED]` cuts scope. Both are step 4 on [the choice scale](../../cheese/references/leverage-scale.md) (kind `scope`). Such a row renders `needs your verb` in its Default cell, with the trigger id or `scope` in its Leverage cell. A row that only restates the ask or binds a code referent keeps its default. Saving the draft never settles it. The grep and semantic search that populate the rows still run; the per-row approval round does not.
 
 ```
 Scope audit:
@@ -175,4 +177,4 @@ Finalization returns `saved-not-ready` with a save-only hold; it must not return
 
 ## Why one key
 
-The agent checks the design's coherence, and it is the only execution gate. A Cook request from the user shows intent but cannot waive a failed check. Draft writing needs no execution key.
+The agent checks the design's coherence. The user selects the work to build once. Neither substitutes for the other. Draft writing needs no execution key.

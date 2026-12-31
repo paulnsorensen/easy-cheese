@@ -13,7 +13,9 @@ Mold has no fixed entry point. Inspect the input shape and pick a starting mode.
 | "Should we do X? thinking about Y" | Bounds pass → Grill | bounds pass first, then stress-test the tentative plan |
 | Vague noun, half-sentence, "thinking about", or a new fact that reopens the goal | none | § Not enough known: return the session to Culture |
 
-**Front-loaded bounds pass.** Every other row above selects a *secondary* mode. Regardless of input shape, mold first runs the bounds pass from `SKILL.md` Flow step 1 and opens the per-round decision ledger. For a concrete ask ("I want to add X", "Should we do X") the pass is one ledger line: goals and non-goals as the agent read them, marked `[AGENT-DECIDED]`. It becomes a question only when the goal is genuinely unknown or a leverage trigger fires. Then Shape/Grill receives the scope.
+**Front-loaded bounds pass.** Every other row above selects a *secondary* mode. Regardless of input shape, mold first runs the bounds pass from `SKILL.md` Flow step 1 and opens the per-round decision ledger. For a concrete ask ("I want to add X", "Should we do X") the pass is one ledger line: goals and non-goals as the agent read them, marked `[AGENT-DECIDED]`. Then Shape/Grill receives the scope.
+
+**Prior decisions count.** In every mode below, carry forward the user's choices. Still check triggered risks, weigh options and Grill when required. Ask only about an unresolved consequential fork or a new conflict with the requested scope, risk or contract. A previous answer satisfies the user turn for that fork. Do not replay settled questions.
 
 ## Not enough known
 

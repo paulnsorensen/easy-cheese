@@ -28,7 +28,6 @@ The user drops an option and puts another in its place, for example "drop CSV, u
 
 ## Offer Cook
 
-When the changed section validates, ask one direct question about starting Cook for it, through [`../../cheese/references/ask-user-question.md`](../../cheese/references/ask-user-question.md).
-The change does not make the rest of the spec a draft.
-On the user's yes, dispatch `/cook --auto --spec <path>` and name the changed section as the work.
-Without a yes, start nothing (`../SKILL.md` § Execution gate).
+Validate the changed section. The change does not make the rest of the spec a draft.
+Apply the [execution gate](../SKILL.md#execution-gate) to that section alone. If the user already requested Cook for the amended plan, do not ask again. Otherwise offer the changed work once and wait.
+On selection, name the section as the work. Use `/cook --auto --spec <path>` for standalone work only. For Full or bound work, validate the changed plan and finalize again. Never reuse stale refs.
