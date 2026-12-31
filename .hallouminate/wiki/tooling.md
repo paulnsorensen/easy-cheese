@@ -60,6 +60,16 @@ Tool versions have one source each. The `justfile` pins ruff for
 that no pin controls. `tests/python/test_justfile_ci_contract.py` fails
 on a second build step, an unpinned ruff, or two linter versions.
 
+The side jobs (`validate`, `validate-frontmatter`, `fanout-bats`,
+`typecheck`, `lint`) repeat checks that `just ci` runs in the `test` job.
+Each of their names is a required check of the `main-protection` ruleset,
+so a job stays until the ruleset drops its name. A job that keeps its name
+and runs no check would be a required check that verifies nothing. The
+repeats add no wait: each side job takes less than a minute, and the
+`test` job takes 8 to 12 minutes. The same contract test pins the required
+names and the checks of each side job. It fails when a side job loses a
+check or gains one.
+
 The [overlap analyzer retirement](./adr/skill-overlap-ratchet-005.md) removes
 the Rust test leg. To look for repeated prose in local `skills/*/SKILL.md`
 files, run `python3 scripts/skill_prose_report.py .` from the checkout root.
