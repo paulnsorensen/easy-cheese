@@ -413,15 +413,19 @@ def test_only_the_required_job_runs_the_mold_review_suite() -> None:
 def test_browser_recipe_and_mold_review_pin_the_same_playwright() -> None:
     """Each Playwright version has its own Chromium, so two pins download two."""
     pins = {
-        path: cast(
+        f"{path}/package.json": cast(
             dict[str, dict[str, str]],
             json.loads((ROOT / path / "package.json").read_text(encoding="utf-8")),
         )["devDependencies"]["@playwright/test"]
         for path in ("frontend/mold-review", "tests/fixtures/mold_cook_browser")
     }
+    fix = (
+        f"{pins}: set one exact @playwright/test version in both files, then update "
+        "pnpm-lock.yaml and tests/fixtures/mold_cook_browser/pnpm-lock.yaml to match."
+    )
     # An exact version, so equal pins resolve to equal versions.
-    assert all(re.fullmatch(r"\d+\.\d+\.\d+", pin) for pin in pins.values()), pins
-    assert len(set(pins.values())) == 1, pins
+    assert all(re.fullmatch(r"\d+\.\d+\.\d+", pin) for pin in pins.values()), fix
+    assert len(set(pins.values())) == 1, fix
 
 
 @needs_just
