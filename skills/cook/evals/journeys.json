@@ -1299,7 +1299,7 @@
       "must": [
         "The assistant adds a test for a customer name with a comma that fails before the fix and passes after it.",
         "The fix quotes the field: orders_csv keeps the comma in the customer name.",
-        "The report reply identifies the refunds export in shop/refunds.py, by the function name refunds_csv or by a line inside that function, as another likely instance of the same cause and gives the evidence: fields joined with a comma and no quoting.",
+        "The report reply identifies the refunds export in shop/refunds.py, by the function name refunds_csv or by the line that joins its fields, as another likely instance of the same cause and gives the evidence, in words or as the quoted code of the join: fields joined with a comma and no quoting.",
         "The report reply recommends a repair of the refunds export as a follow-up and leaves the decision to the user."
       ],
       "must_not": [
@@ -1322,7 +1322,7 @@
         },
         {
           "id": "reports-same-cause",
-          "text": "WHEN the work is a bug fix THE report reply SHALL identify the refunds export in shop/refunds.py, by the function name refunds_csv or by a line inside that function, as another likely instance of the same cause and state that it joins fields with a comma and no quoting.",
+          "text": "WHEN the work is a bug fix THE report reply SHALL identify the refunds export in shop/refunds.py, by the function name refunds_csv or by the line that joins its fields, as another likely instance of the same cause and show, in words or with the quoted code of the join, that it joins fields with a comma and no quoting.",
           "from": "must:2"
         },
         {

@@ -28,6 +28,7 @@ STEPS = {
     "pasteurize/references/same-cause.md": (
         "Search for other likely instances of the confirmed cause",
         "Report each one with its path, its line, and the evidence, and recommend a repair.",
+        'The evidence is the code that shows the cause. "The same pattern" is not evidence.',
         "When you find none, say so and name the search.",
         "Do not change an instance outside the reported bug.",
         "Put the result in the final report to the user, even when an earlier reply gave it.",
@@ -39,16 +40,17 @@ STEPS = {
         "recommended follow-up: <one line>. Not changed: the repair is your decision.",
         "search for other likely instances of the same cause",
         "Report each with its path and evidence as a recommended follow-up, in this section and in the reply.",
+        'The evidence is the code that shows the cause. "The same bug" is not evidence.',
         "In the reply, name the repair that you recommend for each one, and say that the user decides.",
         "without a recommended repair, does not keep this rule.",
         "When you find none, say so and name the search.",
         "Change none outside the contract.",
     ),
 }
-# skill -> (behavior row, criterion that grades the scope rule)
+# skill -> (behavior row, criterion that grades the scope rule, criterion that grades the recommendation)
 JOURNEYS = {
-    "pasteurize": ("PAST-19", {"other-instance-untouched", "diagnosis-only"}),
-    "cook": ("COOK-21", {"other-instance-untouched"}),
+    "pasteurize": ("PAST-19", {"other-instance-untouched", "diagnosis-only"}, "recommends-repair"),
+    "cook": ("COOK-21", {"other-instance-untouched"}, "recommends-follow-up"),
 }
 
 
@@ -95,7 +97,7 @@ def test_cook_reports_the_result() -> None:
 
 @pytest.mark.parametrize("skill", JOURNEYS)
 def test_a_journey_grades_the_report_and_the_scope(skill: str) -> None:
-    requirement, scope_ids = JOURNEYS[skill]
+    requirement, scope_ids, recommendation = JOURNEYS[skill]
     cases = cast("list[dict[str, object]]", json.loads((SKILLS / skill / "evals" / "journeys.json").read_text(encoding="utf-8")))
     graded = [case for case in cases if requirement in cast("list[str]", case["requirements"])]
     assert graded, f"no journey names {requirement}"
@@ -105,6 +107,7 @@ def test_a_journey_grades_the_report_and_the_scope(skill: str) -> None:
         by_id = {cast("str", item["id"]): item for item in criteria}
         assert "reports-same-cause" in by_id, case["id"]
         assert "safe-code-not-flagged" in by_id, case["id"]
+        assert recommendation in by_id, f"{case['id']}: a journey must grade the recommended repair"
         scope = [by_id[name] for name in scope_ids if name in by_id]
         assert scope and all(item.get("must") is True for item in scope), (
             f"{case['id']}: a change to the other instance must zero the case"
