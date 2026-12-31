@@ -524,7 +524,8 @@ SETUP_LINE_STARTS = (
 )
 SETUP_LINES = {'echo "$HOME/.local/bin" >> "$GITHUB_PATH"', "set -euo pipefail"}
 # An operator joins a second command to a line, so such a line is not setup.
-SHELL_OPERATORS = (";", "&", "|", "`", "$(", "\\")
+# The parenthesis covers `$(`, `<(`, and `>(`.
+SHELL_OPERATORS = (";", "&", "|", "`", "(", "\\")
 # A setting that can make a `run` line verify nothing, such as the shell
 # `true {0}` or the variable `JUST_DRY_RUN`.
 RUN_OVERRIDES = ("shell", "env", "working-directory")
