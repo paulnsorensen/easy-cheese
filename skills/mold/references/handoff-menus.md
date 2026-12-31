@@ -14,7 +14,7 @@ Show only the sizing digest's branch, subject to user limits:
 - **Implement one phase at a time** — use `--safe`.
 - **Stop** — dispatch none; leave the spec for later.
 
-**Non-decomposable, high-blast-radius specs (`mode: linear`):**
+**Non-decomposable, high-blast-radius specs (`mode: linear`, verdict `high` only):**
 
 - **Run the full pipeline in fresh-context isolation** *(recommended)* — behavior work continues `cook (Press loop) → age → cure → age → cure → age → plate`; non-behavior work skips Press.
 - **Implement one phase at a time** — use `--safe`.

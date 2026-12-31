@@ -24,10 +24,17 @@ The user drops an option and puts another in its place, for example "drop CSV, u
 
 1. Say plainly that the work built for the old section is cancelled: Cook replaces or removes it. Do not extend it, keep it behind a flag, or keep both.
 2. Rewrite the section from the new direction. The spec keeps no old option, flag, fallback, or criterion. One line may record what was removed.
-3. Resend the rewritten section to Cook as the work. The old code and its tests are in scope for removal.
+3. Include removal of the old code and its tests in the rewritten section's scope.
 
 ## Offer Cook
 
 Validate the changed section. The change does not make the rest of the spec a draft.
+For Full or bound work, write a separate follow-up spec for just the changed work. Give it its own curds and `landing`. For one curd use `shape: single` with `layers: []`. For a stack, cover only those curds in dependency order.
+Plan and validate the follow-up against its own acceptance criteria. Never trim the parent plan's coverage or re-dispatch unchanged curds.
+
 Apply the [execution gate](../SKILL.md#execution-gate) to that section alone. If the user already requested Cook for the amended plan, do not ask again. Otherwise offer the changed work once and wait.
-On selection, name the section as the work. Use `/cook --auto --spec <path>` for standalone work only. For Full or bound work, validate the changed plan and finalize again. Never reuse stale refs.
+
+On selection, name the section as the work:
+
+- For standalone work only, use `/cook --auto --spec <path>`.
+- For Full or bound work, [finalize](curdle.md#finalization) only the follow-up with its own `PlannerResult`, `CurdPlan` and exact coverage. Dispatch only its fresh `ready` result. Never reuse the parent's refs.

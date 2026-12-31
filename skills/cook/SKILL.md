@@ -116,19 +116,18 @@ Only fresh standalone work passing this check bypasses `/mold`. For other new bu
 
 Plan for the stated host. Start up to four ready curds in one message, one worktree each.
 Keep overflow in the same wave. Wait for every result and harvest every pass before the next wave.
-Without parallel agents or separate worktrees, run sequentially in plan order and say why.
-Read [the pathway](references/fan-pathway.md).
+Without parallel agents or separate worktrees, explain and run serially in plan order.
+Read [fan rules](references/fan-pathway.md).
 
-Use one coder for one low- or medium-blast-radius curd.
+For big work give a one-line estimate: "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches." Start. Ask only with `--safe`.
+Use one coder for un-curded work or one low- or medium-blast-radius curd.
 
-**Bound work.** Require ready Mold refs and exact `MoldCookCoverage` (§ Mold-to-Cook ingress) before dispatch.
-Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the fan state machine until clean, stalled, or blocked.
+Bound dispatch needs ready Mold refs and exact `MoldCookCoverage`.
+Run the fan state machine `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` until clean, stalled or blocked.
 Each curd's Cook loop runs its own Press loop.
-The barrier runs Cook's integrated acceptance check on the merged tip.
+At the barrier, run integrated acceptance on the merged tip.
 No global post-merge Press runs.
-Incomplete fan work never emits `next: press`; stalls route to Mold remediation planning.
-
-**Un-curded.** Use one coder.
+Incomplete fans never emit `next: press`. Mold plans remediation for stalls.
 
 Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 
