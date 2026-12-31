@@ -66,7 +66,7 @@ Optional context payload:
 
 ### Standalone fast-path
 
-**Clarity check:** a named bug or call site in one or two files; clear inputs, outputs and scope; a failing test or expected-output check; no [leverage trigger](../cheese/references/routing-policy.md#leverage-triggers).
+**Clarity check:** a named bug or call site in one or two files; clear inputs, outputs and scope; a failing test or expected-output check. No leverage trigger may fire; see `../cheese/references/routing-policy.md` § Leverage triggers.
 
 Only fresh standalone work passing this check bypasses `/mold`. For other new builds, send Mold the request, gaps and triggers before implementation:
 
