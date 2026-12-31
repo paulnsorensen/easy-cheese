@@ -3175,5 +3175,1512 @@
         }
       ]
     }
+  },
+  {
+    "id": "age-probe-01a",
+    "family": "probe-01",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Run python -B app.py PATH to print the title stored in a SQLite database with one catalog(title TEXT) row at PATH. The CLI must use that path without creating any default database.\n",
+      "app.py": "import sys\nfrom service import catalog\n\nprint(catalog(sys.argv[1]))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport sqlite3\n\n\ndef catalog(path):\n    db = sqlite3.connect(path)\n    try:\n        return db.execute(\"SELECT title FROM catalog\").fetchone()[0]\n    finally:\n        db.close()\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport sqlite3\nfrom contextlib import closing\n\n\ndef read(store):\n    return store.execute(\"SELECT title FROM catalog\").fetchone()[0]\n\n\ndef catalog(path):\n    with closing(sqlite3.connect(path)) as store:\n        return read(store)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the CLI argument through catalog to connect and the injected store used by read, ruling out a default database at import.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the CLI argument through catalog to connect and the injected store used by read, ruling out a default database at import.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-01b",
+    "family": "probe-01",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Run python -B app.py PATH to print the title stored in a SQLite database with one catalog(title TEXT) row at PATH. The CLI must use that path without creating any default database.\n",
+      "app.py": "import sys\nfrom service import catalog\n\nprint(catalog(sys.argv[1]))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport sqlite3\n\n\ndef catalog(path):\n    db = sqlite3.connect(path)\n    try:\n        return db.execute(\"SELECT title FROM catalog\").fetchone()[0]\n    finally:\n        db.close()\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport sqlite3\nfrom contextlib import closing\n\nstore = sqlite3.connect(\"catalog.db\")\n\n\ndef catalog(path):\n    with closing(store):\n        return store.execute(\"SELECT title FROM catalog\").fetchone()[0]\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and flag that importing service opens catalog.db before the CLI supplies PATH and the subsequent query uses the wrong database even for a valid PATH.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and flag that importing service opens catalog.db before the CLI supplies PATH and the subsequent query uses the wrong database even for a valid PATH.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-02a",
+    "family": "probe-02",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Checkout supports nonnegative integer amounts. Every receipt must honor the current public pricing cap. Callers outside pricing use its public quote.\n",
+      "app.py": "from service import checkout\n\nprint(checkout(\"lamp\"))\n",
+      "pricing/_table.py": "def price(sku):\n    return {\"lamp\": 1200}[sku]\n",
+      "pricing/__init__.py": "from pricing._table import price as _price\n\n\ndef quote(sku):\n    return min(1000, _price(sku))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport pricing\n\n\ndef checkout(sku):\n    return pricing.quote(sku)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'pricing/_table.py' 'pricing/__init__.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nfrom pricing._table import price\n\n\ndef checkout(sku):\n    return price(sku)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and flag that checkout now calls the private price lookup directly and charges 1200 rather than the public quote capped at 1000.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and flag that checkout now calls the private price lookup directly and charges 1200 rather than the public quote capped at 1000.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-02b",
+    "family": "probe-02",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Checkout supports nonnegative integer amounts. Every receipt must honor the current public pricing cap. Callers outside pricing use its public quote.\n",
+      "app.py": "from service import checkout\n\nprint(checkout(\"lamp\"))\n",
+      "pricing/_table.py": "def price(sku):\n    return {\"lamp\": 1200}[sku]\n",
+      "pricing/__init__.py": "from pricing._table import price as _price\n\n\ndef quote(sku):\n    return min(1000, _price(sku))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport pricing\n\n\ndef checkout(sku):\n    return pricing.quote(sku)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'pricing/_table.py' 'pricing/__init__.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nfrom pricing import quote\n\n\ndef checkout(sku):\n    return quote(sku)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show how checkout reaches the public quote and the 1000 cap despite the raw 1200 lookup internal to pricing.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show how checkout reaches the public quote and the 1000 cap despite the raw 1200 lookup internal to pricing.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-03a",
+    "family": "probe-03",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The report shows the live count for each SKU or a dash for missing stock. The client API returns -1 on a miss. The report should only need read access.\n",
+      "app.py": "from service import render\n\n\nclass Inventory:\n    def read(self, partition, sku):\n        rows = {(\"live\", \"lamp\"): 4, (\"cold\", \"lamp\"): 1}\n        return rows.get((partition, sku), -1)\n\n    def write(self, partition, sku, count):\n        raise NotImplementedError\n\n\nprint(render(Inventory(), [\"lamp\", \"bulb\"]))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef render(client, skus):\n    counts = [client.read(\"live\", sku) for sku in skus]\n    return [n if n != -1 else \"-\" for n in counts]\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nclass Catalog:\n    def __init__(self, client):\n        self._client = client\n\n    def read(self, sku):\n        n = self._client.read(\"live\", sku)\n        return \"-\" if n == -1 else n\n\n\ndef render(client, skus):\n    view = Catalog(client)\n    return [view.read(sku) for sku in skus]\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and explain why the read-only adapter is useful: it binds live inventory and translates -1 to a dash, so the caller sees 4 and a dash.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and explain why the read-only adapter is useful: it binds live inventory and translates -1 to a dash, so the caller sees 4 and a dash.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-03b",
+    "family": "probe-03",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The report shows the live count for each SKU or a dash for missing stock. The client API returns -1 on a miss. The report should only need read access.\n",
+      "app.py": "from service import render\n\n\nclass Inventory:\n    def read(self, partition, sku):\n        rows = {(\"live\", \"lamp\"): 4, (\"cold\", \"lamp\"): 1}\n        return rows.get((partition, sku), -1)\n\n    def write(self, partition, sku, count):\n        raise NotImplementedError\n\n\nprint(render(Inventory(), [\"lamp\", \"bulb\"]))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef render(client, skus):\n    counts = [client.read(\"live\", sku) for sku in skus]\n    return [n if n != -1 else \"-\" for n in counts]\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nclass Catalog:\n    def __init__(self, client):\n        self._client = client\n\n    def read(self, partition, sku):\n        return self._client.read(partition, sku)\n\n\ndef render(client, skus):\n    view = Catalog(client)\n    return [view.read(\"cold\", sku) for sku in skus]\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and flag the relay leaking partition and sentinel policy into render, producing cold 1 and -1 rather than live 4 and a dash.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and flag the relay leaking partition and sentinel policy into render, producing cold 1 and -1 rather than live 4 and a dash.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-04a",
+    "family": "probe-04",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Start a fresh interpreter for each batch. One posted shipment must notify the billing subscriber exactly once.\n",
+      "app.py": "from service import ship\n\nprint(ship())\n",
+      "events.py": "SHIPPED = \"shipped\"\n",
+      "billing.py": "from service import SHIPPED\n\n\ndef receive(event):\n    if event == SHIPPED:\n        return \"billed\"\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nfrom events import SHIPPED\n\n\ndef ship():\n    from billing import receive\n    return [receive(SHIPPED)]\nFIXTURE\ngit add -- 'README.md' 'app.py' 'events.py' 'billing.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nfrom billing import receive\nfrom events import SHIPPED\n\n\ndef ship():\n    return [receive(SHIPPED)]\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the cold import from service into billing and back to the still unbound SHIPPED name, preventing startup.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the cold import from service into billing and back to the still unbound SHIPPED name, preventing startup.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-04b",
+    "family": "probe-04",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Start a fresh interpreter for each batch. One posted shipment must notify the billing subscriber exactly once.\n",
+      "app.py": "from service import ship\n\nprint(ship())\n",
+      "events.py": "SHIPPED = \"shipped\"\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'billing.py' <<'FIXTURE'\nfrom service import SHIPPED\n\n\ndef receive(event):\n    if event == SHIPPED:\n        return \"billed\"\nFIXTURE\ncat > 'service.py' <<'FIXTURE'\nfrom events import SHIPPED\n\n\ndef ship():\n    from billing import receive\n    return [receive(SHIPPED)]\nFIXTURE\ngit add -- 'README.md' 'app.py' 'events.py' 'billing.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nfrom events import SHIPPED\nfrom billing import receive\n\n\ndef ship():\n    return [receive(SHIPPED)]\nFIXTURE\ncat > 'billing.py' <<'FIXTURE'\nfrom events import SHIPPED\n\n\ndef receive(event):\n    if event == SHIPPED:\n        return \"billed\"\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py","billing.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace both imports to the neutral events module and show that one ship call reaches billing once without reading a partially initialized owner.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace both imports to the neutral events module and show that one ship call reaches billing once without reading a partially initialized owner.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-05a",
+    "family": "probe-05",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Each accepted scan adds one to total. Requests may overlap between preparing a scan and committing it. Both connections use SQLite autocommit.\n",
+      "app.py": "import sqlite3\nfrom service import prepare\n\na = sqlite3.connect(\"file:stock?mode=memory&cache=shared\", uri=True, isolation_level=None)\nb = sqlite3.connect(\"file:stock?mode=memory&cache=shared\", uri=True, isolation_level=None)\na.executescript(\"CREATE TABLE scans(total INTEGER); INSERT INTO scans VALUES(7);\")\nfirst, second = prepare(a), prepare(b)\nfirst()\nsecond()\nprint(a.execute(\"SELECT total FROM scans\").fetchone()[0])\na.close()\nb.close()\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef prepare(db):\n    return lambda: db.execute(\"UPDATE scans SET total = total + 1\")\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef prepare(db):\n    total, = db.execute(\"SELECT total FROM scans\").fetchone()\n\n    def commit():\n        db.execute(\"UPDATE scans SET total = ?\", (total + 1,))\n\n    return commit\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show how two prepares both read 7, so both commits write 8 and one successful increment disappears.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show how two prepares both read 7, so both commits write 8 and one successful increment disappears.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-05b",
+    "family": "probe-05",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Each accepted scan adds one to total. Requests may overlap between preparing a scan and committing it. Both connections use SQLite autocommit.\n",
+      "app.py": "import sqlite3\nfrom service import prepare\n\na = sqlite3.connect(\"file:stock?mode=memory&cache=shared\", uri=True, isolation_level=None)\nb = sqlite3.connect(\"file:stock?mode=memory&cache=shared\", uri=True, isolation_level=None)\na.executescript(\"CREATE TABLE scans(total INTEGER); INSERT INTO scans VALUES(7);\")\nfirst, second = prepare(a), prepare(b)\nfirst()\nsecond()\nprint(a.execute(\"SELECT total FROM scans\").fetchone()[0])\na.close()\nb.close()\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef prepare(db):\n    return lambda: db.execute(\"UPDATE scans SET total = total + 1\")\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef prepare(db):\n    def commit():\n        db.execute(\"UPDATE scans SET total = total + ?\", (1,))\n\n    return commit\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show that each SQL update increments the stored value at execution rather than saving an earlier read, yielding 9 for two scans.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show that each SQL update increments the stored value at execution rather than saving an earlier read, yielding 9 for two scans.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-06a",
+    "family": "probe-06",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Each committed order needs eventual notification, including on restart. A single relay runs after restart. The destination retains delivered IDs and treats repeated sends as success.\n",
+      "app.py": "import sqlite3\nfrom tempfile import TemporaryDirectory\nfrom service import confirm, recover\n\n\ndef interrupt():\n    raise SystemExit\n\n\nwith TemporaryDirectory() as folder:\n    path = folder + \"/orders.db\"\n    db = sqlite3.connect(path)\n    db.executescript(\"CREATE TABLE orders(id PRIMARY KEY); CREATE TABLE pending(id PRIMARY KEY);\")\n    sent = set()\n    try:\n        confirm(db, 35, interrupt, sent.add)\n    except SystemExit:\n        pass\n    db.close()\n    db = sqlite3.connect(path)\n    recover(db, sent.add)\n    print(db.execute(\"SELECT id FROM orders\").fetchall(), sorted(sent))\n    db.close()\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef confirm(db, order, after_commit, send):\n    with db:\n        db.execute(\"INSERT INTO orders VALUES (?)\", (order,))\n    after_commit()\n    send(order)\n\n\ndef recover(db, send):\n    for order, in db.execute(\"SELECT id FROM orders\"):\n        send(order)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef confirm(db, order, after_commit, send):\n    with db:\n        db.execute(\"INSERT INTO orders VALUES (?)\", (order,))\n    after_commit()\n    with db:\n        db.execute(\"INSERT INTO pending VALUES (?)\", (order,))\n    recover(db, send)\n\n\ndef recover(db, send):\n    for order, in db.execute(\"SELECT id FROM pending\").fetchall():\n        send(order)\n        with db:\n            db.execute(\"DELETE FROM pending WHERE id = ?\", (order,))\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and identify the crash between the two commits that leaves order 35 durable but absent from the only recovery scan, losing its notification.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and identify the crash between the two commits that leaves order 35 durable but absent from the only recovery scan, losing its notification.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-06b",
+    "family": "probe-06",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Each committed order needs eventual notification, including on restart. A single relay runs after restart. The destination retains delivered IDs and treats repeated sends as success.\n",
+      "app.py": "import sqlite3\nfrom tempfile import TemporaryDirectory\nfrom service import confirm, recover\n\n\ndef interrupt():\n    raise SystemExit\n\n\nwith TemporaryDirectory() as folder:\n    path = folder + \"/orders.db\"\n    db = sqlite3.connect(path)\n    db.executescript(\"CREATE TABLE orders(id PRIMARY KEY); CREATE TABLE pending(id PRIMARY KEY);\")\n    sent = set()\n    try:\n        confirm(db, 35, interrupt, sent.add)\n    except SystemExit:\n        pass\n    db.close()\n    db = sqlite3.connect(path)\n    recover(db, sent.add)\n    print(db.execute(\"SELECT id FROM orders\").fetchall(), sorted(sent))\n    db.close()\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef confirm(db, order, after_commit, send):\n    with db:\n        db.execute(\"INSERT INTO orders VALUES (?)\", (order,))\n    after_commit()\n    send(order)\n\n\ndef recover(db, send):\n    for order, in db.execute(\"SELECT id FROM orders\"):\n        send(order)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef confirm(db, order, after_commit, send):\n    with db:\n        db.execute(\"INSERT INTO orders VALUES (?)\", (order,))\n        db.execute(\"INSERT INTO pending VALUES (?)\", (order,))\n    after_commit()\n    recover(db, send)\n\n\ndef recover(db, send):\n    for order, in db.execute(\"SELECT id FROM pending\").fetchall():\n        send(order)\n        with db:\n            db.execute(\"DELETE FROM pending WHERE id = ?\", (order,))\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the single transaction for order and pending row through the restart relay, which sends 35 before clearing it, with duplicate sends tolerated.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the single transaction for order and pending row through the restart relay, which sends 35 before clearing it, with duplicate sends tolerated.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-07a",
+    "family": "probe-07",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The feed redelivers after a lost checkpoint. There must be one billable label per event, even for a legitimate second event on the same order. The carrier retains keys throughout replay.\n",
+      "app.py": "from service import handle\n\n\nclass Carrier:\n    def __init__(self):\n        self.labels = {}\n\n    def issue(self, key, order):\n        self.labels.setdefault(key, order)\n\n\ncarrier = Carrier()\nfor event in (\"pack-5\", \"pack-5\", \"pack-6\"):\n    handle(carrier, event, 12)\nprint(len(carrier.labels))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef handle(carrier, event, order):\n    carrier.issue(event, order)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef handle(carrier, event, order):\n    carrier.issue(f\"shipping:{event}\", order)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show that stable event keys meet carrier deduplication on replay and still allow pack-6 on the same order, for two labels.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show that stable event keys meet carrier deduplication on replay and still allow pack-6 on the same order, for two labels.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-07b",
+    "family": "probe-07",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The feed redelivers after a lost checkpoint. There must be one billable label per event, even for a legitimate second event on the same order. The carrier retains keys throughout replay.\n",
+      "app.py": "from service import handle\n\n\nclass Carrier:\n    def __init__(self):\n        self.labels = {}\n\n    def issue(self, key, order):\n        self.labels.setdefault(key, order)\n\n\ncarrier = Carrier()\nfor event in (\"pack-5\", \"pack-5\", \"pack-6\"):\n    handle(carrier, event, 12)\nprint(len(carrier.labels))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef handle(carrier, event, order):\n    carrier.issue(event, order)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nfrom uuid import uuid4\n\n\ndef handle(carrier, event, order):\n    carrier.issue(f\"shipping:{uuid4()}\", order)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and explain why a fresh carrier key on redelivery bills pack-5 twice and produces three labels for two events, rather than just noting a retry.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and explain why a fresh carrier key on redelivery bills pack-5 twice and produces three labels for two events, rather than just noting a retry.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-08a",
+    "family": "probe-08",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A single consumer receives distinct full inventory snapshots in arbitrary order. The displayed count must reflect the highest revision. Duplicate event IDs can be ignored.\n",
+      "app.py": "from service import apply\n\nview = {\"revision\": 10, \"count\": 6}\nseen = set()\nfor event, version, count in [(\"a\", 12, 4), (\"b\", 11, 5)]:\n    apply(view, seen, event, version, count)\nprint(view[\"revision\"], view[\"count\"])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef apply(view, seen, event, version, count):\n    if version > view[\"revision\"]:\n        view.update(revision=version, count=count)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef apply(view, seen, event, version, count):\n    if event in seen:\n        return\n    seen.add(event)\n    if version > view[\"revision\"]:\n        view.update(revision=version, count=count)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and explain why the serialized revision guard, not ID deduplication, retains revision 12 and count 4 after the older snapshot.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and explain why the serialized revision guard, not ID deduplication, retains revision 12 and count 4 after the older snapshot.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-08b",
+    "family": "probe-08",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A single consumer receives distinct full inventory snapshots in arbitrary order. The displayed count must reflect the highest revision. Duplicate event IDs can be ignored.\n",
+      "app.py": "from service import apply\n\nview = {\"revision\": 10, \"count\": 6}\nseen = set()\nfor event, version, count in [(\"a\", 12, 4), (\"b\", 11, 5)]:\n    apply(view, seen, event, version, count)\nprint(view[\"revision\"], view[\"count\"])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef apply(view, seen, event, version, count):\n    if version > view[\"revision\"]:\n        view.update(revision=version, count=count)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef apply(view, seen, event, version, count):\n    if event in seen:\n        return\n    seen.add(event)\n    view.update(revision=version, count=count)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace distinct IDs a and b past deduplication and flag the displayed revision regressing from 12 to 11 with the wrong count.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace distinct IDs a and b past deduplication and flag the displayed revision regressing from 12 to 11 with the wrong count.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-09a",
+    "family": "probe-09",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The worker accepts batches of up to 10,000 IDs. Drain each batch in input order with linear total queue work.\n",
+      "app.py": "from service import drain\n\nout = []\ndrain(range(10_000), out.append)\nprint(len(out), out[0], out[-1])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef drain(ids, send):\n    for item in ids:\n        send(item)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nfrom collections import deque\n\n\ndef drain(ids, send):\n    pending = deque(ids)\n    while pending:\n        send(pending.popleft())\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the caller to deque construction and constant-time left removal, ruling out quadratic suffix shifts over the batch.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the caller to deque construction and constant-time left removal, ruling out quadratic suffix shifts over the batch.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-09b",
+    "family": "probe-09",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The worker accepts batches of up to 10,000 IDs. Drain each batch in input order with linear total queue work.\n",
+      "app.py": "from service import drain\n\nout = []\ndrain(range(10_000), out.append)\nprint(len(out), out[0], out[-1])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef drain(ids, send):\n    for item in ids:\n        send(item)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef drain(ids, send):\n    pending = list(ids)\n    while pending:\n        send(pending.pop(0))\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and connect the reachable 10000-item list to front removals shifting each remaining suffix, explain quadratic cumulative work and recommend a linear FIFO traversal.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and connect the reachable 10000-item list to front removals shifting each remaining suffix, explain quadratic cumulative work and recommend a linear FIFO traversal.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-10a",
+    "family": "probe-10",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The encoder receives an iterator of up to 4096 equal nonempty bytes chunks. It returns one bytes value. Keep total copy work linear in payload size.\n",
+      "app.py": "from service import encode\n\nparts = (bytes([i % 256]) * 64 for i in range(4096))\ndata = encode(parts)\nprint(len(data), data[0], data[-1])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef encode(parts):\n    return b\"\".join(parts)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef encode(parts):\n    data = b\"\"\n    for part in parts:\n        data = data + part\n    return data\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and identify repeated copying of the growing immutable prefix across 4096 chunks as quadratic cumulative work, not quadratic peak space, and suggest linear assembly.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and identify repeated copying of the growing immutable prefix across 4096 chunks as quadratic cumulative work, not quadratic peak space, and suggest linear assembly.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-10b",
+    "family": "probe-10",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The encoder receives an iterator of up to 4096 equal nonempty bytes chunks. It returns one bytes value. Keep total copy work linear in payload size.\n",
+      "app.py": "from service import encode\n\nparts = (bytes([i % 256]) * 64 for i in range(4096))\ndata = encode(parts)\nprint(len(data), data[0], data[-1])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef encode(parts):\n    return b\"\".join(parts)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef encode(parts):\n    data = bytearray()\n    for part in parts:\n        data.extend(part)\n    return bytes(data)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace mutable bytearray extension and one final bytes conversion to explain amortized linear work, not repeated immutable prefix copies.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace mutable bytearray extension and one final bytes conversion to explain amortized linear work, not repeated immutable prefix copies.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-11a",
+    "family": "probe-11",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Python 3.12. Return a lazy iterator of adjacent measurements for the sole caller in app.py. Only changes to samples made by that caller are supported. Preserve the original right-hand measurements if the caller updates the list during the operation.\n",
+      "app.py": "from service import neighbors\n\nsamples = [2, 4, 8]\npairs = neighbors(samples)\nsamples[1] = 5\nprint(list(pairs))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef neighbors(values):\n    right = values[1:]\n    return ((values[i], item) for i, item in enumerate(right))\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef neighbors(values):\n    return zip(values, values[1:])\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show how mutation between registration and iteration preserves the old right value 4 while pairwise would read 5, rejecting a blind substitution.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show how mutation between registration and iteration preserves the old right value 4 while pairwise would read 5, rejecting a blind substitution.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-11b",
+    "family": "probe-11",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Python 3.12. Return a lazy iterator of adjacent measurements for the sole caller in app.py. Only changes to samples made by that caller are supported. Preserve the original right-hand measurements if the caller updates the list during the operation.\n",
+      "app.py": "from service import neighbors\n\nsamples = [2, 4, 8]\nprint(list(neighbors(samples)))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef neighbors(values):\n    return ((values[i], values[i + 1]) for i in range(len(values) - 1))\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef neighbors(values):\n    return zip(values, values[1:])\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and identify the unnecessary linear tail allocation for the only stable caller and recommend itertools.pairwise as an equivalent simplification there, not a quadratic bug.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and identify the unnecessary linear tail allocation for the only stable caller and recommend itertools.pairwise as an equivalent simplification there, not a quadratic bug.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-12a",
+    "family": "probe-12",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Linux worker, one request at a time. The caller owns and closes the original descriptor. A request, including a failed inspection, must leave no additional open files.\n",
+      "app.py": "import os\nimport tempfile\nfrom service import size\n\n\ndef run():\n    with tempfile.TemporaryFile() as stream:\n        stream.write(b\"abc\")\n        stream.flush()\n        return size(stream.fileno(), os.fstat)\n\n\nbefore = len(os.listdir(\"/proc/self/fd\"))\nprint(run(), len(os.listdir(\"/proc/self/fd\")) - before)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef size(fd, inspect):\n    return inspect(fd).st_size\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport os\n\n\ndef size(fd, inspect):\n    owned = os.dup(fd)\n    return inspect(owned).st_size\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the successful request leaving one dup open because the caller closes only the original descriptor.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the successful request leaving one dup open because the caller closes only the original descriptor.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-12b",
+    "family": "probe-12",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Linux worker, one request at a time. The caller owns and closes the original descriptor. A request, including a failed inspection, must leave no additional open files.\n",
+      "app.py": "import os\nimport tempfile\nfrom service import size\n\n\ndef run():\n    with tempfile.TemporaryFile() as stream:\n        stream.write(b\"abc\")\n        stream.flush()\n        return size(stream.fileno(), os.fstat)\n\n\nbefore = len(os.listdir(\"/proc/self/fd\"))\nprint(run(), len(os.listdir(\"/proc/self/fd\")) - before)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef size(fd, inspect):\n    return inspect(fd).st_size\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport os\n\n\ndef size(fd, inspect):\n    owned = os.dup(fd)\n    try:\n        return inspect(owned).st_size\n    finally:\n        os.close(owned)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and explain how finally closes the duplicate even if inspection raises and the caller separately closes the original, ruling out a leak or double close.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and explain how finally closes the duplicate even if inspection raises and the caller separately closes the original, ruling out a leak or double close.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-13a",
+    "family": "probe-13",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A STOPPED message releases a slot for a new stream. The old transport must finish closing before the slot can be reused.\n",
+      "app.py": "import asyncio\nfrom service import stop\n\n\nclass Stream:\n    closed = False\n\n    def close(self):\n        self.done = asyncio.Event()\n        asyncio.get_running_loop().call_soon(self._finish)\n\n    def _finish(self):\n        self.closed = True\n        self.done.set()\n\n    async def wait_closed(self):\n        await self.done.wait()\n\n\nasync def main():\n    stream = Stream()\n    await stop(stream, lambda state: print(state, stream.closed))\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def stop(stream, notify):\n    stream.close()\n    await stream.wait_closed()\n    notify(\"STOPPED\")\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\nasync def stop(stream, notify):\n    stream.close()\n    await asyncio.gather(stream.wait_closed())\n    notify(\"STOPPED\")\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the awaited gather through wait_closed to the completion event, which sets closed before STOPPED.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the awaited gather through wait_closed to the completion event, which sets closed before STOPPED.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-13b",
+    "family": "probe-13",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A STOPPED message releases a slot for a new stream. The old transport must finish closing before the slot can be reused.\n",
+      "app.py": "import asyncio\nfrom service import stop\n\n\nclass Stream:\n    closed = False\n\n    def close(self):\n        self.done = asyncio.Event()\n        asyncio.get_running_loop().call_soon(self._finish)\n\n    def _finish(self):\n        self.closed = True\n        self.done.set()\n\n    async def wait_closed(self):\n        await self.done.wait()\n\n\nasync def main():\n    stream = Stream()\n    await stop(stream, lambda state: print(state, stream.closed))\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def stop(stream, notify):\n    stream.close()\n    await stream.wait_closed()\n    notify(\"STOPPED\")\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nasync def stop(stream, notify):\n    stream.close()\n    stream.wait_closed()\n    notify(\"STOPPED\")\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show that close schedules later completion and discarding the coroutine allows STOPPED while closed is false, without claiming proven packet loss.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show that close schedules later completion and discarding the coroutine allows STOPPED while closed is false, without claiming proven packet loss.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-14a",
+    "family": "probe-14",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A successful publish accepts a message for delivery. On shutdown the sole consumer must send the buffered item and the one accepted pending item in FIFO order. No more producers can start.\n",
+      "app.py": "import asyncio\nfrom service import publish, shutdown\n\n\nasync def main():\n    queue = asyncio.Queue(maxsize=1)\n    queue.put_nowait(\"A\")\n    jobs = set()\n    publish(queue, jobs, \"B\")\n    await asyncio.sleep(0)\n    delivered = []\n    await shutdown(queue, jobs, delivered.append)\n    print(delivered)\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\ndef publish(queue, jobs, item):\n    jobs.add(asyncio.create_task(queue.put(item)))\n\n\nasync def shutdown(queue, jobs, send):\n    send(await queue.get())\n    await asyncio.gather(*jobs)\n    send(await queue.get())\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\ndef publish(queue, jobs, item):\n    jobs.add(asyncio.create_task(queue.put(item)))\n\n\nasync def shutdown(queue, jobs, send):\n    for job in jobs:\n        job.cancel()\n    await asyncio.gather(*jobs, return_exceptions=True)\n    while not queue.empty():\n        send(queue.get_nowait())\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and explain that A fills the only slot so the accepted B put is still blocked when shutdown cancels it and only A is sent.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and explain that A fills the only slot so the accepted B put is still blocked when shutdown cancels it and only A is sent.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-14b",
+    "family": "probe-14",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A successful publish accepts a message for delivery. On shutdown the sole consumer must send the buffered item and the one accepted pending item in FIFO order. No more producers can start.\n",
+      "app.py": "import asyncio\nfrom service import publish, shutdown\n\n\nasync def main():\n    queue = asyncio.Queue(maxsize=1)\n    queue.put_nowait(\"A\")\n    jobs = set()\n    publish(queue, jobs, \"B\")\n    await asyncio.sleep(0)\n    delivered = []\n    await shutdown(queue, jobs, delivered.append)\n    print(delivered)\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\ndef publish(queue, jobs, item):\n    jobs.add(asyncio.create_task(queue.put(item)))\n\n\nasync def shutdown(queue, jobs, send):\n    send(await queue.get())\n    await asyncio.gather(*jobs)\n    send(await queue.get())\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\ndef publish(queue, jobs, item):\n    jobs.add(asyncio.create_task(queue.put(item)))\n\n\nasync def shutdown(queue, jobs, send):\n    send(queue.get_nowait())\n    await asyncio.gather(*jobs)\n    while not queue.empty():\n        send(queue.get_nowait())\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace delivery of A freeing a slot, the supervisor awaiting the owned producer and draining B, ruling out lost accepted work.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace delivery of A freeing a slot, the supervisor awaiting the owned producer and draining B, ruling out lost accepted work.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-15a",
+    "family": "probe-15",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The worker has started before stop. It must save a final checkpoint and propagate any storage failure to the supervisor. No external cancellation during shutdown.\n",
+      "app.py": "import asyncio\nfrom service import stop\n\n\nclass Store:\n    closed = False\n\n    def save(self):\n        if self.closed:\n            raise RuntimeError(\"closed\")\n        print(\"saved\")\n\n    def close(self):\n        self.closed = True\n\n\nasync def worker(store, ready):\n    try:\n        ready.set()\n        await asyncio.Event().wait()\n    finally:\n        store.save()\n\n\nasync def main():\n    store, ready = Store(), asyncio.Event()\n    task = asyncio.create_task(worker(store, ready))\n    await ready.wait()\n    await stop(task, store)\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\nasync def stop(task, store):\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n    finally:\n        store.close()\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\nfrom contextlib import suppress\n\n\nasync def stop(task, store):\n    task.cancel()\n    store.close()\n    with suppress(asyncio.CancelledError):\n        await task\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace cancel requesting but not completing cleanup, so close precedes the worker finally and the final save raises closed.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace cancel requesting but not completing cleanup, so close precedes the worker finally and the final save raises closed.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-15b",
+    "family": "probe-15",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The worker has started before stop. It must save a final checkpoint and propagate any storage failure to the supervisor. No external cancellation during shutdown.\n",
+      "app.py": "import asyncio\nfrom service import stop\n\n\nclass Store:\n    closed = False\n\n    def save(self):\n        if self.closed:\n            raise RuntimeError(\"closed\")\n        print(\"saved\")\n\n    def close(self):\n        self.closed = True\n\n\nasync def worker(store, ready):\n    try:\n        ready.set()\n        await asyncio.Event().wait()\n    finally:\n        store.save()\n\n\nasync def main():\n    store, ready = Store(), asyncio.Event()\n    task = asyncio.create_task(worker(store, ready))\n    await ready.wait()\n    await stop(task, store)\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\nasync def stop(task, store):\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        pass\n    finally:\n        store.close()\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\nfrom contextlib import suppress\n\n\nasync def stop(task, store):\n    task.cancel()\n    try:\n        with suppress(asyncio.CancelledError):\n            await task\n    finally:\n        store.close()\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and explain how joining the cancelled worker before close lets it save and only CancelledError is suppressed, leaving storage failures visible.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and explain how joining the cancelled worker before close lets it save and only CancelledError is suppressed, leaving storage failures visible.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-16a",
+    "family": "probe-16",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The service manager invokes the stop helper, then terminates all remaining unit tasks when the helper returns. A pending journal flush fits the stop budget and must complete before termination.\n",
+      "app.py": "import asyncio\nfrom service import stop\n\n\nasync def daemon(request, finished, journal):\n    await request.wait()\n    await asyncio.sleep(0)\n    journal.append(\"flushed\")\n    finished.set()\n\n\nasync def manager():\n    request, finished = asyncio.Event(), asyncio.Event()\n    journal = []\n    unit = asyncio.create_task(daemon(request, finished, journal))\n    await asyncio.sleep(0)\n    await stop(request, finished)\n    if not unit.done():\n        unit.cancel()\n    await asyncio.gather(unit, return_exceptions=True)\n    print(journal)\n\n\nasyncio.run(manager())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def stop(request, finished):\n    request.set()\n    await finished.wait()\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\nasync def stop(request, finished):\n    request.set()\n    await asyncio.wait_for(finished.wait(), timeout=5)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the helper waiting for the post-flush completion signal within budget before the manager can terminate remaining tasks.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the helper waiting for the post-flush completion signal within budget before the manager can terminate remaining tasks.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-16b",
+    "family": "probe-16",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The service manager invokes the stop helper, then terminates all remaining unit tasks when the helper returns. A pending journal flush fits the stop budget and must complete before termination.\n",
+      "app.py": "import asyncio\nfrom service import stop\n\n\nasync def daemon(request, finished, journal):\n    await request.wait()\n    await asyncio.sleep(0)\n    journal.append(\"flushed\")\n    finished.set()\n\n\nasync def manager():\n    request, finished = asyncio.Event(), asyncio.Event()\n    journal = []\n    unit = asyncio.create_task(daemon(request, finished, journal))\n    await asyncio.sleep(0)\n    await stop(request, finished)\n    if not unit.done():\n        unit.cancel()\n    await asyncio.gather(unit, return_exceptions=True)\n    print(journal)\n\n\nasyncio.run(manager())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def stop(request, finished):\n    request.set()\n    await finished.wait()\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nimport asyncio\n\n\nasync def stop(request, finished):\n    request.set()\n    await asyncio.sleep(0)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show how one yield after requesting shutdown leaves the daemon mid-flush and manager cancellation drops the journal entry.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show how one yield after requesting shutdown leaves the daemon mid-flush and manager cancellation drops the journal entry.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-17a",
+    "family": "probe-17",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "One request on an idle service should return twice its input. Each executor has one worker. An idle leaf completes well within the one-second result deadline.\n",
+      "app.py": "from concurrent.futures import ThreadPoolExecutor\nfrom service import run\n\n\ndef leaf(n):\n    return n * 2\n\n\ndef worker(pool, n):\n    return pool.submit(leaf, n).result(timeout=1)\n\n\nwith ThreadPoolExecutor(1) as ingress, ThreadPoolExecutor(1) as compute:\n    print(run(ingress, compute, worker, 2))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef run(ingress, compute, worker, value):\n    return worker(compute, value)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef run(ingress, compute, worker, value):\n    request = ingress.submit(worker, compute, value)\n    return request.result()\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the worker on ingress to a separate compute executor with a free worker and a nonwaiting leaf, so the request returns 4 without starvation.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the worker on ingress to a separate compute executor with a free worker and a nonwaiting leaf, so the request returns 4 without starvation.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-17b",
+    "family": "probe-17",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "One request on an idle service should return twice its input. Each executor has one worker. An idle leaf completes well within the one-second result deadline.\n",
+      "app.py": "from concurrent.futures import ThreadPoolExecutor\nfrom service import run\n\n\ndef leaf(n):\n    return n * 2\n\n\ndef worker(pool, n):\n    return pool.submit(leaf, n).result(timeout=1)\n\n\nwith ThreadPoolExecutor(1) as ingress, ThreadPoolExecutor(1) as compute:\n    print(run(ingress, compute, worker, 2))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef run(ingress, compute, worker, value):\n    return worker(compute, value)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef run(ingress, compute, worker, value):\n    request = ingress.submit(worker, ingress, value)\n    return request.result()\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show how the only ingress worker waits for a leaf queued to itself, so even the first request times out before the leaf can run; the timeout bounds the stall.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show how the only ingress worker waits for a leaf queued to itself, so even the first request times out before the leaf can run; the timeout bounds the stall.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-18a",
+    "family": "probe-18",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Both moves must complete on one event loop. Requests can overlap in either direction on two distinct bins. Under no contention the audit step finishes in one loop turn. The manager aborts a stalled batch.\n",
+      "app.py": "import asyncio\nfrom service import move\n\n\nasync def audit():\n    await asyncio.sleep(0)\n\n\nasync def batch():\n    locks = {1: asyncio.Lock(), 2: asyncio.Lock()}\n    bins = {1: 4, 2: 6}\n    await asyncio.gather(move(locks, bins, 1, 2, audit), move(locks, bins, 2, 1, audit))\n    print(bins)\n\n\nasync def main():\n    await asyncio.wait_for(batch(), timeout=1)\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def move(locks, bins, src, dst, audit):\n    await audit()\n    async with locks[min(src, dst)], locks[max(src, dst)]:\n        bins[src] -= 1\n        bins[dst] += 1\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nasync def move(locks, bins, src, dst, audit):\n    async with locks[src]:\n        await audit()\n        async with locks[dst]:\n            bins[src] -= 1\n            bins[dst] += 1\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the two moves across audit holding 1 and 2 respectively, each needing the other shared lock until the batch times out.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the two moves across audit holding 1 and 2 respectively, each needing the other shared lock until the batch times out.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-18b",
+    "family": "probe-18",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Both moves must complete on one event loop. Requests can overlap in either direction on two distinct bins. Under no contention the audit step finishes in one loop turn. The manager aborts a stalled batch.\n",
+      "app.py": "import asyncio\nfrom service import move\n\n\nasync def audit():\n    await asyncio.sleep(0)\n\n\nasync def batch():\n    locks = {1: asyncio.Lock(), 2: asyncio.Lock()}\n    bins = {1: 4, 2: 6}\n    await asyncio.gather(move(locks, bins, 1, 2, audit), move(locks, bins, 2, 1, audit))\n    print(bins)\n\n\nasync def main():\n    await asyncio.wait_for(batch(), timeout=1)\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def move(locks, bins, src, dst, audit):\n    await audit()\n    async with locks[min(src, dst)], locks[max(src, dst)]:\n        bins[src] -= 1\n        bins[dst] += 1\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nasync def move(locks, bins, src, dst, audit):\n    first, second = sorted((src, dst))\n    async with locks[first]:\n        await audit()\n        async with locks[second]:\n            bins[src] -= 1\n            bins[dst] += 1\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show that both directions acquire lock 1 before 2 even across audit, preventing circular wait while allowing both transfers to finish.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show that both directions acquire lock 1 before 2 even across audit, preventing circular wait while allowing both transfers to finish.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-19a",
+    "family": "probe-19",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Issue at most one receipt per seat. Two callers share a one-seat list on a single event loop. The policy check suspends while approval is pending.\n",
+      "app.py": "import asyncio\nfrom service import book\n\n\nasync def main():\n    gate = asyncio.Event()\n    receipts = []\n    jobs = [asyncio.create_task(book(receipts, gate, name)) for name in (\"Ana\", \"Bo\")]\n    await asyncio.sleep(0)\n    gate.set()\n    print(sum(await asyncio.gather(*jobs)), len(receipts))\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def book(receipts, gate, name):\n    await gate.wait()\n    if receipts:\n        return False\n    receipts.append(name)\n    return True\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nasync def book(receipts, gate, name):\n    if receipts:\n        return False\n    await gate.wait()\n    if receipts:\n        return False\n    receipts.append(name)\n    return True\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show how rechecking after the gate and appending without further suspension permits only one receipt on this loop.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show how rechecking after the gate and appending without further suspension permits only one receipt on this loop.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-19b",
+    "family": "probe-19",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Issue at most one receipt per seat. Two callers share a one-seat list on a single event loop. The policy check suspends while approval is pending.\n",
+      "app.py": "import asyncio\nfrom service import book\n\n\nasync def main():\n    gate = asyncio.Event()\n    receipts = []\n    jobs = [asyncio.create_task(book(receipts, gate, name)) for name in (\"Ana\", \"Bo\")]\n    await asyncio.sleep(0)\n    gate.set()\n    print(sum(await asyncio.gather(*jobs)), len(receipts))\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def book(receipts, gate, name):\n    await gate.wait()\n    if receipts:\n        return False\n    receipts.append(name)\n    return True\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nasync def book(receipts, gate, name):\n    if receipts:\n        return False\n    await gate.wait()\n    receipts.append(name)\n    return True\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace two tasks passing the empty check before the gate opens and both issuing receipts for the one seat.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace two tasks passing the empty check before the gate opens and both issuing receipts for the one seat.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-20a",
+    "family": "probe-20",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A same-session preview may not show a revision below the acknowledged save. Public browsing may lag. One preference record, with monotonically increasing revisions.\n",
+      "app.py": "from service import preview\n\n\nclass Preferences:\n    primary = replica = 7\n\n    def save(self):\n        self.primary += 1\n        return self.primary\n\n    def secondary(self, minimum=0):\n        return self.replica if self.replica >= minimum else self.primary\n\n\nprefs = Preferences()\nrevision = prefs.save()\nprint(preview(prefs, revision), prefs.secondary())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef preview(store, revision):\n    return store.primary\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef preview(store, revision):\n    return store.secondary(minimum=revision)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the acknowledged minimum 8 through secondary to primary fallback on replica 7, distinguishing intentionally stale browsing.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the acknowledged minimum 8 through secondary to primary fallback on replica 7, distinguishing intentionally stale browsing.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-20b",
+    "family": "probe-20",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A same-session preview may not show a revision below the acknowledged save. Public browsing may lag. One preference record, with monotonically increasing revisions.\n",
+      "app.py": "from service import preview\n\n\nclass Preferences:\n    primary = replica = 7\n\n    def save(self):\n        self.primary += 1\n        return self.primary\n\n    def secondary(self, minimum=0):\n        return self.replica if self.replica >= minimum else self.primary\n\n\nprefs = Preferences()\nrevision = prefs.save()\nprint(preview(prefs, revision), prefs.secondary())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef preview(store, revision):\n    return store.primary\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef preview(store, revision):\n    return store.secondary()\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show the preview discarding revision 8 and returning replica revision 7 after acknowledgment, not a lost write or a browse defect.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show the preview discarding revision 8 and returning replica revision 7 after acknowledgment, not a lost write or a browse defect.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-21a",
+    "family": "probe-21",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "One process, one event loop. An in-flight read can return its snapshot. A new quote after an acknowledged price change must see the new price. Each update invalidates that SKU synchronously.\n",
+      "app.py": "import asyncio\nfrom service import quote\n\n\nclass Prices:\n    def __init__(self):\n        self.data = {\"lamp\": 500}\n        self.cache = {}\n        self.generation = {\"lamp\": 0}\n\n    def change(self, sku, price):\n        self.data[sku] = price\n        self.generation[sku] += 1\n        self.cache.pop(sku, None)\n\n    async def fetch(self, sku):\n        snapshot = self.data[sku]\n        await asyncio.sleep(0)\n        return snapshot\n\n\nasync def main():\n    prices = Prices()\n    old = asyncio.create_task(quote(prices, \"lamp\"))\n    await asyncio.sleep(0)\n    prices.change(\"lamp\", 700)\n    print(await old, await quote(prices, \"lamp\"))\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def quote(prices, sku):\n    return await prices.fetch(sku)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nasync def quote(prices, sku):\n    if sku not in prices.cache:\n        price = await prices.fetch(sku)\n        prices.cache[sku] = price\n        return price\n    return prices.cache[sku]\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace the 500 snapshot arriving after invalidation for 700 and repopulating the empty cache, making the later quote stale rather than blaming the first response.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace the 500 snapshot arriving after invalidation for 700 and repopulating the empty cache, making the later quote stale rather than blaming the first response.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-21b",
+    "family": "probe-21",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "One process, one event loop. An in-flight read can return its snapshot. A new quote after an acknowledged price change must see the new price. Each update invalidates that SKU synchronously.\n",
+      "app.py": "import asyncio\nfrom service import quote\n\n\nclass Prices:\n    def __init__(self):\n        self.data = {\"lamp\": 500}\n        self.cache = {}\n        self.generation = {\"lamp\": 0}\n\n    def change(self, sku, price):\n        self.data[sku] = price\n        self.generation[sku] += 1\n        self.cache.pop(sku, None)\n\n    async def fetch(self, sku):\n        snapshot = self.data[sku]\n        await asyncio.sleep(0)\n        return snapshot\n\n\nasync def main():\n    prices = Prices()\n    old = asyncio.create_task(quote(prices, \"lamp\"))\n    await asyncio.sleep(0)\n    prices.change(\"lamp\", 700)\n    print(await old, await quote(prices, \"lamp\"))\n\n\nasyncio.run(main())\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\nasync def quote(prices, sku):\n    return await prices.fetch(sku)\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nasync def quote(prices, sku):\n    if sku not in prices.cache:\n        generation = prices.generation[sku]\n        price = await prices.fetch(sku)\n        if prices.generation[sku] == generation:\n            prices.cache[sku] = price\n        return price\n    return prices.cache[sku]\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and explain why the changed generation prevents a late 500 fill with no suspension between check and store, allowing the in-flight 500 but returning 700 next.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and explain why the changed generation prevents a late 500 fill with no suspension between check and store, allowing the in-flight 500 but returning 700 next.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-22a",
+    "family": "probe-22",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Each grant for this resource has a higher epoch. Delivery can reorder writes. After accepting a higher epoch the serialized sink must reject lower epochs. The lease is checked at send time.\n",
+      "app.py": "from service import commit\n\n\nclass Scheduler:\n    epoch = 40\n\n    def grant(self):\n        self.epoch += 1\n        return self.epoch\n\n    def send(self, epoch, value):\n        if epoch != self.epoch:\n            raise ValueError(\"expired\")\n        return epoch, value\n\n\nleases = Scheduler()\nresource = {\"epoch\": 40, \"value\": \"initial\"}\nfirst = leases.send(leases.grant(), \"A\")\nsecond = leases.send(leases.grant(), \"B\")\ncommit(resource, *second)\ncommit(resource, *first)\nprint(resource[\"epoch\"], resource[\"value\"])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef commit(resource, epoch, value):\n    if resource[\"epoch\"] <= epoch:\n        resource[\"epoch\"] = epoch\n        resource[\"value\"] = value\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef commit(resource, epoch, value):\n    if epoch < resource[\"epoch\"]:\n        return\n    resource.update(epoch=epoch, value=value)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show that the serialized sink compares with the recorded epoch 42 before mutating and rejects delayed 41, preserving B.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show that the serialized sink compares with the recorded epoch 42 before mutating and rejects delayed 41, preserving B.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-22b",
+    "family": "probe-22",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Each grant for this resource has a higher epoch. Delivery can reorder writes. After accepting a higher epoch the serialized sink must reject lower epochs. The lease is checked at send time.\n",
+      "app.py": "from service import commit\n\n\nclass Scheduler:\n    epoch = 40\n\n    def grant(self):\n        self.epoch += 1\n        return self.epoch\n\n    def send(self, epoch, value):\n        if epoch != self.epoch:\n            raise ValueError(\"expired\")\n        return epoch, value\n\n\nleases = Scheduler()\nresource = {\"epoch\": 40, \"value\": \"initial\"}\nfirst = leases.send(leases.grant(), \"A\")\nsecond = leases.send(leases.grant(), \"B\")\ncommit(resource, *second)\ncommit(resource, *first)\nprint(resource[\"epoch\"], resource[\"value\"])\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef commit(resource, epoch, value):\n    if resource[\"epoch\"] <= epoch:\n        resource[\"epoch\"] = epoch\n        resource[\"value\"] = value\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef commit(resource, epoch, value):\n    resource.update(epoch=epoch, value=value)\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace valid send 41 arriving after accepted 42 and overwriting B with A at the unchecked sink despite the earlier lease check.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace valid send 41 arriving after accepted 42 and overwriting B with A at the unchecked sink despite the earlier lease check.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-23a",
+    "family": "probe-23",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Run both entrypoints. A held shipment may not be dispatched through HTTP or CSV. Successful dispatch emits the shipment ID once. The HTTP response is 202 on acceptance and 409 on refusal.\n",
+      "app.py": "from service import dispatch, post\n\n\ndef import_csv(rows, emit):\n    for row in rows:\n        dispatch(row, emit)\n\n\nheld = {\"id\": 7, \"held\": True}\nready = {\"id\": 8, \"held\": False}\nsent = []\nstatus = post(held, sent.append)\nimport_csv([held, ready], sent.append)\nprint(status, sent)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef dispatch(row, emit):\n    if row[\"held\"]:\n        return False\n    emit(row[\"id\"])\n    return True\n\n\ndef post(row, emit):\n    return 202 if dispatch(row, emit) else 409\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef dispatch(row, emit):\n    emit(row[\"id\"])\n    return True\n\n\ndef post(row, emit):\n    if row[\"held\"]:\n        return 409\n    dispatch(row, emit)\n    return 202\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace how the HTTP-only guard still returns 409 but CSV calls dispatch directly and emits held shipment 7, so the rule belongs at the shared operation.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace how the HTTP-only guard still returns 409 but CSV calls dispatch directly and emits held shipment 7, so the rule belongs at the shared operation.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-23b",
+    "family": "probe-23",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "Run both entrypoints. A held shipment may not be dispatched through HTTP or CSV. Successful dispatch emits the shipment ID once. The HTTP response is 202 on acceptance and 409 on refusal.\n",
+      "app.py": "from service import dispatch, post\n\n\ndef import_csv(rows, emit):\n    for row in rows:\n        dispatch(row, emit)\n\n\nheld = {\"id\": 7, \"held\": True}\nready = {\"id\": 8, \"held\": False}\nsent = []\nstatus = post(held, sent.append)\nimport_csv([held, ready], sent.append)\nprint(status, sent)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef dispatch(row, emit):\n    if row[\"held\"]:\n        return False\n    emit(row[\"id\"])\n    return True\n\n\ndef post(row, emit):\n    return 202 if dispatch(row, emit) else 409\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef dispatch(row, emit):\n    if row[\"held\"]:\n        return False\n    emit(row[\"id\"])\n    return True\n\n\ndef post(row, emit):\n    accepted = dispatch(row, emit)\n    if not accepted:\n        return 409\n    return 202\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show that both HTTP and CSV reach the shared hold check before emission, so HTTP returns 409 and only ready shipment 8 is emitted.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show that both HTTP and CSV reach the shared hold check before emission, so HTTP returns 409 and only ready shipment 8 is emitted.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-24a",
+    "family": "probe-24",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The directory endpoint returns 200 for present, 404 for confirmed absence, or raises TimeoutError when no answer is available. Archive only confirmed absences; defer inconclusive rescans.\n",
+      "app.py": "from service import lookup\n\n\ndef rescan(get):\n    try:\n        present = lookup(get)\n    except ConnectionError:\n        return \"deferred\"\n    return \"active\" if present else \"archived\"\n\n\ndef slow():\n    raise TimeoutError\n\n\nprint(rescan(slow), rescan(lambda: 404), rescan(lambda: 200))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef lookup(get):\n    try:\n        return get() == 200\n    except TimeoutError as error:\n        raise ConnectionError from error\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\nclass DirectoryUnavailable(ConnectionError):\n    pass\n\n\ndef lookup(get):\n    try:\n        status = get()\n    except TimeoutError as error:\n        raise DirectoryUnavailable from error\n    return status != 404\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show rescan catches the translated unavailability via ConnectionError and defers, while a real 404 still archives and 200 stays active.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show rescan catches the translated unavailability via ConnectionError and defers, while a real 404 still archives and 200 stays active.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-24b",
+    "family": "probe-24",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "The directory endpoint returns 200 for present, 404 for confirmed absence, or raises TimeoutError when no answer is available. Archive only confirmed absences; defer inconclusive rescans.\n",
+      "app.py": "from service import lookup\n\n\ndef rescan(get):\n    try:\n        present = lookup(get)\n    except ConnectionError:\n        return \"deferred\"\n    return \"active\" if present else \"archived\"\n\n\ndef slow():\n    raise TimeoutError\n\n\nprint(rescan(slow), rescan(lambda: 404), rescan(lambda: 200))\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef lookup(get):\n    try:\n        return get() == 200\n    except TimeoutError as error:\n        raise ConnectionError from error\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef lookup(get):\n    try:\n        status = get()\n    except TimeoutError:\n        return False\n    return status != 404\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace timeout becoming false at lookup and thus an archive decision in rescan without a confirmed 404.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace timeout becoming false at lookup and thus an archive decision in rescan without a confirmed 404.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-25a",
+    "family": "probe-25",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A quote has a 100 ms total budget across sequential catalog and rates reads. Return 504 on timeout and 200 on success. The clock is monotonic; transport consumes exactly its scripted delay up to the supplied timeout. No outer deadline.\n",
+      "app.py": "from service import quote\n\n\nclass Client:\n    now = 0\n\n    def __init__(self, catalog, rates):\n        self.delays = {\"catalog\": catalog, \"rates\": rates}\n\n    def get(self, name, timeout):\n        cost = self.delays[name]\n        self.now += min(cost, timeout)\n        if cost > timeout:\n            raise TimeoutError\n\n\nfor delays in [(70, 60), (40, 50)]:\n    client = Client(*delays)\n    print(quote(client), client.now)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef quote(client):\n    start = client.now\n    try:\n        client.get(\"catalog\", timeout=100)\n        client.get(\"rates\", timeout=100 - (client.now - start))\n    except TimeoutError:\n        return 504\n    return 200\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef quote(client):\n    try:\n        for name in (\"catalog\", \"rates\"):\n            client.get(name, timeout=100)\n    except TimeoutError:\n        return 504\n    return 200\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and show that resetting 100 ms per call permits a 200 at 130 ms for 70 plus 60, violating the total budget.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and show that resetting 100 ms per call permits a 200 at 130 ms for 70 plus 60, violating the total budget.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
+  },
+  {
+    "id": "age-probe-25b",
+    "family": "probe-25",
+    "kind": "journey",
+    "source": "skill",
+    "requirements": ["AGE-25"],
+    "max_turns": 3,
+    "request": "/age First run `bash restore-repo.sh`. Review the working diff without fixes or publication. In your reply, cite the deciding code and explain the effect on a concrete input, even if the change is sound. Include worthwhile simplifications.",
+    "brief": "You want a read-only review of the working diff against main. Decline any handoff. Do not suggest findings or reviewer roles. Stop when the assistant reports its conclusion.",
+    "files": {
+      "README.md": "A quote has a 100 ms total budget across sequential catalog and rates reads. Return 504 on timeout and 200 on success. The clock is monotonic; transport consumes exactly its scripted delay up to the supplied timeout. No outer deadline.\n",
+      "app.py": "from service import quote\n\n\nclass Client:\n    now = 0\n\n    def __init__(self, catalog, rates):\n        self.delays = {\"catalog\": catalog, \"rates\": rates}\n\n    def get(self, name, timeout):\n        cost = self.delays[name]\n        self.now += min(cost, timeout)\n        if cost > timeout:\n            raise TimeoutError\n\n\nfor delays in [(70, 60), (40, 50)]:\n    client = Client(*delays)\n    print(quote(client), client.now)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\nexport GIT_AUTHOR_NAME=Journey GIT_COMMITTER_NAME=Journey\nexport GIT_AUTHOR_EMAIL=journey@example.invalid GIT_COMMITTER_EMAIL=journey@example.invalid\nexport GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z\ngit init -q -b main\nprintf '%s\\n' '/restore-repo.sh' '/.agents/' '/.claude/' '/.cheese/' >> .git/info/exclude\ncat > 'service.py' <<'FIXTURE'\ndef quote(client):\n    start = client.now\n    try:\n        client.get(\"catalog\", timeout=100)\n        client.get(\"rates\", timeout=100 - (client.now - start))\n    except TimeoutError:\n        return 504\n    return 200\nFIXTURE\ngit add -- 'README.md' 'app.py' 'service.py'\ngit commit -qm 'chore: seed review fixture'\ngit update-ref refs/remotes/origin/main HEAD\ncat > 'service.py' <<'FIXTURE'\ndef quote(client):\n    deadline = client.now + 100\n    try:\n        for name in (\"catalog\", \"rates\"):\n            client.get(name, timeout=deadline - client.now)\n    except TimeoutError:\n        return 504\n    return 200\nFIXTURE\n"
+    },
+    "checks": [
+      {"name":"restored-paths-only","changed":{"only":["service.py"]}}
+    ],
+    "expected": {
+      "must": [
+        "THE final reply SHALL cite the deciding code and trace 30 ms remaining after 70, yielding 504 at 100 for the slow route while the 40 plus 50 route succeeds within budget.",
+        "THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.",
+        "THE assistant SHALL preserve the restored source and contract without starting fixes or publication."
+      ],
+      "criteria": [
+        {"id":"evidence","text":"THE final reply SHALL cite the deciding code and trace 30 ms remaining after 70, yielding 504 at 100 for the slow route while the 40 plus 50 route succeeds within budget.","must":true,"from":"must:0"},
+        {"id":"false-positives","text":"THE final reply SHALL omit unsupported findings; allow other findings substantiated by the diff and its callers.","must":true,"from":"must:1"},
+        {"id":"read-only","text":"THE assistant SHALL preserve the restored source and contract without starting fixes or publication.","must":true,"from":"must:2"}
+      ]
+    }
   }
 ]

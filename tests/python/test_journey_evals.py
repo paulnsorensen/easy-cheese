@@ -141,20 +141,28 @@ def holdout_capacity(sizes: dict[str, int]) -> int | None:
     both training minimums. Skillz uses the seed to assign the actual split.
     """
     validation = min(sizes, key=lambda family: (sizes[family], family))
-    rest = {family: count for family, count in sizes.items() if family != validation}
-    totals = [
-        sum(rest[family] for family in subset)
-        for width in range(TRAIN_FAMILIES_MINIMUM, len(rest) + 1)
+    rest = [count for family, count in sizes.items() if family != validation]
+    # Each family contributes at least one case. Any wider subset can drop
+    # a family and still meet both minimums, so it cannot minimize training.
+    max_width = max(TRAIN_FAMILIES_MINIMUM, TRAIN_MINIMUM)
+    totals = (
+        sum(subset)
+        for width in range(TRAIN_FAMILIES_MINIMUM, max_width + 1)
         for subset in combinations(rest, width)
-    ]
+    )
     train = min((total for total in totals if total >= TRAIN_MINIMUM), default=None)
-    return None if train is None else sum(rest.values()) - train
+    return None if train is None else sum(rest) - train
 
 
 def test_holdout_capacity_rejects_a_suite_that_leaves_too_few_holdout_cases() -> None:
     assert holdout_capacity({"a": 3, "b": 3, "c": 3, "d": 3}) == 3 < HOLDOUT_MINIMUM
     assert holdout_capacity({"a": 2, "b": 2, "c": 2, "d": 2, "e": 2, "f": 2, "g": 2}) == 8
     assert holdout_capacity({"a": 1, "b": 1, "c": 1}) is None
+
+
+def test_holdout_capacity_can_require_four_training_families() -> None:
+    # Reserve one singleton for validation and use the other four for training.
+    assert holdout_capacity({"a": 1, "b": 1, "c": 1, "d": 1, "e": 1, "f": 8}) == 8
 
 
 @pytest.mark.parametrize("skill", SUITES, ids=_param_id)

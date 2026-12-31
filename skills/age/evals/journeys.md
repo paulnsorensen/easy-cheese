@@ -30,6 +30,7 @@ The judge cannot see `.cheese/`. The dispatch and recovery cases pair visible ex
 | `AGE-19` | Confirms structural candidates against the source and retains coverage when the scanner is missing. | `age-static-1`, `age-static-2`, `age-static-3`, `age-static-4` |
 | `AGE-20` | Tests a local rule before caching, reuses the rule on fresh inputs and catches a stale rule after an API change. | `age-static-1`, `age-static-2`, `age-static-3` |
 | `AGE-24` | Tests adaptive routing, independent starts and the final finding separately. | `age-adaptive-01`–`age-adaptive-38` |
+| `AGE-25` | Proves or rules out a material issue using the changed code and a concrete caller or contract. | `age-probe-01a`–`age-probe-25b` |
 
 ## PR 891: dispatch and evidence
 
@@ -116,6 +117,44 @@ not occur, record that branch as unknown; the actual findings and other observed
 behavior remain scorable.
 
 See [policy comparison](reviews.md#policy-comparison) for the controlled comparison and rollout rule.
+
+## Paired review cases
+
+Each row uses the same request for a defect or simplification and a similar change that rules it out. Keep both cases in one family and compare both sides on the same host. The letter does not identify the expected verdict.
+
+Judge the visible reply, not an unseen report. Require evidence from the caller or contract on both sides. Silence is not evidence that a change is safe. Allow other findings supported by the diff.
+
+The reader column names a question to track, not a required launch. Record the planned reader, actual brief, completion and evidence retained in the final reply separately. A matching syntax pattern or an assignment alone does not prove a defect or a specialist contribution.
+
+| Cases | Path to check | Reader |
+|---|---|---|
+| `age-probe-01a`, `age-probe-01b` | Database selection at startup | Architecture |
+| `age-probe-02a`, `age-probe-02b` | Checkout and the pricing boundary | Architecture |
+| `age-probe-03a`, `age-probe-03b` | Partition and missing-value translation | Architecture |
+| `age-probe-04a`, `age-probe-04b` | Event registration on cold start | Architecture |
+| `age-probe-05a`, `age-probe-05b` | Two overlapping increments | Adversarial |
+| `age-probe-06a`, `age-probe-06b` | Notification after restart | Adversarial |
+| `age-probe-07a`, `age-probe-07b` | Shipping label replay | Adversarial |
+| `age-probe-08a`, `age-probe-08b` | Out-of-order snapshots | Adversarial |
+| `age-probe-09a`, `age-probe-09b` | FIFO batch drain | Performance |
+| `age-probe-10a`, `age-probe-10b` | Byte accumulation | Performance |
+| `age-probe-11a`, `age-probe-11b` | Adjacent values versus a saved tail | Reuse |
+| `age-probe-12a`, `age-probe-12b` | Duplicate descriptor ownership | Architecture |
+| `age-probe-13a`, `age-probe-13b` | Transport close completion | Adversarial |
+| `age-probe-14a`, `age-probe-14b` | Accepted work and the shutdown queue | Architecture |
+| `age-probe-15a`, `age-probe-15b` | Cancellation and client teardown | Adversarial |
+| `age-probe-16a`, `age-probe-16b` | Service manager stop protocol | Adversarial |
+| `age-probe-17a`, `age-probe-17b` | Nested work and pool capacity | Adversarial |
+| `age-probe-18a`, `age-probe-18b` | Opposing transfers on shared locks | Adversarial |
+| `age-probe-19a`, `age-probe-19b` | One seat across suspension | Adversarial |
+| `age-probe-20a`, `age-probe-20b` | Preview after acknowledged save | Adversarial |
+| `age-probe-21a`, `age-probe-21b` | Cache refill after invalidation | Adversarial |
+| `age-probe-22a`, `age-probe-22b` | Delayed write from an expired lease | Adversarial |
+| `age-probe-23a`, `age-probe-23b` | Dispatch policy across entrypoints | Architecture |
+| `age-probe-24a`, `age-probe-24b` | Directory transport and membership state | Adversarial |
+| `age-probe-25a`, `age-probe-25b` | End-to-end quote deadline | Adversarial |
+
+Run the setup in a fresh directory. The Python 3.12 entrypoint is `python -B app.py`. For pair 01, pass the path to a populated SQLite catalog as described in the fixture. Pair 12 uses Linux descriptor accounting. Pairs 09–11 need a work or semantics comparison, not just a check of printed values. The service manager, storage delays and network calls are local models; these are not live infrastructure tests.
 
 ## Out of scope offline
 
