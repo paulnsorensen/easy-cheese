@@ -9,6 +9,7 @@ metadata: {dispatches-agents: true}
 
 For new requests outside design or specification (e.g. fixing a failure or just talking) or with unclear ownership, follow [entry routing](../cheese/references/classification.md) once.
 Keep Cook preparation and diagnosis for a spec in this Flow.
+Before new Mold work from any entry, run the [rejected-directions check](../cheese/SKILL.md#rejected-directions-check) once for this scope. Reuse a prior check and answer; do not reroute.
 
 Use `references/tiers.md`: **Quick** writes a mini-spec, **Light** covers open forks, **Full** runs the whole Flow. Check **Execution gate** before Bounds. For an already selected plan, record routine output from this Flow and its references in artifacts instead of printing it. Surface blockers and decisions that still need the user.
 

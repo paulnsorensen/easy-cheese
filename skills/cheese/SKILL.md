@@ -55,9 +55,9 @@ This binds only the router; an invoked skill follows its own rules.
 1. **Think silently.** Use Culture reasoning to identify the outcome, possible owners and decisive evidence.
 2. **Classify** with the [shared entry policy](references/classification.md). For resume, follow `## --continue` instead.
    Named skills consult the policy directly on a mismatch, without invoking `/cheese`.
-3. **Separate approval from preparation.** Keep a selected build with Cook. Follow [Cook preparation and escalation](references/escalation.md).
-   Dispatch a `mold` intent to `/mold`'s user mode.
-4. **Fresh standalone work only.** Run Cook's fast-path check for a `cook` intent.
+3. **Design.** Dispatch a `mold` intent to `/mold`'s user mode.
+4. **Cook preparation.** Follow [escalation](references/escalation.md) in order, once. Keep selected builds with Cook.
+   Only at its fresh standalone step: Run Cook's fast-path check for a `cook` intent.
    A failed check changes preparation, not approval or routing confidence.
 5. **Ground the wiki when hallouminate is present and the route is escalated.** Derive a query from the input.
    Skip this step on the fast path.

@@ -10,6 +10,7 @@ Classify the requested outcome from the whole message and available evidence, no
 - Pass the original request, scope, decisions, exclusions, amendments, evidence, context and validated handoff unchanged in meaning.
   Carry approval (or its absence), flags and limits, including `--safe`, review-only and publication stops.
   Preserve flag meanings, not just spellings. Never infer consent, invent a chained caller or grant new permissions.
+  With `--safe` and no equivalent gate at the target (e.g. Melt), use the [handoff gate](handoff-gate.md) and wait for selection before redirecting. Do not pass unsupported flags.
 - Entry routing does not replace preparation, validation, safety gates, stops or typed phase transitions.
   Do not reclassify active work: internal Culture reasoning, Mold Diagnose, sidechain research, worker or taste-test assignments, Press corrections and re-review stay with their callers.
   Only `/cheese` runs the router flow and emits its receipt.
@@ -93,7 +94,8 @@ Reclassify changed intent. On yes, pass the question, agreed scope, evidence ava
 
 A stack trace, failing test or reproduction can identify a symptom without proving the cause.
 Route diagnosis or an unknown-cause fix to Pasteurize, not to design or implementation.
-For diagnosis only, preserve investigation limits (`mode: investigate`); do not authorize a fix.
+For diagnosis only, pass that limit through: report cause evidence and stop without writing a test or applying a fix.
+Reserve `mode: investigate` for the reproduction-only sidechain.
 A known correction to implement goes to Cook.
 
 ### affinage (`/affinage`)
