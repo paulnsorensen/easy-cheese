@@ -124,10 +124,40 @@ def test_the_documented_handoff_reader_command_parses(
 
 
 def test_the_handoff_writer_call_keeps_the_report_body() -> None:
-    skill = _read(SKILL)
+    typed = _read(REFERENCES / "typed-handoff.md")
 
-    assert "--body-file <path to the package report body>" in skill
-    assert "Pass `--body-file` to keep the package report in the same file." in skill
+    assert "--body-file <path to the package report body>" in typed
+    assert "Pass `--body-file` to keep the package report in the same file." in typed
+
+
+def test_the_body_routes_the_typed_handoff_to_its_reference() -> None:
+    """The writer call moved out of the body; the cue must name when to read it and the result."""
+    skill = _read(SKILL)
+    typed = _read(REFERENCES / "typed-handoff.md")
+
+    assert (
+        "In a fan run, or for a replan or a specification failure, "
+        "read [the typed handoff](references/typed-handoff.md)."
+    ) in skill
+    assert "Write the result with `write-handoff-artifact`, `--grounded` paths and `--body-file`." in skill
+    assert "A replan or a specification failure uses `--next mold` and the planner-request payload." in skill
+    assert "In a fan run, read each phase's handoff slug file from disk, not from stdout." in skill
+
+    assert "Write a typed fan result with:" in typed
+    assert "python3 skills/cook/scripts/cook.pyz write-handoff-artifact \\" in typed
+    assert "--slug <slug> --status <status> --phase cook --next age [--base <base>] \\" in typed
+    assert '--artifact <artifact-path> --orientation "<one-line orientation>" \\' in typed
+    assert "--payload-schema https://schemas.easy-cheese.dev/curd-result" in typed
+    assert "--grounded <path[#start-end]>" in typed
+    assert (
+        "For a replan or a specification failure, use `--next mold` with the "
+        "`https://schemas.easy-cheese.dev/planner-request` payload."
+    ) in typed
+    assert "[The pathway](fan-pathway.md) defines each request kind." in typed
+    assert (
+        "These `phase` and `next` values route only the legacy handoff file; "
+        "the validated `CurdPlan` and normalized `CurdResult` remain the live fan state."
+    ) in typed
 
 
 def test_the_artifact_key_names_the_consumed_upstream_artifact() -> None:
