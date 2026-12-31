@@ -77,7 +77,7 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 ## Execution gate
 
-Mold may save a validated parent spec or early curd mini-spec without approval. Never start Cook from a saved spec, silence, “looks good” or `--auto` alone. The user must select the exact curd or parent scope.
+Mold may save a validated parent spec or early curd mini-spec without an approval turn. Never start Cook from a saved spec, silence, “looks good” or `--auto` alone. The user must select the exact curd or parent scope.
 
 - **Clear plan on entry.** A build request selects the scope and approach settled in conversation or a validated handoff. If one consequential choice remains, keep the plan, ask only that question and resume without another vote. Apply any clear amendment. Keep decisions and exclusions. Silently complete and validate the spec and plan, reusing matching inputs. No recap or Cook menu.
 - **No clear plan on entry.** For a build request, distill intent into the right spec, plan the curds, show one recommended plan and wait once.
