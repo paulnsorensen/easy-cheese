@@ -17,7 +17,7 @@ These prompts must invoke `/mold` (or its router parent `/cheese` must hand off 
 
 These prompts must NOT invoke `/mold`:
 
-- "fix the failing test in auth.ts" — direct implementation, route to `/cook`.
+- "fix the failing test in auth.ts" — unknown cause, route to `/pasteurize`.
 - "review this diff for bugs" — review-only, route to `/age`.
 - "just thinking out loud, no need to write anything down" — no artifact intent, route to `/culture`.
 - "what does the Stripe API say about idempotency keys" — external research, route to `/briesearch`.
