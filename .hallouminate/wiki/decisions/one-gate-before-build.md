@@ -6,12 +6,24 @@ The owner ruled this on 2026-12-22 after the [human role audit](../analytics/hum
 
 ## The rules
 
-- **Mold to Cook is the approval.** A user who asks for a small clear change, with no leverage trigger, already gave it. `/pasteurize` treats the bug report as the approval. A request to `/affinage` authorizes work on PR feedback, not automatic public replies by default.
+- **Select the work, not the artifact.** A request for a fresh standalone fix that passes Cook’s clarity check and fires no leverage trigger is enough. `/pasteurize` treats the bug report as the approval. A request to `/affinage` authorizes work on PR feedback, not automatic public replies by default.
 - **The full build chain is the default.** Cook does not need an explicit `--auto`; that flag names the same chain. `--safe` brings the menus back. For standalone Age and Affinage, explicit flags give additional permission, as described below.
 - **Approval to build includes permission to open the pull request.** Cook needs no `--open-pr`. This includes the separate PR for a baseline repair unless the user limited publication.
 - **A limit in the request wins.** "Stop after the build", "diagnosis only", and "no publication" stop the chain at that point.
 - **A gated handoff stays closed until its question is answered.** "Just continue" is not an answer.
 - **Routine questions are gone.** Cook does not ask "Go?" before a large fan run, Mold does not ask before it saves a draft, and Mold checks file overlap between curds itself.
+
+## What did the user ask Cook to build?
+
+Decide from the context **at the build request**. A plan states what changes, how to do it and how to check it. Conversation length is not evidence of a plan.[^selection]
+
+- **Settled plan.** “Use tabs instead, keep the rest and /cook it” selects the plan in chat or a validated handoff. Apply the amendment, keep earlier decisions and exclusions, and proceed without replaying the list. Ask only about an unresolved consequential choice or a change outside the request.
+- **Discussion without a plan.** Mold plans the curds, recommends one plan and waits for selection. “Hand it to Mold” and answers to design questions do not authorize implementation. Neither does “looks good” by itself. The agent handles routine splits, order and PR grouping unless the user reserves them.
+
+Selection skips a second vote, not the checks. Even a small permissions change needs Mold. For a contextual plan, Mold saves the right tier of spec and checks the final steps. Cook needs successful strict validation for that saved path before changing source or tests. Full or bound work also needs fresh ready inputs with exact coverage. A changed section of a bound plan gets its own follow-up spec and landing so Cook does not dispatch unchanged work again.[^validation]
+
+[^selection]: [Cook entry](../../../skills/cook/SKILL.md#standalone-fast-path) and [Mold execution gate](../../../skills/mold/SKILL.md#execution-gate).
+[^validation]: [Tier rules](../../../skills/mold/references/tiers.md), [mini-spec handback](../../../skills/mold/references/mini-spec-mode.md) and [changed sections](../../../skills/mold/references/spec-change.md#offer-cook).
 
 ## Who publishes a build or PR feedback?
 
@@ -32,4 +44,4 @@ When publication is authorized and there is work to publish, the owner of the wo
 
 Fold `/affinage` into `/age` and leave a redirect. The owner asked for this as a follow-up.
 
-_Source: owner's rulings in T3 thread `e5137089-659b-4925-9211-3d42307a60c2` and its child thread, 2026-12-22 · Updated: 2026-12-25 · Supersedes: the `--open-pr` ruling in [round r014](./skill-review-round-r014.md) and the phase-gate rule in [workflow invariants](../workflow-invariants.md), 2026-12-22_
+_Source: owner's rulings in T3 thread `e5137089-659b-4925-9211-3d42307a60c2` and its child thread, 2026-12-22 · Updated: 2026-12-31 · Supersedes: the `--open-pr` ruling in [round r014](./skill-review-round-r014.md) and the phase-gate rule in [workflow invariants](../workflow-invariants.md), 2026-12-22_

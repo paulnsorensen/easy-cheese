@@ -13,7 +13,7 @@ culture → mold → cook (⇄ press) → age → cure → plate
 ```
 
 - **culture** — no-write thinking; never edits code, never the gate.
-- **mold** — converges an idea with a known goal into an approved spec at the durable
+- **mold** — turns a known goal into a draft spec at the durable
   XDG corpus path (`$XDG_DATA_HOME/cheese/<project>/specs/<slug>.md`;
   `skills/cheese/references/formatting.md`). Every spec carries an
   `## Acceptance demonstration` section, or `n/a: <reason>` for
@@ -39,32 +39,19 @@ The retired `/cut` phase and its `GateReceipt` RED gate no longer exist
 ([adr/outer-tdd-gates-001](./adr/outer-tdd-gates-001.md) records the
 earlier design).
 
-## The two-key handshake (mold's curdle gate)
+## The execution handshake
 
-`/mold` will not extract a spec until **both keys** turn
-(`skills/mold/references/handshake.md:1-3`):
+Mold may save a draft without asking. Starting Cook requires both a user selection
+and a checked plan. [One approval, before building](./decisions/one-gate-before-build.md)
+explains when a build request already selects a plan and when Mold must offer one.
 
-1. **User key** — the user expresses explicit extraction intent: `curdle`,
-   `ship it`, `extract`, or `that's enough`. A clear affirmative such as
-   `ok let's go`, `sounds good`, or `go ahead` also counts when it directly
-   answers an agent's extraction question. Do not infer the key from unrelated
-   or ambiguous approval (`handshake.md:5-10`).
-2. **Agent key** — the agent prints a 10-item coherence self-check
-   (problem grounded, ≥2 options weighed including Do Nothing, interface
-   sketches as a complete Placement block, Validate Cycles judged, Grill run
-   for high-blast-radius work, open questions marked, quality gates
-   specified) and every box must be checked, or the user issues an
-   explicit `curdle anyway` override (`handshake.md:11-27`).
+For Light and Full, Mold records the coherence checklist, narrowing delta and
+scope audit. Show them when offering Cook. For an already selected plan,
+surface only unresolved choices and blockers. Quick skips the full checklist,
+not the leverage check, strict validation or build decision. A hold blocks
+execution at every tier.[^execution]
 
-Mandatory gates fire even before the keys: Ground (≥1 citation), Shape
-(≥1 option block), Sketch (when >1 module is touched), Grill (when blast
-radius is `high`), and the agent-introduced-scope gate — every
-distinguishing noun in the spec must trace to a user mention or get
-explicit per-term approval (`handshake.md:31-64`).
-
-The handshake is **bypassed** in mold's agent-invoked mini-spec mode,
-i.e. when `/cheese` calls `/mold` internally to materialise a spec for an
-already-clear task (`skills/mold/SKILL.md:12,46`).
+[^execution]: [Execution handshake](../../skills/mold/references/handshake.md), [tier rules](../../skills/mold/references/tiers.md) and [Cook ingress](../../skills/cook/SKILL.md#mold-to-cook-ingress).
 
 ## Handoff gates between phases
 
