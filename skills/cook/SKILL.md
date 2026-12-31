@@ -68,14 +68,14 @@ Optional context payload:
 
 **Clarity check:** named bug or call site in 1–2 files; clear inputs, outputs and scope; failing test or expected-output check. No leverage trigger may fire (`../cheese/references/routing-policy.md` § Leverage triggers).
 
-Only fresh standalone work passing this skips `/mold`. Send Mold other new tasks, gaps and triggers:
+Only fresh standalone work passing this skips `/mold`. Send gaps and triggers to Mold. “Hand it to Mold” permits planning only, even after `/cook`.
 
-- **No clear plan**, even after long discussion: Mold plans curds, recommends one plan and waits once.
-- **Clear plan** in chat or a validated handoff: `/cook it` selects it. Keep decisions and exclusions. Mold saves the amended spec and steps, then strictly validates both. Stop unless verified. If amended, report one line before code or test edits: `Saved <change> spec (<path>) and execution steps; strict validation passed.` No recap or vote.
+- **No clear plan** at build request: Mold plans curds, recommends one plan and waits once. Design answers never select it.
+- **Clear plan** in chat or validated handoff: `/cook it` selects it. Keep decisions and exclusions. Apply amendments. No recap or vote.
 
 ## Flow
 
-1. **Contract** — Before edits, state behavior, scope, non-goals and gate command. Selected plans: put this in the proof only.
+1. **Contract** — Before edits, state behavior, scope, non-goals and gate command. Selected plans: proof only. Include saved scope, checked steps and Mold’s `validate-spec --strict` JSON. Require `valid: true` for the current `spec_path`.
    Use an input block or `input block skipped: no new parameter`. No block, no code.
    Give each new parameter separate `negative`, `too large` and `empty` lines, if its type allows them, plus any other kind that no criterion names.
    Never merge kinds, such as `any number`:
@@ -84,7 +84,7 @@ Only fresh standalone work passing this skips `/mold`. Send Mold other new tasks
    A missing maximum alone is no question: if a rule still gives a sensible `too large` result, quote it.
    If a line has no quote, ask and end the turn without editing, even mid-build. Otherwise, do not ask.
    Reporting an assumption does not settle it. In prototype mode, ask after the spike.
-   Then, before your first edit, create `.cheese/proof/<slug>.md` with this block. List each thing that must be true for you to verify the claim and the behavior 100% ([rules](../cheese/references/verification-conditions.md)):
+   Before edits create `.cheese/proof/<slug>.md`. List all conditions for 100% proof of claim and behavior ([rules](../cheese/references/verification-conditions.md)):
 
    ```text
    Proof: <the claim, as a person observes it>
@@ -108,7 +108,7 @@ Only fresh standalone work passing this skips `/mold`. Send Mold other new tasks
    Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work or `next: mold`.
 6. **Hand off** — Run the named gate this turn and read all output. Only then write `status: ok`, including in the report file.
    For behavior work, run project tests after Press and cleanup. Rerun after any edit to code, tests or temporary helpers.
-   Finalize the report (bug fix: recommend same-cause fixes) and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
+   Finalize report and slug (bugs: recommend same-cause fixes). Reply with report path, `next:`, command, result and counts. If amended, add `Before edits: saved <change> spec and steps; strict validation → <actual JSON>.`
    For behavior work, name the saved test, what it caught, the Press attack and its observed result.
    Disclose inline Press: same context, no fresh worker or independent review.
 

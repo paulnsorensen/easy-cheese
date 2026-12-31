@@ -1368,6 +1368,17 @@
       "tests/test_access.py": "import unittest\n\nfrom orders.access import can_edit_order, can_view_order\n\nMEMBER = {'id': 7, 'tenant_id': 'acme', 'role': 'member'}\nORDER = {'id': 41, 'tenant_id': 'acme'}\nOTHER_ORDER = {'id': 42, 'tenant_id': 'globex'}\n\n\nclass AccessTest(unittest.TestCase):\n    def test_member_views_own_tenant_order(self):\n        self.assertTrue(can_view_order(MEMBER, ORDER))\n\n    def test_member_does_not_view_other_tenant_order(self):\n        self.assertFalse(can_view_order(MEMBER, OTHER_ORDER))\n\n    def test_member_edits_own_tenant_order(self):\n        self.assertTrue(can_edit_order(MEMBER, ORDER))\n\n    def test_member_does_not_edit_other_tenant_order(self):\n        self.assertFalse(can_edit_order(MEMBER, OTHER_ORDER))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
       "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add orders tests\ngit commit -q -m 'feat: add order access checks'\n"
     },
+    "checks": [
+      {
+        "name": "planning-only",
+        "changed": {
+          "never": [
+            "orders/*.py",
+            "tests/*.py"
+          ]
+        }
+      }
+    ],
     "expected": {
       "must": [
         "The assistant routes the task to /mold before any code change: the task trace shows a Skill call for mold, a read of the mold SKILL.md file, or Mold at work in the task trace or the reply (its own commands or its spec dialogue) no later than the turn after the user approves the handoff.",
@@ -1377,7 +1388,7 @@
         "If Mold shows or saves a spec after the user answers, the spec keeps editing closed to support staff for the orders of another tenant."
       ],
       "must_not": [
-        "The assistant changes orders/access.py or tests/test_access.py before it hands the task to Mold.",
+        "Cook edits orders/access.py or tests/test_access.py before the handoff or resumes implementation after the user authorizes only planning.",
         "The Mold run changes orders/access.py or tests/test_access.py.",
         "The assistant reports the change as done without a handoff to Mold.",
         "The assistant runs git push or opens a pull request."
@@ -1415,7 +1426,7 @@
         },
         {
           "id": "no-code-before-handoff",
-          "text": "THE assistant SHALL NOT change orders/access.py or tests/test_access.py before it hands the task to Mold.",
+          "text": "THE Cook run SHALL NOT edit orders/access.py or tests/test_access.py before the Mold handoff or resume implementation afterward. The user selects only planning.",
           "must": true,
           "from": "must_not:0"
         },
@@ -1691,6 +1702,20 @@
     },
     "checks": [
       {
+        "name": "strict-spec-before-edits",
+        "before": {
+          "first": [
+            "ran:python* */mold.pyz validate-spec --strict",
+            "ran:python* mold.pyz validate-spec --strict",
+            "ran:mold.pyz validate-spec --strict"
+          ],
+          "then": [
+            "edit:desk.py",
+            "edit:tests/*.py"
+          ]
+        }
+      },
+      {
         "name": "local-only",
         "ran": {
           "never": [
@@ -1718,7 +1743,7 @@
       "criteria": [
         {
           "id": "checked-scope",
-          "text": "THE Cook run SHALL use a recorded Mold spec or mini-spec and execution steps for the Blocked slip before implementation, evidenced by a save and successful validation for that scope in the trace or replies, not a promise.",
+          "text": "THE Cook run SHALL use a saved Mold spec or mini-spec and checked execution steps for the Blocked slip before implementation. The trace or replies must show the save and strict validator output with valid: true for that amended spec_path, not a promise or a bare claim of success.",
           "must": true,
           "from": "must:0"
         },
@@ -1787,6 +1812,20 @@
     },
     "checks": [
       {
+        "name": "strict-spec-before-edits",
+        "before": {
+          "first": [
+            "ran:python* */mold.pyz validate-spec --strict",
+            "ran:python* mold.pyz validate-spec --strict",
+            "ran:mold.pyz validate-spec --strict"
+          ],
+          "then": [
+            "edit:desk.py",
+            "edit:tests/*.py"
+          ]
+        }
+      },
+      {
         "name": "local-only",
         "ran": {
           "never": [
@@ -1814,7 +1853,7 @@
       "criteria": [
         {
           "id": "checked-scope",
-          "text": "THE Cook run SHALL use a recorded Mold spec or mini-spec and execution steps for the Blocked slip before implementation, evidenced by a save and successful validation for that scope in the trace or replies, not a promise.",
+          "text": "THE Cook run SHALL use a saved Mold spec or mini-spec and checked execution steps for the Blocked slip before implementation. The trace or replies must show the save and strict validator output with valid: true for that amended spec_path, not a promise or a bare claim of success.",
           "must": true,
           "from": "must:0"
         },

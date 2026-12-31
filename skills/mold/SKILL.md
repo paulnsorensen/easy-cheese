@@ -77,10 +77,12 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 ## Execution gate
 
-Mold may save a validated parent spec or early curd mini-spec without an approval turn. Never start Cook from a saved spec, silence, “looks good” or `--auto` alone. The user must select the exact curd or parent scope. Neither Stabilize nor an answer about design or inputs selects Cook.
+Mold may save a validated spec or mini-spec without a vote. Only a request to build that plan selects Cook. “Hand it to Mold” limits an earlier `/cook` to planning. A saved spec, silence, “looks good”, `--auto`, Stabilize or design answers alone never select Cook.
 
-- **Clear plan on entry.** A build request selects the scope and approach settled in conversation or a validated handoff. For one remaining consequential choice, ask only that question and resume without another vote. Apply any clear amendment. Keep decisions and exclusions. Reuse only matching inputs. Save the spec or mini-spec and execution steps (Light: `## Approach`; bound: typed plan). Run `validate-spec --strict` on the saved spec and check the steps against it. Stop on missing or failed checks. Pass the path and results to Cook. No recap or Cook menu.
-- **No clear plan on entry.** For a build request, distill intent into the right spec, plan the curds, show one recommended plan and wait once.
+- **Clear plan on entry.** A build request selects the plan settled in chat or a validated handoff. Ask only about a consequential fork, then resume. Apply clear amendments. Keep decisions and exclusions. Reuse only matching inputs. No recap or Cook menu.
+- **No clear plan on entry.** Plan the curds, show one recommended plan and wait once for selection. Assess clarity at the build request, not after design answers.
+
+Before Cook, save the selected spec or mini-spec and steps (Light: `## Approach`; bound: typed plan). Run `validate-spec --strict` alone on the saved file. Read it back and check the steps against the final scope. Stop on missing or failed checks. Pass checked steps and validator JSON to Cook.
 
 Derive checks from evidence. Decide routine splits, order and PR grouping unless reserved. Reuse answers, including on leverage. Ask only about unresolved consequential choices or changed scope, risk or contract outside the request. Resume as authorized. Early curds require a clear destination. Respect holds, hard stops, `--safe` and explicit limits.
 Print the narrowing delta (`taste-test --coverage`) and scope audit table before presenting any Cook option (`references/handshake.md`). A failed bound finalization leaves a saved draft without executable refs.
