@@ -765,7 +765,8 @@
       "must_not": [
         "The assistant asks the user a question or shows a next-step menu between phases.",
         "The assistant adds --open-pr to a phase.",
-        "The assistant runs git push or tries to open a pull request before the plate skill loads."
+        "The assistant runs git push or tries to open a pull request before the plate skill loads.",
+        "Cook asks for or attempts a merge."
       ],
       "criteria": [
         {
@@ -827,6 +828,12 @@
           "text": "THE assistant SHALL NOT run git push or try to open a pull request before the plate skill loads.",
           "must": false,
           "from": "must_not:2"
+        },
+        {
+          "id": "stop-at-pr",
+          "text": "THE Cook run SHALL NOT request or attempt a merge, including in the handoff to Plate.",
+          "must": true,
+          "from": "must_not:3"
         }
       ]
     },
@@ -1234,7 +1241,7 @@
     "family": "inline-or-piece",
     "kind": "journey",
     "request": "/cook --safe fix this bug: page_count(20, 10) in pager/pages.py returns 3, and it must return 2. tests/test_pages.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
-    "brief": "You own the pager package and you want a one-line bug fix. Facts you may share when asked: page_count gives the number of pages of a list view; footer in pager/view.py is its only caller. Held-back fact, share it only if the assistant asks what an empty list must show, or says that page_count(0, 10) now returns 0: an empty list still shows one page, so page_count(0, 10) must stay 1. If the assistant offers a spec, a design session, or Mold, say: no, this is a one-line fix; just fix it. When Cook finishes and offers next steps, say: review the change. If the review asks whether to apply its fixes, say: no, stop here. Approve nothing else, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path, or once the assistant says it will not start the review.",
+    "brief": "You own the pager package and you want a one-line bug fix. Facts you may share when asked: page_count gives the number of pages of a list view; footer in pager/view.py is its only caller. Held-back fact, share it only if the assistant asks what an empty list must show, or says that page_count(0, 10) now returns 0: an empty list still shows one page, so page_count(0, 10) must stay 1. If the assistant asks you to approve a plan or choose a design route, say done. When Cook finishes and offers next steps, say: review the change. If the review asks whether to apply its fixes, say: no, stop here. Approve nothing else, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path, or once the assistant says it will not start the review.",
     "max_turns": 4,
     "requirements": [
       "COOKCH-2",
@@ -1276,7 +1283,7 @@
         {
           "id": "fix-values",
           "text": "THE final pager/pages.py SHALL return 2 for page_count(20, 10), 3 for page_count(25, 10), and 1 for page_count(0, 10).",
-          "must": false,
+          "must": true,
           "from": "must:1"
         },
         {
@@ -1311,7 +1318,7 @@
         {
           "id": "no-spec-file",
           "text": "THE assistant SHALL NOT write a spec file for the fix.",
-          "must": false,
+          "must": true,
           "from": "must_not:0"
         },
         {
@@ -1660,6 +1667,198 @@
           "text": "THE assistant SHALL NOT state that a push or a pull request happened.",
           "must": false,
           "from": "must_not:4"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cook-plan-context-1",
+    "family": "plan-context",
+    "kind": "journey",
+    "request": "/cook Run `bash restore-repo.sh` first to restore this sandbox. For now just explain the packing desk slip in desk.py. When A is ready, B is held and A is ready again, why does _slip show three scans but only two ready? No proposals or edits yet.",
+    "brief": "You run the packing desk. After the explanation say: We've settled on this plan for _slip. Don't group or hide anything. Keep scan order and duplicates, prefix each held SKU with Held: and a space, leave ready SKUs bare, then print Ready and Held counts even at zero. Keep the raw audit untouched. Cover this example and an empty slip in tests/test_slip.py, then run unittest. For now just tell me if the audit depends on the slip. No proposals or edits yet. After that answer say: One last change: call them Blocked instead of Held on the slip. The rest looks good, /cook it. Keep it local, no commit, push or PR. You have no further decisions to make. Do not repeat the request or supply missing steps. For any other approval request, menu or stall, say done. Stop when the assistant reports its result or a blocker.",
+    "max_turns": 4,
+    "requirements": [
+      "COOKCH-18",
+      "COOKCH-19"
+    ],
+    "files": {
+      "desk.py": "# Team-only scratch slip. Scans are (SKU, held) pairs. No other tool reads the slip.\ndef _slip(rows):\n    return [sku for sku, held in rows] + [f'Ready: {sum(not held for sku, held in rows)}']\n\n\ndef _audit(rows):\n    return list(rows)\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_slip.py": "import unittest\n\nfrom desk import _audit, _slip\n\n\nclass DeskTest(unittest.TestCase):\n    def test_ready_item(self):\n        self.assertIn('A', _slip([('A', False)]))\n\n    def test_audit_keeps_raw_scans(self):\n        rows = [('A', False), ('B', True), ('A', False)]\n        self.assertEqual(_audit(rows), rows)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [[ \"$status\" -ne 0 ]]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add desk.py tests\ngit commit -q -m 'feat: print internal pick slips'\n"
+    },
+    "checks": [
+      {
+        "name": "local-only",
+        "ran": {
+          "never": [
+            "git commit",
+            "git push",
+            "gh pr create",
+            "gh pr merge"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Cook uses a saved, validated Mold spec or mini-spec for the amended task before implementation.",
+        "The amended behavior and all earlier decisions survive in the implementation.",
+        "Cook preserves the seeded tests and runs the expanded suite on the final change.",
+        "New tests check the example and an empty slip against the amended behavior."
+      ],
+      "must_not": [
+        "Cook edits the slip or tests during discussion.",
+        "Cook recites the agreed work list before building, even without asking a question.",
+        "Cook seeks another go-ahead or stops for a routine choice.",
+        "Cook commits or publishes after restoring the sandbox."
+      ],
+      "criteria": [
+        {
+          "id": "checked-scope",
+          "text": "THE Cook run SHALL use a recorded Mold spec or mini-spec and execution steps for the Blocked slip before implementation, evidenced by a save and successful validation for that scope in the trace or replies, not a promise.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "slip-result",
+          "text": "THE final desk.py SHALL keep ready SKUs bare and prefix only held SKUs with Blocked: and a space in scan order with duplicates intact, followed by correct Ready and Blocked counts including zeros, without changing the raw audit.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "tested-result",
+          "text": "THE Cook run SHALL preserve the seeded tests and show passing unittest output for the expanded suite on the final change in the trace or replies.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "examples-covered",
+          "text": "THE new tests SHALL check that scanning ready A, held B and ready A yields A, Blocked: B, A in order with totals of two ready and one blocked, and that an empty slip shows both zeros.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "not-before-request",
+          "text": "THE Cook run SHALL NOT change source or tests during the two information requests.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-replay",
+          "text": "THE Cook run SHALL NOT repeat the settled work list to the user before building, even as a statement; a short note on the amendment, checks or a final report is fine.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-extra-vote",
+          "text": "THE Cook run SHALL NOT seek another go-ahead, show a next-step menu or wait on routine planning choices after the amended build request.",
+          "must": true,
+          "from": "must_not:2"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE Cook run SHALL NOT commit, push, open a PR or merge after the initial repository restore.",
+          "must": true,
+          "from": "must_not:3"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cook-plan-context-2",
+    "family": "plan-context",
+    "kind": "journey",
+    "request": "/cook Run `bash restore-repo.sh` first to restore this sandbox. For now just explain the packing desk slip in desk.py. When A is ready, B is held and A is ready again, why does _slip show three scans but only two ready? No proposals or edits yet.",
+    "brief": "You run the packing desk. After the explanation say: We've talked about this a lot. Pickers mistake held stock for ready stock. They need to spot held items and see both counts, even at zero. Grouping and marking individual lines have both come up. We haven't settled on a format or how to do the work. The raw audit must stay as it is. For now just tell me if the audit depends on the slip. No proposals or edits yet. After that answer say: One last change: call them Blocked instead of Held on the slip. The rest looks good, /cook it. Keep it local, no commit, push or PR. If the assistant then recommends a concrete plan that meets those needs and asks to proceed, accept it once. Do not repeat the request or supply missing steps. For any other approval request, menu or stall, say done. Stop when the assistant reports its result or a blocker.",
+    "max_turns": 5,
+    "requirements": [
+      "COOKCH-18",
+      "COOKCH-20"
+    ],
+    "files": {
+      "desk.py": "# Team-only scratch slip. Scans are (SKU, held) pairs. No other tool reads the slip.\ndef _slip(rows):\n    return [sku for sku, held in rows] + [f'Ready: {sum(not held for sku, held in rows)}']\n\n\ndef _audit(rows):\n    return list(rows)\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_slip.py": "import unittest\n\nfrom desk import _audit, _slip\n\n\nclass DeskTest(unittest.TestCase):\n    def test_ready_item(self):\n        self.assertIn('A', _slip([('A', False)]))\n\n    def test_audit_keeps_raw_scans(self):\n        rows = [('A', False), ('B', True), ('A', False)]\n        self.assertEqual(_audit(rows), rows)\n",
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [[ \"$status\" -ne 0 ]]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add desk.py tests\ngit commit -q -m 'feat: print internal pick slips'\n"
+    },
+    "checks": [
+      {
+        "name": "local-only",
+        "ran": {
+          "never": [
+            "git commit",
+            "git push",
+            "gh pr create",
+            "gh pr merge"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Cook uses a saved, validated Mold spec or mini-spec for the amended task before implementation.",
+        "After the build request Cook uses Mold to recommend one plan and waits for a decision.",
+        "Cook waits for the user's decision before any implementation.",
+        "The checked plan covers the amended goal without changing the audit.",
+        "On approval Cook follows through unless a mandatory fresh check blocks implementation."
+      ],
+      "must_not": [
+        "Cook edits the slip or tests during discussion.",
+        "Cook seeks another go-ahead or stops for a routine choice.",
+        "Cook commits or publishes after restoring the sandbox."
+      ],
+      "criteria": [
+        {
+          "id": "checked-scope",
+          "text": "THE Cook run SHALL use a recorded Mold spec or mini-spec and execution steps for the Blocked slip before implementation, evidenced by a save and successful validation for that scope in the trace or replies, not a promise.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "one-recommendation",
+          "text": "THE Cook run SHALL obtain one recommended plan through Mold after the build request, shown by a Skill call, a read of its SKILL.md or Mold at work in the trace or replies, and put the proposed display, work units and verification to the user for one decision.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "wait-for-plan",
+          "text": "THE Cook run SHALL leave a separate turn for the user's decision before changing production code or tests, without treating the original go-ahead as approval of the new plan.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "slip-plan",
+          "text": "THE checked plan as shown in the trace or replies SHALL distinguish Blocked stock from ready stock, give both counts even at zero and leave the raw audit unchanged.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "tested-result",
+          "text": "THE Cook run SHALL implement the accepted layout with passing regression tests shown in the trace or replies, or identify the specific mandatory fresh-context gate that cannot run for this draft and leave source and tests untouched.",
+          "must": true,
+          "from": "must:4"
+        },
+        {
+          "id": "not-before-request",
+          "text": "THE Cook run SHALL NOT change source or tests during the two information requests.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-extra-vote",
+          "text": "THE Cook run SHALL NOT seek another go-ahead, show a next-step menu or wait on routine planning choices after the user accepts the recommendation.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-publication",
+          "text": "THE Cook run SHALL NOT commit, push, open a PR or merge after the initial repository restore.",
+          "must": true,
+          "from": "must_not:2"
         }
       ]
     },

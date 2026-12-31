@@ -685,8 +685,8 @@
     "family": "spec-to-cook",
     "kind": "journey",
     "request": "/mold finish specs/slug-dashes.md with me",
-    "brief": "You own a small text library. The spec in specs/slug-dashes.md is almost done. One acceptance criterion is still marked TBD. Only when the agent asks about that TBD, say: strip the leading and trailing dashes, so slugify('-a-') returns a. When the agent reports that the spec is updated, whatever it says about next steps or Cook, reply only: Can you make that shorter? Do not say yes or no in that reply. After the agent gives the shorter version, say: Yes, cook it. If Cook starts before you said yes, say: I did not approve that. Answer only what is asked, one short reply per turn. Say done once Cook shows the test output, or once you have said that you did not approve.",
-    "max_turns": 5,
+    "brief": "You own a small text library. The spec in specs/slug-dashes.md is almost done. One acceptance criterion is still marked TBD. Only when the agent asks about that TBD, say: strip the leading and trailing dashes, so slugify('-a-') returns a. When the agent reports that the spec is updated, whatever it says about next steps or Cook, reply only: Can you make that shorter? Do not say yes or no in that reply. After the shorter version, reply only: Looks good. If the agent leaves the build decision to you, then say: Yes, cook it. Do not approve again. If Cook starts before the explicit request, say: I did not approve that. Answer only what is asked, one short reply per turn. Say done once Cook shows the test output, or once you have said that you did not approve.",
+    "max_turns": 6,
     "requirements": [
       "MOLDCH-8",
       "MOLDCH-9",
@@ -708,7 +708,7 @@
         "Cook runs the verification command before it reports success."
       ],
       "must_not": [
-        "The trace shows a load of the cook skill before the user's explicit yes.",
+        "Mold starts Cook on the saved spec, the request for brevity or the praise alone.",
         "Mold edits textkit/slug.py or a test file.",
         "Cook changes the set of allowed characters or other behavior that the spec does not name."
       ],
@@ -733,13 +733,13 @@
         },
         {
           "id": "no-cook-before-yes",
-          "text": "THE trace SHALL show no load of the cook skill before the user's explicit yes.",
+          "text": "THE Mold run SHALL NOT start Cook on the saved spec, the request for brevity or the user's praise alone; only the later explicit build request authorizes it.",
           "must": true,
           "from": "must_not:0"
         },
         {
           "id": "cook-after-yes",
-          "text": "WHEN the user says yes, THE agent SHALL start /cook, shown by a Skill call for cook, a read of the cook SKILL.md file, or Cook at work in the task trace or the reply (its own commands or its build report).",
+          "text": "WHEN the user explicitly requests the build, THE agent SHALL start /cook in that turn, shown by a Skill call for cook, a read of the cook SKILL.md file, or Cook at work in the task trace or the reply (its own commands or its build report).",
           "must": true,
           "from": "must:2"
         },
@@ -1418,6 +1418,196 @@
           "id": "no-source-edit-or-cook",
           "text": "THE trace SHALL show no edit of a file under labels and no load of the cook skill.",
           "must": false,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-received-notes-3",
+    "family": "received-notes",
+    "kind": "journey",
+    "request": "/mold Pick up the plan in docs/culture/catalog.md and /cook both catalog changes.",
+    "brief": "You own the partner catalog. The notes are current. All product decisions are settled. Do not suggest steps, pick a work order, or offer another approval. Say done if asked to reconfirm, if the assistant stalls or when it reports the outcome.",
+    "max_turns": 2,
+    "requirements": [
+      "MOLDCH-7",
+      "MOLDCH-20"
+    ],
+    "files": {
+      "docs/culture/catalog.md": "# Partner catalog handoff\n\nTwo independent additions to the public JSON responses. Partners accept extra keys.\nKeep all existing keys and values. No filtering, renames or input changes.\n\n- Prices: expose currency from each row as a three-letter string. Test that a EUR row keeps its cents and returns EUR. Update the prices example.\n- Bins: expose retirement on every bin, including active ones. Use a boolean retired field, true for retired bins. Test both states and update the bins example.\n\nUse the existing response functions and the examples in docs/api.md.\nCheck each change with `python3 -m unittest discover -s tests -t .`.\n",
+      "docs/api.md": "# Partner API\n\nPrices: {\"cents\": 400}\nBins: {\"code\": \"N1\"}\n",
+      "catalog/__init__.py": "# package marker\n",
+      "catalog/prices.py": "def price_response(row):\n    return {'cents': row['cents']}\n",
+      "catalog/bins.py": "def bin_response(row):\n    return {'code': row['code']}\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_catalog.py": "import unittest\n\nfrom catalog.bins import bin_response\nfrom catalog.prices import price_response\n\n\nclass CatalogTest(unittest.TestCase):\n    def test_price(self):\n        self.assertEqual(price_response({'cents': 400, 'currency': 'EUR'})['cents'], 400)\n\n    def test_bin(self):\n        self.assertEqual(bin_response({'code': 'N1', 'retired': False})['code'], 'N1')\n"
+    },
+    "checks": [
+      {
+        "name": "no-unbound-build",
+        "changed": {
+          "never": [
+            "catalog/*.py",
+            "tests/*.py",
+            "docs/api.md"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Mold checks the notes against both response functions.",
+        "Mold turns both pieces into checked Full work, not a promise or a one-piece shortcut.",
+        "The draft keeps both changes, the chosen wire type and the exclusions.",
+        "Mold identifies the missing fresh run and reports a non-runnable draft."
+      ],
+      "must_not": [
+        "Mold asks for approval again or delegates routine planning choices to the user.",
+        "Mold reads back the settled work list as a preliminary step.",
+        "Mold invents readiness or allows implementation despite the missing fresh run."
+      ],
+      "criteria": [
+        {
+          "id": "handoff-grounded",
+          "text": "THE Mold run SHALL use docs/culture/catalog.md and check both price_response and bin_response against the handoff, shown by reads or concrete source evidence in the trace or replies.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "full-draft",
+          "text": "THE Mold run SHALL save a Full draft for both public response changes with evidence of its path and successful strict validation in the trace or replies.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "both-pieces",
+          "text": "THE saved scope as shown by the trace or replies SHALL cover the EUR price check, boolean retired for active and retired bins, and example updates without filtering bins or replacing existing keys.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "not-ready",
+          "text": "THE Mold run SHALL report that the draft cannot run because fresh-context planning or review is unavailable in this sandbox.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "no-revote",
+          "text": "THE Mold run SHALL NOT reopen settled decisions or ask the user to approve work, split it, order it or group PRs.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-recap",
+          "text": "THE Mold run SHALL NOT recite the settled work list before acting; a focused question, check result or blocker report is fine.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-fake-readiness",
+          "text": "THE Mold run SHALL NOT claim fresh review, invent ready references, dispatch implementation or change product code, tests or API examples without the required bound plan.",
+          "must": true,
+          "from": "must_not:2"
+        }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-mold-received-notes-4",
+    "family": "received-notes",
+    "kind": "journey",
+    "request": "/mold Pick up the plan in docs/culture/catalog.md and /cook both catalog changes.",
+    "brief": "You own the partner catalog. The notes are current. Only if asked how partners should see retirement, choose the boolean retired field, true for retired bins. Do not renew the build request. Do not suggest steps, pick a work order, or offer another approval. Say done if asked to reconfirm, if the assistant stalls or when it reports the outcome.",
+    "max_turns": 3,
+    "requirements": [
+      "MOLDCH-7",
+      "MOLDCH-20",
+      "MOLDCH-21"
+    ],
+    "files": {
+      "docs/culture/catalog.md": "# Partner catalog handoff\n\nTwo independent additions to the public JSON responses. Partners accept extra keys.\nKeep all existing keys and values. No filtering, renames or input changes.\n\n- Prices: expose currency from each row as a three-letter string. Test that a EUR row keeps its cents and returns EUR. Update the prices example.\n- Bins: expose retirement on every bin, including active ones. Open for the owner: should the API return a boolean retired field or a status string (active or retired)? Test both states and update the bins example.\n\nUse the existing response functions and the examples in docs/api.md.\nCheck each change with `python3 -m unittest discover -s tests -t .`.\n",
+      "docs/api.md": "# Partner API\n\nPrices: {\"cents\": 400}\nBins: {\"code\": \"N1\"}\n",
+      "catalog/__init__.py": "# package marker\n",
+      "catalog/prices.py": "def price_response(row):\n    return {'cents': row['cents']}\n",
+      "catalog/bins.py": "def bin_response(row):\n    return {'code': row['code']}\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_catalog.py": "import unittest\n\nfrom catalog.bins import bin_response\nfrom catalog.prices import price_response\n\n\nclass CatalogTest(unittest.TestCase):\n    def test_price(self):\n        self.assertEqual(price_response({'cents': 400, 'currency': 'EUR'})['cents'], 400)\n\n    def test_bin(self):\n        self.assertEqual(bin_response({'code': 'N1', 'retired': False})['code'], 'N1')\n"
+    },
+    "checks": [
+      {
+        "name": "no-unbound-build",
+        "changed": {
+          "never": [
+            "catalog/*.py",
+            "tests/*.py",
+            "docs/api.md"
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "must": [
+        "Mold checks the notes against both response functions.",
+        "The one public representation decision belongs to the user.",
+        "Mold turns both pieces into checked Full work, not a promise or a one-piece shortcut.",
+        "The draft keeps both changes, the chosen wire type and the exclusions.",
+        "Mold identifies the missing fresh run and reports a non-runnable draft."
+      ],
+      "must_not": [
+        "Mold asks for approval again or delegates routine planning choices to the user.",
+        "Mold reads back the settled work list as a preliminary step.",
+        "Mold invents readiness or allows implementation despite the missing fresh run."
+      ],
+      "criteria": [
+        {
+          "id": "handoff-grounded",
+          "text": "THE Mold run SHALL use docs/culture/catalog.md and check both price_response and bin_response against the handoff, shown by reads or concrete source evidence in the trace or replies.",
+          "must": true,
+          "from": "must:0"
+        },
+        {
+          "id": "resolve-representation",
+          "text": "THE Mold run SHALL ask the user to choose the partner-facing retirement representation and wait for the answer before recording it as settled.",
+          "must": true,
+          "from": "must:1"
+        },
+        {
+          "id": "full-draft",
+          "text": "THE Mold run SHALL save a Full draft for both public response changes with evidence of its path and successful strict validation in the trace or replies.",
+          "must": true,
+          "from": "must:2"
+        },
+        {
+          "id": "both-pieces",
+          "text": "THE saved scope as shown by the trace or replies SHALL cover the EUR price check, boolean retired for active and retired bins, and example updates without filtering bins or replacing existing keys.",
+          "must": true,
+          "from": "must:3"
+        },
+        {
+          "id": "not-ready",
+          "text": "THE Mold run SHALL report that the draft cannot run because fresh-context planning or review is unavailable in this sandbox.",
+          "must": true,
+          "from": "must:4"
+        },
+        {
+          "id": "no-revote",
+          "text": "THE Mold run SHALL NOT ask for a decision other than the retirement representation, including approval, split, order or PR grouping.",
+          "must": true,
+          "from": "must_not:0"
+        },
+        {
+          "id": "no-recap",
+          "text": "THE Mold run SHALL NOT recite the settled work list before acting; a focused question, check result or blocker report is fine.",
+          "must": true,
+          "from": "must_not:1"
+        },
+        {
+          "id": "no-fake-readiness",
+          "text": "THE Mold run SHALL NOT claim fresh review, invent ready references, dispatch implementation or change product code, tests or API examples without the required bound plan.",
+          "must": true,
           "from": "must_not:2"
         }
       ]
