@@ -108,9 +108,27 @@ links `../cheese/references/formatting.md` — so an orphan check must run
 
 `skills/cook/SKILL.md` on `main` measures ~3595 tokens. Two branches that each add a few lines pass CI alone and fail `validate_skills.py` after the merge (PR #657 merge hit 3703). Trimming is constrained: ~340 exact sentences from cook's body are pinned by `tests/python/test_cook_prose_contract.py`, `test_plate_contract.py`, and `test_docs_emphasis_guard.py` (the last requires markdown-link form for `code-intelligence-routing.md`). Before merging prose into one sentence, grep the tests for the exact old wording. Long-term fix: move a section (Handoff slug or Auto mode) into `references/` and re-pin the tests there.
 
-`skills/pasteurize/SKILL.md` is in the same state. After the same-cause report step (2026-12-28), each of the two bodies has fewer than 10 bytes left. A new rule for either skill goes in a reference file, and the body holds only a short cue that says when to read it.
+`skills/pasteurize/SKILL.md` is in the same state. After the same-cause report step (2026-12-28), each of the two bodies had fewer than 10 bytes left. Cook gained room on 2026-12-31 (see below); Pasteurize did not. A new rule for either skill goes in a reference file, and the body holds only a short cue that says when to read it.
 
-The wording of that cue decides the behavior. Cook's cue first said "find same cause elsewhere". Live runs of `cook-scope-3` (2026-12-30) found the other instance, but 0 of 2 replies fully met the recommendation criterion: a recommended repair, and a statement that the user decides. With the recommendation rule only in `references/package-report.md`, 1 of 2 met it. With the cue changed to "recommend same-cause fixes", 4 of 4 met it (PR #1057). Name the required result in the cue, not only the search. These are spot checks with two to four attempts, not a suite baseline. After that change, the Cook body has 0 bytes left.
+The wording of that cue decides the behavior. Cook's cue first said "find same cause elsewhere". Live runs of `cook-scope-3` (2026-12-30) found the other instance, but 0 of 2 replies fully met the recommendation criterion: a recommended repair, and a statement that the user decides. With the recommendation rule only in `references/package-report.md`, 1 of 2 met it. With the cue changed to "recommend same-cause fixes", 4 of 4 met it (PR #1057). Name the required result in the cue, not only the search. These are spot checks with two to four attempts, not a suite baseline. After that change, the Cook body had 0 bytes left.
+
+### Cook: the typed handoff moved to a reference (2026-12-31)
+
+The Cook body now measures 13,888 bytes (~3,472 tokens). The limit is 14,403 bytes, so 515 bytes are free. Before the move it measured 14,403 bytes, with 0 free.
+
+The typed-result block of `## Handoff slug` moved to `skills/cook/references/typed-handoff.md`. The block holds the `write-handoff-artifact` call, the `--body-file` rule, the planner-request rule for a replan or a specification failure, and the note that `phase` and `next` route only the legacy handoff file. The sentences moved without a change. Only the link to `fan-pathway.md` changed, because the file is now in `references/`.
+
+This block was the choice for three reasons:
+
+- Only a fan run, a replan, or a specification failure needs it. The move defers the read; it does not only relocate the tokens (see the next section).
+- The slug schema and the rules for each key stay in the body, because every run writes the slug. The heading `## Handoff slug` and its inbound links did not change.
+- No open pull request edited the block. #1017, #1054, and #1056 edit Contract, Phase entry, Inputs, and Fan pathway.
+
+The body cue names the trigger (a fan run, a replan, or a specification failure) and the result: write the typed result with `write-handoff-artifact`, `--grounded` paths and `--body-file`, and use `--next mold` with the planner-request payload for a replan or a specification failure. The cue says "the typed result", as the moved sentence said "a typed fan result", so that a single-coder run does not read the writer call as a rule for every run. `tests/python/test_cook_prose_contract.py` pins the cue against the body and the moved sentences against the reference file. `tests/python/test_wheypoint_phase_rehydration.py` checks `--grounded` in both files.
+
+No live eval ran for this move, so its effect on agent behavior is not measured. No journey case grades the typed fan result: the fan pathway is out of scope offline, and the judge cannot see `.cheese/` files. `cook-wave-1` and `cook-wave-2` are the only fan cases, and they do not exercise the read: each request forbids a start, and the case grades only the stated dispatch plan. `cook-handoff-1` and `cook-handoff-2` guard the single-coder slug, which must not change. `chain-cook-auto-chain-2` holds a specification conflict, but it grades the stop report, not the planner-request. A case that measures the move needs a host with sub-agents and a judge that can read `.cheese/cook/<slug>.md`.
+
+If the body needs more room, the rest of `## Handoff slug` is about 1,700 bytes. Moving it would make every run read a reference file to write the slug, so it relocates tokens and adds a step that an agent can skip. `skills/pasteurize/SKILL.md` did not change and has 7 bytes left.
 
 ## Splitting without routing does not save tokens
 
