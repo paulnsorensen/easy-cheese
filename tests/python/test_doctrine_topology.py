@@ -10,7 +10,9 @@ archive file itself is `wedge check`'s rule.
 
 from __future__ import annotations
 
+import ast
 import sys
+from importlib.util import resolve_name
 from pathlib import Path
 
 import pytest
@@ -154,3 +156,29 @@ def test_source_tree_has_no_flat_runtime_roots() -> None:
         if path.name not in ignored
     }
     assert easy_cheese_children <= {"__init__.py", "skills", "shared", "cli"}
+
+
+def test_shared_sources_do_not_import_the_cli_package() -> None:
+    """`cli/` may import `shared/`, never the reverse. The walk covers imports inside functions."""
+    src_root = REPO_ROOT / "src"
+    sources = sorted((src_root / "easy_cheese" / "shared").rglob("*.py"))
+    assert sources
+    violations: list[str] = []
+    for source in sources:
+        relative = source.relative_to(src_root)
+        package = ".".join(relative.parent.parts)
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"), filename=str(source))):
+            if isinstance(node, ast.Import):
+                imported = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                module = resolve_name("." * node.level + (node.module or ""), package)
+                # `from easy_cheese import cli` names the package only in the alias.
+                imported = [f"{module}.{alias.name}" for alias in node.names]
+            else:
+                continue
+            violations.extend(
+                f"{relative}:{node.lineno} imports {name}"
+                for name in imported
+                if f"{name}.".startswith("easy_cheese.cli.")
+            )
+    assert violations == []
