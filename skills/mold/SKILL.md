@@ -40,9 +40,7 @@ Modes: references/modes.md. Evals: references/evals.md. Canvas: [review-canvas.m
 
 ## Agent-invoked mini-spec mode
 
-The Quick tier and `/cheese` tier 1 enter without a write-approval turn. For a `/cheese` call, return the validated path without asking. Otherwise, if Cook is not already selected, show the spec and ask one direct Cook question. On selection, dispatch `/cook --auto --spec <path>` for clear standalone work. Append `--hard` when the user passed it.
-
-Read `references/mini-spec-mode.md` before you write the mini-spec: it holds the full procedure, the mini-spec schema, and the `## Provenance` rules.
+The Quick tier and `/cheese` tier 1 use [mini-spec mode](references/mini-spec-mode.md) without a write-approval turn. If called by `/cheese`, return the validated path and choices without asking or dispatching. Otherwise, unless already selected, show one plan and ask one direct Cook question. On selection, resume Cook or dispatch `/cook --auto --spec <path>` for clear standalone work. Honor `--safe` per **Handoff**. Append `--hard` when the user passed it.
 
 ## Preferred tools and fallbacks
 
@@ -73,7 +71,7 @@ A spec has no `disposition` field. `## Test Contracts` is optional, and no gate 
 
 ### Fork taste gate
 
-`python3 skills/mold/scripts/mold.pyz taste-test` binds the verdict to draft SHA256 and each settled fork. Stale, partial, or blocked verdicts fail; a failure reopens only named forks, with two rounds. Approved specs pass unchanged metadata to `/cook --auto --spec <spec-path>` for standalone work; bound curd work uses `/cook --auto --result <result-path>`.
+`python3 skills/mold/scripts/mold.pyz taste-test` binds the verdict to draft SHA256 and each settled fork. Reject stale, partial or blocked verdicts. Pass approved metadata unchanged per **Handoff**.
 
 Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Contracts when the draft has them. Do not rename sections. Tag reflecting lines with fork id and run `taste-test --precheck` before dispatch. `goal` must survive verbatim in Problem statement (`goal-drift`); each `G-n` clause carries an Acceptance or disposition tag (`goal-coverage`). See `references/curdle.md` § Spec template and `references/gate-graph.md`.
 

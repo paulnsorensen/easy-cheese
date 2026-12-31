@@ -66,9 +66,9 @@ Optional context payload:
 
 ### Standalone fast-path
 
-Bypass `/mold` only for a fresh standalone task naming a bug or call site in one or two files with clear inputs, outputs, scope and verification (failing test or expected-output check) and no [leverage trigger](../cheese/references/routing-policy.md#leverage-triggers).
+**Clarity check:** a named bug or call site in one or two files; clear inputs, outputs and scope; a failing test or expected-output check; no [leverage trigger](../cheese/references/routing-policy.md#leverage-triggers).
 
-For other new builds, including contextual plans at Quick, send the request, gaps and triggers to `/mold` before implementation:
+Only fresh standalone work passing this check bypasses `/mold`. For other new builds, send Mold the request, gaps and triggers before implementation:
 
 - **No clear execution plan**, even after long discussion: Mold plans the curds, recommends one plan and waits once.
 - **Clear plan** in conversation or a validated handoff: `/cook it` selects it. Keep decisions and exclusions. Apply any clear amendment. Have Mold silently complete and validate the spec and plan. Resume without recap or another vote.
