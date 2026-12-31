@@ -170,7 +170,7 @@ Use the handback contract's `status:` grammar.
 Do not point `artifact:` at this Cook report.
 
 In a fan run, or for a replan or a specification failure, read [the typed handoff](references/typed-handoff.md).
-Write the result with `write-handoff-artifact`, `--grounded` paths and `--body-file`. A replan or a specification failure uses `--next mold` and the planner-request payload.
+Write the typed result with `write-handoff-artifact`, `--grounded` paths and `--body-file`. A replan or a specification failure uses `--next mold` and the planner-request payload.
 In a fan run, read each phase's handoff slug file from disk, not from stdout.
 
 For `next:`, use `age` after the Press loop returns `green` and after non-behavior work, `mold` after a spec failure, and `done` only at true completion.

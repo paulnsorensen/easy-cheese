@@ -114,7 +114,7 @@ The wording of that cue decides the behavior. Cook's cue first said "find same c
 
 ### Cook: the typed handoff moved to a reference (2026-12-31)
 
-The Cook body now measures 13,882 bytes (~3,470 tokens). The limit is 14,403 bytes, so 521 bytes are free. Before the move it measured 14,403 bytes, with 0 free.
+The Cook body now measures 13,888 bytes (~3,472 tokens). The limit is 14,403 bytes, so 515 bytes are free. Before the move it measured 14,403 bytes, with 0 free.
 
 The typed-result block of `## Handoff slug` moved to `skills/cook/references/typed-handoff.md`. The block holds the `write-handoff-artifact` call, the `--body-file` rule, the planner-request rule for a replan or a specification failure, and the note that `phase` and `next` route only the legacy handoff file. The sentences moved without a change. Only the link to `fan-pathway.md` changed, because the file is now in `references/`.
 
@@ -124,7 +124,7 @@ This block was the choice for three reasons:
 - The slug schema and the rules for each key stay in the body, because every run writes the slug. The heading `## Handoff slug` and its inbound links did not change.
 - No open pull request edited the block. #1017, #1054, and #1056 edit Contract, Phase entry, Inputs, and Fan pathway.
 
-The body cue names the trigger (a fan run, a replan, or a specification failure) and the result: write with `write-handoff-artifact`, `--grounded` paths and `--body-file`, and use `--next mold` with the planner-request payload for a replan or a specification failure. `tests/python/test_cook_prose_contract.py` pins the cue against the body and the moved sentences against the reference file. `tests/python/test_wheypoint_phase_rehydration.py` checks `--grounded` in both files.
+The body cue names the trigger (a fan run, a replan, or a specification failure) and the result: write the typed result with `write-handoff-artifact`, `--grounded` paths and `--body-file`, and use `--next mold` with the planner-request payload for a replan or a specification failure. The cue says "the typed result", as the moved sentence said "a typed fan result", so that a single-coder run does not read the writer call as a rule for every run. `tests/python/test_cook_prose_contract.py` pins the cue against the body and the moved sentences against the reference file. `tests/python/test_wheypoint_phase_rehydration.py` checks `--grounded` in both files.
 
 No live eval ran for this move, so its effect on agent behavior is not measured. No journey case grades the typed fan result: the fan pathway is out of scope offline, and the judge cannot see `.cheese/` files. `cook-wave-1` and `cook-wave-2` are the only fan cases, and they do not exercise the read: each request forbids a start, and the case grades only the stated dispatch plan. `cook-handoff-1` and `cook-handoff-2` guard the single-coder slug, which must not change. `chain-cook-auto-chain-2` holds a specification conflict, but it grades the stop report, not the planner-request. A case that measures the move needs a host with sub-agents and a judge that can read `.cheese/cook/<slug>.md`.
 

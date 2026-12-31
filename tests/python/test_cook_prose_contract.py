@@ -139,7 +139,7 @@ def test_the_body_routes_the_typed_handoff_to_its_reference() -> None:
         "In a fan run, or for a replan or a specification failure, "
         "read [the typed handoff](references/typed-handoff.md)."
     ) in skill
-    assert "Write the result with `write-handoff-artifact`, `--grounded` paths and `--body-file`." in skill
+    assert "Write the typed result with `write-handoff-artifact`, `--grounded` paths and `--body-file`." in skill
     assert "A replan or a specification failure uses `--next mold` and the planner-request payload." in skill
     assert "In a fan run, read each phase's handoff slug file from disk, not from stdout." in skill
 
