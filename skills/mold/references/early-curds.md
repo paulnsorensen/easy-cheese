@@ -34,6 +34,9 @@ If the user names only the child, the selection covers the scope or plan, not th
 
 For **Cook here in isolation**, use one isolated coder or worktree. Follow [Handoff](../SKILL.md#handoff): validated standalone path or [ready bound result](curdle.md#finalization), never held or stale inputs. The orchestrator retains parent dialogue state.
 
-For **Cook in another worktree**, supply the validated child, its revision or digest and `/cook --spec <path>` with the [requested flags](../SKILL.md#handoff), without starting local Cook or publishing local execution refs. Use the resolved path for a shared corpus. Otherwise send the complete portable spec and use its destination path, never a bare slug or local-only path. The user invokes Cook there.
+For **Cook in another worktree**, hand off the validated child and its revision or digest without starting local Cook or publishing local execution refs. The user invokes Cook there with the [requested flags](../SKILL.md#handoff):
+
+- Standalone only: `/cook --spec <path>`. Use the resolved path for a shared corpus. Otherwise send the complete portable spec and use its destination path, never a bare slug or local-only path.
+- Bound: supply `/cook --result <result-path>` only for a [ready result](curdle.md#finalization) whose refs and coverage validate at the destination. Otherwise stop. Never fall back to `--spec` or local dispatch.
 
 Resume parent dialogue. Log results and new constraints. The user chooses when to build more.

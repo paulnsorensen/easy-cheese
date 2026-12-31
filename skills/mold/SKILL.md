@@ -77,12 +77,12 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 ## Execution gate
 
-Mold may save a validated parent spec or early curd mini-spec without an approval turn. Never start Cook from a saved spec, silence, “looks good” or `--auto` alone. The user must select the exact curd or parent scope.
+Mold may save a validated parent spec or early curd mini-spec without approval. Never start Cook from a saved spec, silence, “looks good” or `--auto` alone. The user must select the exact curd or parent scope.
 
-- **Clear execution plan on entry.** The conversation or a validated handoff makes the scope and approach clear. Preserve decisions and exclusions. Derive routine checks from evidence. A build request selects that plan and, unless directed otherwise, the default pipeline. Early curds still require a clear destination. Apply any clear final amendment. Silently complete and validate the spec and plan, reusing matching inputs. No recap or Cook menu.
-- **No clear plan on entry.** For a build request, distill intent into the right spec, plan the curds and show one recommended execution plan. Wait once for the user's choice.
+- **Clear plan on entry.** A build request selects the scope and approach settled in conversation or a validated handoff. If one consequential choice remains, keep the plan, ask only that question and resume without another vote. Apply any clear amendment. Keep decisions and exclusions. Silently complete and validate the spec and plan, reusing matching inputs. No recap or Cook menu.
+- **No clear plan on entry.** For a build request, distill intent into the right spec, plan the curds, show one recommended plan and wait once.
 
-Decide routine splits, order and PR grouping unless the user reserved them. Reuse explicit answers, including to leverage questions. Ask only about an unresolved consequential choice or a change to scope, risk or contract outside the request. Resume as authorized after the answer. Never bypass holds, hard stops, `--safe` gates or explicit limits.
+Derive checks from evidence. Decide routine splits, order and PR grouping unless reserved. Reuse answers, including on leverage. Ask only about unresolved consequential choices or changed scope, risk or contract outside the request. Resume as authorized. Early curds require a clear destination. Respect holds, hard stops, `--safe` and explicit limits.
 Print the narrowing delta (`taste-test --coverage`) and scope audit table before presenting any Cook option (`references/handshake.md`). A failed bound finalization leaves a saved draft without executable refs.
 
 ## --hard
@@ -98,7 +98,7 @@ See `../hard-cheese/references/composition.md`.
 
 Run [`python3 skills/mold/scripts/mold.pyz curd-count`](references/curd-count.md) for sizing. A draft offers no Cook command by itself. For an offer follow `references/handoff-menus.md` and the [handoff gate](../cheese/references/handoff-gate.md); never pre-select.
 
-On explicit Cook selection, resume the calling Cook or start it this turn, never both. Standalone work uses `/cook --auto --spec <path>`. Bound curd work dispatches the printed finalize command, `/cook --auto --result <result-path>`. By default, run through review and fixes to Plate for an open PR, not a merge. Replace `--auto` with `--safe` when requested. Append `--hard` when the user passed it.
+On explicit Cook selection, resume the calling Cook or start it this turn, never both. Standalone: `/cook --auto --spec <path>`. For bound work run [`mold.pyz finalize`](references/curdle.md#finalization). Bound curd work dispatches the printed finalize command field (`command`) only for `ready`: `/cook --auto --result <result-path>`. Default: review and fixes through Plate to open a PR, not merge. Replace `--auto` with `--safe` on request. Append `--hard` when the user passed it.
 
 ## Rules
 
