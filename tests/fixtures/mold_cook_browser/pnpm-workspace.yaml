@@ -1,0 +1,7 @@
+# This fixture is a pnpm root of its own. It has its own pnpm-lock.yaml and is
+# not a package of the root workspace. Without this file, pnpm run from here
+# (as Dependabot runs it) resolves the root workspace and leaves this lockfile
+# stale. The install in `just test-workflow-browser` uses `--ignore-workspace`,
+# so this file does not change it.
+packages:
+  - .
