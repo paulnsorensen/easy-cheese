@@ -74,15 +74,22 @@ Tool versions have one source each. The `justfile` pins ruff for
 that no pin controls. `tests/python/test_justfile_ci_contract.py` fails
 on a second build step, an unpinned ruff, or two linter versions.
 
-The side jobs (`validate`, `validate-frontmatter`, `fanout-bats`,
-`typecheck`, `lint`) repeat checks that `just ci` runs in the `test` job.
-Each of their names is a required check of the `main-protection` ruleset,
-so a job stays until the ruleset drops its name. A job that keeps its name
-and runs no check would be a required check that verifies nothing. The
-repeats add no wait: each side job takes less than a minute, and the
-`test` job takes 8 to 12 minutes. The same contract test pins the required
-names and the checks of each side job. It fails when a side job loses a
-check or gains one.
+The side jobs (`validate`, `typecheck`, `lint`) repeat checks that
+`just ci` runs in the `test` job. Each of their names is a required check
+of the `main-protection` ruleset, so a job stays until the ruleset drops
+its name. A job that keeps its name and runs no check would be a required
+check that verifies nothing. The repeats add no wait: each side job takes
+less than a minute, and the `test` job takes 8 to 12 minutes. The same
+contract test pins the required names and the checks of each side job. It
+fails when a side job loses a check or gains one.
+
+Two side jobs are gone (2026-12-31): `validate-frontmatter` and
+`fanout-bats`. The first ran one check family of `validate_skills.py`,
+and the `validate` job runs every family. The second ran the bats file
+that the `test` recipe also runs; its check name said macOS, but the job
+ran on Ubuntu. The ruleset dropped both names first, and the jobs were
+deleted after that. In the other order, every pull request waits for a
+required check that never reports.
 
 The [overlap analyzer retirement](./adr/skill-overlap-ratchet-005.md) removes
 the Rust test leg. To look for repeated prose in local `skills/*/SKILL.md`
@@ -176,7 +183,7 @@ Under `.github/workflows/`:
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, the Mold asset check, the full gate (`just ci`, which builds the archives), the opt-in browser workflow test, and the publish checks (stage, `gh skill publish --dry-run`, archive `--help`) in the `test` job; fan-out bats; type check; lint |
+| `validate.yml` | push main, all PRs, merge groups | frontmatter validation, the Mold asset check, the full gate (`just ci`, which builds the archives), the opt-in browser workflow test, and the publish checks (stage, `gh skill publish --dry-run`, archive `--help`) in the `test` job; type check; lint |
 | `publish-dist.yml` | push main, hourly schedule, dispatch | build archives from the `main` tip, append one full-tree commit to `dist` |
 | `retarget-dist-prs.yml` | PRs opened against `dist` | move the PR base to `main` |
 | `release.yml` | tag `v[0-9]*` | build archives, stage slim tree, force-push `release` branch, GitHub release |

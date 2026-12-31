@@ -477,9 +477,7 @@ def test_browser_recipe_uses_the_browser_directory_of_its_caller() -> None:
 # request then waits on it.
 REQUIRED_CHECK_NAMES = {
     "validate": "validate skills",
-    "validate-frontmatter": "validate frontmatter",
     "test": "test melt + shared + fan-out scripts",
-    "fanout-bats": "test fan-out bats (macOS)",
     "typecheck": "type-check python",
     "lint": "lint markdown, yaml, python",
     "pr-title": "conventional commits pr title",
@@ -494,13 +492,6 @@ SIDE_JOB_CHECKS: dict[str, dict[str, str | None]] = {
     "validate": {
         "python3 .github/scripts/test_validate_skills.py -v": "{{python}} .github/scripts/test_validate_skills.py -v",
         "python3 .github/scripts/validate_skills.py": "{{python}} .github/scripts/validate_skills.py",
-    },
-    # The recipe runs every check family, and `frontmatter` is one of them.
-    "validate-frontmatter": {
-        "python3 .github/scripts/validate_skills.py --checks frontmatter": "{{python}} .github/scripts/validate_skills.py",
-    },
-    "fanout-bats": {
-        "bats tests/fanout/bash/test_pr_plan_to_branches.bats": "uv run --no-project --with-requirements requirements/runtime.txt --with pip==26.2.1 --with pyyaml==6.0.2 bats tests/fanout/bash/test_pr_plan_to_branches.bats",
     },
     "typecheck": {"just typecheck": "typecheck"},
     "lint": {
