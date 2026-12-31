@@ -66,17 +66,17 @@ Optional context payload:
 
 ### Standalone fast-path
 
-**Clarity check:** a named bug or call site in one or two files; clear inputs, outputs and scope; a failing test or expected-output check. No leverage trigger may fire; see `../cheese/references/routing-policy.md` § Leverage triggers.
+**Clarity check:** named bug or call site in 1–2 files; clear inputs, outputs and scope; failing test or expected-output check. No leverage trigger may fire (`../cheese/references/routing-policy.md` § Leverage triggers).
 
-Only fresh standalone work passing this check bypasses `/mold`. For other new builds, send Mold the request, gaps and triggers before implementation:
+Only fresh standalone work passing this skips `/mold`. Send Mold other new tasks, gaps and triggers:
 
-- **No clear execution plan**, even after long discussion: Mold plans the curds, recommends one plan and waits once.
-- **Clear plan** in conversation or a validated handoff: `/cook it` selects it. Keep decisions and exclusions. Apply any clear amendment. Have Mold silently complete and validate the spec and plan. Resume without recap or another vote.
+- **No clear plan**, even after long discussion: Mold plans curds, recommends one plan and waits once.
+- **Clear plan** in chat or a validated handoff: `/cook it` selects it. Keep decisions and exclusions. Mold saves the amended spec and steps, then strictly validates both. Stop unless verified. If amended, report one line before code or test edits: `Saved <change> spec (<path>) and execution steps; strict validation passed.` No recap or vote.
 
 ## Flow
 
-1. **Contract** — Before editing, state behavior, scope, non-goals and gate command.
-   Include an input block or `input block skipped: no new parameter`. For selected plans, print this step in the proof, not chat. No block, no code.
+1. **Contract** — Before edits, state behavior, scope, non-goals and gate command. Selected plans: put this in the proof only.
+   Use an input block or `input block skipped: no new parameter`. No block, no code.
    Give each new parameter separate `negative`, `too large` and `empty` lines, if its type allows them, plus any other kind that no criterion names.
    Never merge kinds, such as `any number`:
    `<parameter> <kind>: <result>, from "<quote>"`. Quote the spec, the user or code that decides that result, such as "at most" for a range.

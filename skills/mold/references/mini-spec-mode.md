@@ -1,11 +1,14 @@
 # Agent-invoked mini-spec mode — full procedure
 
 1. **Check leverage** per `../../cheese/references/routing-policy.md`. Quick requires `leverage: []`. When any trigger fires, refuse the mint and name the ids. Return a `/cheese` escalation for user mode; otherwise [upgrade](tiers.md) with decisions intact.
+   For prototype Stabilize, resolve open design and input choices before writing.
 2. **Write** the schema below at the durable `path` from `python3 skills/mold/scripts/mold.pyz artifact-path specs <slug>`. Derive a kebab-case noun phrase of ≤4 words from the ask.
-3. **Validate** with `python3 skills/mold/scripts/mold.pyz validate-spec --strict <spec-path>`. Stop on error. No full checklist, pointer or planner.
+   For a Cook plan, include the execution steps in `## Contract` and apply any clear amendment to both scope and steps. For prototype Stabilize, record the prototype log path in `## Provenance` even without tier 2.
+3. **Validate** the saved file with `python3 skills/mold/scripts/mold.pyz validate-spec --strict <spec-path>`. For a Cook plan, read it back and check the steps against the final request, decisions and exclusions. Stop on a failed or missing check. No full checklist, pointer or planner.
 4. **Hand back once:**
+   - For prototype Stabilize, the menu choice and answers about design or inputs are not Cook consent. Unless the user explicitly selected Cook for this plan, show the validated mini-spec and plan with the prototype log path and branch, and [ask once](../../cheese/references/ask-user-question.md): "Start Cook on this plan?" Wait. On yes, resume the calling Cook. On no, keep the draft and branch and return to the prototype menu without edits.
    - For `/cheese`, return path and choices without asking or dispatching. Print the shown choices and the count of recorded choices only for an unselected plan with rows. `/cheese` starts Cook, because no trigger fired and the request is the approval.
-   - For a selected plan, silently return the validated path to the calling Cook or start standalone Cook, never both.
+   - For a selected plan, privately return the saved path, steps and validation result to the calling Cook or start standalone Cook, never both.
    - Otherwise, including a Cook request without a clear plan, show the mini-spec, choices and recommended execution plan together. [Ask once](../../cheese/references/ask-user-question.md) and wait. Only on selection, resume or start Cook as above.
 5. Use `--auto` by default. Substitute `--safe` when requested. **Append `--hard`** to the selected Cook command if requested. Plate alone runs the gate.
 

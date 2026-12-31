@@ -77,9 +77,9 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 ## Execution gate
 
-Mold may save a validated parent spec or early curd mini-spec without an approval turn. Never start Cook from a saved spec, silence, “looks good” or `--auto` alone. The user must select the exact curd or parent scope.
+Mold may save a validated parent spec or early curd mini-spec without an approval turn. Never start Cook from a saved spec, silence, “looks good” or `--auto` alone. The user must select the exact curd or parent scope. Neither Stabilize nor an answer about design or inputs selects Cook.
 
-- **Clear plan on entry.** A build request selects the scope and approach settled in conversation or a validated handoff. If one consequential choice remains, keep the plan, ask only that question and resume without another vote. Apply any clear amendment. Keep decisions and exclusions. Silently complete and validate the spec and plan, reusing matching inputs. No recap or Cook menu.
+- **Clear plan on entry.** A build request selects the scope and approach settled in conversation or a validated handoff. For one remaining consequential choice, ask only that question and resume without another vote. Apply any clear amendment. Keep decisions and exclusions. Reuse only matching inputs. Save the spec or mini-spec and execution steps (Light: `## Approach`; bound: typed plan). Run `validate-spec --strict` on the saved spec and check the steps against it. Stop on missing or failed checks. Pass the path and results to Cook. No recap or Cook menu.
 - **No clear plan on entry.** For a build request, distill intent into the right spec, plan the curds, show one recommended plan and wait once.
 
 Derive checks from evidence. Decide routine splits, order and PR grouping unless reserved. Reuse answers, including on leverage. Ask only about unresolved consequential choices or changed scope, risk or contract outside the request. Resume as authorized. Early curds require a clear destination. Respect holds, hard stops, `--safe` and explicit limits.
