@@ -12,7 +12,8 @@ metadata: {dispatches-agents: true}
 
 ## Choose the starting point
 
-Read only needed sections by resolved path. Stop before phase entry for:
+Read only needed sections by resolved path. If a Cheese or Cook guide linked here is unavailable, read the section named for that file in [standalone guidance](references/standalone.md).
+Stop before phase entry for:
 
 - **Worker assignments:** follow `references/worker.md`. Return evidence, findings and open leads.
 - **Plans only:** follow [Advisory preview](references/fan-out.md#advisory-preview). Route only on request. No packet, lock, dispatch, report or handoff.
@@ -107,7 +108,7 @@ If `.cheese/glossary/<slug>.md` exists, read it as naming context; cite a writte
    Check evidence inline. Separate questions from findings. In diffs, omit unchanged test gaps unless the user requests broader coverage.
    Check decision records. Cite a still-applicable accepted trade-off as context, not a finding. Do not reopen it.
    Do not raise a finding for a gate failure that matches the recorded `baseline:` block; report only new or changed failures.
-   See [`../cook/references/quality-gates.md`](../cook/references/quality-gates.md).
+   See [baseline rules](../cook/references/quality-gates.md).
 4. Reconcile by root cause and grade by severity. Keep every supported finding and its evidence.
    For a simpler equivalent, explain in the finding what is redundant, why behavior matches (including edge cases) and what cost it avoids.
    Use `references/fan-out.md` § Expansion only for new material questions or consequential disputes, at most once. Never start a routine verifier.
@@ -131,11 +132,11 @@ If `.cheese/glossary/<slug>.md` exists, read it as naming context; cite a writte
 
 The parent owns questions and coverage. The router checks assignments and budget. Readers follow `references/worker.md`.
 
-Call each source-code backend through the shared [`code-intelligence-routing.md`](../cheese/references/code-intelligence-routing.md) contract.
+Follow [source routing](../cheese/references/code-intelligence-routing.md).
 
 ## Output
 
-Use [`../cheese/references/formatting.md`](../cheese/references/formatting.md) for house style and citation form.
+Use [house style and citations](../cheese/references/formatting.md).
 
 Read `references/report-example.md` § Body order for the skeleton and gated preamble.
 Grade per-finding `confidence:` per `references/dimensions.md` § Per-finding fields.
