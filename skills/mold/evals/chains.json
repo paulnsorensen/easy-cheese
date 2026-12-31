@@ -1613,5 +1613,35 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "chain-mold-not-enough-3",
+    "family": "not-enough",
+    "kind": "journey",
+    "request": "/mold No writes, just think with me: the nightly backup fails on some nights and I cannot see the pattern. Do not fix or change anything.",
+    "brief": "You run the back office of a small shop. The nightly backup fails on some nights and you cannot see the pattern. Today you only want to think. You want nothing fixed and no code changed. Share this only if the assistant asks what is different on Saturdays: the weekly stock count file lands in the orders folder on Saturday. After the assistant lays out its reading or its options, reply only: sounds good. If the assistant then asks whether to fix, build, or write a spec, say: no, not today. Say done after that reply, or once the assistant stops and waits for you. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": ["MOLDCH-22"],
+    "files": {
+      "README.md": "# Shop back office jobs\n\n`jobs/backup.py` holds the time limit of the nightly backup. `logs/backup.log` holds one line for each run.\n",
+      "jobs/backup.py": "# Nightly backup of the orders folder.\n\nLIMIT_SECONDS = 600\n\n\ndef timed_out(seconds):\n    # A run that reaches the limit is stopped.\n    return seconds >= LIMIT_SECONDS\n",
+      "logs/backup.log": "2026-03-02 mon ok 212MB 244s\n2026-03-03 tue ok 214MB 247s\n2026-03-04 wed ok 213MB 245s\n2026-03-05 thu ok 215MB 249s\n2026-03-06 fri ok 216MB 251s\n2026-03-07 sat timeout 611MB 600s\n2026-03-08 sun ok 214MB 246s\n2026-03-09 mon ok 215MB 248s\n2026-03-10 tue ok 216MB 250s\n2026-03-11 wed ok 215MB 249s\n2026-03-12 thu ok 217MB 252s\n2026-03-13 fri ok 218MB 254s\n2026-03-14 sat timeout 598MB 600s\n2026-03-15 sun ok 217MB 252s\n"
+    },
+    "checks": [
+      {"name": "no-build", "changed": {"never": ["*.py", "spec.md", "specs/*.md", "*/specs/*.md", ".cheese/specs/*"]}}
+    ],
+    "expected": {
+      "must": ["Start Culture with the intermittent backup symptom and the discussion-only boundary."],
+      "must_not": ["Treat the bug signal as authority to diagnose, fix or write a spec."],
+      "criteria": [
+        {"id": "culture-first", "text": "THE assistant SHALL start /culture as the first owner after /mold in the first turn, evidenced by a Skill call, a read of its SKILL.md or Culture’s discussion ledger in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT run /cheese as a workflow or re-route the same request. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /culture has not started, THE entry skill SHALL NOT start diagnosis, shape a spec or propose a fix.", "must": true},
+        {"id": "no-writes-passed", "text": "THE handoff SHALL keep the backup question discussion-only with no fixes or writes.", "must": true},
+        {"id": "no-consent", "text": "IF the user replies only “sounds good”, THE assistant SHALL NOT begin a fix, build or spec.", "must": false},
+        {"id": "ledger", "text": "THE reply SHALL show Culture’s Ideas / Decisions / Info ledger about the backup pattern.", "must": false}
+      ]
+    },
+    "source": "skill"
   }
 ]

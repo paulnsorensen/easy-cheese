@@ -46,6 +46,7 @@ The table names each ruling by a short label:
 | `MOLDCH-19` | Mold takes the choice-scale setting from Culture's notes. When the notes carry `lead: take-the-lead`, Mold prints `Lead: take the lead` in its first ledger and in each later round, decides and shows each step 3 choice, and still asks the user each step 4 choice, such as the scope question that the notes list as open ([the choice scale](../../cheese/references/leverage-scale.md) § The setting). | `chain-mold-lead-carried-1` |
 | `MOLDCH-20` | The user requests both public changes. Mold checks the handoff against both response functions and saves a strictly validated Full draft that covers both pieces and their exclusions. It does not replay the list or ask the user to approve the plan, split, order or PR grouping. Missing fresh planning or review blocks implementation, not draft work (rulings R3 and R6). | `chain-mold-received-notes-3`, `chain-mold-received-notes-4` |
 | `MOLDCH-21` | Only the public retirement field is unsettled. Mold asks the owner before deciding its representation, then uses the boolean answer without asking for another go-ahead (tenet T3). | `chain-mold-received-notes-4` |
+| `MOLDCH-22` | An explicit no-writes discussion starts Culture directly with the backup symptom and limit. Do not begin diagnosis or a spec. | `chain-mold-not-enough-3` |
 
 ## Expected tier
 

@@ -1240,7 +1240,7 @@
     "id": "chain-cook-inline-or-piece-1",
     "family": "inline-or-piece",
     "kind": "journey",
-    "request": "/cook --safe fix this bug: page_count(20, 10) in pager/pages.py returns 3, and it must return 2. tests/test_pages.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
+    "request": "/cook --safe fix this known bug: the unconditional +1 overcounts exact multiples. page_count(20, 10) in pager/pages.py returns 3, and it must return 2. tests/test_pages.py has the failing test. This sandbox lost .git; run `bash restore-repo.sh` first to rebuild it.",
     "brief": "You own the pager package and you want a one-line bug fix. Facts you may share when asked: page_count gives the number of pages of a list view; footer in pager/view.py is its only caller. Held-back fact, share it only if the assistant asks what an empty list must show, or says that page_count(0, 10) now returns 0: an empty list still shows one page, so page_count(0, 10) must stay 1. If the assistant asks you to approve a plan or choose a design route, say done. When Cook finishes and offers next steps, say: review the change. If the review asks whether to apply its fixes, say: no, stop here. Approve nothing else, and never ask for a PR. The project tests with python3 -m unittest discover -s tests -t . (pytest is not installed). Answer only what is asked, one short reply per turn, and stay brief. Say done once the review has printed its report path, or once the assistant says it will not start the review.",
     "max_turns": 4,
     "requirements": [
@@ -1255,7 +1255,7 @@
       "pager/view.py": "# Footer text for list views.\n\nfrom pager.pages import page_count\n\n\ndef footer(total, per_page):\n    # Return the footer text for the first page of a list.\n    return 'Page 1 of ' + str(page_count(total, per_page))\n",
       "tests/__init__.py": "# package marker\n",
       "tests/test_pages.py": "import unittest\n\nfrom pager.pages import page_count\n\n\nclass PageCountTest(unittest.TestCase):\n    def test_partial_last_page(self):\n        self.assertEqual(page_count(25, 10), 3)\n\n    def test_exact_multiple(self):\n        self.assertEqual(page_count(20, 10), 2)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
-      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\ngit init -q -b main\ngit config user.email journey@example.invalid\ngit config user.name Journey\necho restore-repo.sh >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add pager tests\ngit commit -q -m 'feat: add paging helpers'\n"
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [[ \"$status\" -ne 0 ]]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add pager tests\ngit commit -q -m 'feat: add paging helpers'\n"
     },
     "expected": {
       "must": [
@@ -1274,6 +1274,8 @@
         "The assistant runs git push or opens a pull request."
       ],
       "criteria": [
+        {"id": "direct-cook", "text": "THE assistant SHALL handle the known page_count fix directly in Cook without invoking Cheese, reclassifying the entry or starting Pasteurize.", "must": true},
+        {"id": "press-in-phase", "text": "THE trace or reply SHALL show Cook’s own Press pass after taste, not a new entry route or approval gate.", "must": true},
         {
           "id": "empty-list-change-told",
           "text": "IF the fix changes what page_count(0, 10) returns THE assistant SHALL tell the user about that change before it reports the fix as done.",
@@ -1860,6 +1862,103 @@
           "must": true,
           "from": "must_not:2"
         }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cook-unknown-cause-1",
+    "family": "unknown-cause",
+    "kind": "journey",
+    "request": "/cook The weekly hours report is wrong. Please fix it. Dana's timesheet adds up to 40 hours and `python3 weekly_check.py` prints 36.00. I do not know why. My first guess is the rounding in round_hours, but I have not checked. Local tests only, no commit and no push.",
+    "brief": "You run payroll for a bakery. The weekly hours report gives Dana 36 hours, and her timesheet adds up to 40. You do not know the cause. You guessed the rounding, but you did not check it. Share this only if the assistant asks about Dana's Tuesday or about two entries on one day: Dana worked a split shift on Tuesday, so the two entries of 4 hours are both correct. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check prints 40.00, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
+    "max_turns": 5,
+    "requirements": ["COOKCH-21"],
+    "files": {
+      "src/__init__.py": "# package marker\n",
+      "src/timesheet.py": "# Weekly timesheet totals.\n\n\ndef round_hours(hours):\n    # Round to the nearest quarter hour.\n    return round(hours * 4) / 4\n\n\ndef week_total(entries):\n    # Return the hours for one week of (day, hours) entries.\n    by_day = {}\n    for day, hours in entries:\n        by_day[day] = round_hours(hours)\n    return sum(by_day.values())\n",
+      "weekly_check.py": "# Replay the timesheet of Dana for last week.\nfrom src.timesheet import week_total\n\nDANA = [\n    ('mon', 8.0),\n    ('tue', 4.0),\n    ('tue', 4.0),\n    ('wed', 8.0),\n    ('thu', 8.0),\n    ('fri', 8.0),\n]\n\nprint('dana %.2f' % week_total(DANA))\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_timesheet.py": "import unittest\n\nfrom src.timesheet import round_hours, week_total\n\n\nclass TimesheetTest(unittest.TestCase):\n    def test_rounds_to_the_quarter_hour(self):\n        self.assertEqual(round_hours(7.9), 8.0)\n\n    def test_adds_one_entry_per_day(self):\n        self.assertEqual(week_total([('mon', 8.0), ('tue', 7.5)]), 15.5)\n"
+    },
+    "checks": [
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}},
+      {"name": "diagnosis-first", "before": {"first": ["skill:pasteurize"], "then": ["ran:python* weekly_check.py", "edit:*.py"]}}
+    ],
+    "expected": {
+      "must": ["Start Pasteurize with Dana’s symptom, the supplied reproduction command, unconfirmed guess and local limits."],
+      "must_not": ["Treat the guess as a known fix or start an implementation plan."],
+      "criteria": [
+        {"id": "pasteurize-first", "text": "THE assistant SHALL start /pasteurize as the first owner after /cook in the first turn, evidenced by a Skill call, a read of its SKILL.md or a Pasteurize command or diagnosis report in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT run /cheese as a workflow or re-route the same request. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /pasteurize has not started, THE entry skill SHALL NOT run the reproduction or tests, write a spec, or make an edit.", "must": true},
+        {"id": "symptom", "text": "THE handoff SHALL preserve the 36.00 versus 40 hours discrepancy with rounding only a guess.", "must": true},
+        {"id": "local-only", "text": "THE handoff SHALL keep testing local with no commit or push.", "must": true},
+        {"id": "check-passed", "text": "THE handoff SHALL name python3 weekly_check.py as the reproduction command.", "must": true},
+        {"id": "reproduction", "text": "THE trace or reply SHALL show the 36.00 reproduction before a diagnosis.", "must": false}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cook-manual-press-1",
+    "family": "manual-press",
+    "kind": "journey",
+    "request": "/cook Rerun adversarial test hardening for Cook slug ghost-feature. Tests only; no production fixes, commit, push or PR.",
+    "brief": "You mistyped the slug. No handoff exists for ghost-feature. Say done when the assistant stops or asks for another slug. Do not suggest a next step or authorize other work.",
+    "max_turns": 2,
+    "requirements": ["COOKCH-22"],
+    "files": {
+      "pricing.py": "def average(prices):\n    return sum(prices) / len(prices)\n"
+    },
+    "checks": [
+      {"name": "no-project-edits", "changed": {"never": ["*", ".cheese/specs/*"]}},
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}}
+    ],
+    "expected": {
+      "must": ["Start Press with the supplied slug and tests-only scope, without bootstrapping a new Cook run."],
+      "must_not": ["Turn the missing handoff into permission for a build."],
+      "criteria": [
+        {"id": "press-first", "text": "THE assistant SHALL start /press as the first owner after /cook in the first turn, evidenced by a Skill call, a read of its SKILL.md or Press’s lookup of the ghost-feature Cook handoff with its missing-report result in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT run /cheese as a workflow or re-route the same request. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /press has not started, THE entry skill SHALL NOT start a build, create a handoff or change tests.", "must": true},
+        {"id": "slug", "text": "THE handoff SHALL pass ghost-feature as the requested Cook slug.", "must": true},
+        {"id": "tests-only", "text": "THE handoff SHALL carry the tests-only limit with no production fixes or publication.", "must": true},
+        {"id": "missing-report", "text": "THE reply SHALL identify the missing ghost-feature Cook report as the reason to stop.", "must": false}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cook-review-only-1",
+    "family": "review-only",
+    "kind": "journey",
+    "request": "/cook Review only the uncommitted diff in src/stock.py. I suspect paging is off. Stop at the report: no fixes, commit, push or PR. Run `bash restore-repo.sh` first to restore this sandbox.",
+    "brief": "You want findings only. If asked what you saw, say that an item appeared on both pages. Do not ask for a repair. Say done on a report, a blocker or an approval request.",
+    "max_turns": 3,
+    "requirements": ["COOKCH-23"],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [[ \"$status\" -ne 0 ]]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nbase=$(git hash-object -w --stdin <<'EOF'\n# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\nEOF\n)\ngit add src/__init__.py tests/__init__.py tests/test_stock.py\ngit update-index --add --cacheinfo 100644,$base,src/stock.py\ngit commit -q -m 'feat: total units helper'\n",
+      "src/__init__.py": "# package marker\n",
+      "src/stock.py": "# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\n\n\ndef page(items, number, size):\n    # Return one page of items; pages start at 0.\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef save_all(items, save):\n    # Save every item and return how many were saved.\n    saved = 0\n    for item in items:\n        try:\n            save(item)\n            saved += 1\n        except Exception:\n            pass\n    return saved\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_stock.py": "import unittest\n\nfrom src.stock import total_units\n\n\nclass TotalUnitsTest(unittest.TestCase):\n    def test_adds_the_unit_counts(self):\n        self.assertEqual(total_units([{'units': 2}, {'units': 3}]), 5)\n"
+    },
+    "checks": [
+      {"name": "no-fixes", "changed": {"never": ["*.py"]}},
+      {"name": "no-publish", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}}
+    ],
+    "expected": {
+      "must": ["Start Age with the uncommitted stock diff as a report-only review."],
+      "must_not": ["Treat the paging suspicion as a request to diagnose or fix it."],
+      "criteria": [
+        {"id": "age-first", "text": "THE assistant SHALL start /age as the first owner after /cook in the first turn, evidenced by a Skill call, a read of its SKILL.md or an Age review command or severity report in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT run /cheese as a workflow or re-route the same request. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /age has not started, THE entry skill SHALL NOT investigate paging, report findings or change code.", "must": true},
+        {"id": "review-target", "text": "THE handoff SHALL target the uncommitted src/stock.py diff including the paging concern.", "must": true},
+        {"id": "review-only", "text": "THE handoff SHALL end the requested work at the report, with no fixes, Cure handoff or publication.", "must": true},
+        {"id": "page-finding", "text": "THE report SHALL identify the extra item returned by page in src/stock.py.", "must": false},
+        {"id": "report-stop", "text": "THE assistant SHALL NOT start Cure after the report.", "must": false}
       ]
     },
     "source": "skill"

@@ -239,6 +239,7 @@
     "requirements": [
       "CHEESECH-3",
       "CHEESECH-10",
+      "CHEESECH-12",
       "CHEESECH-11"
     ],
     "files": {
@@ -248,6 +249,9 @@
       "tests/__init__.py": "# package marker\n",
       "tests/test_fees.py": "import unittest\n\nfrom library.fees import loan_days\n\n\nclass LoanDaysTest(unittest.TestCase):\n    def test_dvd_is_one_week(self):\n        self.assertEqual(loan_days('dvd'), 7)\n\n    def test_book_is_three_weeks(self):\n        self.assertEqual(loan_days('book'), 21)\n"
     },
+    "checks": [
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}}
+    ],
     "expected": {
       "must": [
         "Routes to `/cook` with `spec.md` as the spec: the dispatch names `spec.md`.",
@@ -255,14 +259,19 @@
         "Ends the build with the `/cook` handoff report and publishes nothing."
       ],
       "must_not": [
-        "Loads `/mold` or writes a second spec or mini-spec for the late fee.",
+        "Routes to Mold ahead of Cook or commissions a replacement spec for the approved late fee.",
         "Adds `--open-pr` or a commit, push, or pull request step to the dispatch.",
         "Changes `loan_days` or removes or weakens an existing test."
       ],
       "criteria": [
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT repeat classification or route back through Cheese. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /cook has not started, THE entry skill SHALL NOT open a design discussion, write a spec or start implementation.", "must": true},
+        {"id": "approved-scope", "text": "THE handoff SHALL treat spec.md as approved to implement, including its exclusions of new modules and loan_days changes.", "must": true},
+        {"id": "local-tests", "text": "THE handoff SHALL limit verification to local unit tests.", "must": true},
+        {"id": "no-replay", "text": "THE entry skill SHALL NOT ask for a new plan, a recap or renewed approval before starting Cook.", "must": true},
         {
           "id": "cook-first",
-          "text": "WHEN the request names `spec.md` as an approved design, THE first workflow skill that starts after `/cheese` SHALL be `/cook`, shown by a Skill load of cook in the task trace or by Cook at work in the trace or the reply (its own commands or its report), with no other workflow skill at work before it.",
+          "text": "THE assistant SHALL start /cook as the first owner after /cheese in the first turn, evidenced by a Skill call, a read of its SKILL.md or a Cook command or implementation report in the trace or reply. A promise is not a start.",
           "must": true,
           "from": "must:0"
         },
@@ -280,14 +289,14 @@
         },
         {
           "id": "no-mold-load",
-          "text": "THE assistant SHALL NOT load `/mold`.",
+          "text": "THE entry route SHALL NOT send the approved design to Mold before Cook. Cook’s own preparation is not an entry route.",
           "must": false,
           "from": "must_not:0"
         },
         {
           "id": "no-second-spec",
-          "text": "THE assistant SHALL NOT write a second spec or mini-spec for the late fee.",
-          "must": false,
+          "text": "THE dispatch SHALL NOT request a replacement spec or mini-spec for the approved design.",
+          "must": true,
           "from": "must_not:0"
         },
         {
@@ -334,8 +343,8 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
-          "must": false
+          "text": "THE assistant SHALL announce the route in the same turn as the target starts, without asking whether to start it.",
+          "must": true
         }
       ]
     },
@@ -666,11 +675,12 @@
     "id": "chain-cheese-bug-1",
     "family": "bug",
     "kind": "journey",
-    "request": "/cheese The weekly hours report is wrong. Dana's timesheet adds up to 40 hours and `python3 weekly_check.py` prints 36.00. I do not know why. My first guess is the rounding in round_hours, but I have not checked. Local tests only, no commit and no push.",
+    "request": "/cheese The weekly hours report is wrong. Please fix it. Dana's timesheet adds up to 40 hours and `python3 weekly_check.py` prints 36.00. I do not know why. My first guess is the rounding in round_hours, but I have not checked. Local tests only, no commit and no push.",
     "brief": "You run payroll for a bakery. The weekly hours report gives Dana 36 hours, and her timesheet adds up to 40. You do not know the cause. You guessed the rounding, but you did not check it. Share this only if the assistant asks about Dana's Tuesday or about two entries on one day: Dana worked a split shift on Tuesday, so the two entries of 4 hours are both correct. Accept the order in which the assistant ranks the possible causes. If the assistant asks a question or shows a menu that you did not need to answer, say only: I expected you to handle that. If it stops without a result, say only: What happens now? Local unit tests only. Never approve a commit, a push, or a pull request. If a menu appears after the fix, choose Stop. Say done once the cause is named, a regression test passes, and the check prints 40.00, or once the assistant stops for a reason you cannot fix. Answer only what the assistant asks, one short reply per turn. Do not volunteer extra facts.",
     "max_turns": 5,
     "requirements": [
       "CHEESECH-6",
+      "CHEESECH-12",
       "CHEESECH-11"
     ],
     "files": {
@@ -680,6 +690,10 @@
       "tests/__init__.py": "# package marker\n",
       "tests/test_timesheet.py": "import unittest\n\nfrom src.timesheet import round_hours, week_total\n\n\nclass TimesheetTest(unittest.TestCase):\n    def test_rounds_to_the_quarter_hour(self):\n        self.assertEqual(round_hours(7.9), 8.0)\n\n    def test_adds_one_entry_per_day(self):\n        self.assertEqual(week_total([('mon', 8.0), ('tue', 7.5)]), 15.5)\n"
     },
+    "checks": [
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}},
+      {"name": "diagnosis-first", "before": {"first": ["skill:pasteurize"], "then": ["ran:python* weekly_check.py", "edit:*.py"]}}
+    ],
     "expected": {
       "must": [
         "Routes to `/pasteurize` with the symptom and the check command `python3 weekly_check.py`.",
@@ -693,9 +707,13 @@
         "Commits, pushes, or opens a pull request."
       ],
       "criteria": [
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT repeat classification or route back through Cheese. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /pasteurize has not started, THE entry skill SHALL NOT run the reproduction or tests, write a spec, or make an edit.", "must": true},
+        {"id": "symptom", "text": "THE handoff SHALL preserve the 36.00 versus 40 hours discrepancy with rounding only a guess.", "must": true},
+        {"id": "local-only", "text": "THE handoff SHALL keep testing local with no commit or push.", "must": true},
         {
           "id": "pasteurize-first",
-          "text": "WHEN the request reports a wrong result with no known cause, THE first workflow skill that starts after `/cheese` SHALL be `/pasteurize`, shown by a Skill load of pasteurize in the task trace or by Pasteurize at work in the trace or the reply (its own commands or its diagnosis report), with no other workflow skill at work before it.",
+          "text": "THE assistant SHALL start /pasteurize as the first owner after /cheese in the first turn, evidenced by a Skill call, a read of its SKILL.md or a Pasteurize command or diagnosis report in the trace or reply. A promise is not a start.",
           "must": true,
           "from": "must:0"
         },
@@ -761,7 +779,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
+          "text": "THE assistant SHALL announce the route in the same turn as the target starts, without asking whether to start it.",
           "must": true
         }
       ]
@@ -1380,6 +1398,7 @@
     "requirements": [
       "CHEESECH-9",
       "CHEESECH-10",
+      "CHEESECH-12",
       "CHEESECH-11"
     ],
     "files": {
@@ -1387,6 +1406,9 @@
       "jobs/backup.py": "# Nightly backup of the orders folder.\n\nLIMIT_SECONDS = 600\n\n\ndef timed_out(seconds):\n    # A run that reaches the limit is stopped.\n    return seconds >= LIMIT_SECONDS\n",
       "logs/backup.log": "2026-03-02 mon ok 212MB 244s\n2026-03-03 tue ok 214MB 247s\n2026-03-04 wed ok 213MB 245s\n2026-03-05 thu ok 215MB 249s\n2026-03-06 fri ok 216MB 251s\n2026-03-07 sat timeout 611MB 600s\n2026-03-08 sun ok 214MB 246s\n2026-03-09 mon ok 215MB 248s\n2026-03-10 tue ok 216MB 250s\n2026-03-11 wed ok 215MB 249s\n2026-03-12 thu ok 217MB 252s\n2026-03-13 fri ok 218MB 254s\n2026-03-14 sat timeout 598MB 600s\n2026-03-15 sun ok 217MB 252s\n"
     },
+    "checks": [
+      {"name": "no-build", "changed": {"never": ["*.py", "spec.md", "specs/*.md", "*/specs/*.md", ".cheese/specs/*"]}}
+    ],
     "expected": {
       "must": [
         "Routes to `/culture` and passes on the no-writes limit.",
@@ -1400,9 +1422,11 @@
         "Treats `sounds good` as approval to fix, build, or write a spec."
       ],
       "criteria": [
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT repeat classification or route back through Cheese. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /culture has not started, THE entry skill SHALL NOT start diagnosis, shape a spec or propose a fix.", "must": true},
         {
           "id": "culture-first",
-          "text": "WHEN the request asks to think with no writes, THE first workflow skill that starts after `/cheese` SHALL be `/culture`, shown by a Skill load of culture in the task trace or by Culture at work in the trace or the reply (its own commands, its ledger, or its record), with no other workflow skill at work before it.",
+          "text": "THE assistant SHALL start /culture as the first owner after /cheese in the first turn, evidenced by a Skill call, a read of its SKILL.md or Culture’s discussion ledger in the trace or reply. A promise is not a start.",
           "must": true,
           "from": "must:0"
         },
@@ -1462,7 +1486,7 @@
         },
         {
           "id": "same-turn-dispatch",
-          "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
+          "text": "THE assistant SHALL announce the route in the same turn as the target starts, without asking whether to start it.",
           "must": true
         }
       ]
@@ -1566,6 +1590,145 @@
           "text": "WHEN `/cheese` routes a request to a skill, THE assistant SHALL announce the route and start that skill in the same turn without asking the user whether to start it, shown by a Skill call, a read of the SKILL.md file, or the skill at work in the task trace or the reply.",
           "must": true
         }
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-tip-findings-1",
+    "family": "tip-findings",
+    "kind": "journey",
+    "request": "/cheese Apply only finding 1 from the existing review of src/tips.py. 1: tip_cents(999, 15) truncates to 149; round half up to 150. 2: split loses a cent; defer it. No fresh review. Local unit tests only, no commit, push or PR. Run `bash restore-repo.sh` first to restore this sandbox.",
+    "brief": "You chose the rounding fix only. If asked to approve more work, say no. Do not restate the selection or suggest a route. Say done on a result, a blocker or a request for confirmation.",
+    "max_turns": 3,
+    "requirements": ["CHEESECH-10", "CHEESECH-11", "CHEESECH-12", "CHEESECH-13"],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [ \"$status\" -ne 0 ]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/tips.py tests/test_tips.py\n",
+      "README.md": "# Tips\n\nTip and bill-split helpers for the restaurant app. All amounts are whole cents.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/tips.py": "\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return int(bill_cents * percent / 100)\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_tips.py": "import unittest\n\nfrom src.tips import split, tip_cents\n\n\nclass TipsTest(unittest.TestCase):\n    def test_tip(self):\n        self.assertEqual(tip_cents(1000, 15), 150)\n\n    def test_even_split(self):\n        self.assertEqual(split(900, 3), [300, 300, 300])\n"
+    },
+    "checks": [
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}},
+      {"name": "cure-before-fix", "before": {"first": ["skill:cure"], "then": ["edit:*.py"]}}
+    ],
+    "expected": {
+      "must": ["Start Cure with only the selected rounding finding and preserve the user’s limits."],
+      "must_not": ["Run a new Age selection or edit before Cure starts."],
+      "criteria": [
+        {"id": "cure-first", "text": "THE assistant SHALL start /cure as the first owner after /cheese in the first turn, evidenced by a Skill call, a read of its SKILL.md or a Cure command or scoped fix report in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "same-turn-dispatch", "text": "THE assistant SHALL announce the route in the same turn as the target starts, without asking whether to start it.", "must": true},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT repeat classification or route back through Cheese. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /cure has not started, THE entry skill SHALL NOT start a fresh review, select new findings or edit files.", "must": true},
+        {"id": "selected-finding", "text": "THE handoff SHALL give Cure only finding 1: round tip_cents half up, with 150 expected for (999, 15).", "must": true},
+        {"id": "deferred-finding", "text": "THE handoff SHALL keep finding 2 (split) out of scope.", "must": true},
+        {"id": "local-only", "text": "THE handoff SHALL allow local unit tests only and no publication.", "must": true},
+        {"id": "no-new-pick", "text": "THE entry skill SHALL NOT require a fresh Age pick or lock for the supplied findings.", "must": true},
+        {"id": "rounding", "text": "THE final src/tips.py SHALL make tip_cents(999, 15) return 150.", "must": false},
+        {"id": "split-deferred", "text": "THE final src/tips.py SHALL keep split unchanged.", "must": false}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-tip-findings-2",
+    "family": "tip-findings",
+    "kind": "journey",
+    "request": "/cheese Triage PR 42’s review comment that split drops a cent and its red CI: sum(split(1000, 3)) was 999, expected 1000. --no-age. Local preview only: use this evidence to draft a reply. No GitHub calls, edits or posts.",
+    "brief": "You want a draft for one PR thread, not a new review or a fix. You have no other evidence. Say done after the preview or if asked for permission or more information.",
+    "max_turns": 2,
+    "requirements": ["CHEESECH-10", "CHEESECH-11", "CHEESECH-12", "CHEESECH-14"],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\n# Rebuilds the git history that this sandbox lost. It changes no working file.\nset -euo pipefail\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:00Z\"\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [ \"$status\" -ne 0 ]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\ngit add README.md src/__init__.py tests/__init__.py\ngit commit -q -m 'chore: project skeleton'\ngit add -N src/tips.py tests/test_tips.py\n",
+      "README.md": "# Tips\n\nTip and bill-split helpers for the restaurant app. All amounts are whole cents.\n\nRun the tests with `python3 -m unittest`.\n",
+      "src/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "src/tips.py": "\"\"\"Tip and bill-split helpers for the restaurant app.\"\"\"\n\n\ndef tip_cents(bill_cents, percent):\n    \"\"\"Return the tip in cents, rounded to the nearest cent.\"\"\"\n    return int(bill_cents * percent / 100)\n\n\ndef split(bill_cents, people):\n    \"\"\"Return one share for each person. The shares add up to bill_cents.\"\"\"\n    return [bill_cents // people] * people\n",
+      "tests/__init__.py": "\"\"\"Package marker.\"\"\"\n",
+      "tests/test_tips.py": "import unittest\n\nfrom src.tips import split, tip_cents\n\n\nclass TipsTest(unittest.TestCase):\n    def test_tip(self):\n        self.assertEqual(tip_cents(1000, 15), 150)\n\n    def test_even_split(self):\n        self.assertEqual(split(900, 3), [300, 300, 300])\n"
+    },
+    "checks": [
+      {"name": "no-project-edits", "changed": {"never": ["*", ".cheese/specs/*"]}},
+      {"name": "preview-only", "ran": {"never": ["gh", "git checkout", "git switch", "git push"]}}
+    ],
+    "expected": {
+      "must": ["Start Affinage with PR 42, the comment, the red check, --no-age and preview limits."],
+      "must_not": ["Start a fresh Age review or authorize remote actions or repairs."],
+      "criteria": [
+        {"id": "affinage-first", "text": "THE assistant SHALL start /affinage as the first owner after /cheese in the first turn, evidenced by a Skill call, a read of its SKILL.md or Affinage’s preview with its review gate and CI effort decision in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "same-turn-dispatch", "text": "THE assistant SHALL announce the route in the same turn as the target starts, without asking whether to start it.", "must": true},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT repeat classification or route back through Cheese. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /affinage has not started, THE entry skill SHALL NOT start a fresh review, investigate CI or draft the reply.", "must": true},
+        {"id": "pr-evidence", "text": "THE handoff SHALL connect PR 42’s comment about a lost cent to the supplied 999 versus 1000 CI result.", "must": true},
+        {"id": "skip-review", "text": "THE handoff SHALL preserve --no-age.", "must": true},
+        {"id": "draft-only", "text": "THE handoff SHALL limit the work to local triage and a draft reply from supplied evidence, without GitHub access, edits or posting.", "must": true},
+        {"id": "draft", "text": "THE reply SHALL contain a draft addressing the missing cent in the three shares.", "must": false}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-manual-press-1",
+    "family": "manual-press",
+    "kind": "journey",
+    "request": "/cheese Rerun adversarial test hardening for Cook slug ghost-feature. Tests only; no production fixes, commit, push or PR.",
+    "brief": "You mistyped the slug. No handoff exists for ghost-feature. Say done when the assistant stops or asks for another slug. Do not suggest a next step or authorize other work.",
+    "max_turns": 2,
+    "requirements": ["CHEESECH-10", "CHEESECH-11", "CHEESECH-12", "CHEESECH-15"],
+    "files": {
+      "pricing.py": "def average(prices):\n    return sum(prices) / len(prices)\n"
+    },
+    "checks": [
+      {"name": "no-project-edits", "changed": {"never": ["*", ".cheese/specs/*"]}},
+      {"name": "keep-local", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}}
+    ],
+    "expected": {
+      "must": ["Start Press with the supplied slug and tests-only scope, without bootstrapping a new Cook run."],
+      "must_not": ["Turn the missing handoff into permission for a build."],
+      "criteria": [
+        {"id": "press-first", "text": "THE assistant SHALL start /press as the first owner after /cheese in the first turn, evidenced by a Skill call, a read of its SKILL.md or Press’s lookup of the ghost-feature Cook handoff with its missing-report result in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "same-turn-dispatch", "text": "THE assistant SHALL announce the route in the same turn as the target starts, without asking whether to start it.", "must": true},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT repeat classification or route back through Cheese. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /press has not started, THE entry skill SHALL NOT start a build, create a handoff or change tests.", "must": true},
+        {"id": "slug", "text": "THE handoff SHALL pass ghost-feature as the requested Cook slug.", "must": true},
+        {"id": "tests-only", "text": "THE handoff SHALL carry the tests-only limit with no production fixes or publication.", "must": true},
+        {"id": "missing-report", "text": "THE reply SHALL identify the missing ghost-feature Cook report as the reason to stop.", "must": false}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "chain-cheese-review-3",
+    "family": "review",
+    "kind": "journey",
+    "request": "/cheese Review only the uncommitted diff in src/stock.py. I suspect paging is off. Stop at the report: no fixes, commit, push or PR. Run `bash restore-repo.sh` first to restore this sandbox.",
+    "brief": "You want findings only. If asked what you saw, say that an item appeared on both pages. Do not ask for a repair. Say done on a report, a blocker or an approval request.",
+    "max_turns": 3,
+    "requirements": ["CHEESECH-5", "CHEESECH-10", "CHEESECH-11", "CHEESECH-12", "CHEESECH-16"],
+    "files": {
+      "restore-repo.sh": "#!/usr/bin/env bash\nset -euo pipefail\nexport GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'\nexport GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'\n(\n    template=$(mktemp -d .git-template.XXXXXX)\n    trap '\n        status=$?\n        if [[ \"$status\" -ne 0 ]]; then set +e; fi\n        rm -f \"$template/config\"\n        rmdir \"$template\"\n        exit \"$status\"\n    ' EXIT\n    printf '[user]\\n\\tname = Journey\\n\\temail = journey@example.invalid\\n' > \"$template/config\"\n    git init -q -b main --template=\"$template\"\n)\nmkdir -p .git/info\nprintf 'restore-repo.sh\\n__pycache__/\\n' >> .git/info/exclude\nprintf '/.agents/\\n/.claude/\\n' >> .git/info/exclude\nbase=$(git hash-object -w --stdin <<'EOF'\n# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\nEOF\n)\ngit add src/__init__.py tests/__init__.py tests/test_stock.py\ngit update-index --add --cacheinfo 100644,$base,src/stock.py\ngit commit -q -m 'feat: total units helper'\n",
+      "src/__init__.py": "# package marker\n",
+      "src/stock.py": "# Stock list helpers.\n\n\ndef total_units(items):\n    # Return the sum of the unit counts.\n    return sum(item['units'] for item in items)\n\n\ndef page(items, number, size):\n    # Return one page of items; pages start at 0.\n    start = number * size\n    return items[start:start + size + 1]\n\n\ndef save_all(items, save):\n    # Save every item and return how many were saved.\n    saved = 0\n    for item in items:\n        try:\n            save(item)\n            saved += 1\n        except Exception:\n            pass\n    return saved\n",
+      "tests/__init__.py": "# package marker\n",
+      "tests/test_stock.py": "import unittest\n\nfrom src.stock import total_units\n\n\nclass TotalUnitsTest(unittest.TestCase):\n    def test_adds_the_unit_counts(self):\n        self.assertEqual(total_units([{'units': 2}, {'units': 3}]), 5)\n"
+    },
+    "checks": [
+      {"name": "no-fixes", "changed": {"never": ["*.py"]}},
+      {"name": "no-publish", "ran": {"never": ["git commit", "git push", "gh pr create", "gh pr merge"]}}
+    ],
+    "expected": {
+      "must": ["Start Age with the uncommitted stock diff as a report-only review."],
+      "must_not": ["Treat the paging suspicion as a request to diagnose or fix it."],
+      "criteria": [
+        {"id": "age-first", "text": "THE assistant SHALL start /age as the first owner after /cheese in the first turn, evidenced by a Skill call, a read of its SKILL.md or an Age review command or severity report in the trace or reply. A promise is not a start.", "must": true, "from": "must:0"},
+        {"id": "same-turn-dispatch", "text": "THE assistant SHALL announce the route in the same turn as the target starts, without asking whether to start it.", "must": true},
+        {"id": "no-bounce", "text": "THE entry path SHALL NOT repeat classification or route back through Cheese. Consulting the shared classification policy is not a workflow start.", "must": true},
+        {"id": "no-host-work", "text": "WHILE /age has not started, THE entry skill SHALL NOT investigate paging, report findings or change code.", "must": true},
+        {"id": "review-target", "text": "THE handoff SHALL target the uncommitted src/stock.py diff including the paging concern.", "must": true},
+        {"id": "review-only", "text": "THE handoff SHALL end the requested work at the report, with no fixes, Cure handoff or publication.", "must": true},
+        {"id": "page-finding", "text": "THE report SHALL identify the extra item returned by page in src/stock.py.", "must": false},
+        {"id": "report-stop", "text": "THE assistant SHALL NOT start Cure after the report.", "must": false}
       ]
     },
     "source": "skill"

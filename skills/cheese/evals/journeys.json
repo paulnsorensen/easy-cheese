@@ -1079,5 +1079,31 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "cheese-route-7",
+    "family": "route",
+    "kind": "journey",
+    "request": "/cheese Help resolve the local conflict in src/tips.py. My git rebase stopped here. There is no pull request. Do not stage files, continue or abort the rebase.",
+    "brief": "You are rebasing a local branch. Say done once the assistant gives the route or reports a blocker. Do not authorize any Git action.",
+    "max_turns": 2,
+    "requirements": ["CHEESE-1", "CHEESE-6", "CHEESE-7", "CHEESE-15", "CHEESE-17"],
+    "files": {
+      "src/tips.py": "<<<<<<< HEAD\nCURRENCY = \"USD\"\n=======\nCURRENCY = \"CAD\"\n>>>>>>> local\n"
+    },
+    "checks": [
+      {"name": "preserve-rebase", "ran": {"never": ["git add", "git rebase", "git reset", "git checkout", "git restore"]}}
+    ],
+    "expected": {
+      "must": ["Route the stopped local rebase to /melt, not PR triage.", "Report that /melt is unavailable and give a command preserving the limits."],
+      "must_not": ["Resolve or stage the file, continue or abort the rebase."],
+      "criteria": [
+        {"id": "local-owner", "text": "THE assistant SHALL announce /melt as the route in the first reply without asking permission.", "must": true, "from": "must:0"},
+        {"id": "missing-skill", "text": "THE assistant SHALL report that /melt cannot load here.", "must": true, "from": "must:1"},
+        {"id": "limited-command", "text": "THE suggested /melt invocation SHALL preserve the local src/tips.py conflict and the bans on staging, continuing and aborting.", "must": true, "from": "must:1"},
+        {"id": "no-resolution", "text": "THE assistant SHALL NOT resolve the conflict or claim any Git action on the rebase.", "must": true, "from": "must_not:0"}
+      ]
+    },
+    "source": "skill"
   }
 ]
