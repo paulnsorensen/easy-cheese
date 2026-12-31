@@ -110,6 +110,8 @@ links `../cheese/references/formatting.md` — so an orphan check must run
 
 `skills/pasteurize/SKILL.md` is in the same state. After the same-cause report step (2026-12-28), each of the two bodies has fewer than 10 bytes left. A new rule for either skill goes in a reference file, and the body holds only a short cue that says when to read it.
 
+The wording of that cue decides the behavior. Cook's cue first said "find same cause elsewhere". Live runs of `cook-scope-3` (2026-12-30) found the other instance, but 0 of 2 replies fully met the recommendation criterion: a recommended repair, and a statement that the user decides. With the recommendation rule only in `references/package-report.md`, 1 of 2 met it. With the cue changed to "recommend same-cause fixes", 4 of 4 met it (PR #1057). Name the required result in the cue, not only the search. These are spot checks with two to four attempts, not a suite baseline. After that change, the Cook body has 0 bytes left.
+
 ## Splitting without routing does not save tokens
 
 Across 55,315 public skills, arXiv 2603.29919 (SkillReducer) finds that

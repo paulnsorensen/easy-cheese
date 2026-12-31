@@ -107,7 +107,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work or `next: mold`.
 6. **Hand off** — Run the named gate this turn and read all output. Only then write `status: ok`, including in the report file.
    For behavior work, run project tests after Press and cleanup. Rerun after any edit to code, tests or temporary helpers.
-   Finalize the report (bug fix: find same cause elsewhere) and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
+   Finalize the report (bug fix: recommend same-cause fixes) and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
    For behavior work, name the saved test, what it caught, the Press attack and its observed result.
    Disclose inline Press: same context, no fresh worker or independent review.
 
