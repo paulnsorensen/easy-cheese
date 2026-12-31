@@ -45,7 +45,7 @@ An adjudication brief checks the disputed question against primary evidence, inc
 
 Emit full finding rows in the form in `dimensions.md`. Add `also-relevant-to: [<dimension>, ...]` when another rubric may apply. Cite evidence and counterevidence; do not infer authorship.
 Pass each candidate with a nameable failure scenario or concrete design cost to the parent.
-When a check rules out the suspected defect, return the decisive evidence and its limits. Do not claim safety without evidence.
+When a check rules out the suspected defect, return the decisive evidence and its limits. Do not state that a changed behavior is clean unless you can show the evidence.
 If you cannot show that it is safe, and you can name neither a failure scenario nor a concrete design cost, add an `Open questions` list after the finding rows, with one item per question.
 Give each item its `path:line` and the missing evidence.
 A candidate with a nameable failure scenario or a concrete design cost stays a finding row, with `confidence: speculating` when needed. An open question never replaces it.
