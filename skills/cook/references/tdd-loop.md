@@ -87,6 +87,7 @@ A risk flag identifies one of these categories:
 - schema/migration/protocol/public-API change
 - production-destructive ops
 - weak integration coverage around a global invariant
+- change that crosses a real boundary, such as a packaged command, another process, a network service, or Git/GitHub (ordinary reads and writes of local files do not count)
 
 **Who runs it.**
 
