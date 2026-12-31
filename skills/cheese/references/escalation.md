@@ -1,31 +1,35 @@
 # Escalation tiers and the spec-discovery check
 
-Read this file before you dispatch a `cook` intent.
-It defines the three escalation tiers and the tier-1 specification discovery check.
-A `mold` intent skips these tiers. Dispatch it to `/mold`'s user mode.
+This is `/cheese` preparation for a `cook` intent. A `mold` intent skips these tiers and goes to user mode.
+
+## Before the tiers
+
+1. Honor typed continuations. For a named spec, skip discovery and never write another.
+   Pass a selected standalone spec by path. Full or planned work requires the ready result below.
+2. For a selected build, send Cook the decisions, exclusions, amendment and approval.
+   Cook has Mold complete and validate missing inputs silently, even on leverage. Never restart discovery or approval.
+3. For fresh standalone work, use Cook's [clarity check](../../cook/SKILL.md#standalone-fast-path).
+   Use tier 1 on a pass, tier 2 if evidence could settle eligibility.
+   Otherwise keep the build with Cook for Mold preparation. With no clear plan, Mold recommends one and waits once.
 
 ## Escalation tiers
 
-For a `cook` intent, `/cheese` runs Cook's fast-path check and uses three escalation tiers:
-
-**Tier 1: clear.** Run the specification discovery check.
-When one specification matches, route it by the discovery result rules below.
+**Tier 1: eligible small change.** Run the specification discovery check. Stop here for a match handled below.
 Otherwise, check the leverage triggers in `routing-policy.md`.
-A fired trigger dispatches `/mold`'s user mode with the trigger ids in the handoff packet; tier 1 never mints a mini-specification for it.
+If new evidence reveals a trigger, pass its id to Mold in user mode for the open design; tier 1 never mints a mini-specification for it.
 When zero triggers fire, invoke `/mold`'s agent mode to write a mini-specification.
 `/mold` owns that write target and resolves it through `artifact-path specs <slug>`.
 Never name a literal specification path for `/mold`.
 `/mold` returns the spec and any choices that it decided and shows. Announce its path and those choices, then dispatch `/cook --auto --spec <spec-path>` in the same turn.
 The user's request for this small change is the approval, so ask no Cook question. With `--safe`, show the gate first.
-Tier 1 is standalone work with no finalize step. The coherence self-check in [`../../mold/references/handshake.md`](../../mold/references/handshake.md) and Cook's spec-hold refusal still apply.
-Bound curd work belongs to `/mold`'s Full path.
+The [coherence check](../../mold/references/handshake.md) and Cook's spec-hold refusal still apply.
+
+**Full or planned scope** requires Mold finalize, unlike standalone work. Stop on holds or a result that is not ready.
 Dispatch the exact `command` that finalize prints.
 It has the form `/cook --auto --result <result-path>`.
 Do not rebuild it from the spec path or a bare slug.
-When the input names a specification path, use it directly.
-Do not scan or write another specification.
 
-**Tier 2: borderline.** Invoke `/culture` or `/briesearch` internally to get the missing context.
+**Tier 2: missing evidence.** Use `/culture` or `/briesearch` internally once for the specific gap.
 
 Before a `/briesearch` call, allocate the parent mini-specification slug.
 Derive that slug from the request, and pass it with the question.
@@ -35,13 +39,11 @@ An internal call never asks the user a question.
 It returns `needs_input` with the open question instead.
 Tier 3 owns every user question on this path.
 
-Repeat cook's fast-path check.
-When all checks pass, continue with tier 1.
-Otherwise, continue with tier 3.
+Recheck with that evidence. Use tier 1 only on a pass.
+If preparation is needed, follow the pre-tier rules without repeating tier 2.
 
-**Tier 3: still borderline.** Ask one targeted host-routed question that closes the failed check.
-Classify the answer again.
-This question is the only user prompt in the default autonomous path.
+**Tier 3: unresolved choice.** Ask one targeted host-routed question only if the answer changes what to do.
+Apply the answer to the original request. Do not ask whether to start a known route.
 
 `--safe` does not skip escalation.
 For `--safe`, it inserts a handoff gate before the final dispatch.
@@ -57,15 +59,10 @@ Specifications use the durable XDG corpus from `default_root_for_phase("specs")`
   Report once that matching uses names instead of semantics.
   This preserves slug deduplication without hallouminate.
 
-Act on the result, do not guess:
+Reuse only a current specification that matches the requested scope and decisions. Discovery cannot select a plan or clear a hold.
 
-1. **One clear match (high confidence)** — surface the resolved specification path in one line.
-   A Full or planned match goes to `/mold` finalize and its printed `--result` command.
-   Any other match dispatches `/cook --auto --spec <resolved-spec-path>` (Cook applies its spec-hold refusal first).
-   Do not write a duplicate.
+1. **One clear match** — surface its path. For Full or planned work, finalize only the selected scope; send unselected work for Mold preparation.
+   For a matching standalone change, dispatch `/cook --auto --spec <resolved-spec-path>` subject to Cook's holds. Do not write a duplicate.
 2. **Multiple plausible matches or one weak match** — under `--safe`, let the user select a candidate.
-   Without `--safe`, ignore the weak match and fall through to the tier-1 leverage check above. A fired trigger still dispatches `/mold`'s user mode; only zero fired triggers mint a new mini-specification.
-
-Skip silently when no specification exists yet.
-Also skip silently when the user already named a specification path.
-That named path is authoritative.
+   Otherwise ignore the weak match. Return to tier 1's leverage check: only zero fired triggers mint a new mini-specification.
+3. **No specification** — continue silently with that same check.

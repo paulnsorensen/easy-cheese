@@ -1,8 +1,6 @@
 # Coherence self-check
 
-Run these questions before dispatch.
-If any answer is `no`, change the decision to `clarify` or `research`.
-See Failure handling for the result.
+Check the [entry decision](classification.md) before dispatch. Do not turn missing preparation into a different request.
 
 ## Pre-dispatch checklist
 
@@ -12,28 +10,26 @@ See Failure handling for the result.
    - Spec path under `.cheese/specs/<slug>.md` resolves through a bounded file read per [`code-intelligence-routing.md`](code-intelligence-routing.md).
    - Press / age / cure report path resolves when the input names a slug.
    - PR / issue reference has a well-formed number or URL. The router does not fetch it.
-   - If a path or slug is named but missing → `clarify`, ask whether to create or pick a different target.
+   - A required source is missing → `clarify` which source to use. Never create or substitute one by default.
 
 2. **Is the routing reason a signal, not a guess?**
    - The announced reason cites a concrete signal: file extension, path prefix, verb, presence of a stack trace, PR URL.
    - If the reason reads like "feels like a cook task" with no anchor → downgrade to `clarify`.
 
-3. **Does the input contain conflicting verbs?**
-   - "Review and ship" without specifying review-then-fix vs review-only → `clarify`.
-   - "Design and implement" with no spec → prefer `mold` over `cook`, but ask once if scope is unclear.
+3. **Do the actions fit together?**
+   - Preserve explicit order and limits. “Design and implement” starts with Mold if the design is open.
+   - Ask only if different readings change the action, such as whether “review and ship” includes fixes.
 
-4. **Is recent context contradicting the new signal?**
-   - User just finished `/cure` and now drops a path → likely `age --scope`, not a fresh `cook`.
-   - User is mid-`/mold` and pastes a stack trace → likely a Diagnose detour inside `/mold`, not a re-route.
-   - When in doubt, surface the contradiction in the announce block — and, under `--safe`, in the dispatch gate.
+4. **Is this an entry request?**
+   A trace during Mold Diagnose or a correction from Press is phase work, not a new route.
+   A new request can change direction; keep any limits it does not lift.
 
-5. **Does the chosen target's invariants hold?**
-   - Route to user-facing `/culture` for a no-write or think-it-through request, or a vague idea with no settled part (see `classification.md` § rubber-duck). Missing acceptance criteria alone do not turn a fix or diagnosis request into a discussion. Otherwise Culture is the agent's silent thinking pass.
-   - `/cook` needs the standalone fast-path checks to all pass. If one is borderline and no leverage trigger fires, use a tier-1 mini-spec. Route to `/mold` only when a trigger fires.
+5. **Does the target have what it needs?**
+   - Keep the selected plan, amendment and exclusions through Cook preparation. A failed shortcut neither revokes nor supplies approval.
    - `/age` needs a review source. A pull request, a branch, a commit reference, a range, or a path scope is a valid source.
      Let `/age` validate that source.
      Ask `clarify` first only when the input names no source at all.
-   - `/cure` needs a finding list — if no `.cheese/age/<slug>.md` and no pasted findings, route to `/age` first.
+   - `/cure` needs existing findings. Ask for a missing report or list; do not order a new review.
    - `/plate` commit-only work must not ask about pull request topology.
      A new pull request honors an explicit choice.
      It infers one change only for an obviously cohesive review unit.

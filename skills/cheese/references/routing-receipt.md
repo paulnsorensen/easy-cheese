@@ -1,6 +1,6 @@
 # Fast path, probe budget, and routing receipt
 
-`/cheese` classifies input and hands work to one skill. The routing receipt marks where routing ends. The probe budget keeps routing short.
+Only `/cheese` emits this receipt. A named skill reading the [entry policy](classification.md) does not start a router run.
 
 ## The routing receipt
 
@@ -13,7 +13,7 @@ route: intent=<intent> target=<skill> path=<fast|escalated> probes=<n>
 | Field | Value |
 | --- | --- |
 | `intent` | The intent shape from `classification.md`, such as `cook`, `mold`, `debug`, `age`, `research`, `rubber-duck`, `plate`, or `clarify`. |
-| `target` | The dispatched skill without arguments, such as `cook`. Use `clarify` when a question replaces dispatch. |
+| `target` | Selected owner without arguments, e.g. `pasteurize` for `debug`. Use `github` for read-only inspection, the validated next skill on resume, or `clarify` when a question replaces dispatch. |
 | `path` | Use `fast` when the route spent zero evidence probes. Otherwise, use `escalated`. |
 | `probes` | The number of evidence probes used for this route. |
 
@@ -41,23 +41,24 @@ Exceeding three is a routing signal. Escalate to `/culture` or `/briesearch` in 
 
 ## The fast path
 
-Classify and dispatch with **zero** probes for these inputs:
+Routing speed says nothing about approval, Cook eligibility or permission to bypass a gate.
+Classify and dispatch with **zero** probes when the message and context suffice:
 
-- **An explicit skill command** that the user names, such as `/age`, `/cook <path>`, or `/plate`. The user already selected the route.
-- **A resolvable durable pointer**, such as a spec path, note path, work ID, or slug. The target validates this pointer.
+- **An explicit skill command** with a clear outcome. Use the outcome even if the command names the wrong owner.
+- **A resolvable durable pointer** with a clear action. The target validates it. Never skip resume resolution.
 - **A bounded implementation request** that passes Cook's standalone fast-path check from the message text.
   `/cook` owns that check at [`../../cook/SKILL.md`](../../cook/SKILL.md) section Standalone fast-path.
   Do not restate the check here.
 
-On the fast path, use no repository exploration, task graph, wiki grounding, or clarifying question.
+On the fast path, use no repository exploration, task graph or wiki grounding. Ask nothing about a clear route.
 Skip the wiki-grounding step and the bounded artifact read of `coherence-check.md`.
 A route that runs either probe is not a fast route.
 Count each probe and print `path=escalated` instead.
 Never print `probes=0` for a route that read a file or grounded the wiki.
 Print the receipt with `path=fast probes=0`.
-Then dispatch.
+Then dispatch if allowed. A question that needs no probes also reports zero, with `target=clarify`.
 
-- **Everything else is `escalated`, and stays escalated.** Route every other input through escalation.
-- **Genuinely ambiguous input still gets `/culture` reasoning.** Run `/culture` before dispatch.
-- **Never removes a tier from unclear ones.** Keep every tier for unclear input.
-- **Never adds an approval step to a route that was already unambiguous.** Do not add approval to a clear route.
+- **Everything else is `escalated`, and stays escalated.** Once a probe runs, count it even if it resolves the route immediately.
+- **Genuinely ambiguous input still gets `/culture` reasoning.** Keep it silent.
+- **Never removes a tier from unclear ones.** Keep applicable escalation and clarification.
+- **Never adds an approval step to a route that was already unambiguous.** Preserve existing gates.

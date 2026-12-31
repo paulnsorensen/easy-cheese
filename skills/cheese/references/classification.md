@@ -1,119 +1,67 @@
-# Classification reference
+# Entry intent: choose the owner
 
-Intent shapes for `/cheese`, with the signals that drive each one and the disambiguation rules that resolve ambiguity.
+Use this read-only policy for `/cheese` and for a **new user request** that does not clearly fit the named skill.
+A clear fit stays direct. On a mismatch, consult this file once, not the router.
+Classify the requested outcome from the whole message and available evidence, not the slash command alone.
 
-## Clarity check (implementation intents)
-
-For a `cook` intent, classification feeds Cook's fast-path check.
-This check drives the three-tier escalation in `skills/cheese/SKILL.md`.
-A `mold` intent skips this check and reaches `/mold`'s user mode.
-
-Use `clarify` only for the tier-3 path.
-Use it when the fast-path check fails before and after tier 2.
-Also use it when intent confidence stays below `medium` after the silent Culture pass.
-
-Every other intent bypasses the clarity check and dispatches directly.
-The `ultracook` compatibility invocation resolves to `/cook` without the clarity check.
-A `prototype` intent also bypasses the clarity check, because its loop settles the shape with the user.
+- Name the owner and deciding signal. When gates allow, dispatch **this turn**, not just a suggestion.
+  One redirect only: the receiver starts its own procedure, never sends the request back for routing.
+  If unavailable, say so, give the invocation and stop. Do not do its work.
+- Pass the original request, scope, decisions, exclusions, amendments, evidence, context and validated handoff unchanged in meaning.
+  Carry approval (or its absence), flags and limits, including `--safe`, review-only and publication stops.
+  Preserve flag meanings, not just spellings. Never infer consent, invent a chained caller or grant new permissions.
+- Entry routing does not replace preparation, validation, safety gates, stops or typed phase transitions.
+  Do not reclassify active work: internal Culture reasoning, Mold Diagnose, sidechain research, worker or taste-test assignments, Press corrections and re-review stay with their callers.
+  Only `/cheese` runs the router flow and emits its receipt.
 
 ## Shape index
 
-| Intent | Pre-step | Target |
+| Intent | Requested outcome | Target |
 | --- | --- | --- |
-| clarify | one host-routed question | re-enter `/cheese` |
-| research | — | `/briesearch` |
-| rubber-duck | — | `/culture` (no-writes opt-out, think-it-through ask, or a vague idea with no settled part) |
-| mold | optional `/briesearch` | `/mold` → `/cook` |
-| cook | — | `/cook --auto` (default — runs Cook's Press loop, then propagates through `/age → /cure → /plate`) |
-| prototype | — | `/cook --prototype` (steered loop; stabilize resumes the normal chain) |
-| debug | — | `/pasteurize --auto` (default) → `/cook --auto` |
+| rubber-duck | Talk it through, no-write discussion, or vague idea with no settled part | `/culture` |
+| research | Gather or compare evidence from docs, web, repositories or local code | `/briesearch` |
+| mold | Write a spec or design; settle an open high-leverage design | `/mold` |
+| cook | Implement a known fix, feature or selected plan | `/cook` |
+| prototype | Build a rough version and iterate | `/cook --prototype` |
+| debug | Diagnose a failure or fix a bug whose cause is unknown | `/pasteurize` |
 | affinage | — | `/affinage` |
-| age | — | `/age` |
-| age-then-cure | — | `/age` → `/cure` |
-| ultracook (retired) | — | `/cook` (compatibility redirect) |
-| plate | — | `/plate` |
+| melt | Resolve active local Git conflicts, e.g. during rebase or cherry-pick | `/melt` |
+| age | Fresh review | `/age` |
+| age-then-cure | Fresh review **and** fixes | `/age` first |
+| cure | Apply existing findings | `/cure` |
+| press | Manually harden tests or rerun adversarial testing | `/press` (tests only) |
+| plate | Commit, publish, open/update a PR or manage a PR stack | `/plate` |
+| inspect | Read PR or stack status, checks or metadata only | Read-only GitHub capability (e.g. `gh`), not publication |
+| hard-cheese | Check the author's understanding; `/cheese --hard` alone | `/hard-cheese` |
+| wheypoint | Save a checkpoint or handoff | `/wheypoint` |
+| continue | Resume a saved handoff | [Resolver and integrity gates](continue-resume.md), then validated next phase |
+| ultracook (retired) | Compatibility invocation | `/cook` |
+| clarify | Missing or conflicting evidence prevents a choice | One targeted question |
 
-## Signal table
+For PR actions, check Affinage before defaulting to review.
+A pipeline's `--hard` travels to Plate; it does not start a standalone quiz.
+Resume is not a request to write another note. Do not infer a next phase or change a typed handoff.
 
-### clarify
+### rubber-duck (`/culture`) or research (`/briesearch`)
 
-Use when classification confidence falls below `medium`, or critical facts are missing.
+“Help me think through these bugs” is discussion. With “just talk” or “no writes”, do not build, fix, write a spec or offer a trial.
+A vague idea stays with Culture even on leverage. Do not offer a spec or mini-spec until a part is settled.
+A specific evidence question (“is this library maintained?”) goes to Briesearch even without the word “research”.
+An internal lookup (`invocation: sidechain`) returns to its caller; it is not a new research request.
 
-| Signal | Example |
-| --- | --- |
-| `$ARGUMENTS` is empty or a single word | `/cheese`, `/cheese help` |
-| Pronoun-only reference with no recent context | "fix it", "review that" |
-| Two strong but conflicting signals | spec path **and** PR url in one prompt |
-| Mentioned file/spec/slug does not exist | path that fails a bounded file read |
+### cook (`/cook`) or mold (`/mold`)
 
-Ask one question. Re-enter `/cheese` with the answer.
+Decide ownership **before** testing readiness:
 
-### research (`/briesearch`)
-
-External-evidence questions where the answer is not in the working tree.
-
-| Signal | Example |
-| --- | --- |
-| Names a library / framework / API / CLI | "what does the Stripe SDK do for idempotency keys" |
-| Comparison or recommendation question | "best rate limiter library", "compare X vs Y" |
-| Asks about current vendor state | "is library X still maintained" |
-| "Before I implement…" framing | "before I implement, what's the right approach" |
-
-Defer to `/briesearch` even when the user did not say "research" — the router's job is to recognise the shape.
-
-### rubber-duck (`/culture`)
-
-The user has explicitly requested discussion without production writes, code, or pull requests, has asked to think through a problem before fixing it, or brings a vague idea with no settled part.
-A request to fix or diagnose does not enter this path.
-For all other cases, `/culture` runs silently during step 1 of `/cheese`.
-
-| Signal | Example |
-| --- | --- |
-| "no writes" / "just thinking" / "rubber duck this" / "let's just talk about X" | "let's rubber-duck whether to split this slice — don't write anything" |
-| Explicit "discuss only" framing | "I want to think about this with you before we touch code" |
-| Asks to think through a problem | "these bugs feel connected", "help me think through this problem", "I want to understand before fixing" |
-| A vague idea: the user cannot yet say what should change | "the month-end file needs a rethink; I am not sure yet what should change" |
-
-Discussion only or no writes wins over a build or debug signal. Do not offer or start a trial while that limit holds.
-Otherwise a request to fix or diagnose ("fix these", a stack trace, a failing test) stays on `/pasteurize`.
-
-A vague idea goes to `/culture` even when a leverage trigger fires, because Mold starts only when enough is known.
-While the user has not said that a part is settled, the route and the dispatch do not offer or start a written spec or a mini-spec.
-Once a part is settled, `/culture` hands it to `/cook`, or to `/mold` when a shape is still open.
-
-`/culture` is otherwise the agent's internal-thinking skill — invoked silently by `/cheese` (and other workflow skills) to model the problem before dispatching. Route to it as a user-facing target only when a rubber-duck signal is present.
-
-### mold (`/mold`)
-
-High-leverage work where the user must steer the design, or an explicit ask for a spec.
-
-| Signal | Example |
-| --- | --- |
-| Any leverage trigger fires (see [`routing-policy.md`](routing-policy.md) § Leverage triggers) | "a new authn flow across web + worker" (`auth`, `cross-slice-dep`) |
-| Asks for a spec, plan, or design doc | "shape this into a spec", "design X" |
-| Issue reference whose body is itself a fuzzy idea | `#87` with "we should support…" body |
-
-A feature description without acceptance criteria is not a mold signal on its own. When no trigger fires, it is a `cook` intent that tier 1 turns into a mini-spec.
-
-Optional pre-step: route `/briesearch` first when the user calls out external evidence as missing.
-
-### cook (`/cook`)
-
-Clear, scoped implementation request that passes Cook's standalone fast-path check.
-
-`/cook` owns that check. Read it at [`../../cook/SKILL.md`](../../cook/SKILL.md) section Standalone fast-path.
-Do not restate the check here. The signals below only recognize the shape.
-
-| Signal | Example |
-| --- | --- |
-| Spec path under `.cheese/specs/` | `.cheese/specs/dark-mode.md` |
-| Single-file fix with named function or test | "make `tail` count bytes correctly when no trailing newline" |
-| A request that passes Cook's standalone fast-path check | the check in `skills/cook/SKILL.md` |
-
-Downgrade to `mold` only when a leverage trigger fires. A borderline check with zero fired triggers is a tier-1 mini-spec, not a mold.
-
-Before a tier-1 `cook` dispatch, run the specification discovery check in `skills/cheese/references/escalation.md`.
-Reuse a matching specification instead of writing a duplicate.
+- A request to build the plan settled in conversation or a validated handoff selects it, including a clear amendment.
+  Route to Cook even on leverage. Keep the selection through any silent Mold preparation and validation. No recap or second vote.
+- A request for a plan or spec goes to Mold, not execution. For a new feature with design still open, check [`routing-policy.md`](routing-policy.md) § Leverage triggers.
+  Downgrade to `mold` only when a leverage trigger fires. Missing written acceptance criteria is not a mold signal on its own.
+  **Any leverage trigger fires:** send the ids to Mold in user mode.
+- Cook owns standalone eligibility: [`../../cook/SKILL.md`](../../cook/SKILL.md) section Standalone fast-path.
+  Do not restate the check here. A `mold` intent skips it.
+  For nontrivial builds without a clear plan, Mold recommends one plan and waits once before implementation, even after long discussion.
+  A path, saved draft or `--auto` alone grants no approval. Keep holds; ask only about a consequential gap or changed scope, risk or contract outside the request.
 
 ### prototype (`/cook --prototype`)
 
@@ -142,104 +90,51 @@ After no, dispatch the normal route for the request. Do not offer again unless t
 Reclassify changed intent. On yes, pass the question, agreed scope, evidence available and needed, and stopping point to `/cook --prototype`.
 
 ### debug (`/pasteurize`)
-Symptom-driven work with no confirmed cause. The user expects a code-level fix.
 
-| Signal | Example |
-| --- | --- |
-| Stack trace pasted in `$ARGUMENTS` | `TypeError: ...` block |
-| Failing test name or output | "test_foo_handles_empty fails on main" |
-| Reproduction steps without a stated cause | "open page, click X, see 500" |
-| "Why is X broken" / "what's wrong with Y" framing | — |
-| Visual / behavioural bug with a clear repro | "flash of white between two clips" with a file path |
-
-Route to `/pasteurize` to identify the cause, add a regression test, and apply the minimum fix.
-`/pasteurize` then hands off through `/cook` (with its Press loop), `/age`, and `/cure`.
-When the cause and a single-file fix are clear, route directly to `/cook`.
-Route a debug signal to `/culture` only when the user requests no writes.
+A stack trace, failing test or reproduction can identify a symptom without proving the cause.
+Route diagnosis or an unknown-cause fix to Pasteurize, not to design or implementation.
+For diagnosis only, preserve investigation limits (`mode: investigate`); do not authorize a fix.
+A known correction to implement goes to Cook.
 
 ### affinage (`/affinage`)
 
-Requests about the review feedback that a pull request already carries.
 Match this shape before the generic pull request rules below.
-
-| Signal | Example |
-| --- | --- |
-| Asks to answer or act on review comments | "respond to the PR comments", "handle the review feedback" |
-| Names failing CI on an open pull request | "fix the failing build on PR#142" |
-| Names merge conflicts on an open pull request | "resolve the conflicts and reply" |
-
-`/affinage` triages the existing comments, the failing checks, and the conflicts.
-It accepts a pull request number or a full GitHub pull request URL.
-It uses the current branch when the input names no pull request.
-Route to `/age` instead when the user wants a fresh review of the diff.
+Act on existing feedback, failing CI or conflicts on a pull request → `affinage`.
+Pass the PR number or URL, otherwise use the current branch. Do not transfer another skill's `--auto` into permission to act or post.
+Never create `handoff_context` to imply a prior review.
+A local conflict is Melt's work. A status lookup is not a request to act.
 
 ### age (`/age`)
 
-Review-only requests against a diff, branch, PR, or scoped path.
-A pull request reference with no review-feedback signal belongs here, not to `affinage`.
+A bare PR reference, diff review, “safe to merge?” or “find bugs” in a branch, range or path asks for a fresh assessment.
+An ordinary review keeps Age's selection and publication rules. Explicit review-only or report-only stops before fixes and publication.
+For “review and fix”, pass both steps and any selection to Age; Age hands eligible fixes to Cure.
+Do not start a review just because the request mentions a PR or a report.
 
-| Signal | Example |
-| --- | --- |
-| PR reference (`PR#142`, GitHub PR URL) | — |
-| File path or glob with review verb | "review `src/auth/**`", "check `login.ts`" |
-| "Is this safe to merge" / "find bugs" / "review this" | — |
-| Commit ref / branch range | `main..HEAD`, `<sha>...HEAD` |
+### cure (`/cure`)
 
-`/age` writes a report; it does not fix. `/cheese` does not pre-bind `/cure` unless the user asked for fixes.
+“Apply findings 1 and 3” uses the existing report, pasted findings or identified CI findings directly.
+Preserve the picks. If the source is missing, ask for it, not a fresh review.
+Cure validates what still applies. Routing does not authorize publication.
 
-### age-then-cure (`/age` → `/cure`)
+## Disambiguation and confidence
 
-Review request that explicitly asks for fixes too.
-
-| Signal | Example |
-| --- | --- |
-| "Review and fix" / "find and fix" | — |
-| Existing `.cheese/age/<slug>.md` plus "act on the findings" | `/cure` may be the direct target if the report is fresh |
-| CI failure with multiple unrelated findings | route to `/age` first to scope, then `/cure` |
-
-If a fresh `.cheese/age/<slug>.md` already exists and the user only wants fixes, target `/cure <slug>` directly without re-running `/age`.
-
-### plate (`/plate`)
-
-Use for staging and committing, opening or updating an ordinary PR, or creating, syncing, or submitting a PR stack. A direct new-PR request routes here; `/plate` owns the explicit-choice and review-shape topology policy.
-
-## Disambiguation rules
-
-When two intents are plausible, apply in order:
-
-1. **Explicit verb wins.** "Review" → `age`. "Fix" → `cook` or `cure`. "Design" → `mold`. "Prototype" or "spike" → `prototype`. "Commit", "publish", or "stack PRs" → `plate`. "Respond to comments" or "fix the build" on a pull request → `affinage`.
-2. **Strongest signal wins.** A spec path beats free text. A stack trace beats a feature description. A PR URL beats a path glob.
-3. **Lowest leverage wins.** Prefer `cook` over `mold` unless a leverage trigger fires. Missing acceptance criteria is a mini-spec, not a mold. Prefer `culture` over `mold` only when the user opted out of writes or no part of the idea is settled yet.
-4. **If still tied, clarify.** Ask one question; do not guess.
-
-## Confidence cues
-
-| Cue | Effect on confidence |
-| --- | --- |
-| Path / slug / PR URL resolves cleanly | +1 step (toward `high`) |
-| User uses an explicit cheese verb (`mold`, `cook`, `age`, `cure`, `culture`, `briesearch`, `plate`) | +1 step |
-| Two competing signals of similar strength | -1 step |
-| Referenced artifact does not exist on disk | downgrade to `clarify` |
-| Recent context contradicts the new signal | -1 step, lean on the question pattern in `coherence-check.md` |
+1. **Requested action wins.** Respect explicit limits. A fitting command or resolved reference raises confidence one step but cannot override the request.
+2. **Use context.** Competing signals or a contradiction lower confidence one step. A clear amendment replaces the old term.
+3. **Lowest leverage wins.** For an otherwise eligible small change: Missing acceptance criteria is a mini-spec, not a mold.
+4. **If still tied, clarify.** Dispatch at `medium` or `high`, subject to gates. At `low` or with a missing required source, resolve only the gap.
+   Ask one question. Re-enter this decision with the answer, not another routing hop.
 
 ## Examples
 
-| `$ARGUMENTS` | Intent | Reason |
+| Request | Intent | Reason |
 | --- | --- | --- |
-| `.cheese/specs/dark-mode.md` | cook | spec path resolves; fast-path obvious |
-| `add dark mode to the web client` | cook | feature scope, zero triggers fire; tier 1 mints a mini-spec, then dispatches Cook in the same turn |
-| `add SSO login to the web client` | mold | `auth` fires; user steers the design |
-| `here's an idea for a tag filter, go prototype it` | prototype | prototype verb; the user refines the build round by round |
-| `PR#142` | age | PR reference, no fix verb |
-| `respond to the review comments on PR#142` | affinage | review-feedback verb on a pull request |
-| `fix the failing build on PR#142` | affinage | failing checks on an open pull request |
-| `review and fix the high-severity items in PR#142` | age-then-cure | review verb + fix verb + PR ref |
-| stack trace pasted | debug | trace present, cause not stated |
-| `what's the best rate limiter library for fastify` | research | external library question |
-| `help me think about splitting orders into a sub-slice — don't write anything yet` | rubber-duck | explicit no-writes opt-out |
-| `help me think about splitting orders into a sub-slice` | mold | `new-slice` fires; agent thinks via `/culture` internally, then routes to `/mold` |
-| `the month-end sales file needs a rethink; I am not sure yet what should change` | rubber-duck | vague idea, no settled part; Mold needs a known goal |
-| `commit this but do not push` | plate | commit-only transaction |
-| `open a PR` | plate | publication request; plate resolves topology from explicit choice and review shape |
-| `/cheese` | clarify | empty input; ask what they want |
-| `make the cli help flag respect NO_COLOR` | cook | scoped, single-flag, verifiable |
+| `add dark mode to the web client` | cook | No trigger; preparation depends on the plan |
+| `add SSO login to the web client` | mold | `auth` fires and the design is open |
+| `/culture build the SSO plan we chose, except defer mobile` | cook | Selected plan with amendment |
+| `/cook fix this crash; cause unknown` | debug | Diagnosis needed |
+| `/mold help me think about splitting orders, no writes` | rubber-duck | Discussion only |
+| `respond to the review comments on PR#142` | affinage | Existing feedback |
+| `/age apply the supplied findings only` | cure | No new review |
+| `/age harden the tests for this change` | press | Manual test pass |
+| `commit this but do not push` | plate | Commit only |
