@@ -9,7 +9,7 @@ from tests.python.journey_cases import load_cases
 
 IDENTITY = "Journey <journey@example.invalid>"
 SETUPS = {
-    case_id: files["restore-repo.sh"]
+    case_id: files
     for skill in ("age", "plate")
     for case_id, files in load_cases(skill, require_files=True).items()
     if "restore-repo.sh" in files
@@ -31,8 +31,10 @@ def _run(work: Path, *argv: str, check: bool = True) -> subprocess.CompletedProc
 
 def _restore(tmp_path: Path, case_id: str, *, with_skills: bool = False, shell: str = "bash") -> Path:
     work = tmp_path / "work"
-    work.mkdir(parents=True)
-    _ = (work / "restore-repo.sh").write_text(SETUPS[case_id], encoding="utf-8")
+    for name, content in SETUPS[case_id].items():
+        path = work / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _ = path.write_text(content, encoding="utf-8")
     if with_skills:
         for root in (".agents", ".claude"):
             script = work / root / "skills/demo/scripts/demo.pyz"
@@ -94,7 +96,7 @@ def test_plate_init_failure_cleans_only_its_template(tmp_path: Path, case_id: st
     sibling = work / ".git-template.previous"
     sibling.mkdir()
     files = {
-        work / "restore-repo.sh": SETUPS[case_id],
+        work / "restore-repo.sh": SETUPS[case_id]["restore-repo.sh"],
         work / ".git": "not a gitdir\n",
         sibling / "config": "keep me\n",
     }
