@@ -239,3 +239,12 @@
 
 - 2026-12-29 · e8c02c1c4e6af382 · merged · architecture/age-fanout-router.md · Distinguish grading prompts from binding checks. Report open questions without treating them as verified or reusable.
 - 2026-12-29 · d102c8ede7c9075b · merged · architecture/journey-eval-gates.md · Distinguish the Age review command grader from journey judging. A sibling context site cannot earn credit for the changed code.
+
+- 2026-12-31 · df00e45b4347b642 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · #1020 puts an independent oracle and a detection check in the `Proof:` block. Narrowed: the block is an instruction, no validator rejects a spec without it, and "when that is cheap to do" stays in `tdd-loop.md:11`.
+- 2026-12-31 · df00e45b4347b642 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · suggestion 5 adopted in part by #1009: Cook runs project tests after Press and cleanup, for behavior work. Narrowed: no rule requires the full regression suite in each round inside the loop.
+- 2026-12-31 · df00e45b4347b642 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · #1026 moved the Age `assertions` triggers to `dimension-assertions.md` without a change to them; open PR #1056 adds one rule there.
+- 2026-12-31 · df00e45b4347b642 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · suggestion 7 adopted in part by #1024 (`compare_skill_runs.py`). Corrected: no recorded comparison covers a whole skill, but one spot check covers a single step (`architecture/journey-eval-gates.md`).
+- 2026-12-31 · df00e45b4347b642 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · user decisions: #1072, #1073, and #1074 proposed without a `/mold` session; the lock on the acceptance check waits for a `/mold` decision.
+- 2026-12-31 · df00e45b4347b642 · merged · research/behavioral-acceptance-easy-cheese-suggestions.md · the four claims that the 2026-12-20 refresh omitted stay out. Made precise: the METR listing showed no new developer productivity study.
+- 2026-12-31 · df00e45b4347b642 · retrieval-warning · research/behavioral-acceptance-easy-cheese-suggestions.md · "Which PR adds a real boundary risk flag to Cook?" ranks 4 before and after one section-opening revision (required: top 3). The top three are adr/plate-publication-boundary-001.md, adr/hallouminate-wiring-stack-002.md, and adr/plate-publication-boundary-002.md. The other five frozen probes pass.
+- 2026-12-31 · df00e45b4347b642 · ingested · — · 6 claims
