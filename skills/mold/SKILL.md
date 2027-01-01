@@ -7,7 +7,7 @@ metadata: {dispatches-agents: true}
 
 # /mold
 
-Use `references/tiers.md`: **Quick** writes a mini-spec, **Light** covers open forks, **Full** runs the whole Flow. Check **Execution gate** before Bounds. For an already selected plan, record routine output from this Flow and its references in artifacts instead of printing it. Surface blockers and decisions that still need the user.
+See `references/tiers.md`: **Quick** mini-spec, **Light** open forks, **Full** whole Flow. Before Bounds, apply **Execution gate**. Log the selected plan or `Build: not selected` in the ledger. For selected plans, record routine output privately; show only blockers and open choices.
 
 ## Flow
 
@@ -79,12 +79,12 @@ Each fork appears in Approach, Interface sketches, and Acceptance, plus Test Con
 
 Mold may save a validated parent spec or early curd mini-spec without an approval turn. Never start Cook from a saved spec, silence, “looks good”, `--auto`, Stabilize or design answers alone. The user must select the exact curd or parent plan. “Hand it to Mold” limits an earlier `/cook` to planning.
 
-- **Clear plan on entry.** A build request selects the plan settled in chat or a validated handoff. Ask only about a consequential fork, then resume. Apply clear amendments. Keep decisions and exclusions. Reuse only matching inputs. No recap or Cook menu.
-- **No clear plan at the build request.** Plan the curds, recommend one plan and wait once for selection. Design answers do not select it.
+- **Clear plan on entry.** A build request selects the plan settled in chat or a validated handoff. Apply amendments; keep decisions and exclusions. Resume after clarification. No recap or vote.
+- **No clear plan at the build request.** A suggested edit with unresolved effects is not a plan. Say that fork answers settle design only. After the last answer stay in Mold with `Build: not selected`. Recommend one plan with curds. Ask “Start Cook on this plan?” and wait. End the turn without editing code.
 
 Before Cook, save the selected spec or mini-spec and steps (Light: `## Approach`; bound: typed plan). Run `validate-spec --strict` alone on the saved file. Read it back and check the steps against the final scope. Stop on missing or failed checks. Pass checked steps and validator JSON to Cook.
 
-Derive checks from evidence. Decide routine splits, order and PR grouping unless reserved. Reuse answers, including on leverage. Ask only about unresolved consequential choices or changed scope, risk or contract outside the request. Resume as authorized. Early curds require a clear destination. Respect holds, hard stops, `--safe` and explicit limits.
+Derive checks from evidence. Decide splits, order and PR grouping unless reserved. Reuse matching inputs and answers. Ask only about open consequential choices or changed scope, risk or contract outside the request. Early curds need a clear destination. Respect holds, hard stops, `--safe` and explicit limits.
 Print the narrowing delta (`taste-test --coverage`) and scope audit table before presenting any Cook option (`references/handshake.md`). A failed bound finalization leaves a saved draft without executable refs.
 
 ## --hard

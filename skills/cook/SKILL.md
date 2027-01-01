@@ -62,11 +62,11 @@ Show all hits at **Contract**; prefer them to guesses ([payload](../cheese/refer
 
 ### Standalone fast-path
 
-Check `../cheese/references/routing-policy.md` § Leverage triggers **before size**. Name each trigger and enter Mold even for one line (`auth`: permissions, tenant isolation). No bypass.
+Check `../cheese/references/routing-policy.md` § Leverage triggers. Any trigger: name it and enter Mold even for one line (`auth`: permissions, tenant isolation). No bypass.
 
-- **Settled plan** in chat or validated handoff: `/cook it` selects it. Apply amendments; keep decisions and exclusions. Mold is mandatory (Quick mini-spec if eligible). No recap or vote.
-- **No clear plan** on entry: Mold plans curds, recommends one plan and waits once. Design answers or “hand it to Mold” never authorize edits.
-- Only fresh standalone work passing this **clarity check** skips Mold: named bug or call site in 1–2 files, clear inputs, outputs and scope, failing test or expected-output check. No leverage trigger may fire. Send gaps to Mold.
+- **Settled plan** in chat or validated handoff: `/cook it` selects it. Apply amendments; keep decisions and exclusions. Require Mold (Quick mini-spec if eligible). No recap or vote.
+- **No clear plan at build request:** a suggested edit with unresolved effects is not a plan. Design answers resume Mold, not Cook. Recommend one plan with curds. Wait once for selection before source or test edits.
+- Only fresh standalone work passing this **clarity check** skips Mold: named bug or call site in 1–2 files, clear inputs, outputs and scope, failing test or expected-output check. No leverage trigger may fire.
 
 ## Flow
 
@@ -149,7 +149,7 @@ Use [the house style](../cheese/references/formatting.md) and [package report](r
 
 ## Handoff slug
 
-Write a minimum-shape handoff slug at the top of `.cheese/cook/<slug>.md`, above the report. Schema:
+Start `.cheese/cook/<slug>.md` with this slug:
 
 ```markdown
 status: <canonical status field>
@@ -253,7 +253,7 @@ See [commands](references/commands.md).
 
 ## Mold-to-Cook ingress
 
-Require a build request, not “looks good” or a saved spec. Only standalone work skips finalization.
+Require a build request for this plan, not “looks good” or a saved spec. Only standalone work skips finalization.
 For Full or bound curds require a `ready` `--result` and `cook.pyz validate-result` before `execute_bound_plan`.
 Follow [direct ingress](references/fan-pathway.md#direct-mold-to-cook-ingress).
 On a change here, run [the scenarios](references/evals.md).
