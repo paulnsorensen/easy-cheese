@@ -38,27 +38,6 @@ jobs:
       - name: Validate SKILL.md frontmatter
         run: python3 .github/scripts/validate_skills.py
 
-  validate-frontmatter:
-    name: validate frontmatter
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      # validate_skills.py imports easy_cheese.shared.paths, which needs fromargs.
-      - name: Install PyYAML and runtime deps
-        run: |
-          pip install --no-cache-dir pyyaml==6.0.2
-          pip install --disable-pip-version-check --no-cache-dir --require-hashes --requirement requirements/runtime.txt
-
-      - name: Validate SKILL.md frontmatter
-        run: python3 .github/scripts/validate_skills.py --checks frontmatter
-
   test:
     name: test melt + shared + fan-out scripts
     runs-on: ubuntu-latest
@@ -190,32 +169,6 @@ jobs:
             frontend/mold-review/test-results
           retention-days: 5
           if-no-files-found: warn
-
-  fanout-bats:
-    # Keep the required check name stable when moving the runner.
-    name: test fan-out bats (macOS)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install bats
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bats
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      - name: Install test dependencies
-        run: |
-          pip install --no-cache-dir pytest==9.0.3 pyyaml==6.0.2
-          pip install --disable-pip-version-check --no-cache-dir --require-hashes --requirement requirements/runtime.txt
-
-      - name: Run fan-out pr_plan_to_branches tests
-        run: bats tests/fanout/bash/test_pr_plan_to_branches.bats
 
   typecheck:
     name: type-check python
