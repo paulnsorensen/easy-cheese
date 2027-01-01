@@ -45,6 +45,9 @@ Mold may save a draft without asking. Starting Cook requires both a user selecti
 and a checked plan. [One approval, before building](./decisions/one-gate-before-build.md)
 explains when a build request already selects a plan and when Mold must offer one.
 
+When Sketch applies, Mold records interface sketches as a complete Placement block.
+Cook writes the implementation ([placement rule](./decisions/leverage-is-the-ceremony-axis.md)).
+
 For Light and Full, Mold records the coherence checklist, narrowing delta and
 scope audit. Show them when offering Cook. For an already selected plan,
 surface only unresolved choices and blockers. Quick skips the full checklist,
