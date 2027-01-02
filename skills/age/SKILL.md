@@ -105,13 +105,11 @@ This workflow omits the git-history/precedent dimension.
    Finish writing the request, plan, instructions and packet. Then run `python3 skills/age/scripts/age.pyz review-lock --slug <slug>`.
    Only after the lock succeeds, dispatch `dispatch_batches` within the remaining user budget. Cover `inline_ids` yourself.
 2. Gather evidence from the diff, touched files, tests, and callers/imports.
-   Resolve the upstream report with `python3 skills/age/scripts/age.pyz artifact-path --phase press --slug <slug>`.
-   Validate its preamble with `python3 skills/age/scripts/age.pyz read-handoff-slug --phase press --slug <slug>`.
-   That command returns preamble fields only.
-   If phase entry returned `recovered_artifacts["repo:.cheese/press/<slug>.md"]`, use that path only for reading the report.
-   Read the resolved file itself for the `## Review follow-ups` section and every unresolved item.
-   Copy each unresolved item into a `## Press findings` sub-section.
-   Keep the `artifact` and `baseline` values from that preamble for step 5.
+   Locate the Press report: `python3 skills/age/scripts/age.pyz artifact-path --phase press --slug <slug>`.
+   Validate its preamble: `python3 skills/age/scripts/age.pyz read-handoff-slug --phase press --slug <slug>` (preamble fields only).
+   If phase entry returned `recovered_artifacts["repo:.cheese/press/<slug>.md"]`, use it only to read the report.
+   Read the report's `## Review follow-ups`. Copy every unresolved item to `## Press findings`.
+   Keep the preamble's `artifact` and `baseline` for step 5.
    `/cure` reads only `.cheese/age/<slug>.md`.
 
 If no press report exists but a cook handoff exists, record `press: skipped` (see `## Output`).
