@@ -1,10 +1,18 @@
 # Wheypoint resume traps
 
-Wheypoint resume traps are the ways a `/cheese --continue <slug>` resume silently loses or fails to find state. Cheese never reads a phase report directly; every resume goes through Wheypoint, and Wheypoint accepts only registered phase-report projections or a `.cheese/notes/` fallback. The r014 edge reviews (`edge-cook-cheese.md`, `edge-cheese-wheypoint.md`, `edge-wheypoint-cook.md`, `edge-schemas-wheypoint.md`) recorded the traps below. The continuity model itself is in [wheypoint-continuity-kernel-001](../adr/wheypoint-continuity-kernel-001.md).
+Wheypoint resolves the record before it looks for a local phase report or a legacy note. A report in another worktree can supply missing bytes, but it cannot choose the record or change where the next phase runs. See [the continuity model](../adr/wheypoint-continuity-kernel-001.md).
 
-## The legacy resolver searches only `.cheese/notes/`
+## Recover a missing pinned report without switching worktrees
 
-`src/easy_cheese/skills/wheypoint/legacy.py:31,57` finds `<worktree>/.cheese/notes/<slug>.md` and nothing else. A `--continue` for a phase report at `.cheese/cook/<slug>.md` returns not-found even though the file exists. A skill that writes its own report format, such as Cure's `.cheese/cure/<slug>.md`, must register a projection with Wheypoint to be resumable; a valid preamble alone is not enough.
+A Wheypoint record can outlive the checkout that wrote its ignored reports. If a pinned `repo:.cheese/…` file is absent locally, the resolver can read it from exactly one registered sibling worktree. The two checkouts must share a Git common directory and project key. Both must ignore the file, and the sibling file must match the recorded digest. An explicit `--workspace-root` disables this search.[^sibling]
+
+A changed or unreadable local file, a broken link, or two matching siblings still block recovery. Do not copy the report or replace the pin. Only an authoritative result exposes `recovered_artifacts`. Use its absolute path for reads, keep the original artifact reference, and write the next report in the current checkout. `read-handoff-slug` checks the recovered bytes again before parsing the preamble.[^read]
+
+If no record matches the slug, Wheypoint checks local phase reports before legacy notes. This fallback does not search siblings for an unpinned phase report or override a gated record.[^fallback]
+
+[^sibling]: `src/easy_cheese/shared/wheypoint/resolve.py:244-255,932-1025`; `tests/python/test_wheypoint_phase_rehydration.py:174-284`.
+[^read]: `src/easy_cheese/shared/wheypoint/resolve.py:677-703`; `src/easy_cheese/shared/read_handoff_slug.py:48-59`; `tests/python/test_wheypoint_phase_rehydration.py:309-359`.
+[^fallback]: `src/easy_cheese/shared/wheypoint/resolve.py:274-285,497-522`.
 
 ## A checkpoint drops fields Cheese needs
 
