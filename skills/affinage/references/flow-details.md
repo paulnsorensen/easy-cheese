@@ -62,7 +62,7 @@ Use the complete PR range against its base branch.
 Step 3 checks out the PR, so use `origin/<base>...HEAD`.
 Do not use the bare `HEAD` default because it scores only uncommitted changes.
 
-Reuse Affinage's surface score. Read `references/fan-out.md` from Age's trusted installation.
+Reuse Affinage's surface score. Read `../../age/references/fan-out.md` from Age's trusted installation.
 Follow its procedure inline from “Collect static evidence” through “Questions and prior evidence”.
 Age uses its own resolved archive path for `review-evidence` and `review-instructions`.
 Include every changed path, even at zero weight. Reuse the results in step 6's plan; do not start another review.
