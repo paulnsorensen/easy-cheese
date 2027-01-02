@@ -21,3 +21,9 @@ def test_cook_summary_names_all_four_inline_conditions() -> None:
         assert condition in step
     assert "references/tdd-loop.md" in step
     assert "fresh-context" in step
+    loop = (SKILLS / "cook/references/tdd-loop.md").read_text()
+    risks = loop.split("### Risk flag\n")[1].split("\n**Who runs it.**")[0]
+    [boundary] = [line for line in risks.splitlines() if "crosses a real boundary" in line]
+    for example in ("packaged command", "another process", "network service", "Git/GitHub"):
+        assert example in boundary
+    assert "local files do not count" in boundary
