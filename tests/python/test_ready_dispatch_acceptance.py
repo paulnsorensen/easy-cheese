@@ -59,39 +59,47 @@ def _planned_curd(key: str, **fields: object) -> dict[str, object]:
     }
 
 
-def _normalize(work: Path, base: Path, curds: list[dict[str, object]]) -> PlannerResult:
-    """Turn a planner reply into an approved plan with the built Mold archive."""
+def _mold(work: Path, *args: str) -> dict[str, object]:
+    completed = subprocess.run(
+        [sys.executable, str(MOLD), *args],
+        cwd=work, env={**os.environ, "PYTHONPATH": ""},
+        capture_output=True, text=True, check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    return cast(dict[str, object], json.loads(completed.stdout))
+
+
+def _normalize(
+    work: Path, base: Path, curds: list[dict[str, object]], *,
+    objective: str = "Change the shared module",
+) -> PlannerResult:
+    """Send a fixed planner reply through the built Mold archive."""
     work.mkdir()
     request = PlannerRequest(
         contract_version=_version(PlannerRequest),
         request_id="cook-request",
         kind=PlannerRequestKind.DECOMPOSE,
-        objective="Change the shared module",
+        objective=objective,
     )
+    _ = (work / "request.json").write_bytes(canonical_bytes(request))
+    brief = _mold(work, "planner-brief", "request.json")
+    assert brief["objective"] == objective
     reply = {
         "kind": "planner_result",
         "payload": {
             "disposition": "complete",
-            "plan": {"objective": request.objective, "curds": curds},
+            "plan": {"objective": brief["objective"], "curds": curds},
         },
     }
     invocation = {
         "plan_id": "cook-plan", "curd_ids": {curd["key"]: curd["key"] for curd in curds}
     }
-    _ = (work / "request.json").write_bytes(canonical_bytes(request))
     _ = (work / "reply.json").write_text(json.dumps(reply), encoding="utf-8")
     _ = (work / "invocation.json").write_text(json.dumps(invocation), encoding="utf-8")
-    completed = subprocess.run(
-        [
-            sys.executable, str(MOLD), "normalize-planner", "reply.json",
-            "--request", "request.json", "--invocation", "invocation.json",
-            "--base", str(base),
-        ],
-        cwd=work, env={**os.environ, "PYTHONPATH": ""},
-        capture_output=True, text=True, check=False,
+    printed = _mold(
+        work, "normalize-planner", "reply.json", "--request", "request.json",
+        "--invocation", "invocation.json", "--base", str(base), "--output", "planner-result.json",
     )
-    assert completed.returncode == 0, completed.stderr
-    printed = cast(object, json.loads(completed.stdout))
     return structure_contract_value(printed, PlannerResult, "$")
 
 
@@ -153,17 +161,36 @@ def test_first_dispatch_matches_writers_and_exposes_a_missing_need(
     host = _Host.build(tmp_path, _curd("unplanned"))
     anchors = "src/anchor-links.txt"
     sidebar = "src/flat-sidebar.txt"
+    navigation = "src/left-nav-toc.txt"
+    objective = (
+        f"Create {sidebar} and use its output to write {navigation}. "
+        + f"Create {anchors} and use its output to write src/fold-references.txt."
+    )
 
     def page(key: str, **fields: object) -> dict[str, object]:
         return _planned_curd(key, writes=[{"name": f"src/{key}.txt", "state": "new"}], **fields)
 
-    planner = _normalize(tmp_path / "plan", host.repo, [
+    work = tmp_path / "plan"
+    planner = _normalize(work, host.repo, [
         page("anchor-links", provides=[anchors]),
         page("flat-sidebar", provides=[sidebar]),
         page("fold-references", needs=[anchors]),
         page("left-nav-toc", needs=[sidebar] if declare_need else []),
-    ])
+    ], objective=objective)
+    trace = _mold(
+        work, "plan-view", "planner-result.json", "--base", str(host.repo),
+        "--consumer-write", navigation, "--requires-write", sidebar,
+    )
+    assert trace["consumer_curds"] == ["left-nav-toc"]
+    assert trace["required_curds"] == ["flat-sidebar"]
+    assert trace["status"] == ("dependency" if declare_need else "missing-dependency")
+    assert trace["missing"] == ([] if declare_need else ["needs"])
+    assert not (host.root / "execution").exists()
+
+    # Deliberately run both variants to observe the cost of ignoring the warning.
     decision = _first_dispatch(host, planner)
+    for field in ("request_id", "plan_id", "plan_digest"):
+        assert trace[field] == decision[field]
     expected = ["anchor-links", "flat-sidebar"]
     waiting = {"fold-references": "needs anchor-links"}
     if declare_need:
@@ -177,26 +204,29 @@ def test_first_dispatch_matches_writers_and_exposes_a_missing_need(
     # Hold all initial writers at entry. None can merge before we observe the others.
     barrier = threading.Barrier(len(expected), timeout=TIMEOUT)
     entered: dict[str, Path] = {}
-    saw_sidebar: list[bool] = []
+    inputs = {"left-nav-toc": sidebar, "fold-references": anchors}
 
     def writer(context: Mapping[str, object]) -> object:
         checkout = Path(cast(str, context["repository_root"]))
         key = checkout.name.removeprefix("agent-")
-        if key == "left-nav-toc":
-            saw_sidebar.append((checkout / sidebar).exists())
+        content = key
+        if key in inputs:
+            source = checkout / inputs[key]
+            content = source.read_text(encoding="utf-8") if source.exists() else "missing input"
         if not host.checkouts.integrated:
             entered[key] = checkout
             _ = barrier.wait()
         relative = f"src/{key}.txt"
         (checkout / "src").mkdir(exist_ok=True)
-        _ = (checkout / relative).write_text(key, encoding="utf-8")
+        _ = (checkout / relative).write_text(content, encoding="utf-8")
         _git(checkout, "add", relative)
         _git(checkout, "commit", "-m", f"add {key}")
         return _writer(context)
 
     assert host.run(writer).fan_next_step == "done"
     assert entered == {key: host.checkouts.path(key).resolve() for key in expected}
-    assert saw_sidebar == [declare_need]
+    assert (host.repo / "src/fold-references.txt").read_text() == "anchor-links"
+    assert (host.repo / navigation).read_text() == ("flat-sidebar" if declare_need else "missing input")
 
 
 def test_a_planned_change_runs_without_waiting_for_a_slow_curd(

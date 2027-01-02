@@ -191,6 +191,82 @@ def repo(tmp_path: Path) -> Path:
     return _checkout(tmp_path / "repo")
 
 
+def _trace(
+    plan: Path, repo: Path, capsys: pytest.CaptureFixture[str], consumer: str, required: str,
+) -> dict[str, object]:
+    original = plan.read_bytes()
+    code = commands.main([
+        "plan-view", str(plan), "--base", str(repo),
+        "--consumer-write", consumer, "--requires-write", required,
+    ])
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    assert plan.read_bytes() == original
+    return cast(dict[str, object], json.loads(captured.out))
+
+
+def test_trace_does_not_require_a_split_or_hide_omitted_work(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    curds = [_curd("both", [_POINTER, _COMMANDS], [], [])]
+    plan = _plan_file(tmp_path, repo, curds, omitted=["Update docs"])
+    trace = _trace(plan, repo, capsys, _COMMANDS, _POINTER)
+    assert trace["status"] == "same-curd"
+    assert trace["consumer_curds"] == trace["required_curds"] == ["curd-both"]
+    assert trace["disposition"] == "partial"
+    assert trace["unresolved_work"] == ["Update docs"]
+
+
+def test_trace_needs_the_right_reason_not_just_a_wait_or_exclusion(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    save = "src/app/publish.py#Store.save"
+    render = "src/web/view.ts#render"
+    curds = [
+        _curd("reader", [_COMMANDS, render], [], [save]),
+        _curd("writer", [_COMMANDS, save, _POINTER], [save, _POINTER], []),
+    ]
+    plan = _plan_file(tmp_path, repo, curds)
+    assert _trace(plan, repo, capsys, render, save)["status"] == "dependency"
+    trace = _trace(plan, repo, capsys, render, _POINTER)
+    assert trace["status"] == "missing-dependency"
+    assert trace["missing"] == ["needs"]
+    assert trace["unchecked_files"] == ["src/web/view.ts"]
+
+
+def test_trace_distinguishes_a_base_read_from_needing_a_changed_value(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    curds = [_curd("reader", [_COMMANDS], [], [_POINTER]), _curd("writer", [_POINTER], [], [])]
+    trace = _trace(_plan_file(tmp_path, repo, curds), repo, capsys, _COMMANDS, _POINTER)
+    assert trace["status"] == "missing-dependency"
+    assert trace["missing"] == ["provides"]
+
+
+def test_trace_does_not_guess_a_writer_from_shared_or_inexact_names(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    trace = _trace(plan, repo, capsys, _COMMANDS, _POINTER)
+    assert trace["status"] == "ambiguous-write"
+    assert trace["consumer_curds"] == ["curd-reader", "curd-writer"]
+    for name in ("src/app/publish.py", "src/app/caller.py#publish_pointer"):
+        trace = _trace(plan, repo, capsys, "src/web/view.ts#render", name)
+        assert trace["status"] == "unclaimed-write"
+        assert trace["required_curds"] == []
+
+
+@pytest.mark.parametrize("extra", [[], ["--requires-write", _POINTER], ["--requires-write", " "]])
+def test_trace_requires_two_distinct_names(
+    tmp_path: Path, repo: Path, capsys: pytest.CaptureFixture[str], extra: list[str],
+) -> None:
+    plan = _plan_file(tmp_path, repo)
+    code = commands.main(["plan-view", str(plan), "--base", str(repo), "--consumer-write", _POINTER, *extra])
+    captured = capsys.readouterr()
+    assert code == 2 and not captured.out
+    assert ("distinct" if extra else "together") in captured.err
+
+
 def test_view_gives_the_reason_for_each_dependency_and_exclusion(
     tmp_path: Path, repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
