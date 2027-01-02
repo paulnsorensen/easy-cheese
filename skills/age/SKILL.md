@@ -46,7 +46,7 @@ Keep its `record.revision_id` as `<base>` ([§ Base revision](../cheese/referenc
 
 Repeat `--scope <path>` for each reviewed path.
 Use `<slug>` or `--slug`; otherwise use `slugify`. Pipelines pass their slug.
-Before planning an independent review after a validated review-only final with no pick, follow [Re-review](references/handoff-detail.md#re-review).
+Before planning a repeat review, follow [Re-review](references/handoff-detail.md#re-review).
 
 In conversation, summarize ten or more low findings unless `--full` is set.
 

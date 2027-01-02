@@ -25,19 +25,26 @@ Apply these exclusions after expanding any selection, including a floor or **Pla
 
 ## Re-review
 
-For a newly requested independent review after a validated `Review only:` final, confirm the earlier review stopped before selection. A missing pick alone proves nothing. Stop on uncertainty.
-If a prior pick or exclusions apply, use Age re-review below; never discard them.
-Otherwise keep the old report, the requested target, and explicit scope. Resolve a fresh unused slug at phase entry with its own base, not the old base. If the slug is pinned, stop and ask for a distinct one.
-This is a first review under the new slug, not a recheck, a bare `--continue`, or a writer retry. Do not create a pick for the old report or change caller ownership. Apply the new request's normal selection rules to the new final report.
+Before planning, identify the prior final and whether an Age pick or exclusions apply. Keep the requested target, explicit scope, and caller ownership.
+For a validated `Review only: Recheck of <prior-slug>.` final, follow that slug to the pick-bound final and its exact pick. Never use the review-only copy as the prior report. Stop on uncertainty.
+
+- **Independent review after a no-pick final.** Confirm that the prior validated `Review only:` review stopped before selection and that no pick or exclusions apply. A missing pick alone proves nothing.
+  Keep the old report. Resolve a fresh unused slug at phase entry with its own base, not the old base. If the slug is pinned, ask for a distinct one and stop.
+  This is a first review, not a recheck, a bare `--continue`, or a writer retry. Do not create a pick for the old report. Use the new request's normal selection rules.
+- **Review-only recheck with a prior Age pick.** Keep the pick-bound final. Resolve a fresh unused output slug at phase entry with its own base, not the old base. If the slug is pinned, ask for a distinct one and stop.
+  Recheck the new body against the pick-bound final as below. Start the new final's orientation with `Review only: Recheck of <prior-slug>.` using the pick-bound slug.
+  Write it as a first write without a replacement carry. Return all rows without locking a selection.
+- **Ordinary replacement with a prior Age pick.** Recheck against the pick-bound final and its exact pick.
+  Plan and write under that final's slug. Use the base resolved for that slug, not for a review-only copy. Keep the normal selection and hold rules.
 
 Caller-owned: require explicit confirmation of no Age pick. Review all rows. Return with selections, exclusions, holds and publisher unchanged.
 Prefix only the writer with `EASY_CHEESE_AGE_CALLER=<owner>`: `cook-fan` (phase-only, not linear Age), `affinage` or `unlocked-cure` (standalone).
 Never infer ownership from a missing, broken, ambiguous or stale pick.
 
-Age re-review: check the last final and exact pick before replacement (slug `api`):
+Age re-review: check the pick-bound final and exact pick before writing the new final. Here `api` is the pick-bound slug and `<slug>` is the output slug:
 
 ```
-python3 skills/age/scripts/age.pyz findings recheck --previous .cheese/age/api.md --report .cheese/age/api-body.md --prior "<pick>" --json
+python3 skills/age/scripts/age.pyz findings recheck --previous .cheese/age/api.md --report .cheese/age/<slug>-body.md --prior "<pick>" --json
 ```
 
 Reuse dimension and exact claim for verified repeats. Update lines, severity and `evidence:` separately.
@@ -48,7 +55,7 @@ If a known exclusion has no row to link after a gap, stop before recommending or
 Stop on lock mismatch, ambiguity or error. Never fall back to `recommend`.
 
 List each `excluded_ids` row once as `not selected (user's decision)`. For dispatch use filtered `next`, `resolved_ids`, `ask`.
-Prefix only the writer with `EASY_CHEESE_AGE_RECHECK="<carry>"`. Add `--prior "<carry>"` to `render-table` and `parse-selection --lock` on the final.
+For a replacement only, prefix the writer with `EASY_CHEESE_AGE_RECHECK="<carry>"`. Add `--prior "<carry>"` to `render-table` and `parse-selection --lock` on that final.
 
 ## Selection gate (`--safe`)
 
