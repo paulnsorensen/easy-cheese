@@ -50,6 +50,7 @@ Slash commands are host renderings, not the control model.
    Confirm that the file exists and belongs to the named `source_skill`.
    Stop with `status: halt: unreadable source report` when this check fails.
    Read `.cheese/age/<slug>.md` when the handoff supplies only a slug.
+   If phase entry returned `recovered_artifacts["repo:.cheese/age/<slug>.md"]` for that slug, use it only for this read. Keep edits and `artifact:` relative to this checkout.
    Take the typed path only when the handoff also supplies a `CurdPlan`.
    Call `validate_curd_plan` on that plan.
    Stop before dispatch when the plan or its digest is invalid.

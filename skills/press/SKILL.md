@@ -29,6 +29,7 @@ For a manual re-run, Press accepts this invocation and hands off to Age on GREEN
 ```
 
 After phase entry, Press reads `.cheese/cook/<slug>.md` for the Cook handoff.
+When phase entry returns `recovered_artifacts["repo:.cheese/cook/<slug>.md"]`, read that file instead. Keep the original `artifact:` reference and work in this checkout.
 
 `--auto` selects the autonomous chain. See `## Auto mode`.
 

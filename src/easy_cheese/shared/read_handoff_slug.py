@@ -8,9 +8,12 @@ taste_test, durable_flags, baseline.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import fromargs
 
 from easy_cheese.shared import handoff, paths
+from easy_cheese.shared.wheypoint import canonical, resolve
 
 
 def read_handoff_slug(*, phase: str, slug: str) -> dict[str, object]:
@@ -28,13 +31,32 @@ def read_handoff_slug(*, phase: str, slug: str) -> dict[str, object]:
             f"unknown phase {phase!r}; expected one of {sorted(paths.PHASES)}"
         )
     artifact = paths.artifact_path(phase, slug)
-    if not artifact.is_file():
-        raise fromargs.CliError(f"artifact not found: {artifact}")
     try:
-        parsed = handoff.parse_handoff_slug(artifact.read_text(encoding="utf-8"))
+        text = (
+            artifact.read_text(encoding="utf-8")
+            if artifact.is_file()
+            else _recovered_text(artifact, slug)
+        )
+        parsed = handoff.parse_handoff_slug(text)
+    except OSError as exc:
+        raise fromargs.CliError(f"cannot read artifact {artifact}: {exc}") from exc
     except handoff.HandoffParseError as exc:
         raise fromargs.CliError(f"malformed handoff preamble in {artifact}: {exc}") from exc
     return handoff.slug_payload(parsed)
+
+
+def _recovered_text(artifact: Path, slug: str) -> str:
+    """Read only the verified phase pin, not an arbitrary sibling's handoff."""
+    if not artifact.is_absolute():
+        ref = f"repo:{artifact.as_posix()}"
+        for item in resolve.resolve(slug).recovered_artifacts:
+            if item.ref != ref or item.location is None:
+                continue
+            data = item.location.read_bytes()
+            if canonical.digest_bytes(data) != item.digest:
+                raise fromargs.CliError(f"artifact changed: {item.location}")
+            return data.decode("utf-8")
+    raise fromargs.CliError(f"artifact not found: {artifact}")
 
 
 def build_app() -> fromargs.App:

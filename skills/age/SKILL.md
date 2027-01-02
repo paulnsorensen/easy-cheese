@@ -108,6 +108,7 @@ This workflow omits the git-history/precedent dimension.
    Resolve the upstream report with `python3 skills/age/scripts/age.pyz artifact-path --phase press --slug <slug>`.
    Validate its preamble with `python3 skills/age/scripts/age.pyz read-handoff-slug --phase press --slug <slug>`.
    That command returns preamble fields only.
+   If phase entry returned `recovered_artifacts["repo:.cheese/press/<slug>.md"]`, use that path only for reading the report.
    Read the resolved file itself for the `## Review follow-ups` section and every unresolved item.
    Copy each unresolved item into a `## Press findings` sub-section.
    Keep the `artifact` and `baseline` values from that preamble for step 5.

@@ -10,6 +10,7 @@ Include architecture, convention, protocol, or gotcha knowledge that you find du
 Classify each item as required or optional. Classify each item as tracked or transient.
 
 Read `durable_flags:` from `.cheese/cook/<slug>.md` and `.cheese/age/<slug>.md` when these reports exist.
+For a missing report, read the path under its `repo:` key in the authoritative `recovered_artifacts` map, if present. Keep all writes in this checkout.
 Add each entry that records durable knowledge as a required item, because a direct `/plate` has no earlier writer.
 Skip `none`, a note about review coverage, and each entry that the caller or the wiki already records.
 For a requested retrospective on direct Plate, use [the same criteria](../../cure/references/post-pr-writeback.md#optional-retrospective).

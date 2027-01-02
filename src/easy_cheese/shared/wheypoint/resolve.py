@@ -34,6 +34,7 @@ from __future__ import annotations
 import functools
 import json
 import re
+import stat
 import subprocess
 import sys
 from collections.abc import Callable, Generator
@@ -59,6 +60,7 @@ from . import commit as commit_mod
 from . import legacy as legacy_mod
 from . import grounded, lint_types, records, refs, storage
 from . import projection as projection_mod
+from .ref_grammar import locator_path
 
 _IDENTIFIER_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
 # A parent may live outside every worktree, but only as a reference someone can
@@ -100,6 +102,7 @@ class Resolution:
     phase_slug: handoff.HandoffSlug | None = None
     detail: str | None = None
     fuzzy_mode: str | None = None
+    recovered_artifacts: tuple[refs.ResolvedRef, ...] = ()
 
     @property
     def matched_by(self) -> str | None:
@@ -244,6 +247,11 @@ def resolve(
         project_key=resolved_project_key,
         git_object_exists=git_object_exists or _git_object_exists_in(root),
         artifact_digest=artifact_digest or _artifact_digest_in(root),
+        allow_siblings=(
+            workspace_root is None
+            and artifact_digest is None
+            and git_workspace_key == resolved_project_key
+        ),
         alias_binding=alias_binding,
         context_findings=context_findings,
     )
@@ -306,6 +314,7 @@ class _Checks:
     project_key: str
     git_object_exists: Callable[[str], bool]
     artifact_digest: Callable[[str], str | None]
+    allow_siblings: bool
     alias_binding: bool = False
     context_findings: tuple[lint_types.LintFinding, ...] = ()
 
@@ -691,7 +700,7 @@ def _validate(
             resolution,
             "active gating entries: " + ", ".join(report.record.gating_entry_ids),
         )
-    return resolution
+    return evolve(resolution, recovered_artifacts=report.recovered_artifacts)
 
 
 def _future_error(
@@ -716,6 +725,7 @@ class _WorkReport:
     findings: tuple[lint_types.LintFinding, ...] = field(default=())
     record: WheypointRecord | None = None
     projection: WheypointProjection | None = None
+    recovered_artifacts: tuple[refs.ResolvedRef, ...] = ()
 
 
 def _read_projection(
@@ -828,7 +838,12 @@ def _check_work(store: storage.WorkStore, checks: _Checks) -> _WorkReport:
         findings.extend(projection_findings)
         findings.extend(_projection_mismatch(record, current, projection))
         findings.extend(_git_findings(current, checks))
-    digest_of = functools.cache(checks.artifact_digest)
+    local_digest = functools.cache(checks.artifact_digest)
+    recovered = _recover_artifacts(record, checks, local_digest)
+
+    def digest_of(ref: str) -> str | None:
+        return recovered[ref].digest if ref in recovered else local_digest(ref)
+
     findings.extend(_artifact_link_findings(record, digest_of))
     # Only the receipts the parent pointers reach count as ancestry.
     chain = commit_mod.ancestry(survey.revisions, current) if current else ()
@@ -846,7 +861,10 @@ def _check_work(store: storage.WorkStore, checks: _Checks) -> _WorkReport:
     )
     findings.extend(_grounded_path_findings(record, checks.workspace_root))
     return _WorkReport(
-        findings=tuple(findings), record=record, projection=projection
+        findings=tuple(findings),
+        record=record,
+        projection=projection,
+        recovered_artifacts=tuple(recovered.values()),
     )
 
 
@@ -909,6 +927,102 @@ def _git_object_exists_in(root: Path | str) -> Callable[[str], bool]:
 def _artifact_digest_in(root: Path | str) -> Callable[[str], str | None]:
     """Digest a reference, with `repo:` paths contained by `root`."""
     return refs.digester(Path(root), paths.corpus_home())
+
+
+def _absent(root: Path, relative: str) -> bool:
+    """Only a missing path permits recovery, never a failed read or broken link."""
+    path = root
+    try:
+        for part in Path(relative).parts:
+            path /= part
+            if stat.S_ISLNK(path.lstat().st_mode):
+                return False
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    return False
+
+
+def _common_dir(root: Path) -> str | None:
+    """A listed worktree may have been replaced by an unrelated checkout."""
+    result = _run_git_ok(
+        ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"],
+        cwd=root,
+    )
+    if result is None or result.returncode:
+        return None
+    match result.stdout.splitlines():
+        case [top, common] if top == str(root):
+            return common
+        case _:
+            return None
+
+
+def _missing_artifact(root: Path, ref: str) -> str | None:
+    """Both the literal filename and any locator-free spelling must be absent."""
+    try:
+        relative = refs.parse_ref(ref).path
+        if relative and all(_absent(root, name) for name in {relative, locator_path(relative)}):
+            return relative
+    except ValueError:
+        pass
+    return None
+
+
+def _recover_artifacts(
+    record: WheypointRecord,
+    checks: _Checks,
+    local_digest: Callable[[str], str | None],
+) -> dict[str, refs.ResolvedRef]:
+    """Recover missing pins for this read only. Never change the execution root."""
+    if not checks.allow_siblings or record.project_key != checks.project_key:
+        return {}
+    root = checks.workspace_root
+    common_dir = functools.cache(_common_dir)
+
+    def candidate(sibling: Path, ref: str, relative: str) -> refs.ResolvedRef | None:
+        plain = locator_path(relative)
+        name = plain if plain != relative and _absent(sibling, relative) else relative
+        path = sibling / name
+        try:
+            if not path.is_file() or path.resolve(strict=True) != path:
+                return None
+            if not common_dir(root) or common_dir(sibling) != common_dir(root):
+                return None
+            if _git_project_key(sibling) != record.project_key:
+                return None
+            if not all(
+                name in projection_mod.ignored_paths([name], checkout)
+                for checkout in (root, sibling)
+            ):
+                return None
+            found = refs.resolve_ref(ref, checkout=sibling, corpus_home=paths.corpus_home())
+            return found if found.location == path else None
+        except (OSError, RuntimeError, ValueError):
+            return None
+
+    recovered: dict[str, refs.ResolvedRef] = {}
+    siblings: tuple[Path, ...] | None = None
+    for link in record.artifact_links:
+        ref = records.effective_ref(link)
+        if not link.digest or not ref.startswith("repo:.cheese/") or local_digest(ref) is not None:
+            continue
+        relative = _missing_artifact(root, ref)
+        if relative is None:
+            continue
+        if siblings is None:
+            try:
+                siblings = legacy_mod.worktree_roots(root).roots[1:]
+            except (OSError, RuntimeError):
+                return {}
+        matches = [
+            found for sibling in siblings
+            if (found := candidate(sibling, ref, relative)) and found.digest == link.digest
+        ]
+        if len(matches) == 1:
+            recovered[ref] = matches[0]
+    return recovered
 
 
 def _git_findings(
