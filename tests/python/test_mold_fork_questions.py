@@ -55,8 +55,20 @@ def test_fork_card_states_the_decision_and_draws_the_branches() -> None:
     # The worked example must draw branches, not only list labels.
     assert re.search(r"```text\n.*──▶.*```", card, re.S)
     assert "✔" in card and "✘" in card
-    # The worked example must follow one input through the branches.
-    assert re.search(r"```text\n.*^Example: +\S.*```", card, re.S | re.M)
+    # The worked example must give the outcome of one input for every branch.
+    sample = re.search(r"```text\n(.*?)```", card, re.S)
+    assert sample
+    branches = set(cast(list[str], re.findall(r"^([A-Z])  ", sample.group(1), re.M)))
+    example = re.search(r"^Example: (.*?)\n\n", sample.group(1), re.S | re.M)
+    assert example
+    traced = cast(list[str], re.findall(r"((?:[A-Z], )*[A-Z]): \S", example.group(1)))
+    assert branches and set(", ".join(traced).split(", ")) == branches
+
+
+def test_an_example_never_moves_a_fork_away_from_the_user() -> None:
+    card = _section(_text(FORK_QUESTIONS), "## Fork card")
+    assert "never makes a fork `[AGENT-DECIDED]`" in card
+    assert "leverage-scale.md" in card
 
 
 def test_basis_leads_from_ledger_evidence_into_the_fork() -> None:

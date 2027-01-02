@@ -72,7 +72,9 @@ Before you ask, check the question against these terse-question tests:
 - Each option states an observable result, not only a label or a mechanism name.
 - The question defines every project term that the user did not introduce.
 - The card names the evidence and its confidence for each `⚠` and `?` claim.
-- The example gives a different result for at least two options. If no example can, the fork changes nothing that the user can see: record it `[AGENT-DECIDED]`.
+- The example shows how the options differ. When the user would see the same result in each one, follow a case that shows the difference in security, risk, or later cost.
+
+An example with equal results never makes a fork `[AGENT-DECIDED]`. Only [the choice scale](../../cheese/references/leverage-scale.md) decides who takes the choice.
 
 If a test fails, expand the card before you ask.
 
