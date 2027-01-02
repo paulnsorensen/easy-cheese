@@ -55,6 +55,13 @@ def test_documented_render_brief_command_matches_the_findings_cli() -> None:
     )
 
 
+def test_dispute_exclusion_overrides_selection_locks() -> None:
+    text = _read(SELECTION)
+    rules = text.split("## Hard rules", 1)[1].split("## Coder brief", 1)[0]
+    assert "Apply dispute exclusions after every expansion or lock." in rules
+    assert "With no eligible ids, do not dispatch a coder or edit files." in rules
+
+
 def test_documented_render_brief_invocation_runs_against_the_real_cli(tmp_path: Path) -> None:
     command = _coder_brief_command()
     tokens = command.split()

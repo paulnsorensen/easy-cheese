@@ -107,18 +107,16 @@ def test_top_level_package_exposes_stable_contract_api() -> None:
     assert "SUPPORTED_CONTRACT_VERSIONS" not in schemas.__all__
     assert not hasattr(schemas, "REGISTERED_CONTRACTS")
     assert not hasattr(schemas, "SUPPORTED_CONTRACT_VERSIONS")
-    assert schemas.__version__ == "4.0.1"
+    assert schemas.__version__ == "5.0.0"
 
 
-def test_review_vocabularies_match_the_4_0_0_contract() -> None:
-    """AC-1: 4.0.0 adds four dimensions, `static` evidence, and `blocker`."""
+def test_review_vocabularies_separate_current_writers_from_historical_readers() -> None:
     expected_dimensions = [
         "correctness",
         "security",
         "encapsulation",
         "spec",
         "complexity",
-        "deslop",
         "assertions",
         "nih",
         "efficiency",
@@ -150,13 +148,25 @@ def test_review_vocabularies_match_the_4_0_0_contract() -> None:
         _ = schemas.ReviewSeverity("critical")
     assert schemas.EvidenceKind("static") is schemas.EvidenceKind.STATIC
 
-    document = cast(
-        "dict[str, dict[str, dict[str, dict[str, dict[str, list[str]]]]]]",
+    reader = cast(
+        "dict[str, dict[str, dict[str, dict[str, object]]]]",
         json.loads(schemas.schema_bytes("https://schemas.easy-cheese.dev/review-result")),
     )
-    finding = document["$defs"]["ReviewFinding"]["properties"]
-    assert finding["severity"]["enum"] == ["blocker", "high", "medium", "low"]
-    assert finding["dimension"]["enum"] == expected_dimensions
+    reader_finding = reader["$defs"]["ReviewFinding"]["properties"]
+    assert reader_finding["severity"] == {"enum": ["blocker", "high", "medium", "low"], "type": "string"}
+    assert reader_finding["dimension"] == {
+        "anyOf": [
+            {"enum": expected_dimensions, "type": "string"},
+            {"enum": ["deslop"], "type": "string"},
+        ],
+    }
+
+    writer = cast(
+        "dict[str, dict[str, dict[str, dict[str, object]]]]",
+        json.loads(schemas.schema_bytes("https://schemas.easy-cheese.dev/agent-writer-view")),
+    )
+    writer_finding = writer["$defs"]["ReviewFindingWriterView"]["properties"]
+    assert writer_finding["dimension"] == {"enum": expected_dimensions, "type": "string"}
 
 
 def test_canonical_plan_digest_is_verified_by_strict_runtime() -> None:
@@ -226,7 +236,7 @@ def test_installed_wheel_exposes_exact_bundled_fixtures(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
     )
-    wheel = next(wheel_dir.glob("easy_cheese_schemas-4.0.1-*.whl"))
+    wheel = next(wheel_dir.glob("easy_cheese_schemas-5.0.0-*.whl"))
     environment = tmp_path / "venv"
     venv.EnvBuilder(with_pip=True).create(environment)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -261,8 +271,8 @@ from importlib import metadata
 from pathlib import Path
 import easy_cheese_schemas as schemas
 
-assert schemas.__version__ == "4.0.1"
-assert metadata.version("easy-cheese-schemas") == "4.0.1"
+assert schemas.__version__ == "5.0.0"
+assert metadata.version("easy-cheese-schemas") == "5.0.0"
 assert Path(schemas.__file__).resolve().is_relative_to(Path(__import__("sys").prefix))
 for name in ("AGENTS.md", "CLAUDE.md"):
     assert not Path(schemas.__file__).with_name(name).exists(), name

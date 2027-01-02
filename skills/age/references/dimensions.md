@@ -21,7 +21,7 @@ Every finding carries these fields:
 
 | Field | Values | Source |
 | --- | --- | --- |
-| `dimension` | correctness, security, encapsulation, spec, complexity, deslop, assertions, nih, efficiency, telemetry, conventions, altitude, reframe, tests, compat, scope, dependencies | reviewer-tagged |
+| `dimension` | correctness, security, encapsulation, spec, complexity, assertions, nih, efficiency, telemetry, conventions, altitude, reframe, tests, compat, scope, dependencies | reviewer-tagged |
 | `severity` | `blocker / high / medium / low` | computed (command above) |
 | `location` | `class / module / cross-module / contract` | reviewer-classified |
 | `fix-cost-now` | `contained / moderate / sprawling` | bucketed from blast-radius count |
@@ -51,7 +51,7 @@ A finding that drops the list marker or the location backticks is invisible to `
   - invariants: must-hold: <X>; must-not: <Y>
 ```
 For a `conventions` finding, state the exact rule, source, offending code, and correction. For an `altitude` finding, state the symptom, owner, better placement, and concrete cost; architecture preference alone is not a finding. For a `reframe` finding, state the incidental complexity, new model, deleted concepts, and preserved behavior; a change that only moves complexity is not a finding.
-The `evidence:` line is optional. Use it to cite a static fact or hit. Place it before `invariants:`, because the parser appends unbulleted lines after `invariants:` to invariants.
+The `evidence:` line is optional unless the finding is disputed. For a disputed finding, include at least one nonblank `evidence:` line that supports the claim. Place evidence before `invariants:`, because the parser appends unbulleted lines after `invariants:` to invariants.
 The `invariants:` line is optional.
 Add it to a `blocker` or `high` finding when the fix could break a neighbour.
 `/cure` implements `recommendation:` as the locked fix decision and keeps every `invariants:` clause true.

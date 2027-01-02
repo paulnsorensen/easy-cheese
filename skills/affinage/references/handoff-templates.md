@@ -26,6 +26,7 @@ Then show these options:
 
 Show all five floor options on every run.
 Treat an empty selection as `none`.
+Show held findings without selecting them. Bulk, individual and floor choices never resolve a dispute.
 
 ## Reply approval gate
 
@@ -49,7 +50,8 @@ Every option except **Skip posting** resolves these threads.
 
 ## Cure dispatch context
 
-When the selection is not empty, send `/cure <slug> [--safe] [--hard]` immediately.
+Expand the choice first, then exclude disputed findings (including a request for their exact IDs). Stop on ambiguous carry or missing hold information.
+When eligible IDs remain, send `/cure <slug> [--safe] [--hard]` immediately. Otherwise do not dispatch.
 Include this locked context:
 
 ```yaml
@@ -57,11 +59,11 @@ handoff_context:
   source_skill: /affinage
   source_report: .cheese/affinage/pr-<n>.md
   selection: "<verb or explicit ids>"
-  resolved_ids: [<expanded ids>]
+  resolved_ids: [<eligible expanded ids>]
   publisher: /affinage
 ```
 
-`/cure` confirms each selected identifier and applies the fixes.
+`/cure` confirms each selected identifier and cannot fix a row whose dispute remains open. The canonical source report retains the held rows and their reasons.
 With `--auto`, it runs its scoped `/age --auto` chain.
 Without `--auto`, it only recommends a scoped review.
 Affinage runs that review at Flow step 12.

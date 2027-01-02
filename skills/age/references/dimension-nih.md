@@ -12,7 +12,7 @@ Look for hand-rolled retry/validation/UUID/debounce/date-parse/argparse/deep-equ
 
 The diff can inherit an in-project helper or dependency that already performs this task. Check imports and the helper set before grading clean.
 
-Use deslop for duplication inside the diff. Use security for crypto or sanitizer concerns. Use telemetry for custom logger concerns. Use efficiency for algorithm choice. Read the full rules in `dimension-boundaries.md`.
+Boundaries: `dimension-boundaries.md` owns every ownership rule. Read that table before you assign a dimension.
 
 Nih has no default `blocker` row.
 

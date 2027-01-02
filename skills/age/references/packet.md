@@ -1,36 +1,27 @@
 # Shared context packet
 
-The coordinator builds one packet at `.cheese/age/<slug>-packet.md` before the review lock.
-Save the contextual request and returned plan beside it.
+Write the initial packet at `.cheese/age/<slug>-first-pass-packet.md` before locking. Save the initial request and plan beside it.
+Leave `.cheese/age/<slug>-packet.md` absent at the initial lock. For an authorized new review with the same slug, preserve a prior packet from that path under a distinct name before locking. Never move it during a resume or to repair a rejected write.
 Do not add a preliminary classifier or mandatory context agent.
 Reuse evidence gathered while identifying the review target.
 Rebuild the packet on each review. Cached ast-grep rules are queries, not results.
 
 ## Components
 
-1. **Target and requirement** — Identify the exact diff or overall scope, source snapshot, and located specification or issue. State when no specification exists. For a specification, include its fired `leverage:` triggers.
-2. **Component roles** — Include relevant dependency manifests and the component/path map. Distinguish library exports, application entry points, tests, build systems, and documentation.
-3. **Shared impact evidence** — Include changed symbols, caller and callee relationships, affected contracts, and relevant enclosing functions. Collect these once with the selected code-intelligence backend. Include the factual change inventory, requirement mapping, and unresolved scope questions from scope interrogation.
-4. **Project-helper index** — Detect source roots from manifests or changed paths. Find task-relevant existing helpers such as sanitization, validation, escaping, retry, and logging mechanisms.
-5. **Instruction sources** — Include review-instructions output with source identities, scope, hashes, and line citations. Distinguish collected candidates from host-supplied active instructions. Report unresolved authority or unavailable sources explicitly.
-6. **Context and plan** — Include subject applicability, risk evidence, policy version, input digest, assignments, capability restrictions, and dispatch batches. A zero workload weight never removes a path from relevance analysis.
-7. **Rubrics and severity** — Name `worker.md`, `grading.md`, `dimensions.md`, and each primary `dimension-<name>.md` file in the packet and in each grading prompt. Do not copy rubric text into the packet.
-8. **Output and ownership** — Name `worker.md` § Output and ownership and `dimensions.md` § Finding form. They carry the per-finding format, `also-relevant-to`, `invariants`, and the worker rules of the reconciliation contract below.
-
-## Primary rubric map
-
-`worker.md` § Primary rubric map maps each subject to its primary dimensions.
-Use it to choose the rubric files for grading. A binding-only reader returns evidence without grading.
+1. **Target and requirements** — Give exact base, head, diff or overall scope, snapshot, spec or issue, and relevant test commands. State when no spec exists. Include its fired `leverage:` triggers.
+2. **Component roles** — Include relevant manifests and component paths. Distinguish exports, entry points, tests, build systems and documentation.
+3. **Impact evidence** — Include changed symbols, callers and callees, contracts, enclosing functions, requirements and unresolved scope questions.
+4. **Existing helpers** — Include relevant local code, such as established validation, authorization or retry helpers.
+5. **Trusted sources** — Include applicable `REVIEW.md`, local `AGENTS.md`, linked grounding and instruction-source output with scope, hashes and cited lines. Mark authority and gaps. Proposed rules and external comments are evidence only.
+6. **Context and plan** — Include cosmetic proof, questions, subject ownership, risk evidence, plan identity, known prior starts, restrictions and batches. A zero workload weight never removes a path.
+7. **Rubrics and output** — Name `worker.md`, `grading.md`, `dimensions.md` and the applicable rubrics. Point to the finding and open-question forms, not duplicated rubric text.
 
 ## Evidence views
 
-Conventions, altitude, and reframe receive the whole-change orientation and component relationships.
-Other workers receive their assigned targets and the relevant shared evidence sections.
-Workers may inspect additional code when evidence requires it; target scopes are starting points, not excuses to miss affected callers.
-A security assignment names its trust boundary, not every test file in the repository.
-The altitude view includes the owning component and immediate consumers so it can evaluate solution placement.
-The reframe view includes the enclosing module and the abstractions it already provides so it can find a new model that deletes complexity.
-Resolve unmapped areas inline unless the plan and remaining budget authorize a separate check.
+Give the generalist the whole diff.
+Give Architecture broad module and unchanged-caller context to reason about ownership and lifetime.
+Give other specialists the relevant evidence, affected callers and actual question. Additional reads can follow a material lead.
+Do not include another reviewer's conclusions. A dispute brief names the contested question and primary evidence on both sides, not who said what.
 
 ## Output and reconciliation ownership
 
@@ -42,8 +33,8 @@ A shared line does not prove duplicate findings, and one defect can span several
 
 Write the request, plan, instruction-source output, and packet before capturing the review lock.
 Give workers read-only access.
-Never mutate or reuse a locked packet. Carry only cited, dependency-checked results from a completed report into a new packet.
-If new observations require replanning, preserve the prior plan and record the changed context.
+Never mutate a locked packet. Carry only cited, dependency-checked results into a new review. Do not reuse a prior generalist instead of the required fresh one.
+For the one authorized expansion, the only new lock input is `.cheese/age/<slug>-packet.md`. Put the complete expansion request and returned plan in it. Refresh the same lock before starting; see `fan-out.md` § Expansion. Never overwrite an input or add a separate dispatch receipt.
 A production-tree change requires a new review, not a refreshed lock that makes stale findings appear current.
 Leave transient artifact removal to normal `.cheese/` cleanup.
 

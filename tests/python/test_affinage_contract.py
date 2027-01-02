@@ -214,7 +214,8 @@ def test_cure_parser_reads_every_template_severity_finding() -> None:
     findings = parse_findings_report(_template_report())
     assert len(findings) == 5, "the shared parser must read every severity bullet"
     dimensions = {f.dimension for f in findings}
-    assert {"security", "correctness", "efficiency", "deslop"} <= dimensions
+    assert dimensions == {"security", "correctness", "efficiency", "conventions"}
+    assert "  - dispute: " in _template_report()
     assert all(f.location for f in findings)
     assert all(f.recommendation for f in findings)
 
@@ -284,6 +285,36 @@ def test_affinage_owns_its_two_extra_sections() -> None:
 
 
 # --- medium: STE100 single-term rule ----------------------------------------
+
+
+def test_fresh_review_routes_as_age_not_pr_triage() -> None:
+    flow = _read(REFERENCES / "flow-details.md")
+    step = flow.split("## Step 6 — Fresh review", 1)[1].split("\n## ", 1)[0]
+    assert "`entry: age`" in step
+    assert "cumulative budget" in step
+    assert "age-route" not in step
+
+
+def test_prior_holds_are_reconciled_even_when_fresh_review_is_skipped() -> None:
+    skill = _read(SKILL)
+    flow = _read(REFERENCES / "flow-details.md")
+    grade = skill.split("7. **Grade claims.**", 1)[1].split("8. **Write report.**", 1)[0]
+    fresh = flow.split("## Step 6 — Fresh review", 1)[1].split("## Step 7", 1)[0]
+    grading = flow.split("## Step 7 — Grading rules", 1)[1].split("\n## ", 1)[0]
+    assert "Reconcile prior holds on every run, including chained mode and `--no-age --plate`." in grade
+    assert "Read the prior Affinage report" not in fresh
+    assert "Read the prior Affinage report" in grading
+    assert "verified identity" in grading
+    assert "stop before replacing the report or selecting findings" in grading
+
+
+def test_auto_and_plate_share_dispute_exclusion_after_floor() -> None:
+    auto = _read(REFERENCES / "auto-mode.md")
+    assert "Also use it for `--plate`" in auto
+    floor = auto.index("Expand the severity floor")
+    exclude = auto.index("Exclude disputed findings after expansion")
+    dispatch = auto.index("Send `/cure --auto --stake <floor>`")
+    assert floor < exclude < dispatch
 
 
 def test_fresh_review_is_the_only_term_for_the_extra_age_pass() -> None:

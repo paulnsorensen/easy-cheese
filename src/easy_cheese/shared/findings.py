@@ -8,6 +8,7 @@ skills/age/SKILL.md § Output). A finding bullet looks like:
       - location: contract · fix-cost-now: sprawling · fix-cost-later: structural · confidence: certain
       - recommendation: do X then Y
       - invariants: must-hold: A; must-not: B
+      - dispute: reviewers disagree on whether the caller guards this path
 
 The `invariants:` line is optional (blocker/high findings whose fix could
 break a neighbour). `/cure` treats `recommendation:` as the locked fix
@@ -24,7 +25,7 @@ import hashlib
 import re
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 import fromargs
@@ -51,6 +52,8 @@ class Finding:
     confidence: str | None = None  # certain | speculating ("don't know" findings are never emitted)
     recommendation: str | None = None  # noqa: V107
     invariants: str | None = None  # "must-hold: X; must-not: Y" — optional, blocker/high
+    dispute: str | None = field(default=None, repr=False)
+    evidence: tuple[str, ...] = field(default=(), repr=False)
 
 
 # Heading: ## Blocker / ## High / ## Medium / ## Low (2-4 hashes, case-insensitive)
@@ -79,6 +82,8 @@ def _subfield_re(key: str) -> re.Pattern[str]:
 _LOCATION_SUBFIELD_RE = _subfield_re("location")
 _RECOMMENDATION_SUBFIELD_RE = _subfield_re("recommendation")
 _INVARIANTS_SUBFIELD_RE = _subfield_re("invariants")
+_EVIDENCE_SUBFIELD_RE = _subfield_re("evidence")
+_DISPUTE_SUBFIELD_RE = re.compile(r"^\s*-\s*dispute\s*:\s*(?P<reason>.*?)\s*$", re.IGNORECASE)
 # Any `- <key>:` sub-bullet (e.g. `also-relevant-to:`) closes an open
 # `invariants:` continuation, even when this parser does not consume the key.
 _ANY_SUBFIELD_RE = re.compile(r"^\s+-\s*[\w-]+:\s")
@@ -138,9 +143,14 @@ def parse_findings_report(text: str) -> list[Finding]:
                 confidence=pending.get("confidence"),
                 recommendation=pending.get("recommendation"),
                 invariants=invariants,
+                dispute=pending.get("dispute"),
+                evidence=tuple(evidence),
             )
         )
         pending = None
+        evidence.clear()
+
+    evidence: list[str] = []
 
     for raw in text.splitlines():
         heading = _SEVERITY_HEADING_RE.match(raw.strip())
@@ -170,6 +180,13 @@ def parse_findings_report(text: str) -> list[Finding]:
             }
             continue
 
+        if dispute := _DISPUTE_SUBFIELD_RE.match(raw):
+            if pending is None or pending.get("dispute") is not None or not dispute["reason"] or not raw[:1].isspace():
+                raise fromargs.CliError("dispute requires one indented, nonempty reason under its finding")
+            pending["dispute"] = dispute["reason"]
+            invariants_open = False
+            continue
+
         if pending is None:
             continue
 
@@ -189,6 +206,11 @@ def parse_findings_report(text: str) -> list[Finding]:
         if rec_match:
             invariants_open = False
             pending["recommendation"] = rec_match.group("value").rstrip(". ") + "."
+            continue
+
+        if proof := _EVIDENCE_SUBFIELD_RE.match(raw):
+            invariants_open = False
+            evidence.append(proof["value"])
             continue
 
         inv_match = _INVARIANTS_SUBFIELD_RE.match(raw)
@@ -214,6 +236,9 @@ def parse_findings_report(text: str) -> list[Finding]:
             continue
 
     flush()
+    if held := {_finding_key(f) for f in findings if f.dispute is not None}:
+        if sum(_finding_key(f) in held for f in findings) != len(held):
+            raise fromargs.CliError("ambiguous dispute: distinguish duplicate claims before selecting")
     return findings
 
 
@@ -228,10 +253,14 @@ def render_selection_table(findings: list[Finding]) -> str:
         "| # | severity | confidence  | dim           | location                  | summary |\n"
         "|---|----------|-------------|---------------|---------------------------|---------|"
     )
-    rows = [
-        f"| {f.id} | {f.severity:8s} | {(f.confidence or ''):11s} | {f.dimension:13s} | {f.location:25s} | {f.summary} |"
-        for f in group_by_severity(findings)
-    ]
+    rows: list[str] = []
+    for f in group_by_severity(findings):
+        summary = f.summary
+        if f.dispute is not None:
+            summary += " **Held — dispute:** " + f.dispute.replace("|", r"\|")
+        rows.append(
+            f"| {f.id} | {f.severity:8s} | {(f.confidence or ''):11s} | {f.dimension:13s} | {f.location:25s} | {summary} |"
+        )
     return "\n".join([header, *rows])
 
 
@@ -261,6 +290,7 @@ def render_brief(findings: list[Finding], ids: list[int], *, report_path: str) -
     unknown = wanted - {f.id for f in findings}
     if unknown:
         raise ValueError(f"render_brief: unknown finding ids: {sorted(unknown)}")
+    wanted -= _held_ids(findings)
     header = (
         f"# Coder brief — report: {report_path}; "
         f"selection: {', '.join(str(i) for i in sorted(wanted))}"
@@ -349,6 +379,10 @@ def _resolve_atom(
     raise SelectionError(f"unrecognized selection verb: {atom!r}")
 
 
+def _held_ids(findings: list[Finding]) -> set[int]:
+    return {f.id for f in findings if f.dispute is not None}
+
+
 def parse_selection(verb: str, findings: list[Finding], *, range_ids: set[int] | None = None) -> list[int]:
     """Expand a selection verb to a sorted list of finding ids.
 
@@ -365,7 +399,7 @@ def parse_selection(verb: str, findings: list[Finding], *, range_ids: set[int] |
         skip N        drop finding N from the result
 
     Verbs compose with commas. Set algebra: positive selectors union, `skip N`
-    applies last. `all` and `none` are mutually exclusive with every other verb.
+    applies last, then disputed rows are removed. `all` and `none` cannot compose.
     """
     verb = verb.strip().lower()
     ids = {f.id for f in findings}
@@ -373,7 +407,7 @@ def parse_selection(verb: str, findings: list[Finding], *, range_ids: set[int] |
     if verb in ("", "none"):
         return []
     if verb == "all":
-        return sorted(ids)
+        return sorted(ids - _held_ids(findings))
 
     # Comma-composed verb: split into atoms, but keep bare number lists intact
     # so "1,3,5" stays a single atom (handled by _NUM_LIST_RE).
@@ -398,7 +432,7 @@ def parse_selection(verb: str, findings: list[Finding], *, range_ids: set[int] |
     if not has_positive_atom and skip_targets:
         selected = set(ids)
 
-    return sorted(selected - skip_targets)
+    return sorted(selected - skip_targets - _held_ids(findings))
 
 
 # ----- recommended set -------------------------------------------------------
@@ -414,14 +448,18 @@ class Recommendation:
     resolved_ids: list[int]
     next_skill: str  # "cure" when resolved_ids is non-empty, else "done"
     ask: list[dict[str, object]]  # selected rows heavy enough to ask about first
+    held_ids: list[int]
 
     def as_json(self) -> dict[str, object]:
-        return {
+        result: dict[str, object] = {
             "selection": self.selection,
             "resolved_ids": list(self.resolved_ids),
             "next": self.next_skill,
             "ask": [dict(row) for row in self.ask],
         }
+        if self.held_ids:
+            result["held_ids"] = self.held_ids
+        return result
 
 
 def _heavy_reasons(finding: Finding) -> list[str]:
@@ -436,8 +474,7 @@ def _heavy_reasons(finding: Finding) -> list[str]:
 def recommend(findings: list[Finding]) -> Recommendation:
     """Resolve the recommended set, the handoff `next`, and the rows to ask about.
 
-    A conflict between two findings is a semantic reason to ask; the caller
-    still owns it. This function owns only the mechanical reasons.
+    Disputed rows are held, not part of the fix-cost decision.
     """
     ids = parse_selection(RECOMMENDED_SELECTION, findings)
     by_id = {finding.id: finding for finding in findings}
@@ -451,6 +488,7 @@ def recommend(findings: list[Finding]) -> Recommendation:
         resolved_ids=ids,
         next_skill="cure" if ids else "done",
         ask=ask,
+        held_ids=sorted(_held_ids(findings)),
     )
 
 
@@ -521,6 +559,7 @@ class _Pick:
     report: str
     selected: tuple[str, ...]
     excluded: frozenset[str]
+    has_disputes: bool | None  # None means a legacy receipt did not attest to dispute handling.
 
     def require_report(self, digest: str) -> None:
         if self.report != digest:
@@ -529,25 +568,39 @@ class _Pick:
     def encode(self) -> str:
         # Only digests cross the conversation. The checksum detects copy errors.
         data = f"{self.report}:{','.join(self.selected)}:{','.join(sorted(self.excluded))}"
+        if self.has_disputes is not None:
+            data += ":held" if self.has_disputes else ":clear"
         return f"{data}:{_digest(data.encode())}"
 
     @classmethod
     def decode(cls, token: str) -> _Pick:
         data, _, checksum = token.rpartition(":")
         fields = data.split(":")
-        if len(fields) != 3 or _digest(data.encode()) != checksum:
+        if (
+            len(fields) not in (3, 4)
+            or (len(fields) == 4 and fields[3] not in ("held", "clear"))
+            or _digest(data.encode()) != checksum
+        ):
             raise fromargs.CliError("invalid or incomplete pick; use the original Age result")
-        report, selected, excluded = fields
+        report, selected, excluded = fields[:3]
         return cls(
             report,
             tuple(selected.split(",")) if selected else (),
             frozenset(excluded.split(",")) if excluded else frozenset(),
+            has_disputes=fields[3] == "held" if len(fields) == 4 else None,
         )
 
 
 def _carry_id(rows: list[Finding]) -> str:
-    # The writer changes the path and adds a preamble, but must keep all rows.
-    return "carry-" + _digest(repr(rows).encode())
+    # The writer adds a preamble, but must keep every row and its hold details.
+    reasons = [(f.id, f.dispute) for f in rows if f.dispute is not None]
+    evidence = [(f.id, f.evidence) for f in rows if f.dispute is not None and f.evidence]
+    content = repr(rows) + (repr(reasons) if reasons else "") + (repr(evidence) if evidence else "")
+    return "carry-" + _digest(content.encode())
+
+
+def _carry_report(rows: list[Finding], previous_digest: str, *, caller_owned: bool) -> str:
+    return f"{_carry_id(rows)}.{previous_digest}" + (".caller" if caller_owned else "")
 
 
 @dataclass(frozen=True)
@@ -557,8 +610,13 @@ class SelectionReport:
     keys: dict[int, str]
     excluded: frozenset[str]
 
-    def carry(self, previous_digest: str) -> str:
-        return _Pick(f"{_carry_id(self.findings)}.{previous_digest}", (), self.excluded).encode()
+    def carry(self, previous_digest: str, *, caller_owned: bool) -> str:
+        return _Pick(
+            _carry_report(self.findings, previous_digest, caller_owned=caller_owned),
+            (),
+            self.excluded,
+            has_disputes=bool(_held_ids(self.findings)),
+        ).encode()
 
     def with_exclusions(self, excluded: frozenset[str]) -> SelectionReport:
         # One exclusion may have several verified spellings. Keep the whole
@@ -570,38 +628,49 @@ class SelectionReport:
         return SelectionReport(self.findings, self.digest, keys, excluded)
 
     def filtered_recommendation(self) -> dict[str, object]:
-        result = recommend(self.eligible).as_json()
+        result = recommend(self.selectable).as_json()
         result["excluded_ids"] = self.excluded_ids(self.excluded)
         result["report_next"] = recommend(self.findings).next_skill
         return result
 
     @property
-    def eligible(self) -> list[Finding]:
-        return [f for f in self.findings if self.keys[f.id] not in self.excluded]
+    def selectable(self) -> list[Finding]:
+        # Held rows remain visible and valid input IDs, even under legacy exclusions.
+        # The selector removes them after expanding the requested selection.
+        return [f for f in self.findings if f.dispute is not None or self.keys[f.id] not in self.excluded]
 
     def excluded_ids(self, keys: frozenset[str]) -> list[int]:
         return [i for i, key in self.keys.items() if key in keys]
 
     def lock(self, selection: str, ids: list[int], defer: str | None) -> dict[str, object]:
+        held = _held_ids(self.findings)
+        ids = [i for i in ids if i not in held]
         selected = tuple(self.keys[i] for i in ids)
         if defer is None:
             # A user pick excludes its complement. An automatic pass may still
             # be waiting for answers; remember only actual user deferrals there.
-            excluded = self.excluded.union(self.keys.values()).difference(selected)
+            omitted = {key for i, key in self.keys.items() if i not in held}
+            excluded = (self.excluded | omitted).difference(selected)
         else:
             for value in (selection, defer):
                 if value != "none" and not _NUM_LIST_RE.fullmatch(value):
                     raise fromargs.CliError("with --defer, both lists must be explicit ids or none")
-            deferred = _resolve_ids(defer, self.findings)
+            deferred: set[int] = set() if defer == "none" else {int(token) for token in defer.split(",")}
+            unknown = deferred - self.keys.keys()
+            if unknown:
+                raise fromargs.CliError(f"unknown finding ids: {sorted(unknown)}")
             excluded = self.excluded.union(self.keys[i] for i in deferred)
             if excluded.intersection(selected):
                 raise fromargs.CliError("selection includes a deferred finding")
-        return {
+        result: dict[str, object] = {
             "selection": selection,
             "resolved_ids": ids,
             "excluded_ids": self.excluded_ids(excluded),
-            "pick": _Pick(self.digest, selected, excluded).encode(),
+            "pick": _Pick(self.digest, selected, excluded, has_disputes=bool(held)).encode(),
         }
+        if held:
+            result["held_ids"] = sorted(held)
+        return result
 
 
 def _read_report(report_path: str) -> tuple[Path, bytes, list[Finding]]:
@@ -619,11 +688,13 @@ def load_report(report_path: str) -> SelectionReport:
     return SelectionReport(items, _digest(bytes(path) + b"\0" + raw), keys, frozenset())
 
 
-def verify_recheck(previous: Path, body: str, carry: str) -> None:
+def verify_recheck(previous: Path, body: str, carry: str, *, caller_owned: bool = False) -> None:
     """Match the recheck to the prior final and the writer's in-memory payload."""
     receipt = _Pick.decode(carry)
+    if receipt.has_disputes is None:
+        raise fromargs.CliError("run findings recheck again; legacy carry does not account for disputes")
     prior = load_report(str(previous))
-    receipt.require_report(f"{_carry_id(parse_findings_report(body))}.{prior.digest}")
+    receipt.require_report(_carry_report(parse_findings_report(body), prior.digest, caller_owned=caller_owned))
 
 
 def _selection_report(report_path: str, prior: str | None, *, same_report: bool = False) -> SelectionReport:
@@ -632,10 +703,15 @@ def _selection_report(report_path: str, prior: str | None, *, same_report: bool 
         return current.with_exclusions(frozenset())
     pick = _Pick.decode(prior)
     if pick.report.startswith("carry-"):
+        if pick.has_disputes is None:
+            raise fromargs.CliError("run findings recheck again; legacy carry does not account for disputes")
         if pick.report.partition(".")[0] != _carry_id(current.findings):
             raise fromargs.CliError("report findings do not match the Age recheck")
-    elif same_report:
-        pick.require_report(current.digest)
+    elif pick.report != current.digest:
+        if pick.has_disputes is not False:
+            raise fromargs.CliError("run findings recheck before using a legacy pick or a pick with disputes on another report")
+        if same_report:
+            pick.require_report(current.digest)
     return current.with_exclusions(pick.excluded)
 
 
@@ -644,12 +720,14 @@ def locked_report(report: str, token: str) -> tuple[SelectionReport, tuple[str, 
     pick = _Pick.decode(token)
     current = load_report(report)
     pick.require_report(current.digest)
-    return current.with_exclusions(pick.excluded), pick.selected
+    current = current.with_exclusions(pick.excluded)
+    held = {current.keys[i] for i in _held_ids(current.findings)}
+    return current, tuple(key for key in pick.selected if key not in held)
 
 
-def _eligible(report: str, prior: str | None) -> list[Finding]:
+def _selectable(report: str, prior: str | None) -> list[Finding]:
     if prior is not None:
-        return _selection_report(report, prior).eligible
+        return _selection_report(report, prior).selectable
     return _read_report(report)[2]
 
 
@@ -669,9 +747,9 @@ def render_table(*, report: str, prior: str | None = None) -> str:
     report
         Path to /age findings report.
     prior
-        Previous session pick; omit excluded rows without renumbering.
+        Previous session pick; omit user exclusions but show disputed rows.
     """
-    return render_selection_table(_eligible(report, prior))
+    return render_selection_table(_selectable(report, prior))
 
 
 def parse_selection_cmd(
@@ -697,7 +775,7 @@ def parse_selection_cmd(
     if not lock and prior is None:
         return _resolve_ids(selection, _read_report(report)[2])
     current = _selection_report(report, prior, same_report=defer is not None)
-    ids = _resolve_ids(selection, current.eligible, range_ids=set(current.keys))
+    ids = _resolve_ids(selection, current.selectable, range_ids=set(current.keys))
     return current.lock(selection, ids, defer) if lock else ids
 
 
@@ -714,7 +792,7 @@ def render_brief_cmd(*, report: str, selection: str, pick: str | None = None) ->
         Age handoff: verify the report and exact selection before rendering.
     """
     if pick is None:
-        items = _eligible(report, None)
+        items = _selectable(report, None)
         ids = _resolve_ids(selection, items)
     else:
         current, selected = locked_report(report, pick)
@@ -736,7 +814,7 @@ def recommend_cmd(*, report: str, prior: str | None = None) -> dict[str, object]
         Exclude previous omissions from dispatch. The report writer uses report_next.
     """
     if prior is None:
-        return recommend(_eligible(report, None)).as_json()
+        return recommend(_selectable(report, None)).as_json()
     return _selection_report(report, prior).filtered_recommendation()
 
 

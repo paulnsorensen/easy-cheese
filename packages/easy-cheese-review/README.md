@@ -14,7 +14,7 @@ Install it from PyPI:
 pip install easy-cheese-review
 ```
 
-Requires Python 3.11 or newer and `easy-cheese-schemas>=4.0.1,<5`.
+Requires Python 3.11 or newer and `easy-cheese-schemas>=5.0.0,<6`.
 The [ast-grep](https://ast-grep.github.io) binary is optional.
 When `ast-grep` is not on `PATH`, `scan` returns `status: failed:ast-grep-missing` and no hits.
 The `tests` fact needs no ast-grep and stays known; `compat`, `dependencies`, and `scope` are `unknown` with the reason.
@@ -54,9 +54,8 @@ Read the diff as bytes, as the example does: text mode turns a lone carriage ret
 | File | Content |
 | --- | --- |
 | `grading.md` | Severity tiers and formula, location tiers, both fix costs, use of static evidence, review procedures |
-| `dimension-<name>.md` | One rubric for each of the seventeen dimensions |
+| `dimension-<name>.md` | One rubric for each of the sixteen dimensions |
 | `dimension-boundaries.md` | Which dimension owns a defect that fits two |
-| `deslop-<language>.md` | One pattern catalog each for Go, Python, Rust, shell, and TypeScript |
 
 ```python
 from pathlib import Path

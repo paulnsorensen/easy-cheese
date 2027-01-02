@@ -8,6 +8,9 @@ For each `WriterViewKind`, a writer agent must produce the applicable payload sh
 
 The `scripts/render_generated_regions.py` script refreshes these shapes from `src/easy_cheese_schemas/contracts.py`.
 
+Set `dispute_reason` to nonblank text when a finding needs a user decision.
+The host keeps it in the canonical review and excludes the finding from automatic Cure.
+
 Do not edit the generated region manually.
 
 <!-- BEGIN GENERATED: cook-writer-views -->
@@ -115,6 +118,7 @@ type ReviewFindingWriterView {
   evidence_keys tuple[str, ...]
   fix_cost_now FixCostNow
   location? SourceLocationWriterView | None = None
+  dispute_reason? str | None = None
 }
 
 type ReviewResultWriterView {
@@ -153,7 +157,7 @@ enum PlannerDisposition = "complete" | "partial" | "no_work" | "blocked" | "inva
 
 enum ReproductionDisposition = "reproduced" | "not_reproduced" | "blocked"
 
-enum ReviewDimension = "correctness" | "security" | "encapsulation" | "spec" | "complexity" | "deslop" | "assertions" | "nih" | "efficiency" | "telemetry" | "conventions" | "altitude" | "reframe" | "tests" | "compat" | "scope" | "dependencies"
+enum ReviewDimension = "correctness" | "security" | "encapsulation" | "spec" | "complexity" | "assertions" | "nih" | "efficiency" | "telemetry" | "conventions" | "altitude" | "reframe" | "tests" | "compat" | "scope" | "dependencies"
 
 enum ReviewDisposition = "clean" | "findings" | "blocked" | "invalid" | "executor_failure"
 

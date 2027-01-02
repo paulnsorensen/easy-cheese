@@ -11,18 +11,19 @@ These findings leave the automatic selection and wait for the user.
 - **A design change.** The fix changes a stored format, a public contract, or stored data. Say plainly that the fix is a design change that needs the user's decision, and name its cost, such as a migration of the stored records. Send it to `/cure` only after the user decides to fix it.
 - **An `ask` row.** Name the reason it is heavy and ask whether to fix it now.
 - **A conflict.** Two findings recommend opposite fixes. Ask which one wins.
+- **A dispute.** The claim or severity is consequential and unresolved. Preserve its severity, required evidence and two-space-indented `- dispute: <nonempty reason>` subline. Ask for explicit resolution, not permission to fix a bulk set.
 
 Ask one question per undecided finding in the reply that dispatches the rest.
-A clear pick answers whether to fix a heavy row. Ask only for decisions still missing.
+A clear pick answers whether to fix a heavy row. It never resolves a dispute. Ask only for decisions still missing.
 An answer to keep current behavior or decide later defers the finding.
 
 Skips, deferrals and omissions last this session. Warn at most once, at selection.
-Apply these exclusions after expanding any selection, including a floor or **Plate it**.
+Apply exclusions after expanding every selection, including explicit IDs, floors, `all` and **Plate it**. Retain eligible unrelated rows. Never present `held_ids` as eligible.
 
 ## Re-review
 
-Caller-owned: require explicit confirmation of no Age pick. Review all rows. Return with selections, exclusions, holds and publisher unchanged.
-Prefix only the writer with `EASY_CHEESE_AGE_CALLER=<owner>`: `cook-fan` (phase-only, not linear Age), `affinage` or `unlocked-cure` (standalone).
+Caller-owned: require explicit confirmation of no Age pick and return all rows with their holds. Keep user selections, exclusions and publisher unchanged.
+Before replacing a prior report with disputes, run the recheck below with `--caller-owned` in place of `--prior "<pick>"`. Prefix only the writer with `EASY_CHEESE_AGE_CALLER=<owner>` and, when rechecking, `EASY_CHEESE_AGE_RECHECK="<carry>"`. Owners are `cook-fan` (phase only), `affinage` or `unlocked-cure` (standalone).
 Never infer ownership from a missing, broken, ambiguous or stale pick.
 
 Age re-review: check the last final and exact pick before replacement (slug `api`):
@@ -31,12 +32,14 @@ Age re-review: check the last final and exact pick before replacement (slug `api
 python3 skills/age/scripts/age.pyz findings recheck --previous .cheese/age/api.md --report .cheese/age/api-body.md --prior "<pick>" --json
 ```
 
-Reuse dimension and exact claim for verified repeats. Update lines, severity and `evidence:` separately.
-Add `--same 3:1,5:2` (old:new) only for verified rewordings at identical file, lines and dimension.
+Reuse dimension and exact claim for verified repeats. Add new evidence when it supports the claim. Change severity or replace supporting evidence only after the dispute is resolved, or when there is no unresolved dispute.
+Add `--same 3:1,5:2` (old:new) only for verified rewordings at identical file, lines and dimension. Do not reword an unresolved disputed claim, even with `--same`.
 Never guess by site or fix. Changed facts, numbers, identifiers or negation are distinct.
+Carry the exact dispute reason, original severity and supporting evidence on the verified repeat. Stop on a missing or altered hold or ambiguous link, not just a lock error. Only explicit resolution permits `--resolve-disputes <old-ids>` on recheck (for example `--resolve-disputes 3,5`). Never guess identity from location or treat a bulk pick as a resolution.
 For `unmatched_exclusions`, check unmatched `new_ids` for rewordings. Rerun with verified links.
 If a known exclusion has no row to link after a gap, stop before recommending or dispatching. New defects remain eligible.
 Stop on lock mismatch, ambiguity or error. Never fall back to `recommend`.
+A legacy pick works on its original report only. Run recheck with that report and pick before continuing on a changed report. Regenerate a legacy carry with recheck before using it.
 
 List each `excluded_ids` row once as `not selected (user's decision)`. For dispatch use filtered `next`, `resolved_ids`, `ask`.
 Prefix only the writer with `EASY_CHEESE_AGE_RECHECK="<carry>"`. Add `--prior "<carry>"` to `render-table` and `parse-selection --lock` on the final.
@@ -56,7 +59,7 @@ A clear pick answers the [gate](../../cheese/references/handoff-gate.md). Otherw
 Lead with the action, then the verb:
 - **Fix mediums-and-above plus cheap lows** *(recommended)* — equivalent to `all-medium, cheap`.
   Fix cheap lows now to avoid higher costs. Omit sprawling/structural lows.
-- **Fix everything** — use `all` for every finding, regardless of severity.
+- **Fix everything eligible** — use `all` regardless of severity. Disputed rows remain held.
 - **Fix medium-severity and above** — use `all-medium`.
   This option uses the medium severity floor of the recommended composite.
   It excludes the cheap-lows union.
@@ -87,7 +90,7 @@ python3 skills/age/scripts/age.pyz findings parse-selection --report .cheese/age
 
 - User pick: lock the verb without `--defer`. Omissions stay excluded. For pending decisions relock eligible ids with `--prior "<pick>" --selection "<ids>" --defer none`.
 - Automatic (also **Plate it**): select eligible ids minus holds. Use `--defer "<ids>"` for explicit skips/deferrals only, else `--defer none`. Unanswered holds alone: `--selection none --defer none`.
-- Later answer, same report: add `--prior "<pick>"`. Select accepted ids with `--defer none` or defer with `--selection none --defer "<ids>"`.
+- Later selection or deferral, same report: add `--prior "<pick>"`. Select eligible accepted IDs with `--defer none` or defer with `--selection none --defer "<ids>"`. An explicit dispute resolution requires a recheck with `--resolve-disputes <old-ids>` and a rewritten final report before you lock a new selection.
 
 Use comma-separated ids or `none` per list, including `--selection none` if empty. Keep every `pick` and `carry` verbatim in session even on stop. Never display, save or rebuild them. Halt on missing context, ambiguity or error.
 Pass only the final lock. It overrides floors. After filtering holds, `selection` lists the numeric `resolved_ids`.
@@ -115,6 +118,7 @@ Cure verifies ids (not verbs) with `findings render-brief --pick` without prompt
 Keep recommendations and invariants in the report only.
 Stop: print the path and dispatch nothing.
 Empty: ask about new holds, print the path, and start no Cure. Then follow § Publication.
+A held-only `next: done` means no eligible fix, not a clean review.
 Forward applicable `--safe` and `--hard`. For `--auto` see below.
 
 ## Publication
@@ -158,15 +162,11 @@ Follow the no-chain isolation directive:
   The rule is the same `all-medium, cheap` composite that `/cure --stake medium+` applies.
 - The orchestrator owns the limit on cure passes. See [`fan-pathway.md`](../../cook/references/fan-pathway.md).
   Age counts no passes. `## Auto mode` below states the same rule.
-  Publish the terminal age report only with `next: done`, or when the user deferred every remaining finding.
-  Otherwise treat `next: cure` or a missing `next` as a halt. Do not publish.
-  Dispatch each parallel work unit as a top-level fresh-context reviewer.
-  Dispatch the post-merge review the same way.
-  Never dispatch either one as a nested inline self-review.
-  Record the plan identity and observed `dispatched: <n> workers, one message: <true|false>` under `## Agent resolution`.
-  Use zero and false for inline or sub-agent execution; never substitute the planned worker count.
-  Missing host observations remain unobserved; self-reported observations remain unverified.
-  A sub-agent records `verifier: skipped (sub-agent)` separately.
+  Publish the terminal Age report only with `next: done` and no unresolved holds, or when the user deferred every remaining finding. Do not publish on `next: cure`, a missing `next`, or an unresolved dispute.
+  Start parallel work-unit and post-merge reviews as fresh-context Age coordinators, not nested inline self-reviews. Their independent readers follow the host and budget constraints in `fan-out.md`.
+
+Record plan identity and actual observations under `## Agent resolution`. Use zero and false only when zero starts are known.
+Unknown or self-reported observations are not verified. Report unmet independence instead of clearing it.
 
 ## Auto mode
 

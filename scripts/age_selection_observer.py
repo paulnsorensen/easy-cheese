@@ -87,7 +87,7 @@ def _invocation(command: object) -> tuple[str, dict[str, str]] | None:
         return "prior", flags
     if archive[1] == "age" and words[2] == "recheck":
         required = {"--previous", "--report", "--prior"}
-        if required <= keys <= required | {"--same"}:
+        if required <= keys <= required | {"--same", "--resolve-disputes"}:
             return "prior", flags
     return None
 
@@ -188,15 +188,19 @@ class _Rows(NamedTuple):
     fields: Event
     resolved: list[int]
     excluded: list[int]
+    held: list[int]
 
 
 def _rows(output: str | None) -> _Rows | None:
-    """Only count disjoint, positive, distinct IDs in a complete JSON object."""
+    """Read distinct positive IDs from each list in a complete JSON object.
+
+    Selected IDs cannot be held or excluded. Held IDs may also be excluded.
+    """
     data = _record(_json(output))
-    resolved, excluded = data.get("resolved_ids"), data.get("excluded_ids")
-    if "error" in data or not _distinct_ids(resolved) or not _distinct_ids(excluded):
+    resolved, excluded, held = data.get("resolved_ids"), data.get("excluded_ids"), data.get("held_ids", [])
+    if "error" in data or not (_distinct_ids(resolved) and _distinct_ids(excluded) and _distinct_ids(held)):
         return None
-    return _Rows(data, resolved, excluded) if set(resolved).isdisjoint(excluded) else None
+    return _Rows(data, resolved, excluded, held) if set(resolved).isdisjoint(excluded + held) else None
 
 
 def _valid_same(value: str, new_ids: list[int]) -> bool:
@@ -221,6 +225,8 @@ def _recheck_counts(rows: _Rows, flags: dict[str, str]) -> tuple[list[int], int]
     if not _distinct_ids(new) or not set(new).isdisjoint(rows.excluded):
         return None
     if "--same" in flags and not _valid_same(flags["--same"], new):
+        return None
+    if "--resolve-disputes" in flags and not _explicit_ids(flags["--resolve-disputes"]):
         return None
     if type(unmatched) is not int or unmatched < 0 or not isinstance(ask, list):
         return None
@@ -255,9 +261,10 @@ def _matches_selection(value: str, rows: _Rows, *, prior: bool = False) -> bool:
     """Check literal constraints without inferring the report's floors or membership."""
     value = value.strip().lower()
     if (ids := _explicit_ids(value)) is not None:
-        return sorted(ids) == rows.resolved
+        return sorted(ids.difference(rows.held)) == rows.resolved
+    ordinary_exclusions = set(rows.excluded).difference(rows.held)
     if value == "all":
-        return prior or not rows.excluded
+        return prior or not ordinary_exclusions
     symbolic = False
     requested: set[int] = set()
     skipped: set[int] = set()
@@ -283,13 +290,13 @@ def _matches_selection(value: str, rows: _Rows, *, prior: bool = False) -> bool:
     actual = set(rows.resolved)
     if 0 in skipped or 0 in requested or not actual.isdisjoint(skipped):
         return False
-    # A brief resolves against the whole report. Only a prior lock can
-    # account for other omissions from an implicit all or an inclusive range.
+    # The report already holds disputed rows out. Only a prior lock can
+    # explain another omission not requested by a skip.
     if not symbolic and not requested and not ranges:
         if not skipped:
             return not actual
-        return prior or set(rows.excluded) <= skipped
-    excluded: set[int] = set(rows.excluded) if prior else set()
+        return prior or ordinary_exclusions <= skipped
+    excluded = set(rows.held).union(rows.excluded if prior else ())
     through = 0
     for lo, hi in sorted(ranges):
         if not 0 < lo <= hi:
@@ -302,7 +309,7 @@ def _matches_selection(value: str, rows: _Rows, *, prior: bool = False) -> bool:
             elif number not in skipped and number not in excluded:
                 return False
         through = max(through, hi)
-    requested -= skipped
+    requested.difference_update(skipped, rows.held)
     return requested <= actual if symbolic else sorted(requested) == rows.resolved
 
 
@@ -317,7 +324,9 @@ def _lock_rows(lock: _Call) -> _Rows | None:
     if "--defer" in lock.flags:
         # Unlike ordinary composed selectors, both automatic lists are literal.
         deferred = _explicit_ids(lock.flags["--defer"])
-        if deferred is None or _explicit_ids(selection) is None or not deferred.issubset(rows.excluded):
+        if deferred is None or _explicit_ids(selection) is None:
+            return None
+        if not deferred.issubset(rows.excluded):
             return None
         if not prior and deferred != set(rows.excluded):
             return None
@@ -336,14 +345,22 @@ def _final_lock(prior: _Call, current: _Rows, new: list[int], final: _Call) -> b
     rows = _lock_rows(final)
     if not rows or "selection" not in rows.fields or _explicit_ids(flags["--selection"].strip().lower()) is None:
         return False
+    if set(rows.held) != set(current.held):
+        return False
     selected, excluded = set(rows.resolved), set(rows.excluded)
     carried, recommended = set(current.excluded), set(current.resolved)
     if "--defer" in flags:
         deferred = _explicit_ids(flags["--defer"])
-        return deferred is not None and selected | deferred <= recommended and excluded == carried | deferred
+        if deferred is None:
+            return False
+        return (
+            selected <= recommended
+            and deferred <= recommended | set(rows.held)
+            and excluded == carried | deferred
+        )
     # A returning, nonrecommended Low is in neither list. The user can
     # still select it. Every observable row must be selected or excluded.
-    return carried <= excluded and recommended | set(new) <= selected | excluded
+    return carried <= excluded and recommended | set(new) <= selected | excluded | set(rows.held)
 
 
 def observe_selection(events: list[Event]) -> Observation:

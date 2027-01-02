@@ -19,7 +19,7 @@ Workers use frozen contracts at worker tier.
 |---|---|---|---|
 | mold gate | the design dialogue | full spec vs small behavior; tier check | spec-sized: warn to upgrade to the powerful tier through the host. Dispatch the fresh-context decomposer when the tier requires planning. Small: use the mini-spec fast path at the current tier |
 | cook gate | the spec (curd block, else AC count and edit-site estimate) | single vs fan vs decompose-first; wave plan; transport | curds present: start each wave's ready curds together, at most four at a time. un-curded small: use one coder. un-curded big: dispatch the same decomposer. Then announce "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches." and start; ask only with `--safe`. |
-| age router | Scoped questions, prior evidence, risks, effort, workload, limits and capabilities | Inline coverage, dispatch batches, power and effort | Protect conventions, altitude and reframe. Separate open risks. Size measures coverage, not headcount. |
+| age router | Concrete questions and evidence, prior checks, effort and cumulative limits | Inline coverage and batches of independent readers | Keep a whole-diff generalist unless normal review proves the diff inert. Add specialists only for distinct material questions. |
 | pasteurize gate | symptom shape + review-surface score over the suspect range | shallow vs deep; fan width | fan width 1/2 for a regression over a tight or wide range. Width 3 for a heisenbug, race, or perf-regression. Width 3-5 for a cold bug with no diff to anchor to. `src/easy_cheese/shared/fanout/pasteurize_route.py` computes the width. Clean stack trace plus deterministic repro: stay at the current tier. Heisenbug, race, cross-module, or perf regression: warn-upgrade before hypothesis formation |
 
 ## Roles x tiers (host examples)
@@ -36,7 +36,7 @@ Ask the harness for its current bindings and upgrade controls. Never infer a ver
 
 Evaluate the table at classification time from the ask and the code it names, before any diff exists.
 For a build request that needs shaping, pass every fired id to `/mold` in user mode. The user decides consequential forks.
-A trigger rules out Quick, requires strong review and lowers the threshold for writing a spec.
+A trigger rules out Quick in Mold, lowers the threshold for writing a spec, and calls for strong review of the named risk. It does not launch an Age specialist by itself.
 After Bounds, [Mold's tier rules](../../mold/references/tiers.md) select Light or Full.
 With no trigger, apply the entry point's fast-path or mini-spec rules.
 Record fired ids in the spec's `leverage:` frontmatter list.
@@ -61,10 +61,9 @@ The coordinator interprets scoped evidence; the planner does not inspect diffs o
 
 ## Cross-cutting contracts
 
-1. **Grounded verdicts** — each reviewer receives the evidence slice for its check.
-   Each verdict cites diff hunks, specification lines, or test output.
-   Return `escalate` when evidence cannot settle a claim.
-2. **Report-everything reviewers** — severity-conservative phrasing is banned in reviewer prompts; filtering happens in the reconcile/verifier pass.
+1. **Grounded verdicts** — give each reader primary evidence and applicable trusted rules, not peer conclusions.
+   Cite diff hunks, specification lines or test output. Return an open question when evidence cannot settle a claim.
+2. **Parent reconciliation** — the parent deduplicates by cause and grades with the shared rubric. Age reserves independent adjudication for consequential disputes, within its budget and single expansion round. Unresolved disputes stay visible and ineligible for fixes.
 3. **Fan-in envelope** — fixed schema, `status`/`next`/`artifact`/orientation plus SCOPE (owned/untouched), EVIDENCE, ASSUMPTIONS, RISKS. Workflows validate the envelope mechanically (validation is not routing; thin-wrapper rule holds). See `handoff-gate.md` § Fan-in envelope fields for the documented schema.
 4. **Delegation restraint** — delegate only independent and substantial tracks.
    Do not delegate verification of your own work.

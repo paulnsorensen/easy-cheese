@@ -9,7 +9,19 @@ from typing import cast
 
 import attrs
 
-from easy_cheese_schemas import ArtifactRef, CurdDisposition, CurdPlan, CurdResult, EvidenceRef, RemediationState, validate_contract, supported_version_for, SourcePlanRef, canonical_bytes
+from easy_cheese_schemas import (
+    ArtifactRef,
+    CurdDisposition,
+    CurdPlan,
+    CurdResult,
+    EvidenceRef,
+    RemediationState,
+    ReviewResult,
+    SourcePlanRef,
+    canonical_bytes,
+    supported_version_for,
+    validate_contract,
+)
 from easy_cheese_schemas.mold_cook import MoldCookCoverage
 from easy_cheese_schemas.schema_runtime import ContractValidationError
 from easy_cheese.shared import workflow
@@ -84,19 +96,14 @@ def execute_bound_plan(
             *(f"{request_id}/result/{curd_id}" for curd_id in selected),
         ),
     )
-    # Only a passed result for a selected curd is reusable. Every other
-    # selected curd dispatches again.
-    recorded = _load_execution_results(resolved_artifact_root, execution_id, plan)
-    reusable = {
-        curd_id: recorded[curd_id]
-        for curd_id in selected
-        if curd_id in recorded and recorded[curd_id].disposition is CurdDisposition.PASSED
-    }
+    recorded, held_review = _load_execution_results(resolved_artifact_root, execution_id, plan)
     fan_outcome = None
     remediation_state_refs: tuple[ArtifactRef, ...] = ()
+    if held_review is not None:
+        execution_results: workflow.ExecutionResults = ((held_review,), tuple(recorded.values()))
     # A run that started on the fan path resumes there, where the manifest check
     # refuses a changed `curd_checkouts`.
-    if (
+    elif (
         curd_checkouts is not None
         or fan_run_exists(resolved_artifact_root, execution_id)
         or select_mode(plan.curds) == "parallel"
@@ -116,15 +123,20 @@ def execute_bound_plan(
             dispatch_acceptance=dispatch_acceptance,
             dispatch_press=dispatch_press,
             non_behavior_curds=non_behavior_curds,
-            results=reusable,
+            results=recorded,
             curd_checkouts=curd_checkouts,
         )
-        execution_results: workflow.ExecutionResults = ((), fan_outcome.results)
+        execution_results = ((), fan_outcome.results)
         remediation_state_refs = tuple(
             _state_ref(resolved_artifact_root, state)
             for state in fan_outcome.scope_states.values()
         )
     else:
+        reusable = {
+            curd_id: recorded[curd_id]
+            for curd_id in selected
+            if curd_id in recorded and recorded[curd_id].disposition is CurdDisposition.PASSED
+        }
         pending = tuple(curd_id for curd_id in selected if curd_id not in reusable)
         branches: workflow.ExecutionResults = ((), ())
         if pending:
@@ -144,15 +156,32 @@ def execute_bound_plan(
             branches[0],
             tuple(merged[curd_id] for curd_id in selected if curd_id in merged),
         )
-        _persist_execution_results(resolved_artifact_root, execution_id, execution_results[1])
+        held_review = next((
+            branch for branch in branches[0]
+            if isinstance(branch, ReviewResult)
+            and any(finding.dispute_reason is not None for finding in branch.findings)
+        ), None)
+        _persist_execution_results(
+            resolved_artifact_root, execution_id, execution_results[1], held_review,
+        )
     completed = tuple(
         result.source_curd_ref.curd_id
         for result in execution_results[1]
         if result.disposition is CurdDisposition.PASSED
     )
+    next_step = fan_outcome.next_step if fan_outcome else None
+    stop_evidence_refs = fan_outcome.stop_evidence_refs if fan_outcome else ()
+    if held_review is not None:
+        next_step = "hold"
+        stop_evidence_refs = (persist_value(
+            resolved_artifact_root, held_review,
+            artifact_id=held_review.review_id,
+            role="review",
+            schema_uri=held_review.contract_version.schema_uri,
+        ),)
     whole_task_complete = (
-        fan_outcome is None or fan_outcome.next_step == "done"
-    ) and not coverage.unresolved_work and set(completed) == set(selected)
+        next_step in {None, "done"} and not coverage.unresolved_work and set(completed) == set(selected)
+    )
     result_refs = tuple(
         persist_value(resolved_artifact_root, result, artifact_id=f"{request_id}/result/{result.source_curd_ref.curd_id}", role="curd-result", schema_uri=result.contract_version.schema_uri)
         for result in execution_results[1]
@@ -166,9 +195,9 @@ def execute_bound_plan(
         remainder=coverage.unresolved_work,
         whole_task_complete=whole_task_complete,
         execution_results=execution_results,
-        fan_next_step=fan_outcome.next_step if fan_outcome else None,
+        fan_next_step=next_step,
         remediation_state_refs=remediation_state_refs,
-        stop_evidence_refs=fan_outcome.stop_evidence_refs if fan_outcome else (),
+        stop_evidence_refs=stop_evidence_refs,
         remediation_request_ref=fan_outcome.remediation_request_ref if fan_outcome else None,
         execution_result_refs=result_refs,
         scope_summaries=fan_outcome.scope_summaries if fan_outcome else {},
@@ -244,22 +273,33 @@ def _execution_record_path(root: Path, execution_id: str) -> Path:
     )
 
 
-def _persist_execution_results(root: Path, execution_id: str, results: tuple[CurdResult, ...]) -> None:
+def _persist_execution_results(
+    root: Path,
+    execution_id: str,
+    results: tuple[CurdResult, ...],
+    held_review: ReviewResult | None,
+) -> None:
     from easy_cheese.shared.publication import atomic_write
     path = _execution_record_path(root, execution_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(path, canonical_bytes({"request_id": execution_id, "results": list(results)}))
+    payload: dict[str, object] = {"request_id": execution_id, "results": list(results)}
+    if held_review is not None:
+        payload["held_review"] = held_review
+    atomic_write(path, canonical_bytes(payload))
 
 
-def _load_execution_results(root: Path, execution_id: str, plan: CurdPlan) -> dict[str, CurdResult]:
+def _load_execution_results(
+    root: Path, execution_id: str, plan: CurdPlan,
+) -> tuple[dict[str, CurdResult], ReviewResult | None]:
     path = _execution_record_path(root, execution_id)
     if not path.exists():
-        return {}
+        return {}, None
     try:
         payload = cast(object, json.loads(path.read_text()))
         if not isinstance(payload, dict):
             raise ValueError("execution results must be an object")
-        raw_results = cast(dict[str, object], payload).get("results")
+        record = cast(dict[str, object], payload)
+        raw_results = record.get("results")
         if not isinstance(raw_results, list):
             raise ValueError("execution results must be a list")
         results: dict[str, CurdResult] = {}
@@ -271,7 +311,16 @@ def _load_execution_results(root: Path, execution_id: str, plan: CurdPlan) -> di
             if result.source_plan_ref != expected:
                 raise ContractValidationError("cached result belongs to another plan")
             results[result.source_curd_ref.curd_id] = result
-        return results
+        held_review = None
+        if "held_review" in record:
+            encoded = canonical_bytes(record["held_review"])
+            version = supported_version_for(ReviewResult)
+            held_review = cast(ReviewResult, validate_contract(encoded, ReviewResult, version).value)
+            if not any(finding.dispute_reason is not None for finding in held_review.findings):
+                raise ContractValidationError("cached held review has no dispute")
+            if not any(held_review.review_id in result.provenance_refs for result in results.values()):
+                raise ContractValidationError("cached held review does not belong to a cached result")
+        return results, held_review
     except (OSError, KeyError, TypeError, ValueError, ContractValidationError) as error:
         raise ContractValidationError(f"invalid persisted execution results: {error}") from error
 

@@ -3,7 +3,7 @@ language: python
 severity: warning
 message: A `range(len(...))` index loop where `enumerate` or direct iteration reads better.
 metadata:
-  dimension: deslop
+  dimension: conventions
   base: low
 rule:
   pattern: range(len($SEQ))

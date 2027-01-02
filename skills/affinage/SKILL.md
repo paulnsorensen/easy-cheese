@@ -17,10 +17,9 @@ Grade PR claims through the `/age` lens. Send accepted claims to `/cure`.
 Explain each review decision separately, even in a preview:
 
 - **Gate.** Say why it applies. Standalone (no `handoff_context`) requires a fresh `/age` unless `--no-age`. Chained skips it because the caller already ran Age.
-- **Effort.** Name the trigger: 10 or more unresolved threads or failing, red or flaky CI raises effort one level, up to deep. Surface affects coverage. These inputs do not authorize dispatch.
-- **Work.** Reuse unchanged, verified checks. For each open cause, cite changed dependencies or missing proof and name the owner: inline check or independent reviewer. Check duplicate claims once inline. Keep a separate reply for each thread.
-- **Width.** Report coverage assignments, proposed starts and actual starts separately. Include conditional verification and whether a gap sweep applies. Only explicitly requested deep effort calls for a sweep.
-- **Budget.** Charge every observed start since the cap, including unknown roles, retries and follow-ups. Report starts left across resumes, not concurrency. If required independence is unavailable, keep the gate open and stop.
+- **Effort.** Triage PR claims and CI inline. Thread count and CI state do not select Age's effort or authorize an independent review start.
+- **Work.** Reuse verified checks only while their inputs still match. Check duplicate claims once. Keep each thread's reply identity.
+- **Budget.** Carry Age's observed cumulative spend across updates, scoped reviews and resumes.
 
 Local preview or audit only: use supplied evidence and requested commands. Give the next action and stop before phase entry. No checkout, dispatch, edits or posts.
 
@@ -49,7 +48,7 @@ Flags:
   `<floor>` accepts `blocker`, `high`, `medium+`, or `all`.
   Bare `--auto` uses the `medium+` default floor.
   Use the same floor rules as `/cure`.
-  Send `/cure --auto --stake <floor>`.
+  Send only eligible findings to `/cure --auto --stake <floor>`.
   Post replies without prompts.
   See `references/auto-mode.md`.
 - `--safe` — Add gates before cure selection, conflict resolution, and publication.
@@ -91,11 +90,12 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
 5. **Skip answered threads.** The command returns only unanswered threads.
    Report its `skipped` and `truncated` fields in the PR status section.
 6. **Run fresh review.** Run this step only in standalone mode without `--no-age`.
-   Follow `references/flow-details.md` step 6. Run `age-route` with scoped checks and the shared budget.
-   Include the unresolved thread count from step 5 and the CI failure class.
-   Pass the plan and evidence to `/age` once. A fresh gate does not require repeating cleared checks.
-   Tag each new finding with `[from-age:<dimension>]`.
-7. **Grade claims.** Classify each claim by the `/age` dimension and severity rules.
+   Follow `references/flow-details.md` step 6. Include the unresolved thread count from step 5 and the CI failure class as context.
+   Invoke `/age` once with the checked-out PR range and the shared review budget.
+   Copy fresh findings with `source: from-age:<dimension>` and retain their dispute markers.
+7. **Grade claims.** Reconcile prior holds on every run, including chained mode and `--no-age --plate`.
+   Follow `references/flow-details.md` step 7 before writing or selecting from a replacement report.
+   Classify each claim by the `/age` dimension and severity rules.
    Do not increase severity because a reviewer selected `CHANGES_REQUESTED`.
    Put contained fixes in severity sections.
    Put claims that need outside evidence in `## Needs-investigation`.
@@ -114,9 +114,8 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
 12. **Re-review the cure diff.** Run this step only after a `/cure` run without `--auto`.
     `/cure --auto` runs its own scoped `/age` chain.
     Run the `/age <slug> --scope <touched-path>` command that `.cheese/cure/pr-<n>.md` recommends.
-    Start each `reviewer` worker prompt with the line `Review mode: severity-report`.
-    Use the `/age` findings, not its handoff gate.
-    Send the new findings to one more `/cure` by the `## Handoff` rules.
+    Carry selections, holds and review spend. Use the `/age` findings, not its handoff gate.
+    Send only eligible new findings to one more `/cure` by the `## Handoff` rules.
     Do not re-review that second `/cure`.
     Do not draft replies for these findings.
     Report each finding that remains as a residual.
@@ -137,9 +136,8 @@ Read `references/flow-details.md` for exact commands, exit codes, and grading re
 
 ## Fresh review
 
-Use `entry="affinage"`. Carry the PR, check results and cumulative spend through updates and Cure.
-Review before grading external claims inline to avoid duplicates. Never start a second review for the same claims.
-Route `[from-age:<dimension>]` findings to `/cure` without GitHub replies.
+Keep comment and CI triage inline. Run Age separately before grading external claims. Do not review the same claims twice.
+Route eligible `from-age:<dimension>` findings to `/cure` without GitHub replies.
 
 ## Merge-conflict resolution
 
@@ -153,18 +151,6 @@ If `/melt` fails, write `status: halt: merge-conflicts-need-human` and stop.
 `/melt` commits a resolved merge when every conflict and check passes. Otherwise the resolution stays in the working tree.
 Terminal `/plate` commits what is uncommitted and pushes the result.
 See `references/merge-conflict.md`.
-
-## Sub-agent context gate
-
-Keep dialogue, selection, approvals and posting in the parent context.
-Delegate only unresolved independent questions within the plan and cap, never by input or file count alone.
-
-Resolve the reviewer through the shared agent resolver.
-Start the reviewer prompt with the line `Review mode: severity-report`.
-Without that line, the `reviewer` agent returns `blocked: missing-contract`.
-Use a general worker only with `degraded: true`.
-The reviewer returns a compact digest of graded findings, each with dimension, severity, confidence, evidence, and draft push-back.
-See `../age/references/sub-agent-gate.md` for digest limits.
 
 ## Preferred tools and fallbacks
 
@@ -206,17 +192,18 @@ Omit empty sections.
 By default, affinage acts without a prompt.
 Ask only when the `ask` list from `findings recommend` is not empty, findings conflict, or `--safe` is active.
 
-- **Severity findings exist.** Take the selection and `resolved_ids` from `findings recommend`.
-  Without an ask reason, announce the selection and send `/cure` the locked `handoff_context`.
-  Set `publisher: /affinage` in every `/cure` and `/age` dispatch.
-  Then publish, and show one reply gate for every drafted reply: applied, deferred, push-back, and investigation.
-  With an ask reason, show the cure selection gate instead through the shared [handoff gate](../cheese/references/handoff-gate.md).
-  Preselect the composite and identify large rows.
-  `--auto` skips both gates.
-- **Only rejected or investigation claims exist.** Do not call `/cure`. Step 14 shows the reply gate.
+Apply dispute exclusions after every selection or lock. A bulk choice or `--plate` cannot resolve a dispute.
+
+- **Eligible findings exist.** Use the `resolved_ids` from `findings recommend`.
+  Without an ask reason, announce the selection and send `/cure` the locked `handoff_context` from `references/handoff-templates.md`.
+  With an ask reason, show the [cure selection gate](../cheese/references/handoff-gate.md) and identify large rows.
+- **No eligible findings.** Do not call `/cure`. Report held findings separately. Step 14 shows the reply gate.
+
+Set `publisher: /affinage` in every `/cure` and `/age` dispatch.
+`--auto` skips both gates, not the dispute exclusion.
 
 Then follow Flow steps 10 through 14.
-Set `status: ok / next: done` when no action remains.
+Set `status: ok / next: done` when no automatic action remains. Name any unresolved holds.
 
 ## Auto mode
 
@@ -260,6 +247,6 @@ Resolve each dispatch through [`../cheese/references/agent-resolution.md`](../ch
 
 | Work | Preferred types | Permissions/isolation | Minimum power | Effort | Fallback |
 | --- | --- | --- | --- | --- | --- |
-| Triage review claims and CI evidence | reviewer | read-only, fresh context | powerful | high | compatible reviewer, then general |
+| Fresh or scoped Age review | Age coordinator | source read-only; write required Age artifacts only | powerful | high | follow Age's coverage and availability rules |
 
-The canonical affinage report includes the shared `agent_resolution` block.
+Record the shared `agent_resolution` for each delegated review. Inline triage has no reviewer dispatch.

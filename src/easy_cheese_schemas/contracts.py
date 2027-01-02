@@ -95,12 +95,16 @@ def registered_contracts() -> tuple[tuple[str, type], ...]:
 def _unstructure(value: object) -> object:
     """Project attrs models, enums, and containers onto JSON-serializable data."""
     if attrs.has(type(value)):
-        return {
-            attribute.name: _unstructure(cast(object, getattr(value, attribute.name)))
-            for attribute in cast(
-                "tuple[attrs.Attribute[object], ...]", attrs.fields(type(value))
-            )
-        }
+        result: dict[str, object] = {}
+        for attribute in cast(
+            "tuple[attrs.Attribute[object], ...]", attrs.fields(type(value))
+        ):
+            # Omit newly optional fields without changing historical digests.
+            member = cast(object, getattr(value, attribute.name))
+            if attribute.metadata.get("omit_default") and member == attribute.default:
+                continue
+            result[attribute.name] = _unstructure(member)
+        return result
     if isinstance(value, Enum):
         return cast(object, value.value)
     if isinstance(value, (tuple, list)):
@@ -221,7 +225,6 @@ class ReviewDimension(str, Enum):
     ENCAPSULATION = "encapsulation"
     SPEC = "spec"
     COMPLEXITY = "complexity"
-    DESLOP = "deslop"
     ASSERTIONS = "assertions"
     NIH = "nih"
     EFFICIENCY = "efficiency"
@@ -233,6 +236,12 @@ class ReviewDimension(str, Enum):
     COMPAT = "compat"
     SCOPE = "scope"
     DEPENDENCIES = "dependencies"
+
+
+class _HistoricalReviewDimension(str, Enum):
+    """Labels accepted only in stored review results, not new writer views."""
+
+    DESLOP = "deslop"
 
 
 class ReviewSeverity(str, Enum):
@@ -330,6 +339,13 @@ def _optional_string(
 ) -> None:
     if value is not None:
         _bounded_string(instance, attribute, value)
+
+
+@schema_constraints(_constraints_of(_bounded_string), pattern=r"\S")
+def _optional_dispute_reason(
+    instance: object, attribute: _NamedAttribute, value: object
+) -> None:
+    _optional_string(instance, attribute, value)
 
 
 
@@ -1255,8 +1271,8 @@ class ReviewCoverage:
 @define(frozen=True)
 class ReviewFinding:
     finding_id: str = field(validator=_identifier)
-    dimension: ReviewDimension = field(
-        validator=validators.instance_of(ReviewDimension)
+    dimension: ReviewDimension | _HistoricalReviewDimension = field(
+        validator=validators.instance_of((ReviewDimension, _HistoricalReviewDimension))
     )
     severity: ReviewSeverity = field(validator=validators.instance_of(ReviewSeverity))
     summary: str = field(validator=_bounded_string)
@@ -1268,6 +1284,9 @@ class ReviewFinding:
     location: SourceLocation | None = field(
         default=None,
         validator=validators.optional(validators.instance_of(SourceLocation)),
+    )
+    dispute_reason: str | None = field(
+        default=None, validator=_optional_dispute_reason, metadata={"omit_default": True}
     )
 
 
@@ -1497,6 +1516,10 @@ class ProgressReceipt:
         default=None,
         validator=validators.optional(validators.instance_of(ArtifactRef)),
     )
+    disputed_finding_keys: tuple[str, ...] = field(
+        default=(), converter=_tuple_sequence, validator=_string_list(item_validator=_digest),
+        metadata={"omit_default": True},
+    )
 
 
 
@@ -1569,6 +1592,8 @@ class RemediationState:
             selected = set(receipt.selected_finding_keys)
             applied = set(receipt.applied_finding_keys)
             deferred = set(receipt.deferred_finding_keys)
+            if selected & set(receipt.disputed_finding_keys):
+                raise ValueError("disputed findings must not enter the Cure selection")
             if receipt.cure_result_ref is None:
                 if applied:
                     raise ValueError("review receipt must not report Cure results")
@@ -2138,6 +2163,9 @@ class ReviewFindingWriterView:
     location: SourceLocationWriterView | None = field(
         default=None,
         validator=validators.optional(validators.instance_of(SourceLocationWriterView)),
+    )
+    dispute_reason: str | None = field(
+        default=None, validator=_optional_dispute_reason, metadata={"omit_default": True}
     )
 
 

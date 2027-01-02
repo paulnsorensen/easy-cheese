@@ -151,6 +151,8 @@ Pre-1.0 caveat: while the version is `0.x`, minor bumps may break. The policy ab
 
 **4.0.1 note.** Versions 2.0.0 through 4.0.0 declare Python 3.11 support but fail to import on 3.11, because they import `override` from `typing`. Version 4.0.1 imports it from `typing-extensions` and adds that dependency. It makes no contract change.
 
+**5.0.0 note.** This clean-break release removes `ReviewDimension.DESLOP` and rejects `deslop` in new review writer views. Stored review results with `deslop` still load and keep their canonical bytes. Review findings can now carry an optional `dispute_reason`, and progress receipts can record disputed findings separately from Cure selections. `SCHEMA_VERSION` remains 5. Consumers that write review findings must use a current dimension.
+
 ## Releasing (repo owner)
 
 **A pending publisher must exist on PyPI before the first publish.** Publishing uses PyPI Trusted Publishing (OIDC), so no long-lived token is stored in the repository — but that means PyPI has to be told, in advance, which workflow in which repository is allowed to publish. Create the pending publisher on PyPI with the project name, the repository, and the publishing workflow's filename. This is a one-time manual step and it cannot be automated: without it, the first release run fails at upload.

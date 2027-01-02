@@ -16,8 +16,8 @@ def rubric_files() -> dict[str, str]:
 
     `grading.md` holds the severity, location, and fix-cost rules. Each
     `dimension-<name>.md` holds one rubric, `dimension-boundaries.md` holds the
-    tiebreakers, and each `deslop-<language>.md` holds one pattern catalog. The
-    files name each other by bare file name, so keep them in one directory.
+    tiebreakers. The files name each other by bare file name, so keep them in
+    one directory.
     """
     root = resources.files("easy_cheese_review") / "rubric"
     if not root.is_dir():

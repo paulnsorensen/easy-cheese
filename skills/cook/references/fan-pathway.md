@@ -20,6 +20,8 @@ Never read legacy manifest state to select the phase to execute.
 
 ## Existing handoffs guard
 
+Use the supplied spec path verbatim. For a bare spec slug, run `python3 skills/cook/scripts/cook.pyz artifact-path specs <slug>` and use its `path`.
+
 Before planner dispatch for an un-curded big spec, check these files:
 
 - `.cheese/cook/<slug>.md`
@@ -27,6 +29,7 @@ Before planner dispatch for an un-curded big spec, check these files:
 - `.cheese/age/<slug>.md`
 - `.cheese/cure/<slug>.md`
 
+Run `python3 skills/cook/scripts/cook.pyz artifact-path <phase> <slug>` for each of `cook`, `press`, `age`, and `cure` to resolve the paths. The command does not check existence.
 If any file exists, stop and print only the files that exist.
 
 Tell the user to run `/cheese --continue <slug>` to resume from the latest typed handoff.
@@ -316,8 +319,14 @@ A failed review never continues directly to Cure.
 The host must materialize and confirm a diagnosis.
 
 Then the host must bind the diagnosis to the exact curd.
+Before dispatching Cure, expand `--stake medium+` and pass only eligible ids after dispute exclusion, even for locked selections. Keep disputed rows visible in the Age report and out of diagnosis-to-fix dispatch. With only held rows, report the hold and start no Cure. Stop on ambiguous carry.
 
-Publish a terminal age only when it writes `next: done`, or when the user deferred every remaining finding.
+On the typed path, a finding with a nonblank `dispute_reason` stays in the saved review but stays out of Diagnosis and Cure.
+The scope runs its eligible Cure selection, if any, then reports `hold` with the saved review for a user decision.
+Resume preserves the hold and does not restart Diagnosis or Cure.
+Do not route a held run to automated Mold remediation.
+
+Publish a terminal Age only when no findings or holds remain, or when the user explicitly deferred every remaining non-disputed finding and resolved every dispute.
 
 **Projected dispatch count.**
 
@@ -479,6 +488,7 @@ Verify that every retained commit or artifact reference still exists.
 Resume only curds whose typed result is incomplete.
 
 Never infer progress from an old phase name.
+Reuse checked review evidence only while inputs still match. Carry the last report or pick and the observed cumulative Age budget across review rounds and resumes.
 
 A bare re-run has no `--resume`.
 

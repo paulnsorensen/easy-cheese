@@ -123,7 +123,7 @@ def _require_acceptance_baseline(value: AcceptanceCheckResult) -> AcceptanceChec
     return value
 
 
-NextStep = Literal["done", "mold"]
+NextStep = Literal["done", "hold", "mold"]
 POSTMERGE_SCOPE_ID = "postmerge"
 
 
@@ -617,7 +617,7 @@ def _run_review_round(run: _ScopeRun, state: RemediationState) -> RemediationSta
     review_round = len(state.receipts) + 1
     try:
         review, request_digest = _dispatch_review(run.context, state, review_round)
-    except _HOST_BUGS:
+    except (*_HOST_BUGS, StateStoreError, PublicationError):
         raise
     except Exception as error:
         request_digest = _fallback_request_digest(state, "review")
@@ -625,15 +625,24 @@ def _run_review_round(run: _ScopeRun, state: RemediationState) -> RemediationSta
             _blocked_review(run.scope, review_round, error),
             event_identity=bind_event_identity(state, request_digest, event="review"),
         )
-    name = _artifact_name(run.scope, "review", review_round, request_digest)
+    return _publish_review_round(run.context, state, review, request_digest)
+
+
+def _publish_review_round(
+    context: FanContext, state: RemediationState, review: ReviewResult, request_digest: str
+) -> RemediationState:
+    """Publish one observed review without dispatching work."""
+    scope = state.scope
+    run = _ScopeRun(context, scope, scope_state_path(context.artifact_directory, scope))
+    name = _artifact_name(scope, "review", len(state.receipts) + 1, request_digest)
     next_state, _verdict = apply_event(
         state,
         event="review",
-        artifact_ref=_persist_ref(run.context, name, "review", review),
+        artifact_ref=_persist_ref(context, name, "review", review),
         request_digest=request_digest,
         review=review,
         publish=run.publish,
-        max_rounds=run.context.max_rounds,
+        max_rounds=context.max_rounds,
     )
     return next_state
 
@@ -876,28 +885,50 @@ def _remediate_curd(
 
 
 def _seed_resumed_scopes(fan: _FanRun) -> None:
-    """Give every recorded PASSED curd a terminal state before scheduling."""
+    """Resume accepted results and keep terminal disputed curds on hold."""
     known = {curd.curd_id for curd in fan.plan.curds}
     unknown = sorted(set(fan.recorded) - known)
     if unknown:
         raise ValueError("results contains unknown curd ids: " + ", ".join(unknown))
     root = fan.context.artifact_directory
+    selected = known if fan.selected is None else set(fan.selected)
     for curd in fan.plan.curds:
-        result = fan.recorded.get(curd.curd_id)
-        if result is None:
+        curd_id = curd.curd_id
+        if curd_id not in selected:
+            _ = fan.recorded.pop(curd_id, None)
+            _ = _seed_held_scope(fan, _curd_scope(fan.context.run_id, fan.plan, curd_id))
             continue
-        if result.disposition is CurdDisposition.PASSED:
+        result = fan.recorded.get(curd_id)
+        if result is not None and result.disposition is CurdDisposition.PASSED:
             progress = _replay_press_rounds(fan.context, curd)
-            if curd.curd_id not in fan.context.press_exempt and not progress.settled:
+            if curd_id not in fan.context.press_exempt and not progress.settled:
                 _finish_curd(fan, curd, result, progress)
                 continue
             final = _remediate_curd(fan, curd, result)
             if final is not result:
-                fan.record(curd.curd_id, final)
+                fan.record(curd_id, final)
             continue
-        path = scope_state_path(root, _curd_scope(fan.context.run_id, fan.plan, curd.curd_id))
+        scope = _curd_scope(fan.context.run_id, fan.plan, curd_id)
+        if result is None:
+            held = _seed_held_scope(fan, scope)
+            if held is not None and held.cursor is RemediationCursor.TERMINAL:
+                reason = _stop_reason(held) or "Disputed findings require a user decision."
+                fan.record(curd_id, _blocked_result(fan.plan, curd, reason=reason, unresolved=(reason,)))
+            continue
+        path = scope_state_path(root, scope)
         if path.exists():
-            fan.note_scope_state(load_state(root, path))
+            fan.note_scope_state(_load_resumed(_ScopeRun(fan.context, scope, path)))
+
+
+def _seed_held_scope(fan: _FanRun, scope: RemediationScopeKey) -> RemediationState | None:
+    path = scope_state_path(fan.context.artifact_directory, scope)
+    if not path.exists():
+        return None
+    state = _load_resumed(_ScopeRun(fan.context, scope, path))
+    if state.receipts and state.receipts[-1].disputed_finding_keys:
+        fan.note_scope_state(state)
+        return state
+    return None
 
 
 def run_fan(
@@ -1290,13 +1321,20 @@ def _run_fan_locked(
     )
     full_coverage = selected is None or set(selected) == {c.curd_id for c in plan.curds}
     postmerge_state = _run_postmerge(fan) if all_passed and full_coverage else None
+    if postmerge_state is None:
+        _ = _seed_held_scope(fan, _postmerge_scope(context.run_id, plan))
     scope_states = fan.ordered_scope_states()
     remediation_scopes = tuple(
         key for key, state in scope_states.items()
         if state.disposition is RemediationDisposition.STALLED
     )
-    next_step = _next_step(all_passed, postmerge_state, remediation_scopes)
-    stop_evidence_refs = _load_stop_evidence_refs(context)
+    held_reviews = tuple(
+        state.receipts[-1].review_ref
+        for state in scope_states.values()
+        if state.receipts and state.receipts[-1].disputed_finding_keys
+    )
+    next_step = "hold" if held_reviews else _next_step(all_passed, postmerge_state, remediation_scopes)
+    stop_evidence_refs = (*_load_stop_evidence_refs(context), *held_reviews)
     remediation_request_ref = None
     if next_step == "mold":
         remediation_request_ref = _build_remediation_request(

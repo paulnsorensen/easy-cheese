@@ -13,6 +13,7 @@ Add `## Press findings` only when a press report exists.
 Add `## Wiki context` only when hallouminate grounding returns a hit.
 Add `## Agent resolution` after the severity sections.
 Use the form in `dimensions.md` § Finding form for each finding.
+Keep every disputed row at its original severity with at least one nonblank `evidence:` line and a two-space-indented `- dispute: <nonempty reason>` subline. Keep it out of fixes, not out of the report.
 
 End with `## Confidence` and `## Next step`.
 The worked instantiation and the full skeleton follow below.
@@ -38,6 +39,8 @@ Do not pass a collapsed summary to `findings recommend` or the handoff writer.
 - **[security:high]** `src/api/admin/users.ts:55` — admin route accepts user-supplied filter without validation.
   - location: contract · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
   - recommendation: validate against `AdminFilter` schema at boundary.
+  - evidence: `src/api/admin/users.ts:55` calls the query without a local schema check.
+  - dispute: The reviewers disagree whether AdminFilter is enforced upstream.
 
 ## Medium
 - **[complexity:medium]** `src/utils/format.ts:200-240` — 60-line function, 5 params.
@@ -53,9 +56,9 @@ Do not pass a collapsed summary to `findings recommend` or the handoff writer.
   - recommendation: map legacy input to `Row` in `loadRows` so the `isLegacy` branches in `writeRow` disappear, after confirming no approved design requires the flag.
 
 ## Low
-- **[deslop:low]** `src/utils/format.ts:18` — variable `data` shadows outer `data`.
+- **[correctness:low]** `src/utils/format.ts:18` — the loop overwrites the outer count, so the debug total shows only the final item.
   - location: class · fix-cost-now: contained · fix-cost-later: contained · confidence: certain
-  - recommendation: rename to `lineItems`.
+  - recommendation: accumulate each item's count instead of overwriting the total.
 
 - **[altitude:low]** `src/utils/format.ts:24` — Symptom: `formatBody` repeats `formatHeader`'s argument list; owner: `formatHeader`; better placement: its sole caller; concrete cost: parameter changes require edits to both signatures.
   - location: module · fix-cost-now: contained · fix-cost-later: contained · confidence: speculating
@@ -121,26 +124,22 @@ The user reads this section to challenge what grounded the review.>
 
 ## Agent resolution
 <one bullet per resolved worker: role, selected type, effort, and `degraded: true` when a fallback ran.>
-Record the plan path, `policy_version`, `input_digest`, planned assignment IDs, and `review-plan-check` status.
-Include exactly one `dispatched: <n> workers, one message: <true|false>` line from actual execution observations.
-Never replace observed counts with planned counts.
-Use zero and false when no workers were dispatched.
-Mark unavailable observations as `unobserved`, including unknown values on the dispatch line.
-Self-reported observations remain unverified; a consistency check does not authenticate execution.
-Record capability limits and skipped verification separately.
-A sub-agent adds `verifier: skipped (sub-agent)` on its own line.
+Record each round's plan location (the expansion packet when used), `policy_version`, `input_digest`, planned assignments and `review-plan-check` status.
+Include exactly one `dispatched: <n> workers, one message: <true|false>` line for observed first-pass starts.
+Record actual first-pass, expansion, adjudication and retry starts by phase and role, completed check keys with citations, and cumulative spend.
+Never substitute planned counts. Use zero and false only for known zero starts.
+Mark missing observations `unobserved`, including unknown values on the dispatch line. Self-reported observations are not authenticated.
+Record unmet independence, unfulfilled assignments and any capability limits separately.
 
 ## Confidence
 <`certain` | `speculating` | `don't know`> — <one line on the evidence, including each unavailable source>
-<one bullet per escalated claim that the verifier could not settle, with the missing evidence>
+<any coverage gaps, unmet independence or evidence affecting a held dispute; the dispute itself stays on the finding row>
 <one bullet per open question of a worker, in this form; omit when no worker returned one>
 - not verified: `<path>:<line>` — <the open question and the missing evidence>
 
 ## Next step
 <when press was skipped, lead with>: Hardening was skipped for this diff. Re-run `/cook` or `/press <slug>`, or continue the review.
-<when the plan has a non-null `degraded_reason`, or verification is recorded as unavailable or skipped>:
-State that recorded reason and its effect on coverage.
-Do not infer degradation from the surface score.
+<when coverage is incomplete, state the recorded reason and its effect. Do not infer degradation from diff size.>
 <then state the selection>: Fixing the recommended set through `/cure`, minus the held-out findings.
 <then, for each held-out finding>: One question that asks for the user's decision.
 <or, under `--safe`>: Rendering the selection prompt.

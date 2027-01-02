@@ -21,6 +21,7 @@ import attrs
 from easy_cheese_schemas import (
     ArtifactRef,
     BoundedScope,
+    CurdDisposition,
     CurdPlan,
     CurdResult,
     CurdResultWriterView,
@@ -31,8 +32,10 @@ from easy_cheese_schemas import (
     EvidenceRef,
     RemediationCureObservation,
     SourceLocation,
+    RemediationCursor,
     RemediationScopeKey,
     RemediationScopeKind,
+    RemediationState,
     SourcePlanRef,
     ReviewRequest,
     ReviewResult,
@@ -55,14 +58,14 @@ from easy_cheese.shared.fanout.run_fan import (
     AcceptanceChecker,
     RemediationEventContext,
     ReviewDispatchOutcome,
+    _publish_review_round,  # pyright: ignore[reportPrivateUsage]
     run_fan_locked,
 )
 from easy_cheese.shared.fanout.acceptance_types import AcceptanceCheckResult, PressRoundResult
-from easy_cheese.shared.fanout.remediation import finding_key
+from easy_cheese.shared.fanout.remediation import bind_event_identity, finding_key
 from easy_cheese.shared.artifacts import resolve_file_path, restrict_local_path
 from easy_cheese.shared.bounded_read import read_bounded_file
-from easy_cheese.shared.fanout.remediation_store import run_lock
-from easy_cheese.shared.fanout.remediation_store import scope_state_path
+from easy_cheese.shared.fanout.remediation_store import StateStoreError, load_state, run_lock, scope_state_path
 from easy_cheese.shared.git_utils import run_git
 from easy_cheese.shared.publication import atomic_write
 from easy_cheese.shared.remediation_artifacts import (
@@ -118,6 +121,7 @@ class _ScopeExecution:
     result: CurdResult
     subject: ArtifactRef
     latest_review: ReviewResult | None = None
+    latest_review_request: ReviewRequest | None = None
 
 
 @attrs.define
@@ -125,6 +129,7 @@ class _PostmergeExecution:
     curd: SemanticCurd
     writer: workflow.CurdWriterExecution
     latest_review: ReviewResult | None = None
+    latest_review_request: ReviewRequest | None = None
 
 
 @attrs.define
@@ -332,7 +337,26 @@ class _FanAdapters:
 
     def age(self, event: RemediationEventContext) -> ReviewDispatchOutcome:
         scope, review_round = event.scope, event.round_number
-        if scope.scope_kind is RemediationScopeKind.POSTMERGE:
+        postmerge = scope.scope_kind is RemediationScopeKind.POSTMERGE
+        state = self.scopes.get(scope.scope_id) if not postmerge else None
+        if not postmerge and state is None:
+            raise RuntimeError(f"Age requested before Cook for {scope.scope_id}")
+        subject_id = "postmerge" if state is None else f"result/{state.index}"
+        review_prefix = f"{self.plan.plan_id}/revision/{self.plan.revision}/{subject_id}/review/"
+        review_id = f"{review_prefix}{review_round}"
+        durable = load_state(self.artifacts, scope_state_path(self.artifacts, scope))
+        if (durable.scope, durable.state_id, durable.cursor, len(durable.receipts) + 1) != (
+            scope, event.state_id, event.cursor, review_round,
+        ):
+            raise StateStoreError(f"review cursor does not match durable scope {scope.scope_id}")
+        context = self.postmerge if postmerge else state
+        if context is not None and context.latest_review is not None:
+            recovered = _recover_review(
+                durable, review_prefix, context.latest_review, context.latest_review_request,
+            )
+            if recovered is not None:
+                return recovered
+        if postmerge:
             scopes = self.plan_scopes()
             if self.aggregate_curd is None:
                 self.aggregate_curd = _aggregate_curd(self.plan, scopes)
@@ -352,10 +376,7 @@ class _FanAdapters:
             })
             request = ReviewRequest(
                 contract_version=workflow.contract_version(ReviewRequest),
-                review_id=(
-                    f"{self.plan.plan_id}/revision/{self.plan.revision}/"
-                    f"postmerge/review/{review_round}"
-                ),
+                review_id=review_id,
                 subject=subject,
                 coverage_targets=[
                     criterion.criterion_id
@@ -367,6 +388,8 @@ class _FanAdapters:
                 request, self.dispatch_review(request),
                 {item.evidence_id: item for item in request.evidence},
             )
+            digest = bytes_digest(canonical_bytes(request))
+            saved = attrs.evolve(review, event_identity=bind_event_identity(durable, digest, event="review"))
             if self.postmerge is None:
                 self.postmerge = _PostmergeExecution(
                     curd=self.aggregate_curd,
@@ -381,31 +404,24 @@ class _FanAdapters:
                         deliverables={}, subject=subject,
                         result=next(iter(scopes.values())).result,
                     ),
-                    latest_review=review,
+                    latest_review=saved, latest_review_request=request,
                 )
             else:
-                self.postmerge.latest_review = review
+                self.postmerge.latest_review = saved
+                self.postmerge.latest_review_request = request
             _persist_scope_context(
                 self.artifacts, self.run_id, "postmerge",
                 scope_kind=scope.scope_kind, index=1,
                 writer=self.postmerge.writer,
                 writer_view=self.postmerge.writer.writer_view,
                 result=self.postmerge.writer.result, subject=subject,
-                latest_review=review,
+                latest_review=saved, latest_review_request=request,
             )
-            return ReviewDispatchOutcome(
-                result=review,
-                request_digest=f"sha256:{hashlib.sha256(canonical_bytes(request)).hexdigest()}",
-            )
-        state = self.scopes.get(scope.scope_id)
-        if state is None:
-            raise RuntimeError(f"Age requested before Cook for {scope.scope_id}")
+            return ReviewDispatchOutcome(result=review, request_digest=digest)
+        assert state is not None
         request = ReviewRequest(
             contract_version=workflow.contract_version(ReviewRequest),
-            review_id=(
-                f"{self.plan.plan_id}/revision/{self.plan.revision}/result/"
-                f"{state.index}/review/{review_round}"
-            ),
+            review_id=review_id,
             subject=state.subject,
             coverage_targets=[item.criterion_id for item in state.curd.criteria],
             evidence=workflow.evidence_values(state.writer.host_evidence),
@@ -425,26 +441,27 @@ class _FanAdapters:
             kind=EvidenceKind.RUNTIME, artifact=state.subject,
         )
         state.writer.host_evidence[subject_evidence.evidence_id] = subject_evidence
-        state.latest_review = review
+        digest = bytes_digest(canonical_bytes(request))
+        saved = attrs.evolve(review, event_identity=bind_event_identity(durable, digest, event="review"))
+        state.latest_review = saved
+        state.latest_review_request = request
         for finding in review.findings:
             for item in finding.evidence:
                 state.writer.host_evidence[item.evidence_id] = item
         _persist_scope_context(
             self.artifacts, self.run_id, scope.scope_id, index=state.index,
             writer=state.writer, writer_view=state.writer_view,
-            result=state.result, subject=state.subject, latest_review=review,
+            result=state.result, subject=state.subject, latest_review=saved,
+            latest_review_request=request,
         )
-        return ReviewDispatchOutcome(
-            result=review,
-            request_digest=f"sha256:{hashlib.sha256(canonical_bytes(request)).hexdigest()}",
-        )
+        return ReviewDispatchOutcome(result=review, request_digest=digest)
 
     def cure(self, event: RemediationEventContext) -> CureDispatchOutcome:
         scope, locked_selection, cure_round = (
             event.scope, event.locked_selection, event.round_number
         )
         if scope.scope_kind is RemediationScopeKind.POSTMERGE:
-            if self.postmerge is None or self.postmerge.latest_review is None:
+            if self.postmerge is None:
                 raise RuntimeError("Cure requested before postmerge Age")
             writer_state: _ScopeExecution | _PostmergeExecution = self.postmerge
             curd, index, subject = self.postmerge.curd, 1, self.postmerge.writer.subject
@@ -452,16 +469,10 @@ class _FanAdapters:
                 f"{self.plan.plan_id}/revision/{self.plan.revision}/"
                 f"postmerge/diagnosis/{cure_round}"
             )
-            findings = self.postmerge.latest_review.findings
-            symptom = "Postmerge findings require cure: " + "; ".join(
-                f"{finding.finding_id}: {finding.summary}"
-                for finding in findings if finding_key(finding) in locked_selection
-            )
+            symptom_prefix = "Postmerge findings require cure: "
             checkout = self.root
-            extra_context: Mapping[str, object] | None = {
+            extra_context: Mapping[str, object] = {
                 "aggregate_subject": subject,
-                "locked_selection": locked_selection,
-                "normalized_review": self.postmerge.latest_review,
                 "plan_results": tuple(item.result for item in self.plan_scopes().values()),
             }
             result_id = (
@@ -476,13 +487,22 @@ class _FanAdapters:
                 f"{self.plan.plan_id}/revision/{self.plan.revision}/result/"
                 f"{state.index}/diagnosis/{cure_round}"
             )
-            findings = state.latest_review.findings if state.latest_review else ()
-            symptom = "Review findings require cure: " + "; ".join(
-                f"{finding.finding_id}: {finding.summary}"
-                for finding in findings if finding_key(finding) in locked_selection
-            )
-            extra_context, result_id = None, None
+            symptom_prefix = "Review findings require cure: "
+            result_id = None
             checkout = self.checkout(curd)
+            extra_context = self.checkout_context(checkout)
+        review = writer_state.latest_review
+        if review is None:
+            raise RuntimeError(f"Cure requested before Age for {scope.scope_id}")
+        findings = tuple(
+            finding for finding in review.findings
+            if finding.dispute_reason is None and finding_key(finding) in locked_selection
+        )
+        if {finding_key(finding) for finding in findings} != set(locked_selection):
+            raise ValueError("Cure selection does not match eligible review findings")
+        symptom = symptom_prefix + "; ".join(
+            f"{finding.finding_id}: {finding.summary}" for finding in findings
+        )
         request = DiagnosisRequest(
             contract_version=workflow.contract_version(DiagnosisRequest),
             diagnosis_id=diagnosis_id, symptom=symptom, subject=subject,
@@ -502,12 +522,12 @@ class _FanAdapters:
                 request_digest=request_digest,
             )
         binding = workflow.bind_diagnosis(self.plan, curd, diagnosis)
-        if extra_context is not None:
-            extra_context = {
-                **extra_context, "confirmed_diagnosis": diagnosis,
-            }
-        else:
-            extra_context = self.checkout_context(checkout)
+        extra_context = {
+            **extra_context,
+            "confirmed_diagnosis": diagnosis,
+            "locked_selection": locked_selection,
+            "normalized_review": attrs.evolve(review, findings=findings, event_identity=None),
+        }
         writer = workflow.execute_curd_writer(
             self.plan, curd, index,
             repository_root=checkout, artifact_directory=self.artifacts,
@@ -1009,6 +1029,77 @@ def _load_persisted_acceptance_results(
 
 
 
+def _recover_review(
+    state: RemediationState,
+    prefix: str,
+    review: ReviewResult,
+    request: ReviewRequest | None,
+) -> ReviewDispatchOutcome | None:
+    completed = len(state.receipts)
+    if completed and review.review_id == f"{prefix}{completed}":
+        if review.event_identity is None or (
+            bytes_digest(canonical_bytes(review)) == state.receipts[-1].review_ref.digest
+        ):
+            return None
+    if request is not None and request.review_id == review.review_id == f"{prefix}{completed + 1}":
+        digest = bytes_digest(canonical_bytes(request))
+        evidence = {item.evidence_id: item for item in request.evidence}
+        if (
+            review.event_identity == bind_event_identity(state, digest, event="review")
+            and tuple(item.target for item in review.coverage) == request.coverage_targets
+            and all(
+                evidence.get(item.evidence_id) == item
+                for finding in review.findings for item in finding.evidence
+            )
+        ):
+            return ReviewDispatchOutcome(
+                result=attrs.evolve(review, event_identity=None), request_digest=digest,
+            )
+    raise StateStoreError(f"saved review identity does not match durable scope {state.scope.scope_id}")
+
+
+def _recover_excluded_holds(
+    context: FanContext, plan: CurdPlan, indexed: Mapping[str, int], selected: Sequence[str],
+) -> list[ArtifactRef]:
+    """Publish saved holds without dispatching excluded work; return updated state pins."""
+    excluded = [
+        (RemediationScopeKind.CURD, curd_id, f"result/{index}")
+        for curd_id, index in indexed.items() if curd_id not in selected
+    ]
+    if not excluded:
+        return []
+    excluded.append((RemediationScopeKind.POSTMERGE, "postmerge", "postmerge"))
+    artifacts, run_id = context.artifact_directory, context.run_id
+    updated: list[ArtifactRef] = []
+    source_plan = SourcePlanRef(plan.plan_id, plan.revision, plan.digest)
+    for kind, scope_id, subject_id in excluded:
+        scope = RemediationScopeKey(run_id, source_plan, kind, scope_id)
+        state_path = scope_state_path(artifacts, scope)
+        context_path = _context_path(artifacts, run_id, kind, scope_id)
+        if not state_path.exists() or not context_path.exists():
+            continue
+        state = load_state(artifacts, state_path)
+        if state.scope != scope:
+            raise StateStoreError(f"saved review scope does not match current plan scope {scope_id}")
+        if state.cursor is not RemediationCursor.AWAITING_REVIEW:
+            continue
+        payload = _json_object(
+            cast(object, json.loads(read_bounded_file(context_path, limit=16 * 1024 * 1024))),
+            "persisted scope context must be an object",
+        )
+        review, request = _load_saved_review(payload)
+        if review is None or not any(finding.dispute_reason for finding in review.findings):
+            continue
+        prefix = f"{plan.plan_id}/revision/{plan.revision}/{subject_id}/review/"
+        recovered = _recover_review(state, prefix, review, request)
+        if recovered is not None:
+            _ = _publish_review_round(context, state, review, recovered.request_digest)
+            updated.append(_path_ref(
+                state_path, artifact_id=f"{run_id}/{kind.value}/{scope_id}/state", role=REMEDIATION_STATE_ROLE,
+            ))
+    return updated
+
+
 def _persist_scope_context(
     artifact_directory: Path,
     run_id: str,
@@ -1021,6 +1112,7 @@ def _persist_scope_context(
     result: CurdResult,
     subject: ArtifactRef,
     latest_review: ReviewResult | None,
+    latest_review_request: ReviewRequest | None = None,
 ) -> None:
     payload = {
         "scope_id": scope_id,
@@ -1032,6 +1124,7 @@ def _persist_scope_context(
         "subject": subject,
         "result": result,
         "latest_review": latest_review,
+        "latest_review_request": latest_review_request,
         "writer_context_digest": writer.writer_context_digest,
     }
     path = _context_path(artifact_directory, run_id, scope_kind, scope_id)
@@ -1047,6 +1140,17 @@ def _validate_contract_value(value: object, contract: type) -> object:
         json.dumps(value, sort_keys=True).encode(), contract, version
     )
     return loaded.value
+
+
+def _load_saved_review(
+    payload: Mapping[str, object],
+) -> tuple[ReviewResult | None, ReviewRequest | None]:
+    review = payload.get("latest_review")
+    request = payload.get("latest_review_request")
+    return (
+        None if review is None else cast(ReviewResult, _validate_contract_value(review, ReviewResult)),
+        None if request is None else cast(ReviewRequest, _validate_contract_value(request, ReviewRequest)),
+    )
 
 
 def _load_scope_context(
@@ -1072,8 +1176,7 @@ def _load_scope_context(
         ):
             raise ValueError("persisted scope context does not match the plan")
         result = cast(CurdResult, _validate_contract_value(payload["result"], CurdResult))
-        latest_raw = payload.get("latest_review")
-        latest = None if latest_raw is None else cast(ReviewResult, _validate_contract_value(latest_raw, ReviewResult))
+        latest, latest_request = _load_saved_review(payload)
         evidence = {
             item.evidence_id: item
             for item in (_evidence_from_json(value) for value in _json_list(payload["host_evidence"], "host evidence must be a list"))
@@ -1095,7 +1198,7 @@ def _load_scope_context(
             deliverables=deliverables, subject=subject, result=result,
             writer_context_digest=str(payload.get("writer_context_digest", "")),
         )
-        return _ScopeExecution(curd, index, writer, writer_view, result, subject, latest)
+        return _ScopeExecution(curd, index, writer, writer_view, result, subject, latest, latest_request)
     except (KeyError, TypeError, ValueError, OSError, ContractValidationError) as error:
         raise ValueError(f"invalid persisted fan context {path}: {error}") from error
 
@@ -1144,6 +1247,34 @@ def execute_fan(
         )
 
 
+def _preserved_scope_pins(
+    artifacts: Path, run_id: str, plan: CurdPlan, selected: Sequence[str], refs: Sequence[ArtifactRef],
+) -> dict[str, ArtifactRef]:
+    """Keep validated pins for curds outside this run and for terminal holds."""
+    refs_by_id = {ref.artifact_id: ref for ref in refs}
+    preserved: dict[str, ArtifactRef] = {}
+    source_plan = SourcePlanRef(plan.plan_id, plan.revision, plan.digest)
+    scopes = [(RemediationScopeKind.CURD, curd.curd_id) for curd in plan.curds]
+    scopes.append((RemediationScopeKind.POSTMERGE, "postmerge"))
+    for kind, scope_id in scopes:
+        prefix = f"{run_id}/{kind.value}/{scope_id}"
+        state_id = f"{prefix}/state"
+        if kind is not RemediationScopeKind.CURD or scope_id in selected:
+            if state_id not in refs_by_id:
+                continue
+            scope = RemediationScopeKey(run_id, source_plan, kind, scope_id)
+            state = load_state(artifacts, scope_state_path(artifacts, scope))
+            if (
+                state.cursor is not RemediationCursor.TERMINAL
+                or not state.receipts or not state.receipts[-1].disputed_finding_keys
+            ):
+                continue
+        for artifact_id in (state_id, f"{prefix}/context"):
+            if artifact_id in refs_by_id:
+                preserved[artifact_id] = refs_by_id[artifact_id]
+    return preserved
+
+
 def _execute_fan_locked(
     plan: CurdPlan,
     *,
@@ -1182,19 +1313,25 @@ def _execute_fan_locked(
         artifacts, run_id, plan, root, repository_identity,
         isolated=curd_checkouts is not None,
     )
+    # A narrowed execution must not discard results for excluded curds.
+    journal_results = dict(results or {})
+    reusable = {
+        curd_id: journal_results[curd_id]
+        for curd_id in selected
+        if curd_id in journal_results and journal_results[curd_id].disposition is CurdDisposition.PASSED
+    }
     if not fan_run_exists(artifacts, run_id):
         # A one-curd run without checkouts writes the journal but no manifest.
         if curd_checkouts is not None and journal_path.exists():
             raise _changed_checkouts(isolated=True)
-        if results:
+        if reusable:
             raise ContractValidationError("accepted results require a checkpoint manifest")
-    # A curd without a reused result cooks again, which rewrites or deletes its
-    # files. The manifest must not pin them while the run is active; the final
-    # manifest collects them again.
-    kept = {f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")} | {
-        f"{run_id}/curd/{curd_id}/{name}"
-        for curd_id in results or () for name in ("state", "context")
-    }
+    preserved = _preserved_scope_pins(artifacts, run_id, plan, selected, checkpoint.refs)
+    kept = (
+        set(preserved)
+        | {f"{run_id}/postmerge/postmerge/{name}" for name in ("state", "context")}
+        | {f"{run_id}/curd/{curd_id}/{name}" for curd_id in reusable for name in ("state", "context")}
+    )
     committed_refs = [
         ref for ref in checkpoint.refs
         if ref.role == "acceptance-result" or ref.artifact_id in kept
@@ -1207,14 +1344,15 @@ def _execute_fan_locked(
         dispatch_diagnosis=dispatch_diagnosis, dispatch_acceptance=dispatch_acceptance,
         dispatch_press=dispatch_press,
         committed_refs=committed_refs, journal_path=journal_path,
-        journal_results=dict(results or {}),
+        journal_results=journal_results,
         acceptance_refs=[ref for ref in committed_refs if ref.role == "acceptance-result"],
         curd_checkouts=curd_checkouts,
         integrated=set(checkpoint.integrated),
     )
     adapters.checkpoint_manifest()
     for curd in plan.curds:
-        if results is None or curd.curd_id not in results:
+        accepted = reusable.get(curd.curd_id)
+        if accepted is None:
             continue
         restored = _load_scope_context(
             artifacts, run_id, plan, curd, indexed[curd.curd_id]
@@ -1223,10 +1361,16 @@ def _execute_fan_locked(
             raise ContractValidationError(
                 f"accepted result {curd.curd_id} has no matching adapter context"
             )
+        if (restored.result.result_id, restored.result.source_plan_ref, restored.result.source_curd_ref) != (
+            accepted.result_id, accepted.source_plan_ref, accepted.source_curd_ref,
+        ):
+            raise ContractValidationError(
+                f"accepted result {curd.curd_id} does not match the saved result identity"
+            )
         adapters.scopes[curd.curd_id] = restored
     # A post-merge context exists only when every curd has passed. Before that,
     # the aggregate would omit the curds that this resume still has to run.
-    if adapters.scopes and _context_path(
+    if set(adapters.scopes) == {curd.curd_id for curd in plan.curds} and _context_path(
         artifacts, run_id, RemediationScopeKind.POSTMERGE, "postmerge"
     ).exists():
         aggregate = _aggregate_curd(plan, adapters.scopes)
@@ -1239,6 +1383,7 @@ def _execute_fan_locked(
                 curd=aggregate,
                 writer=restored.writer,
                 latest_review=restored.latest_review,
+                latest_review_request=restored.latest_review_request,
             )
     persisted_acceptance = _load_persisted_acceptance_results(artifacts, committed_refs)
     adapters.latest_postmerge_gate_evidence[:] = (
@@ -1269,30 +1414,26 @@ def _execute_fan_locked(
         press_exempt=frozenset(non_behavior_curds),
         integrate=adapters.integrate if curd_checkouts is not None else None,
     )
-    outcome = run_fan_locked(plan, context, selected=selected, results=results)
-    refs: list[ArtifactRef] = list(adapters.acceptance_refs)
+    recovered_pins = {ref.artifact_id: ref for ref in _recover_excluded_holds(context, plan, indexed, selected)}
+    committed_refs[:] = [recovered_pins.get(ref.artifact_id, ref) for ref in committed_refs]
+    preserved.update((key, recovered_pins[key]) for key in preserved.keys() & recovered_pins.keys())
+    outcome = run_fan_locked(plan, context, selected=selected, results=reusable)
+    refs: list[ArtifactRef] = [*adapters.acceptance_refs, *preserved.values()]
     journal_path = adapters.journal_path
     if journal_path.exists():
         refs.append(_path_ref(journal_path, artifact_id=f"{run_id}/results", role="curd-results"))
-    for _scope_key, state in outcome.scope_states.items():
-        scope_id = state.scope.scope_id
-        state_path = scope_state_path(artifacts, state.scope)
-        refs.append(_path_ref(
-            state_path,
-            artifact_id=f"{run_id}/{state.scope.scope_kind.value}/{scope_id}/state",
-            role=REMEDIATION_STATE_ROLE,
-        ))
-        context_path = _context_path(
-            artifacts, run_id, state.scope.scope_kind, state.scope.scope_id
-        )
-        if context_path.exists():
+    for state in outcome.scope_states.values():
+        scope = state.scope
+        prefix = f"{run_id}/{scope.scope_kind.value}/{scope.scope_id}"
+        state_id = f"{prefix}/state"
+        if state_id not in preserved:
             refs.append(_path_ref(
-                context_path,
-                artifact_id=(
-                    f"{run_id}/{state.scope.scope_kind.value}/{state.scope.scope_id}/context"
-                ),
-                role="adapter-context",
+                scope_state_path(artifacts, scope), artifact_id=state_id, role=REMEDIATION_STATE_ROLE,
             ))
+        context_id = f"{prefix}/context"
+        context_path = _context_path(artifacts, run_id, scope.scope_kind, scope.scope_id)
+        if context_id not in preserved and context_path.exists():
+            refs.append(_path_ref(context_path, artifact_id=context_id, role="adapter-context"))
     refs.extend(outcome.stop_evidence_refs)
     if outcome.remediation_request_ref is not None:
         refs.append(outcome.remediation_request_ref)

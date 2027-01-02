@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -130,8 +131,8 @@ _SPRAWLING_LOW_ONLY = """\
 """
 
 
-def _bundled(report: Path, action: str, *args: str, error: str | None = None) -> object:
-    skill = "cure" if action == "render-brief" else "age"
+def _bundled(report: Path, action: str, *args: str, error: str | None = None, skill: str | None = None) -> object:
+    skill = skill or ("cure" if action == "render-brief" else "age")
     archive = REPO_ROOT / "skills" / skill / "scripts" / f"{skill}.pyz"
     result = subprocess.run(
         [sys.executable, "-IB", str(archive), "findings", action, "--report", str(report), *args, "--json"],
@@ -453,6 +454,160 @@ class TestAgeRecheck:
         _ = body.write_text(_REWORDED.replace("extract helpers", "rewrite the module"))
         _ = _bundled(body, "parse-selection", "--prior", carry, "--selection", "all", "--lock", error="report")
         _ = _bundled(body, "render-table", "--prior", carry, error="report")
+
+
+
+_DISPUTE = "  - dispute: The path check may run in the caller; reviewers disagree.\n"
+_DISPUTED_HIGH = SAMPLE_REPORT[SAMPLE_REPORT.index("## High"):SAMPLE_REPORT.index("## Medium")] + _DISPUTE
+_ELIGIBLE_HIGH = "- **[security:high]** `src/handler.ts:108` — An empty result breaks the reader.\n"
+
+
+class TestDisputes:
+    def test_selection_leaves_disputed_high_visible_but_never_dispatches_it(self, report_path: Path) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+        rec = cast(dict[str, object], _bundled(report_path, "recommend"))
+        assert (rec["resolved_ids"], rec["held_ids"], rec["next"], rec["ask"]) == ([2], [1], "cure", [])
+        table = cast(str, _bundled(report_path, "render-table"))
+        held_row, eligible_row = table.splitlines()[2:]
+        assert "| 1 | high" in held_row and "The path check may run in the caller" in held_row
+        assert "| 2 | high" in eligible_row and "An empty result breaks the reader" in eligible_row
+
+        for selection in ("all", "all-high", "all-medium, cheap", "1-2", "1,2"):
+            assert _bundled(report_path, "parse-selection", "--selection", selection) == [2]
+            locked = _lock(report_path, selection)
+            assert locked["resolved_ids"] == [2] and locked["held_ids"] == [1]
+            gate = cast(dict[str, object], locked["handoff_gate"])
+            context = cast(dict[str, object], cast(list[dict[str, object]], gate["options"])[0]["context"])
+            assert context["resolved_ids"] == [2] and context["selection"] == "2"
+            brief = cast(str, _bundled(report_path, "render-brief", "--selection", "1,2", "--pick", str(locked["pick"])))
+            assert "\n## Finding 2 " in brief and "\n## Finding 1 " not in brief
+
+        held = _lock(report_path, "1", "--defer", "none")
+        assert held["resolved_ids"] == []
+        assert cast(dict[str, object], held["handoff_gate"])["recommended"] == "stop"
+        assert _bundled(report_path, "render-brief", "--selection", "1") == "(no findings selected)"
+        _ = report_path.write_text(_DISPUTED_HIGH)
+        rec = cast(dict[str, object], _bundled(report_path, "recommend"))
+        assert (rec["resolved_ids"], rec["next"]) == ([], "done")
+
+    def test_recheck_uses_exact_held_claim_identity_even_when_the_line_moves(self, report_path: Path) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+        prior = str(_lock(report_path, "all")["pick"])
+        body = report_path.with_name("body.md")
+        changed = _DISPUTED_HIGH.replace("Unvalidated path joined into fs.read.", "fs.read takes an unchecked path.")
+        _ = body.write_text("## High\n\n" + _ELIGIBLE_HIGH + changed)
+        args = ("--previous", str(report_path), "--prior", prior)
+        _ = _bundled(body, "recheck", *args, error="dispute")
+        _ = _bundled(body, "recheck", *args, "--same", "1:2", error="cannot reword unresolved dispute")
+        _ = body.write_text("## High\n\n" + _ELIGIBLE_HIGH + _DISPUTED_HIGH.replace(":108", ":109"))
+        checked = _recheck(report_path, body, prior)
+        assert (checked["resolved_ids"], checked["held_ids"], checked["new_ids"]) == ([1], [2], [])
+        carry = str(checked["carry"])
+        _ = report_path.write_text(body.read_text())
+        assert _lock(report_path, "all", "--prior", carry)["resolved_ids"] == [1]
+        _ = report_path.write_text(body.read_text().replace(_DISPUTE, ""))
+        _ = _bundled(report_path, "parse-selection", "--selection", "all", "--lock", "--prior", carry, error="report")
+
+    def test_dropped_dispute_requires_explicit_resolution(self, report_path: Path) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+        prior = str(_lock(report_path, "all")["pick"])
+        body = report_path.with_name("body.md")
+        _ = body.write_text(_DISPUTED_HIGH.replace(_DISPUTE, "") + _ELIGIBLE_HIGH)
+        args = ("--previous", str(report_path), "--prior", prior)
+        _ = _bundled(body, "recheck", *args, error="dispute")
+        _ = _bundled(body, "recommend", "--prior", prior, error="recheck")
+        _ = _bundled(body, "recheck", *args, "--resolve-disputes", "2", error="dispute")
+        assert _recheck(report_path, body, prior, "--resolve-disputes", "1")["resolved_ids"] == [1, 2]
+
+    def test_explicit_deferral_survives_dispute_resolution(self, report_path: Path) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+        locked = _lock(report_path, "2", "--defer", "1")
+        assert (locked["resolved_ids"], locked["excluded_ids"], locked["held_ids"]) == ([2], [1], [1])
+        body = report_path.with_name("body.md")
+        _ = body.write_text(_DISPUTED_HIGH.replace(_DISPUTE, "") + _ELIGIBLE_HIGH)
+        checked = _recheck(report_path, body, str(locked["pick"]), "--resolve-disputes", "1")
+        assert (checked["resolved_ids"], checked["excluded_ids"]) == ([2], [1])
+        assert _lock(body, "all", "--prior", str(checked["carry"]))["resolved_ids"] == [2]
+
+
+    def test_blank_dispute_marker_fails_closed(self, report_path: Path) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH.replace(_DISPUTE, "  - dispute:\n") + _ELIGIBLE_HIGH)
+        _ = _bundled(report_path, "recommend", error="dispute")
+
+    def test_duplicate_of_held_claim_cannot_pass_as_an_eligible_sibling(self, report_path: Path) -> None:
+        duplicate = _DISPUTED_HIGH.replace(_DISPUTE, "").replace("108", "110")
+        _ = report_path.write_text(_DISPUTED_HIGH + duplicate)
+        _ = _bundled(report_path, "recommend", error="ambiguous dispute")
+
+    @pytest.mark.parametrize(("skill", "selection"), [
+        ("affinage", "all-medium, cheap"),
+        ("cook", "all-medium, cheap"),
+        ("cure", "all-high"),
+    ])
+    def test_copied_report_and_caller_owned_selections_keep_sibling(
+        self, report_path: Path, skill: str, selection: str,
+    ) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+        copied = report_path.with_name(f"{skill}-report.md")
+        _ = copied.write_bytes(report_path.read_bytes())
+        rec = cast(dict[str, object], _bundled(copied, "recommend", skill=skill))
+        assert (rec["resolved_ids"], rec["held_ids"]) == ([2], [1])
+        locked = cast(dict[str, object], _bundled(copied, "parse-selection", "--selection", selection, "--lock", skill=skill))
+        assert (locked["resolved_ids"], locked["held_ids"]) == ([2], [1])
+        brief = cast(str, _bundled(copied, "render-brief", "--selection", "1,2", "--pick", str(locked["pick"])))
+        assert "\n## Finding 2 " in brief and "\n## Finding 1 " not in brief
+
+    def test_legacy_lock_cannot_restore_a_held_id(self, report_path: Path) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+
+        def digest(value: bytes) -> str:
+            return hashlib.blake2s(value, digest_size=16).hexdigest()
+
+        report = digest(bytes(report_path.resolve()) + b"\0" + report_path.read_bytes())
+        held = digest(b"security\nsrc/handler.ts\nunvalidated path joined into fs.read.")
+        eligible = digest(b"security\nsrc/handler.ts\nan empty result breaks the reader.")
+        old_pick = f"{report}:{held},{eligible}:"
+        pick = f"{old_pick}:{digest(old_pick.encode())}"
+        brief = cast(str, _bundled(report_path, "render-brief", "--selection", "1,2", "--pick", pick))
+        assert "\n## Finding 2 " in brief and "\n## Finding 1 " not in brief
+
+    @pytest.mark.parametrize(("old", "new"), [("security:high", "security:medium"), ("reviewers disagree", "other reason")])
+    def test_recheck_refuses_to_change_an_unresolved_grade_or_reason(
+        self, report_path: Path, old: str, new: str,
+    ) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+        body = report_path.with_name("body.md")
+        _ = body.write_text(report_path.read_text().replace(old, new))
+        prior = str(_lock(report_path, "all")["pick"])
+        _ = _bundled(body, "recheck", "--previous", str(report_path), "--prior", prior, error="dispute")
+
+
+    def test_final_selection_refuses_a_rechecked_hold_with_altered_evidence(self, report_path: Path) -> None:
+        evidence = "  - evidence: `src/handler.ts:108` passes the raw path to `fs.read`.\n"
+        held = _DISPUTED_HIGH + evidence
+        _ = report_path.write_text(held + _ELIGIBLE_HIGH)
+        body = report_path.with_name("body.md")
+        _ = body.write_text(held + _ELIGIBLE_HIGH)
+        pick = str(_lock(report_path, "all")["pick"])
+        carry = str(_recheck(report_path, body, pick)["carry"])
+        locked = _lock(report_path, "all", "--prior", carry)
+        assert (locked["held_ids"], locked["resolved_ids"]) == ([1], [2])
+
+        _ = report_path.write_text(held.replace("raw", "validated") + _ELIGIBLE_HIGH)
+        _ = _bundled(
+            report_path, "parse-selection", "--selection", "all", "--lock", "--prior", carry,
+            error="report findings do not match the Age recheck",
+        )
+
+    def test_caller_owned_recheck_has_no_age_pick(self, report_path: Path) -> None:
+        _ = report_path.write_text(_DISPUTED_HIGH)
+        body = report_path.with_name("body.md")
+        _ = body.write_text(_DISPUTED_HIGH + _ELIGIBLE_HIGH)
+        args = ("--previous", str(report_path), "--caller-owned")
+        checked = cast(dict[str, object], _bundled(body, "recheck", *args))
+        assert (checked["held_ids"], checked["resolved_ids"], checked["new_ids"]) == ([1], [2], [2])
+        pick = str(_lock(report_path, "none")["pick"])
+        _ = _bundled(body, "recheck", *args, "--prior", pick, error="exactly one")
 
 
 class TestRecommend:

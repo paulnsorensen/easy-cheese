@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import cast
 
+import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SEVERITY_CLI = REPO_ROOT / "src" / "easy_cheese" / "skills" / "age" / "severity_cli.py"
 
@@ -83,15 +84,15 @@ class TestCli:
         assert payload["exit_code"] == 2
         assert "fix-cost-later" in str(payload["error"])
 
-    def test_invalid_dimension_exits_two_with_error_prefix(self) -> None:
-        # --dimension "vibes" is not in DIMENSIONS; fromargs.CliError emits a JSON error line
+    @pytest.mark.parametrize("dimension", ["vibes", "deslop"])
+    def test_invalid_dimension_exits_two_with_error_prefix(self, dimension: str) -> None:
         result = subprocess.run(
             [
                 sys.executable,
                 str(SEVERITY_CLI),
                 "compute",
                 "--dimension",
-                "vibes",
+                dimension,
                 "--base",
                 "high",
                 "--location",
@@ -103,6 +104,7 @@ class TestCli:
             text=True,
         )
         assert result.returncode == 2
+        assert not result.stdout
         payload = cast("dict[str, object]", json.loads(result.stderr))
         assert payload["exit_code"] == 2
-        assert "dimension" in str(payload["error"])
+        assert f"unknown dimension {dimension!r}" in str(payload["error"])

@@ -53,7 +53,6 @@ The `contract` bump applies only to dimensions where boundary position changes f
 | encapsulation | yes | This dimension measures boundary integrity |
 | spec | yes | Spec drift at the API surface contradicts the published contract |
 | complexity | no | Complexity grades function/file shape, not boundary position |
-| deslop | no | Dead code stays dead wherever it lives |
 | assertions | no | Test quality does not change with SUT location |
 | nih | yes | Reinvented primitives that cross the boundary cause more harm than internal helpers |
 | efficiency | yes | A public handler on a hot path shows the typical blocker shape |
