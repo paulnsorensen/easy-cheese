@@ -197,6 +197,19 @@ def test_python_symbols_include_definitions_inside_blocks(tmp_path: Path) -> Non
     assert "def method" not in symbols["Box"]
 
 
+def test_a_comment_above_a_member_belongs_to_it_but_a_string_does_not(tmp_path: Path) -> None:
+    module = (
+        'class Box:\n    sql = """a\n# b\n\n# c"""\n\n    # Open it.\n\n'
+        + "    def open(self): ...\n\n    # The end.\n    pass\n"
+    )
+    repository = _checkout(tmp_path / "repo", {"box.py": module})
+
+    assert read_symbols(repository, "HEAD", "box.py") == {
+        "Box": "class Box:\n\n\n    # The end.\n    pass",
+        "Box.sql": '    sql = """a\n# b\n\n# c"""',
+        "Box.open": "    # Open it.\n\n    def open(self): ...",
+    }
+
 def test_markdown_symbols_are_headings_outside_code(tmp_path: Path) -> None:
     document = (
         "---\ntitle: x\n---\n# Top\ntext\n\n```sh\n# not a heading\n```\n"

@@ -7,11 +7,13 @@ files that a plan names and passes the result to it as values.
 from __future__ import annotations
 
 import ast
+import io
 import re
 import subprocess
 import sys
+import tokenize
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from enum import Enum
 from fnmatch import fnmatchcase
 from importlib.util import decode_source
@@ -387,14 +389,17 @@ def _symbols_at(
     try:
         return parse(content)
     # The parser raises ``MemoryError`` when its own stack overflows.
-    except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError):
+    except (
+        SyntaxError, ValueError, LookupError, RecursionError, MemoryError, tokenize.TokenError
+    ):
         return None
 
 
 def _python_symbols(content: bytes) -> dict[str, str]:
     text = decode_source(content)
     symbols: dict[str, str] = {}
-    _collect(ast.parse(text).body, "", text.split("\n"), symbols)
+    body = ast.parse(text).body
+    _collect(body, "", text.split("\n"), _comment_lines(text), symbols)
     return symbols
 
 
@@ -402,18 +407,19 @@ def _collect(
     body: Sequence[ast.stmt],
     prefix: str,
     lines: Sequence[str],
+    comments: Collection[int],
     symbols: dict[str, str],
 ) -> None:
     for node, names in _definitions(body):
-        span = _member_span(node, lines) if prefix else _span(node)
+        span = _member_span(node, lines, comments) if prefix else _span(node)
         if isinstance(node, ast.ClassDef):
             members = {
                 number
                 for member, _ in _definitions(node.body)
-                for number in _member_span(member, lines)
+                for number in _member_span(member, lines, comments)
             }
             span = [number for number in span if number not in members]
-            _collect(node.body, f"{prefix}{node.name}.", lines, symbols)
+            _collect(node.body, f"{prefix}{node.name}.", lines, comments, symbols)
         segment = "\n".join(lines[number - 1] for number in span)
         for name in names:
             _add(symbols, f"{prefix}{name}", segment)
@@ -465,16 +471,27 @@ def _span(node: ast.stmt) -> list[int]:
     return list(range(start, (node.end_lineno or node.lineno) + 1))
 
 
-def _member_span(node: ast.stmt, lines: Sequence[str]) -> list[int]:
+def _comment_lines(text: str) -> frozenset[int]:
+    """Return the lines that hold only a comment. A string can hold ``#`` lines too."""
+    return frozenset(
+        token.start[0]
+        for token in tokenize.generate_tokens(io.StringIO(text).readline)
+        if token.type == tokenize.COMMENT and not token.line[:token.start[1]].strip()
+    )
+
+
+def _member_span(
+    node: ast.stmt, lines: Sequence[str], comments: Collection[int]
+) -> list[int]:
     """Add the comments above a class member to its lines.
 
     Otherwise a comment on a new method would count as a change of the class.
     """
     span = _span(node)
     start = above = span[0]
-    while above > 1 and (not (text := lines[above - 2].strip()) or text[0] == "#"):
+    while above > 1 and (above - 1 in comments or not lines[above - 2].strip()):
         above -= 1
-        if text:
+        if above in comments:
             start = above
     return [*range(start, span[0]), *span]
 

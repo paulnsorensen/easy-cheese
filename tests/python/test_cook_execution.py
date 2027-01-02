@@ -737,13 +737,15 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
     evidence = EvidenceRef(evidence_id="result.txt", kind=EvidenceKind.SOURCE, artifact=result_artifact)
     root = attrs.evolve(
         _curd("root"),
-        scope=BoundedScope(["src/root.py"], ["docs", "src/pkg/gen.py"]),
+        scope=BoundedScope(
+            ["src/pkg/api.py", "src/root.py"], ["docs", "src/pkg", "src/pkg/gen.py"]
+        ),
         writes=(SymbolWrite("src/root.py#run", SymbolState.NEW),),
         provides=("src/root.py#run",),
     )
     leaf = attrs.evolve(
         _curd("leaf", dependencies=("root",)),
-        scope=BoundedScope(["src/pkg"], ["src/pkg/vendor", "src/root.py"]),
+        scope=BoundedScope(["src/pkg"], ["src/pkg/api.py", "src/pkg/vendor", "src/root.py"]),
         needs=("src/root.py#run",),
     )
     fixture = _full_fixture(
@@ -775,8 +777,9 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
     # No curd waits for the aggregate Cure, so it gets no names.
     assert [writer_calls[-1][key] for key in ("writes", "provides", "needs")] == [(), (), ()]
     # `leaf` can change src/pkg/gen.py, so the exclusion of `root` must not stop a fix there.
+    # A path that one curd owns is never excluded, although both curds exclude it.
     assert writer_calls[-1]["scope"] == BoundedScope(
-        ["src/pkg", "src/root.py"], ["docs", "src/pkg/vendor"]
+        ["src/pkg", "src/pkg/api.py", "src/root.py"], ["docs", "src/pkg/vendor"]
     )
 
 

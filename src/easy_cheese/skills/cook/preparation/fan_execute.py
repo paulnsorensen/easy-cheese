@@ -1906,7 +1906,8 @@ def _aggregate_curd(plan: CurdPlan, scopes: Mapping[str, _ScopeExecution]) -> Se
     paths = tuple(sorted({path for curd in curds for path in curd.scope.paths}))
     # Curds can share a file, so one curd can change what another one excludes.
     excluded = tuple(sorted(
-        path for path in {item for curd in curds for item in curd.scope.excluded_paths}
+        path
+        for path in {item for curd in curds for item in curd.scope.excluded_paths} - set(paths)
         if not any(_may_change(curd, path) for curd in curds)
     ))
     return SemanticCurd(
