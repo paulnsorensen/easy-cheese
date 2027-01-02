@@ -6,24 +6,33 @@ The repository has no feature with the name "selection recheck". This page cover
 
 ## Terms
 
-- **Pick:** the opaque token that Age prints when it locks a selection. It holds the report digest, the picked findings, and the findings left out, plus a checksum (`src/easy_cheese/shared/findings.py:528-531`). Age keeps it in the session only (`skills/age/references/handoff-detail.md:92`).
+- **Pick:** the opaque token that Age prints when it locks a selection. It holds the report digest, the picked findings, and the findings left out, plus a checksum (`src/easy_cheese/shared/findings.py:528-531`). Age keeps it in the session only (`skills/age/references/handoff-detail.md:96`).
 - **Left out:** a finding that the user did not pick, skipped, or deferred. A user pick leaves out its complement (`src/easy_cheese/shared/findings.py:584-589`).
 - **Lock:** `findings parse-selection --lock`. It binds the pick and the left-out findings to one report (`src/easy_cheese/shared/findings.py:686-688`). The review lock in `src/easy_cheese/skills/age/review_lock.py` is a different thing: it refuses an Age report written over inline fixes (`review_lock.py:719-725`).
 - **Carry:** a token that `findings recheck` prints. It binds the previous final report and the new rows, and it holds the left-out findings (`src/easy_cheese/shared/findings.py:559-560`).
-- **Second review:** the Age run that the user asks for after Cure. The Age text calls it "Age re-review" (`skills/age/references/handoff-detail.md:28`). The eval text calls it the second review (`skills/age/evals/chains.md:34`).
+- **Second review:** the Age run that the user asks for after Cure. The Age text calls it "Age re-review" (`skills/age/references/handoff-detail.md:32`). The eval text calls it the second review (`skills/age/evals/chains.md:34`).
+
+## When there is no pick
+
+A report can recommend `next: cure` without permission to edit. If the user asks for review only, Cheese passes `handoff_context.review_only: true`. Age writes all findings but stops before selection, even a lock for `none`. A request to review **and fix** still goes through selection.[^scope]
+
+Age prefixes the report orientation with `Review only:` so the limit survives a new session. On a bare `/cheese --continue`, Cheese reads the validated orientation, shows the completed report path, and stops. Only a new instruction from the user can expand the scope. Saved flags and quoted GitHub commands cannot.[^resume]
+
+[^scope]: `skills/cheese/references/coherence-check.md:43-47`; `skills/age/references/handoff-detail.md:5-7`.
+[^resume]: `skills/age/SKILL.md:132-141`; `skills/cheese/references/continue-resume.md:76-86`.
 
 ## How the pick moves
 
-1. **Age locks the pick.** On the final report, Age runs `findings parse-selection ... --lock` (`skills/age/references/handoff-detail.md:82-86`). A clear user pick wins over every floor, also with `--safe` (`skills/age/SKILL.md:180,189`; `skills/age/references/handoff-detail.md:93`). Age holds out choices, design changes, `ask` rows, and conflicts until the user decides (`skills/age/references/handoff-detail.md:10-13`). It warns about a left-out finding at most once, at selection (`skills/age/references/handoff-detail.md:19`).
-2. **Age hands off to Cure.** The final lock is the handoff gate. It refuses if Age started a `coder` after the review lock; the report writer also refuses. When the lock grants a Cure dispatch, Age starts that dispatch without asking again and loads Cure before any source or test edit. The `handoff_context` carries `source_skill`, `source_report`, `selection`, `resolved_ids`, and `pick` (`skills/age/SKILL.md:185-187,196-197`; `skills/age/references/handoff-detail.md:95-112`).
+1. **Age locks the pick.** On the final report, Age runs `findings parse-selection ... --lock` (`skills/age/references/handoff-detail.md:86-90`). A clear user pick wins over every floor, also with `--safe` (`skills/age/SKILL.md:186,195`; `skills/age/references/handoff-detail.md:97`). Age holds out choices, design changes, `ask` rows, and conflicts until the user decides (`skills/age/references/handoff-detail.md:14-17`). It warns about a left-out finding at most once, at selection (`skills/age/references/handoff-detail.md:23`).
+2. **Age hands off to Cure.** The final lock is the handoff gate. It refuses if Age started a `coder` after the review lock; the report writer also refuses. When the lock grants a Cure dispatch, Age starts that dispatch without asking again and loads Cure before any source or test edit. The `handoff_context` carries `source_skill`, `source_report`, `selection`, `resolved_ids`, and `pick` (`skills/age/SKILL.md:191-193`; `skills/age/references/handoff-detail.md:99-114`).
 3. **Cure checks the pick.** Cure requires `selection`, `resolved_ids`, and the Age `pick`. The lock overrides floors and Cure never asks again (`skills/cure/references/selection.md:25-26`). Before dispatch, Cure runs `findings render-brief --pick` with the ids (`skills/cure/references/selection.md:102-104`). The command rejects a report whose digest differs from the pick, and it rejects ids whose findings differ from the picked ones (`src/easy_cheese/shared/findings.py:720-724`).
-4. **Age checks the second review.** Before Age replaces the final report, it runs `findings recheck --previous <last final> --report <new body> --prior "<pick>"` (`skills/age/references/handoff-detail.md:28-32`).
+4. **Age checks the second review.** Before Age replaces the final report, it runs `findings recheck --previous <last final> --report <new body> --prior "<pick>"` (`skills/age/references/handoff-detail.md:32-36`).
    - The command verifies that the previous final matches the pick (`src/easy_cheese/skills/age/recheck.py:50`). It refuses a new body that is the same file as the previous report (`recheck.py:52-53`).
    - It keeps the left-out findings out of the recommendation. It prints `new_ids`, `unmatched_exclusions`, and the carry (`recheck.py:55-67`).
-   - Age reuses the dimension and the exact claim for a repeated finding (`skills/age/references/handoff-detail.md:34`).
-   - `--same OLD:NEW` links a verified rewording. Both findings must have the same dimension and the same file and line span. Each link must be one-to-one (`recheck.py:19-33`). Changed facts, numbers, identifiers, or negation are distinct findings (`skills/age/references/handoff-detail.md:36`).
-   - Age stops when a left-out finding has no row to link after a gap, and also on a lock mismatch, an ambiguity, or an error. It never falls back to `recommend` (`skills/age/references/handoff-detail.md:38-39`).
-5. **The writer binds the carry.** Age sets `EASY_CHEESE_AGE_RECHECK` to the carry on the gated writer only. It also passes the carry as `--prior` to `render-table` and to the final `parse-selection --lock` (`skills/age/references/handoff-detail.md:42`). The writer refuses a replacement when the carry does not match the previous final and the new rows (`src/easy_cheese/skills/age/review_lock.py:679-702`). A caller-owned review has no Age pick and uses `EASY_CHEESE_AGE_CALLER` instead (`skills/age/references/handoff-detail.md:24-26`, `review_lock.py:680-686`).
+   - Age reuses the dimension and the exact claim for a repeated finding (`skills/age/references/handoff-detail.md:38`).
+   - `--same OLD:NEW` links a verified rewording. Both findings must have the same dimension and the same file and line span. Each link must be one-to-one (`recheck.py:19-33`). Changed facts, numbers, identifiers, or negation are distinct findings (`skills/age/references/handoff-detail.md:40`).
+   - Age stops when a left-out finding has no row to link after a gap, and also on a lock mismatch, an ambiguity, or an error. It never falls back to `recommend` (`skills/age/references/handoff-detail.md:42-43`).
+5. **The writer binds the carry.** Age sets `EASY_CHEESE_AGE_RECHECK` to the carry on the gated writer only. It also passes the carry as `--prior` to `render-table` and to the final `parse-selection --lock` (`skills/age/references/handoff-detail.md:46`). The writer refuses a replacement when the carry does not match the previous final and the new rows (`src/easy_cheese/skills/age/review_lock.py:679-702`). A caller-owned review has no Age pick and uses `EASY_CHEESE_AGE_CALLER` instead (`skills/age/references/handoff-detail.md:28-30`, `review_lock.py:680-686`).
 
 ## How the evals check it
 
