@@ -97,7 +97,7 @@ Record inspection does not start a job.
 | Grading exchange | 20 seconds total |
 | Streams | 8 MiB per aggregate stream budget; 1 MiB per record |
 | Diff | 384 MiB for streaming comparison; 8 MiB each for changed inputs and retained output |
-| Source and retained trees | 16 MiB per file, 192 MiB per tree, 8,192 entries and 64 levels |
+| Source and retained trees | 16 MiB per file, 256 MiB per tree, 8,192 entries and 64 levels |
 | Pinned `private/claude` | Separate 512 MiB executable limit |
 
 Keep `$work` owner-only (0700), outside this checkout. Use plain files and directories, not links.
