@@ -647,18 +647,19 @@ def test_partial_selections_keep_merged_results_and_checkpoints(
     }
 
 
-@pytest.mark.parametrize("lose_state", [False, True], ids=["intact", "missing-state"])
-def test_partial_resume_preserves_curds_merged_before_a_crash(
-    tmp_path: Path, lose_state: bool
-) -> None:
+def _crash_after_left_merge(tmp_path: Path) -> _Host:
+    """End a run after ``left`` is merged, while ``right`` still writes."""
     host = _Host.build(tmp_path, _curd("left"), _curd("right"), partial=True)
-    coverage = host.fixture["coverage"]
     left_merged = host.checkouts.after_merge("left")
+    right_entered = threading.Event()
 
     def crashing(context: Mapping[str, object]) -> object:
         if _curd_id(context) == "right":
+            right_entered.set()
             _await(left_merged)
             raise _HostCrash
+        # The start of right is then in the journal before left can merge.
+        _await(right_entered)
         return _commit_writer(context)
 
     with pytest.raises(_HostCrash):
@@ -666,6 +667,46 @@ def test_partial_resume_preserves_curds_merged_before_a_crash(
     assert host.events()[-1] == ("merge", "left")
     assert host.sources() == {"left"}
     assert host.journal() == [("left", "passed")]
+    return host
+
+
+@pytest.mark.parametrize("damage", ["removed", "other-scope"])
+def test_partial_resume_rejects_a_damaged_context_of_a_merged_curd(
+    tmp_path: Path, damage: str
+) -> None:
+    host = _crash_after_left_merge(tmp_path)
+    context = host.root / "remediation" / path_component(RUN_ID) / (
+        f"{path_component('curd')}-{path_component('left')}-context.json"
+    )
+    if damage == "removed":
+        context.unlink()
+    else:
+        payload = cast("dict[str, object]", json.loads(context.read_bytes()))
+        _ = context.write_bytes(canonical_bytes({**payload, "scope_id": "right"}))
+    events = host.events()
+    writes: list[str] = []
+
+    def writer(writer_context: Mapping[str, object]) -> object:
+        writes.append(_curd_id(writer_context))
+        return _commit_writer(writer_context)
+
+    host.fixture["coverage"] = attrs.evolve(host.fixture["coverage"], curd_ids=("right",))
+    with pytest.raises(
+        ContractValidationError, match="cannot recover checkpoint for merged curd left: .*context"
+    ):
+        _ = host.run(writer)
+    assert writes == []
+    assert host.events() == events
+    assert host.checkouts.integrated == ["left"]
+    assert host.sources() == {"left"}
+
+
+@pytest.mark.parametrize("lose_state", [False, True], ids=["intact", "missing-state"])
+def test_partial_resume_preserves_curds_merged_before_a_crash(
+    tmp_path: Path, lose_state: bool
+) -> None:
+    host = _crash_after_left_merge(tmp_path)
+    coverage = host.fixture["coverage"]
 
     host.fixture["coverage"] = attrs.evolve(coverage, curd_ids=("right",))
     right = host.run()
