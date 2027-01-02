@@ -166,7 +166,7 @@ _Code_: `src/easy_cheese_schemas/workflow.py:126-143,1142-1211`
 
 **PlannerRequest kind** - the discriminator that changes required fields: `decompose` forbids `source_plan_ref`, `replan` requires it, `remediate` requires it plus `evidence`.
 _Avoid_: one request shape for every planner call
-_Code_: `src/easy_cheese_schemas/contracts.py:1034-1080`
+_Code_: `PlannerRequest` in `src/easy_cheese_schemas/contracts.py`
 
 **Domain-model target** - the glossary location returned by `domain_model_target()`: one Markdown file, one split context directory, or one Hallouminate corpus. A consumer that corrects the glossary must define read, selection, write, and read-back for all three shapes and select the bounded-context page before any update.
 _Avoid_: single-file assumption
