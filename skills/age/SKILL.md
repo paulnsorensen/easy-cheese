@@ -45,11 +45,8 @@ Keep its `record.revision_id` as `<base>` ([§ Base revision](../cheese/referenc
 ```
 
 Repeat `--scope <path>` for each reviewed path.
-Every report needs a slug.
-Take the slug from the `<slug>` form.
-Take it from `--slug <slug>` on a scoped or range review.
-Derive it with `slugify` only when the caller supplies neither.
-A caller in a pipeline always passes the pipeline slug.
+Use `<slug>` or `--slug`; otherwise use `slugify`. Pipelines pass their slug.
+Before planning an independent review after a validated review-only final with no pick, follow [Re-review](references/handoff-detail.md#re-review).
 
 In conversation, summarize ten or more low findings unless `--full` is set.
 

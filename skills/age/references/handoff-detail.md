@@ -25,6 +25,11 @@ Apply these exclusions after expanding any selection, including a floor or **Pla
 
 ## Re-review
 
+For a newly requested independent review after a validated `Review only:` final, confirm the earlier review stopped before selection. A missing pick alone proves nothing. Stop on uncertainty.
+If a prior pick or exclusions apply, use Age re-review below; never discard them.
+Otherwise keep the old report, the requested target, and explicit scope. Resolve a fresh unused slug at phase entry with its own base, not the old base. If the slug is pinned, stop and ask for a distinct one.
+This is a first review under the new slug, not a recheck, a bare `--continue`, or a writer retry. Do not create a pick for the old report or change caller ownership. Apply the new request's normal selection rules to the new final report.
+
 Caller-owned: require explicit confirmation of no Age pick. Review all rows. Return with selections, exclusions, holds and publisher unchanged.
 Prefix only the writer with `EASY_CHEESE_AGE_CALLER=<owner>`: `cook-fan` (phase-only, not linear Age), `affinage` or `unlocked-cure` (standalone).
 Never infer ownership from a missing, broken, ambiguous or stale pick.
