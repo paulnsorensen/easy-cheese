@@ -56,20 +56,20 @@ The `## Needs-investigation` and `## Reviewer-rejected` sections do not use this
 ... (use the same format; keep every low row in the canonical report)
 
 ## Needs-investigation
-- **[from-comment:<id>]** bob on `src/api/users.ts:108` — "This might break the analytics pipeline."
+- **[from-comment:<id>]** bob on `src/api/users.ts:108` — Possible regression in the analytics pipeline.
   - reason: The claim is plausible. The pipeline is in another repository.
   - suggested action: Read `analytics-svc/consumers/users.ts`.
 
 ## Reviewer-rejected
-- **[from-comment:<id>]** copilot on `src/auth.ts:30` — "This needs `await`."
+- **[from-comment:<id>]** copilot on `src/auth.ts:30` — Claim that `parseToken` returns a promise.
   - reason: `parseToken` returns `string`, not `Promise`. See `src/auth.ts:12`.
   - draft reply: "`parseToken` returns `string` here. No promise exists, so I will keep the current code."
-- **[from-comment:<id>]** dana on `src/api/users.ts:60` — "Extract a generic repository layer."
+- **[from-comment:<id>]** dana on `src/api/users.ts:60` — Proposal for a shared repository layer.
   - reason: The change needs six files in two slices. It exceeds this PR scope.
   - draft reply: "This cross-slice refactor exceeds this PR scope. I will record it as follow-up work."
 
 ## Already-addressed
-- **[from-comment:<id>]** erin on `src/auth.ts:55` — "Quote this variable."
+- **[from-comment:<id>]** erin on `src/auth.ts:55` — Unquoted variable.
   - reason: Commit `abc1234` quotes it. See `src/auth.ts:55`.
   - action: resolve the thread; post no reply.
 
