@@ -30,7 +30,7 @@ Do not probe later commands (even with `--help`) or batch them with setup. A dis
 
 ## Phase entry
 
-Run `python3 skills/age/scripts/age.pyz wheypoint-resolve --ref <slug>`.
+Run `python3 skills/age/scripts/age.pyz wheypoint-resolve --ref <slug> [--corpus-root <dir>]`. If given, reuse `<dir>` below.
 `authoritative` uses the record; its `working_context` is the first batched `tilth_read`.
 `not-found` proceeds cold; `legacy` shows its source and slug, then proceeds.
 `gated`, `ambiguous`, and `error` stop and show the payload.
@@ -102,12 +102,11 @@ This workflow omits the git-history/precedent dimension.
    Finish writing the request, plan, instructions and packet. Then run `python3 skills/age/scripts/age.pyz review-lock --slug <slug>`.
    Only after the lock succeeds, dispatch `dispatch_batches` within the remaining user budget. Cover `inline_ids` yourself.
 2. Gather evidence from the diff, touched files, tests, and callers/imports.
-   Resolve the upstream report with `python3 skills/age/scripts/age.pyz artifact-path --phase press --slug <slug>`.
-   Validate its preamble with `python3 skills/age/scripts/age.pyz read-handoff-slug --phase press --slug <slug>`.
-   That command returns preamble fields only.
-   Read the resolved file itself for the `## Review follow-ups` section and every unresolved item.
-   Copy each unresolved item into a `## Press findings` sub-section.
-   Keep the `artifact` and `baseline` values from that preamble for step 5.
+   Locate the Press report: `python3 skills/age/scripts/age.pyz artifact-path --phase press --slug <slug>`.
+   Validate its preamble: `python3 skills/age/scripts/age.pyz read-handoff-slug --phase press --slug <slug> [--corpus-root <dir>]` (preamble fields only).
+   If phase entry returned `recovered_artifacts["repo:.cheese/press/<slug>.md"]`, use it only to read the report.
+   Read the report's `## Review follow-ups`. Copy every unresolved item to `## Press findings`.
+   Keep the preamble's `artifact` and `baseline` for step 5.
    `/cure` reads only `.cheese/age/<slug>.md`.
 
 If no press report exists but a cook handoff exists, record `press: skipped` (see `## Output`).
@@ -132,7 +131,7 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
    Only the gated writer creates `.cheese/age/<slug>.md`. Pass `report_next` if present, else `next`.
    Prefix `--orientation` with `Review only:` only when the user explicitly limits the task to review or `handoff_context.review_only` is true.
    Pass step 2's upstream path as `<artifact>` (`""` if absent). Copy its baseline block; omit `--baseline` only if absent.
-   Run `python3 skills/age/scripts/age.pyz write-handoff-artifact --phase age [--base <base>] --slug <slug> --status ok --next <next> --artifact "<artifact>" --orientation "<one-line orientation>" --durable-flags "<none | one line per flag>" --baseline "<baseline>" --grounded <path[#start-end]> --body-file ".cheese/age/<slug>-body.md"`.
+   Run `python3 skills/age/scripts/age.pyz write-handoff-artifact --phase age [--base <base>] [--corpus-root <dir>] --slug <slug> --status ok --next <next> --artifact "<artifact>" --orientation "<one-line orientation>" --durable-flags "<none | one line per flag>" --baseline "<baseline>" --grounded <path[#start-end]> --body-file ".cheese/age/<slug>-body.md"`.
 
    Print the path.
    For review only or explicit caller-owned review (no Age pick), return all rows and stop before any selection lock, `/cure`, write-back or `/plate`.

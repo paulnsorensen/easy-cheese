@@ -665,7 +665,7 @@ def test_export_fails_closed_when_check_ignore_fails(
     def broken(_candidates: list[str], _checkout: Path) -> set[str]:
         raise projection.CheckIgnoreError("git unavailable")
 
-    monkeypatch.setattr(projection, "_ignored", broken)
+    monkeypatch.setattr(projection, "ignored_paths", broken)
     bundle = _bundle(_export(tmp_path, "--workspace-root", str(repo))[0])
     exported = records.structure(bundle["record"], WheypointRecord)
     assert exported.artifact_links == []

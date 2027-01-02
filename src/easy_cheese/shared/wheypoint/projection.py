@@ -268,7 +268,7 @@ def _local_among(candidates: list[tuple[str, bool]], checkout: Path | None) -> l
     ignored: set[str] = set()
     if checkout is not None:
         try:
-            ignored = _ignored(to_check, checkout)
+            ignored = ignored_paths(to_check, checkout)
         except CheckIgnoreError:
             # Fail closed: when Git cannot say what it ignores, hide nothing.
             ignored = set(to_check)
@@ -327,7 +327,7 @@ class CheckIgnoreError(RuntimeError):
     """`git check-ignore` could not answer: bad exit, timeout, or no git."""
 
 
-def _ignored(candidates: list[str], checkout: Path) -> set[str]:
+def ignored_paths(candidates: list[str], checkout: Path) -> set[str]:
     """The members of `candidates` Git ignores in `checkout`, in one call.
 
     Raises `CheckIgnoreError` when Git cannot answer. A caller must not read

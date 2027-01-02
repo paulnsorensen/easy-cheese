@@ -70,7 +70,7 @@ def resolve_payload(
             )
         )
     )
-    return {
+    payload: dict[str, object] = {
         "ref": ref,
         "outcome": resolution.outcome.value,
         "dispatchable": resolution.dispatchable,
@@ -94,6 +94,11 @@ def resolve_payload(
         "matched_by": resolution.matched_by,
         "bridge": bridge,
     }
+    if resolution.recovered_artifacts:
+        payload["recovered_artifacts"] = {
+            item.ref: str(item.location) for item in resolution.recovered_artifacts
+        }
+    return payload
 
 
 def raise_if_error(payload: Mapping[str, object]) -> None:

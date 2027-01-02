@@ -138,6 +138,301 @@ def _seed_git(root: Path) -> None:
         assert result.returncode == 0, result.stderr
 
 
+SIBLING_SLUG = "sibling-report"
+
+
+@pytest.fixture
+def sibling_report(tmp_path: Path) -> tuple[Path, Path, dict[str, str]]:
+    writer, reader = tmp_path / "A", tmp_path / "B"
+    writer.mkdir()
+    _seed_git(writer)
+    for args in (
+        ["remote", "add", "origin", "sibling/report.git"],
+        ["worktree", "add", "--detach", str(reader)],
+    ):
+        result = run_git(args, cwd=writer)
+        assert result.returncode == 0, result.stderr
+    env = _env(tmp_path, SIBLING_SLUG)
+    written = _run(
+        "cook",
+        *_write_args(writer, "cook", slug=SIBLING_SLUG, grounded=("seed.txt#1-1",)),
+        cwd=writer,
+        env=env,
+    )
+    assert written.returncode == 0, written.stderr
+    return writer, reader, env
+
+
+def _plate(root: Path, env: dict[str, str], *args: str) -> dict[str, object]:
+    result = _run(
+        "plate", "wheypoint-resolve", "--ref", SIBLING_SLUG, *args, cwd=root, env=env
+    )
+    assert result.returncode == 0, result.stderr
+    return _json(result)
+
+
+def test_plate_recovers_a_verified_sibling_report(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    report = _artifact(writer, "cook", SIBLING_SLUG)
+    relative = report.relative_to(writer)
+    assert run_git(["check-ignore", str(relative)], cwd=writer).returncode == 0
+    original = _plate(reader, env, "--workspace-root", str(writer))
+    assert original["outcome"] == "authoritative"
+    assert _plate(reader, env, "--workspace-root", str(reader))["outcome"] == "gated"
+
+    result = _plate(reader, env)
+    assert result["outcome"] == "authoritative", result["findings"]
+    assert result["record"] == original["record"]
+    assert result["projection"] == original["projection"]
+    assert result["recovered_artifacts"] == {f"repo:{relative}": str(report)}
+    read = _run(
+        "age", "read-handoff-slug", "--phase", "cook", "--slug", SIBLING_SLUG,
+        cwd=reader, env=env,
+    )
+    assert read.returncode == 0, read.stderr
+    assert _json(read)["orientation"] == "cook phase handoff"
+    assert not (reader / relative).exists()
+    assert _plate(writer, env)["record"] == original["record"]
+
+
+def test_age_reads_sibling_preamble_from_relocated_corpus(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    report = _artifact(writer, "cook", SIBLING_SLUG)
+    relative = report.relative_to(writer)
+    default = Path(env["EASY_CHEESE_HOME"]) / env["EASY_CHEESE_PROJECT"]
+    relocated = default.rename(writer.parent / "relocated-corpus")
+    override = ("--corpus-root", str(relocated))
+
+    entry = _run("age", "wheypoint-resolve", "--ref", SIBLING_SLUG, *override, cwd=reader, env=env)
+    assert entry.returncode == 0, entry.stderr
+    payload = _json(entry)
+    assert payload["outcome"] == "authoritative", payload["findings"]
+    assert payload["recovered_artifacts"] == {f"repo:{relative}": str(report)}
+    assert _plate(reader, env)["outcome"] == "not-found"
+
+    read = _run(
+        "age", "read-handoff-slug", "--phase", "cook", "--slug", SIBLING_SLUG, *override,
+        cwd=reader, env=env,
+    )
+    assert read.returncode == 0, read.stderr
+    assert _json(read)["orientation"] == "cook phase handoff"
+    assert not (reader / relative).exists()
+
+
+def _codes(result: dict[str, object]) -> set[str]:
+    return {finding["code"] for finding in cast(list[dict[str, str]], result["findings"])}
+
+
+def _assert_stale(reader: Path, env: dict[str, str]) -> None:
+    result = _plate(reader, env)
+    assert result["outcome"] == "gated"
+    assert not result["dispatchable"] and "recovered_artifacts" not in result
+    assert "stale-artifact-link" in _codes(result)
+
+
+@pytest.mark.parametrize("case", ["changed", "directory", "unreadable", "escape", "broken-parent"])
+def test_sibling_never_masks_a_local_problem(
+    sibling_report: tuple[Path, Path, dict[str, str]], case: str,
+) -> None:
+    writer, reader, env = sibling_report
+    local = _artifact(reader, "cook", SIBLING_SLUG)
+    local.parent.parent.mkdir()
+    if case == "broken-parent":
+        local.parent.symlink_to(reader / "absent")
+    else:
+        local.parent.mkdir()
+        if case == "directory":
+            local.mkdir()
+        elif case == "escape":
+            local.symlink_to(_artifact(writer, "cook", SIBLING_SLUG))
+        elif case == "unreadable":
+            _ = local.write_bytes(_artifact(writer, "cook", SIBLING_SLUG).read_bytes())
+            local.chmod(0)
+            if os.access(local, os.R_OK):
+                pytest.skip("This user can read mode-000 files")
+        else:
+            _ = local.write_text("different", encoding="utf-8")
+    _assert_stale(reader, env)
+
+
+@pytest.mark.parametrize(
+    "case", ["missing", "changed", "escape", "unignored-here", "unignored-there", "tracked", "foreign"]
+)
+def test_sibling_must_be_a_safe_ignored_match_in_the_same_project(
+    sibling_report: tuple[Path, Path, dict[str, str]], case: str,
+) -> None:
+    writer, reader, env = sibling_report
+    report = _artifact(writer, "cook", SIBLING_SLUG)
+    if case == "missing":
+        report.unlink()
+    elif case == "changed":
+        _ = report.write_text("different", encoding="utf-8")
+    elif case == "escape":
+        outside = report.rename(writer.parent / "outside.md")
+        report.symlink_to(outside)
+    elif case == "tracked":
+        assert run_git(["add", "-f", str(report)], cwd=writer).returncode == 0
+    elif case == "foreign":
+        # The ambient project still selects the corpus, but Git no longer agrees.
+        args = ["remote", "set-url", "origin", "another/project.git"]
+        assert run_git(args, cwd=writer).returncode == 0
+    else:
+        checkout = reader if case == "unignored-here" else writer
+        _ = (checkout / ".gitignore").write_text("", encoding="utf-8")
+    _assert_stale(reader, env)
+
+
+def test_sibling_recovery_requires_one_registered_match(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    third = writer.parent / "C"
+    args = ["worktree", "add", "--detach", str(third)]
+    assert run_git(args, cwd=writer).returncode == 0
+    duplicate = _artifact(third, "cook", SIBLING_SLUG)
+    duplicate.parent.mkdir(parents=True)
+    _ = duplicate.write_bytes(_artifact(writer, "cook", SIBLING_SLUG).read_bytes())
+    _assert_stale(reader, env)
+    _ = duplicate.write_text("not the pinned contents", encoding="utf-8")
+    assert _plate(reader, env)["outcome"] == "authoritative"
+
+    # A stale registration for an unrelated clone with the very same origin.
+    _ = third.rename(writer.parent / "moved")
+    third.mkdir()
+    _seed_git(third)
+    assert run_git(["remote", "add", "origin", "sibling/report.git"], cwd=third).returncode == 0
+    duplicate.parent.mkdir(parents=True)
+    _ = _artifact(writer, "cook", SIBLING_SLUG).rename(duplicate)
+    _assert_stale(reader, env)
+
+
+def test_sibling_recovery_rejects_inconclusive_ignore_for_duplicate(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    third = writer.parent / "C"
+    result = run_git(["worktree", "add", "--detach", str(third)], cwd=writer)
+    assert result.returncode == 0, result.stderr
+    report = _artifact(writer, "cook", SIBLING_SLUG)
+    relative = report.relative_to(writer)
+    duplicate = third / relative
+    duplicate.parent.mkdir(parents=True)
+    _ = duplicate.write_bytes(report.read_bytes())
+    assert run_git(["check-ignore", str(relative)], cwd=third).returncode == 0
+
+    index = run_git(["rev-parse", "--path-format=absolute", "--git-path", "index"], cwd=third)
+    assert index.returncode == 0, index.stderr
+    _ = Path(index.stdout.strip()).write_bytes(b"corrupt index")
+    with pytest.raises(projection.CheckIgnoreError, match="git check-ignore exited"):
+        _ = projection.ignored_paths([str(relative)], third)
+
+    _assert_stale(reader, env)
+
+
+def _checkpoint(writer: Path, env: dict[str, str], **fields: object) -> dict[str, object]:
+    before = cast(dict[str, object], _plate(writer, env)["record"])
+    intent = {"work_id": SIBLING_SLUG, "base_revision_id": before["revision_id"], **fields}
+    result = _run(
+        "wheypoint", "checkpoint", "--no-note", cwd=writer, env=env, stdin=json.dumps(intent)
+    )
+    assert result.returncode == 0, result.stderr
+    return cast(dict[str, object], _json(result)["record"])
+
+
+def test_sibling_recovery_excludes_other_ignored_repo_files(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    for checkout in (writer, reader):
+        _ = (checkout / ".gitignore").write_text(".cheese/\nscratch.md\n", encoding="utf-8")
+    _ = (writer / "scratch.md").write_text("ignored\n", encoding="utf-8")
+    _ = _checkpoint(writer, env, artifact_links=[{"path": "scratch.md"}])
+    assert _plate(writer, env)["outcome"] == "authoritative"
+    _assert_stale(reader, env)
+
+
+def test_sibling_coverage_survives_a_new_phase_in_the_reading_checkout(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    record = _checkpoint(
+        writer, env, entries=[{"kind": "decision", "summary": "D.", "rationale": "R."}]
+    )
+    decision = cast(list[dict[str, str]], record["decisions"])[0]["entry_id"]
+    draft = writer / ".cheese/plate/draft.md"
+    draft.parent.mkdir()
+    _ = draft.write_text("decision recorded\n", encoding="utf-8")
+    name = ".cheese/plate/draft.md:1"
+    pinned = _checkpoint(
+        writer, env, artifact_links=[{"path": name, "covers_entry_ids": [decision]}]
+    )
+    links = cast(list[dict[str, object]], pinned["artifact_links"])
+    covered = next(link for link in links if link["covers_entry_ids"] == [decision])
+    assert covered["digest"] == canonical.digest_bytes(draft.read_bytes())
+    assert _plate(reader, env)["outcome"] == "authoritative"
+
+    phase = _run(
+        "press", *_write_args(reader, "press", slug=SIBLING_SLUG),
+        "--base", cast(str, pinned["revision_id"]), cwd=reader, env=env,
+    )
+    assert phase.returncode == 0, phase.stderr
+    assert _artifact(reader, "press", SIBLING_SLUG).is_file()
+    assert not _artifact(writer, "press", SIBLING_SLUG).exists()
+    upstream = _run(
+        "age", "read-handoff-slug", "--phase", "press", "--slug", SIBLING_SLUG,
+        cwd=writer, env=env,
+    )
+    assert upstream.returncode == 0, upstream.stderr
+    assert _json(upstream)["orientation"] == "press phase handoff"
+    (reader / "seed.txt").unlink()
+    result = _plate(reader, env)
+    assert result["outcome"] == "authoritative", result["findings"]
+    assert _codes(result) == {"grounded-path-missing"}
+    after = cast(dict[str, object], result["record"])
+    assert covered in cast(list[dict[str, object]], after["artifact_links"])
+    assert str(draft) in cast(dict[str, str], result["recovered_artifacts"]).values()
+
+    _ = draft.write_text("changed\n", encoding="utf-8")
+    stale = _plate(reader, env)
+    assert stale["outcome"] == "gated" and "recovered_artifacts" not in stale
+    assert {"stale-artifact-link", "artifact-coverage-invalid"} <= _codes(stale)
+    assert stale["record"] == after
+    read = _run(
+        "age", "read-handoff-slug", "--phase", "cook", "--slug", SIBLING_SLUG,
+        cwd=reader, env=env,
+    )
+    assert read.returncode != 0 and "artifact not found" in read.stderr
+
+
+def test_sibling_recovery_rejects_pin_with_embedded_nul(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    _, reader, env = sibling_report
+    (reader / ".cheese").mkdir(exist_ok=True)
+    home = Path(env["EASY_CHEESE_HOME"])
+    source = storage.WorkStore.open(
+        SIBLING_SLUG, corpus_root=home / env["EASY_CHEESE_PROJECT"]
+    ).survey_receipts()
+    assert source.record is not None
+    # Checkpoint rejects malformed new pins. Seed a stored pin for the read path.
+    link = evolve(source.record.artifact_links[0], ref="repo:.cheese/bad\0.md")
+    record = evolve(source.record, artifact_links=[link])
+    revision = evolve(source.revisions[0], record_digest=records.record_digest(record))
+    seeded = evolve(record, revision_digest=records.revision_digest(revision))
+    _, markdown = projection.build_projection(seeded, durability=Durability.CANONICAL_LOCAL)
+    corpus = home / "malformed-pin"
+    storage.WorkStore.open(SIBLING_SLUG, corpus_root=corpus).promote(seeded, revision, markdown)
+
+    result = _plate(reader, env, "--corpus-root", str(corpus))
+    assert result["outcome"] == "gated", result.get("detail")
+    assert not result["dispatchable"] and "recovered_artifacts" not in result
+    assert "stale-artifact-link" in _codes(result)
+
+
 def test_curd_2_chain_writes_revisions_and_validates_grounded_genesis(
     tmp_path: Path,
 ) -> None:
