@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from easy_cheese_schemas import canonical_bytes
+from easy_cheese.skills.mold.producer import finalize_mold
+from easy_cheese_schemas import ArtifactRef, canonical_bytes
 from easy_cheese_schemas.contracts import (
     CurdPlan,
     PlannerRequest,
@@ -42,6 +43,7 @@ from tests.python.test_cook_parallel_waves import (
 )
 
 MOLD = Path(__file__).resolve().parents[2] / "skills/mold/scripts/mold.pyz"
+COOK = Path(__file__).resolve().parents[2] / "skills/cook/scripts/cook.pyz"
 SAVE = "src/shared.py#save"
 LABEL = "src/label.py#label"
 
@@ -116,6 +118,87 @@ def _approve(host: _Host, planner: PlannerResult) -> CurdPlan:
     return plan
 
 
+def _first_dispatch(host: _Host, planner: PlannerResult) -> dict[str, object]:
+    """Run the archive against the saved result. Give the host the very same inputs."""
+    finalized = finalize_mold(
+        host.root / "spec.md", artifact_root=host.root, operation_id="first-dispatch",
+        request_id="cook-request", planner_result=planner, plan=planner.plan,
+    )
+    assert finalized.ready and finalized.result_path is not None, finalized.payload
+    saved = finalized.payload
+    host.fixture.update({
+        "spec_ref": structure_contract_value(saved["spec_ref"], ArtifactRef, "spec_ref"),
+        "planner_ref": structure_contract_value(
+            saved["planner_result_ref"], ArtifactRef, "planner_result_ref"
+        ),
+        "plan_ref": structure_contract_value(saved["plan_ref"], ArtifactRef, "plan_ref"),
+        "coverage": structure_contract_value(saved["coverage"], MoldCookCoverage, "coverage"),
+    })
+    completed = subprocess.run(
+        [
+            sys.executable, str(COOK), "validate-result", "--result", str(finalized.result_path),
+            "--artifact-root", str(host.root), "--first-dispatch", "isolated",
+        ],
+        cwd=host.repo, env={**os.environ, "PYTHONPATH": ""},
+        capture_output=True, text=True, check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    return cast(dict[str, object], json.loads(completed.stdout))
+
+
+@pytest.mark.parametrize("declare_need", [True, False])
+def test_first_dispatch_matches_writers_and_exposes_a_missing_need(
+    tmp_path: Path, declare_need: bool,
+) -> None:
+    host = _Host.build(tmp_path, _curd("unplanned"))
+    anchors = "src/anchor-links.txt"
+    sidebar = "src/flat-sidebar.txt"
+
+    def page(key: str, **fields: object) -> dict[str, object]:
+        return _planned_curd(key, writes=[{"name": f"src/{key}.txt", "state": "new"}], **fields)
+
+    planner = _normalize(tmp_path / "plan", host.repo, [
+        page("anchor-links", provides=[anchors]),
+        page("flat-sidebar", provides=[sidebar]),
+        page("fold-references", needs=[anchors]),
+        page("left-nav-toc", needs=[sidebar] if declare_need else []),
+    ])
+    decision = _first_dispatch(host, planner)
+    expected = ["anchor-links", "flat-sidebar"]
+    waiting = {"fold-references": "needs anchor-links"}
+    if declare_need:
+        waiting["left-nav-toc"] = "needs flat-sidebar"
+    else:
+        expected.append("left-nav-toc")
+    assert decision["ready"] == expected
+    assert decision["waiting"] == waiting
+    assert not (host.root / "execution").exists()
+
+    # Hold all initial writers at entry. None can merge before we observe the others.
+    barrier = threading.Barrier(len(expected), timeout=TIMEOUT)
+    entered: dict[str, Path] = {}
+    saw_sidebar: list[bool] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout = Path(cast(str, context["repository_root"]))
+        key = checkout.name.removeprefix("agent-")
+        if key == "left-nav-toc":
+            saw_sidebar.append((checkout / sidebar).exists())
+        if not host.checkouts.integrated:
+            entered[key] = checkout
+            _ = barrier.wait()
+        relative = f"src/{key}.txt"
+        (checkout / "src").mkdir(exist_ok=True)
+        _ = (checkout / relative).write_text(key, encoding="utf-8")
+        _git(checkout, "add", relative)
+        _git(checkout, "commit", "-m", f"add {key}")
+        return _writer(context)
+
+    assert host.run(writer).fan_next_step == "done"
+    assert entered == {key: host.checkouts.path(key).resolve() for key in expected}
+    assert saw_sidebar == [declare_need]
+
+
 def test_a_planned_change_runs_without_waiting_for_a_slow_curd(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -136,6 +219,9 @@ def test_a_planned_change_runs_without_waiting_for_a_slow_curd(
     (exclusion,) = plan.exclusions
     assert {exclusion.curd_id, exclusion.other_curd_id} == {"slow", "same"}
     assert exclusion.name == SAVE
+    decision = _first_dispatch(host, host.fixture["planner"])
+    assert decision["ready"] == ["fast", "slow"]
+    assert decision["waiting"] == {"next": "needs fast", "same": "excluded by slow"}
     next_started = threading.Event()
     started_beside_slow: list[bool] = []
     seen_by_same: list[str] = []
@@ -242,6 +328,9 @@ def test_the_bottom_pull_request_of_a_stack_applies_without_the_upper_one(
     _land(host, "stacked_linear", [["low"], ["top", "tail"]])
     _git(host.repo, "branch", "bottom")
 
+    decision = _first_dispatch(host, host.fixture["planner"])
+    assert decision["ready"] == ["low"]
+    assert decision["waiting"] == {"top": "waits for low", "tail": "needs top"}
     result = host.run(_layer_writer)
 
     assert result.fan_next_step == "done"

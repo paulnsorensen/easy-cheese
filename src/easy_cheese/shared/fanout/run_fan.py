@@ -97,7 +97,7 @@ from easy_cheese.shared.fanout.remediation_store import (
     scope_state_path,
 )
 from easy_cheese.shared.fanout.merge_guard import WriteConflict
-from easy_cheese.shared.fanout.scheduler import MAX_PARALLEL_CURDS, next_ready
+from easy_cheese.shared.fanout.scheduler import MAX_PARALLEL_CURDS, next_ready, writer_limit
 from easy_cheese.shared.publication import PublicationError, atomic_write
 from easy_cheese.shared.remediation_artifacts import (
     REMEDIATION_STATE_ROLE,
@@ -1415,7 +1415,7 @@ class _Coordinator:
         """Start all work that can start, and say why the other curds wait."""
         fan = self.fan
         self._start_merge()
-        limit = 1 if fan.context.merge is None else MAX_PARALLEL_CURDS
+        limit = writer_limit(isolated=fan.context.merge is not None)
         while self.unfinished and len(self.running) < limit:
             if self._has_fault():
                 return ()

@@ -25,15 +25,47 @@ from easy_cheese.shared.remediation_artifacts import (
 )
 from easy_cheese.shared.fanout.remediation_store import scope_state_path
 from easy_cheese.shared.fanout.run_fan import AcceptanceChecker, PressDispatcher
+from easy_cheese.shared.fanout.scheduler import ReadyDecision, next_ready, writer_limit
 
 from .fan_execute import CurdCheckouts, execute_fan, fan_run_exists
 from ._types import CookExecutionOutcome
 
 
-def _require_valid_artifact_ids(template: ArtifactRef, artifact_ids: Sequence[str]) -> None:
-    """Raise when ArtifactRef validation rejects any derived artifact id."""
-    for artifact_id in artifact_ids:
-        _ = attrs.evolve(template, artifact_id=artifact_id)
+def _execution_id(
+    plan: CurdPlan, request_id: str, plan_ref: ArtifactRef, selected: Sequence[str],
+) -> str:
+    """Check every derived artifact ID before previewing or running the plan."""
+    execution_id = f"{plan.plan_id}-{request_id}"
+    for artifact_id in (
+        request_id,
+        execution_id,
+        f"{request_id}/execution-outcome",
+        *(f"{request_id}/result/{curd_id}" for curd_id in selected),
+    ):
+        _ = attrs.evolve(plan_ref, artifact_id=artifact_id)
+    return execution_id
+
+
+def preview_first_dispatch(
+    plan: CurdPlan,
+    *,
+    request_id: str,
+    plan_ref: ArtifactRef,
+    spec_ref: ArtifactRef,
+    coverage: MoldCookCoverage,
+    artifact_root: Path,
+    isolated: bool,
+) -> ReadyDecision:
+    """Inspect a validated plan with no prior execution. Never infer resume state."""
+    root = artifact_root.resolve()
+    selected = coverage.curd_ids
+    execution_id = _execution_id(plan, request_id, plan_ref, selected)
+    if fan_run_exists(root, execution_id) or _execution_record_path(root, execution_id).exists():
+        raise ContractValidationError("execution already exists; resume instead of previewing")
+    return next_ready(
+        plan, results={}, running=(), merged=(), run_writes={}, selected=selected,
+        layers=bound_landing_layers(spec_ref, root), limit=writer_limit(isolated=isolated),
+    )
 
 
 def execute_bound_plan(
@@ -75,16 +107,7 @@ def execute_bound_plan(
         setup_evidence_refs=setup_evidence_refs,
     )
     selected = tuple(coverage.curd_ids)
-    execution_id = f"{plan.plan_id}-{request_id}"
-    _require_valid_artifact_ids(
-        plan_ref,
-        (
-            request_id,
-            execution_id,
-            f"{request_id}/execution-outcome",
-            *(f"{request_id}/result/{curd_id}" for curd_id in selected),
-        ),
-    )
+    execution_id = _execution_id(plan, request_id, plan_ref, selected)
     # Only a passed result for a selected curd is reusable. Every other
     # selected curd dispatches again.
     recorded = _load_execution_results(resolved_artifact_root, execution_id, plan)

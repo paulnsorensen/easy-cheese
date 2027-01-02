@@ -24,6 +24,11 @@ MAX_PARALLEL_CURDS = 4
 _PASSED = CurdDisposition.PASSED
 
 
+def writer_limit(*, isolated: bool) -> int:
+    """Only a host with a separate checkout per curd can run writers together."""
+    return MAX_PARALLEL_CURDS if isolated else 1
+
+
 @attrs.frozen
 class BlockedCurd:
     """A curd that cannot run because a prerequisite did not pass."""
