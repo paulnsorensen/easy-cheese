@@ -22,7 +22,10 @@ Explain these decisions separately, even in a preview:
 - **Width.** Separate assignments, proposed starts and actual starts. Report conditional checks and any gap sweep. Sweep only on explicit deep effort.
 - **Budget.** Count all starts since the cap, including unknown roles, retries and follow-ups. Report starts left across resumes, not concurrency. Stop with the gate open if required independence is unavailable.
 
-Use the trusted, host-reported installation outside the PR tree. Read its references. Before PR checkout or the first helper call, whichever comes first, get its absolute `scripts/affinage.pyz` path. Substitute it in every helper call, including in references and previews, before and after checkout. If required but unavailable, stop and report it.
+Use only trusted, host-reported installations outside the PR tree for references and helpers.
+Before checkout or the first helper call, whichever comes first, resolve each required archive's absolute path.
+Use those paths before and after checkout, including in references and previews. Use the `scripts/affinage.pyz` path only for Affinage calls.
+Stop and report any unavailable required helper.
 
 Preview or audit: use supplied evidence and requested commands. Give the next action. No phase entry, checkout, dispatch, edits or posts. No helper unless called.
 

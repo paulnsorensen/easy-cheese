@@ -62,7 +62,9 @@ Use the complete PR range against its base branch.
 Step 3 checks out the PR, so use `origin/<base>...HEAD`.
 Do not use the bare `HEAD` default because it scores only uncommitted changes.
 
-Use Age's evidence collection inline, following `../../age/references/fan-out.md` through structural checks and prior evidence.
+Reuse Affinage's surface score. Read `references/fan-out.md` from Age's trusted installation.
+Follow its procedure inline from “Collect static evidence” through “Questions and prior evidence”.
+Age uses its own resolved archive path for `review-evidence` and `review-instructions`.
 Include every changed path, even at zero weight. Reuse the results in step 6's plan; do not start another review.
 Compare the last reviewed head, base and dependency closure with the current ones. A new base touching the runner can invalidate a check at the same head.
 A repeated CI notice alone does not. Reconcile repeated failures and known threads inline, retaining all reply IDs.
