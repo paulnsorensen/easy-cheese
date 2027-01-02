@@ -25,11 +25,11 @@ When publication is authorized and there is work to publish, the owner of the wo
 ## What the owner kept
 
 - Cook can fall back to one pull request per curd when `/melt` cannot resolve a conflict.
-- The `/hard-cheese` retry limit stays guidance, not a control.
+- The `/hard-cheese` retry limit stays an instruction in the skill text, with no deterministic control. [Audit item 9](../analytics/human-role-eval-audit-2026-12-22.md#gaps-that-needed-an-owner-decision) reported that nothing enforces the limit: `append-attempt` accepts any number of attempts. The agent recommended leaving it, because a mistake costs little. The owner agreed. The stop at the limit did not change, and it is also an instruction: the skill text tells the agent to set `FAILED` and return a non-zero status, and `/plate --hard` does not publish (`skills/hard-cheese/SKILL.md` § Flow, step 7; `skills/plate/SKILL.md` § Hard gate).
 - Consequential forks, held findings, merges, force-pushes, and history rewrites still need the user. Affinage's public replies need approval unless the user explicitly chose `--auto` or its `--plate` alias.
 
 ## Later work
 
 Fold `/affinage` into `/age` and leave a redirect. The owner asked for this as a follow-up.
 
-_Source: owner's rulings in T3 thread `e5137089-659b-4925-9211-3d42307a60c2` and its child thread, 2026-12-22 · Updated: 2026-12-25 · Supersedes: the `--open-pr` ruling in [round r014](./skill-review-round-r014.md) and the phase-gate rule in [workflow invariants](../workflow-invariants.md), 2026-12-22_
+_Source: owner's rulings in T3 thread `e5137089-659b-4925-9211-3d42307a60c2` and its child thread, 2026-12-22 · Updated: 2026-12-31 · Supersedes: the `--open-pr` ruling in [round r014](./skill-review-round-r014.md) and the phase-gate rule in [workflow invariants](../workflow-invariants.md), 2026-12-22_

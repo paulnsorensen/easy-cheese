@@ -5,6 +5,7 @@
 # is not tracked here. The docs/ pip manifest is tracked below, as is the root,
 # which covers the runtime/build locks and pyproject.toml's published floors.
 # The root proposes only fromargs; its dependency closure moves with it by hand.
+# npm tracks only @playwright/test, in both directories that pin it.
 # The default branch is dist, the published tree; every update targets main.
 version: 2
 updates:
@@ -45,3 +46,24 @@ updates:
     groups:
       docs-minor-and-patch:
         update-types: [minor, patch]
+
+  # Both browser suites pin @playwright/test, and the test job installs one
+  # Chromium for both, so the two pins must stay equal. `group-by` puts both
+  # directories in one pull request. `/` is the pnpm workspace root; it covers
+  # frontend/mold-review. The fixture is a pnpm root of its own: its
+  # pnpm-workspace.yaml makes the update write the fixture lockfile.
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /tests/fixtures/mold_cook_browser
+    target-branch: main
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    allow:
+      - dependency-name: "@playwright/test"
+    groups:
+      playwright:
+        group-by: dependency-name
