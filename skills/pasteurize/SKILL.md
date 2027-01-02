@@ -45,16 +45,8 @@ Resolve the specification store with `artifact-path specs`, and read its notes a
 Accept a bug report, a stack trace, failing test output, or an artifact path.
 Accept an investigation request from Affinage, Cheese, or Cook.
 
-An investigation request uses these fields:
-
-| Field | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `source` | string | yes | The requesting skill, such as `affinage`. |
-| `source_ref` | string | no | The pull request comment or finding identifier. |
-| `symptom` | string | yes | The reported failure in one sentence. |
-| `expect_exit` | integer | no | The exit code that shows the failure. |
-| `expect_output` | string | no | A regular expression for the failure output. |
-| `mode` | string | no | `investigate` or `fix`. The default is `fix`. |
+An investigation request uses [these fields](references/investigation-request.md).
+Read that file when you receive one.
 
 Accept these flags:
 

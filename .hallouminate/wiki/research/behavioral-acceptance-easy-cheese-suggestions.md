@@ -5,28 +5,67 @@ Candidate changes that apply
 cheese pipeline. The core change: every behavior curd carries one acceptance
 check at a real entrypoint, and that check proves it can fail before anyone
 trusts it passing. When this page was written, none of these was adopted.
-Parts of suggestions 1 to 4 have since landed; see the adoption status below.
-Each remaining candidate needs a `/mold` decision; guard and contract changes
-need explicit approval.
+Parts of suggestions 1 to 5 and 7 have since landed; see the adoption status
+below. The user can approve a small candidate directly. Each other candidate
+needs a `/mold` decision; guard and contract changes need explicit approval.
 
-## Adoption status on `main` (checked 2026-12-20)
+## Adoption status on `main` (checked 2026-12-31)
 
-Four merged PRs implement parts of suggestions 1 to 4. The check used
-`git log` and `git blame` on `main` at `a2dd965d`. PRs #786 and #787 merged on
-2026-10-18, after the `336258e0` snapshot below. Their ADRs were accepted on
-2026-10-14, before this research ran
+Seven merged PRs (#786, #787, #866, #892, #1009, #1020, and #1024) implement
+parts of the behavioral acceptance suggestions. Three open PRs (#1072, #1073,
+and #1074) propose three more small parts. The check read the files on `main`
+at `050143da` and used `git log` and `git blame`.
+
+PRs #786 and #787 merged on 2026-10-18, after the `336258e0` snapshot below.
+Their ADRs were accepted on 2026-10-14, before this research ran
 ([acceptance-demonstration-press-fold-001](../adr/acceptance-demonstration-press-fold-001.md),
 [acceptance-demonstration-press-fold-002](../adr/acceptance-demonstration-press-fold-002.md)).
-So these PRs are parallel work that matches the suggestions, not changes that
-this page caused.
+So these two PRs are parallel work that matches the suggestions, not changes
+that this page caused.
 
 | Suggestion | Status | What landed | What stays a candidate |
 | --- | --- | --- | --- |
-| 1. Mold acceptance record | Adopted in part by #786 and #892 | #786 added a required `## Acceptance demonstration` section with seven rows, including Entrypoint, False success, and Evidence (`skills/mold/references/curdle.md:110-125`). #892 states ledger decisions in all five EARS patterns (`skills/mold/references/decision-ledger.md:34-48`). | The section is required by spec tier, not by live boundary. Test Contracts stays optional (`curdle.md:127-129`). The Acceptance template still shows only `WHEN` (`curdle.md:99-108`). No row names an independent oracle. |
-| 2. Cook first acceptance coverage | Adopted in part by #787 | Cook owns first acceptance coverage as a reported obligation, not a gate. It confirms that the check detects the failure and records revision, environment, command, and result under `### Acceptance evidence` (`skills/cook/references/tdd-loop.md:19-29`). | The inner-TDD rule still says "when that is cheap to do" (`tdd-loop.md:11`). The risk-flag list has no live-boundary item (`tdd-loop.md:80-89`). |
+| 1. Mold acceptance record | Adopted in part by #786, #892, and #1020. Failure form proposed in #1073. | #786 added a required `## Acceptance demonstration` section with seven rows, including Entrypoint, False success, and Evidence (`skills/mold/references/curdle.md:114-129`). #892 states ledger decisions in all five EARS patterns (`skills/mold/references/decision-ledger.md:51-65`). #1020 puts a `Proof:` block under the table (`curdle.md:131-140`), and one of its conditions is an independent oracle. | The section is required by spec tier, not by live boundary. Test Contracts stays optional (`curdle.md:142-144`). The Acceptance template shows only `WHEN` (`curdle.md:103-112`). |
+| 2. Cook first acceptance coverage | Adopted in part by #787, #1009, and #1020. Risk flag proposed in #1072. | #787: Cook owns first acceptance coverage as a reported obligation, not a gate, and records the evidence (`skills/cook/references/tdd-loop.md:19-31`). #1020: Cook writes the proof conditions, including detection, before its first edit (`skills/cook/SKILL.md:86-94`). #1009: Cook checks that the saved test rejects a wrong result (`skills/cook/SKILL.md:101`). | The inner-TDD rule still says "when that is cheap to do" (`tdd-loop.md:11`). No rule requires a failing run on the base revision. The risk-flag list has no live-boundary item (`tdd-loop.md:80-89`). |
 | 3. Press false-success controls | Adopted in part by #787 | Press asks whether the original complaint can still occur while every test passes. It runs one of four false-success attacks, including a no-op implementation (`skills/press/references/gap-analysis.md:13-26`). | Press names no separate reference control that runs the check from a clean environment. |
-| 4. Age success-shaped assertions | Admission question adopted in part by #866, in Press and Cook rather than Age | A new test must catch a defect that no existing test catches (`skills/cheese/references/test-shape.md:5`). Press names the closest existing test before it adds one and runs `test-shape` (`gap-analysis.md:58-65`). | The Age `assertions` triggers are unchanged (`skills/age/references/dimensions.md:332`). |
-| 5 to 7 | Candidates | None of the four PRs changes loop separation, doctrine import tests, or skill experiments. | A search of `tests/python/` on 2026-12-20 found no test for `easy_cheese.shared` to `easy_cheese.cli` imports. |
+| 4. Age success-shaped assertions | Admission question adopted in part by #866, in Press and Cook rather than Age | A new test must catch a defect that no existing test catches (`skills/cheese/references/test-shape.md:5`). Press names the closest existing test before it adds one and runs `test-shape` (`gap-analysis.md:58-65`). | The Age `assertions` triggers are unchanged. #1026 moved them to `skills/age/references/dimension-assertions.md:5-10`. Open PR #1056 adds one rule there: for a weak assertion, "name the incorrect implementation or result that still passes the test". |
+| 5. Repair loops and optimization loops | Regression run adopted in part by #1009 | For behavior work, Cook runs the project tests after Press and cleanup, and again after any later edit to code, tests, or temporary helpers (`skills/cook/SKILL.md:109`). | No rule requires the full regression suite in each round inside the loop. The lock on the acceptance check stays out (see the decisions below). |
+| 6. Executable doctrine rules | Proposed in #1074 | Nothing merged. | A search of `tests/` on 2026-12-31 found no test on `main` that rejects imports from `easy_cheese.shared` to `easy_cheese.cli`. |
+| 7. Skill experiments | Adopted in part by #1024 | `scripts/compare_skill_runs.py` compares two finished runs of one skill, old text against new text. It makes no model call. | A search on 2026-12-31 found no recorded comparison with and without a whole skill. One spot check compared Cook and Pasteurize with and without a single step ([same-cause step](../architecture/journey-eval-gates.md#same-cause-step-with-and-without-2026-12-31)). |
+
+### What the `Proof:` block closes and what it leaves open
+
+The `Proof:` block from #1020 (`b60237f63`, 2026-12-27) covers most of two
+earlier gaps: no independent oracle in the Mold record, and a detection check in
+Cook only "when that is cheap to do". Culture, Mold, Cook, and Pasteurize write
+the block before their next artifact. Its conditions are Reach, Input, Oracle,
+Detection, and Access (`skills/cheese/references/verification-conditions.md:16-21`).
+Oracle means that something other than the new code says what the right result
+is. Detection means that the check fails when the behavior is absent or wrong.
+
+The block is an instruction, not a control. The agent keeps only the conditions
+that the claim needs, and no validator rejects a spec without the block. See
+[verification conditions before the work](../decisions/verification-conditions-before-work.md).
+
+### Decisions of 2026-12-31 on the remaining acceptance candidates
+
+On 2026-12-31 the user chose three small behavioral acceptance changes to
+propose. PR #1072 adds a real-boundary risk flag to Cook, PR #1073 shows the
+failure form in Mold, and PR #1074 tests that shared code does not import the
+`cli` package.
+
+- **Proposed now, without a `/mold` session.** Each change has its own PR. None
+  is merged, and no benefit is measured.
+  - #1072: a small change that crosses a real boundary gets the fresh-context
+    review.
+  - #1073: the Mold Acceptance template shows `IF ... THEN` for failure cases.
+  - #1074: the test fails on any import from `shared/` to `cli/`.
+- **Held until a `/mold` decision.** The lock on the acceptance check against
+  edits (suggestion 5) stays out, because it conflicts with
+  [acceptance-demonstration-press-fold-001](../adr/acceptance-demonstration-press-fold-001.md).
+- **Left out.** The four claims that the 2026-12-20 refresh omitted stay out.
+  CodeHealth and TDD-Agent rest on abstracts only. The Gherkin v43 release notes
+  are unread. The METR listing showed no new developer productivity study.
 
 ## Current state at `336258e0`
 
@@ -55,6 +94,10 @@ research:
   run a test with the effect removed.
 
 ## Suggestions, ordered by leverage
+
+These suggestions apply the behavioral acceptance research to the pipeline at
+`336258e0`. Paths, line numbers, and token counts in this section are from that
+snapshot. The adoption status above gives the current state.
 
 ### 1. Mold: one acceptance record per behavior criterion
 
@@ -205,10 +248,10 @@ Report first-attempt success, eventual success, repair time, and review
 defects separately.
 
 [^scope]: Thangarajah, Chen and Hassan, [§VII.B–C](https://arxiv.org/pdf/2612.26833#page=8).
-[^cook]: `skills/cook/references/tdd-loop.md:19-29`, `skills/cook/references/package-report.md:43-50`, `skills/press/references/gap-analysis.md:13-36`.
+[^cook]: `skills/cook/references/tdd-loop.md:19-31`, `skills/cook/references/package-report.md:48-56`, `skills/press/references/gap-analysis.md:13-36`.
 [^replay]: Measured at `d7b0c741` with the embedded gates and recorded examples that existed then. #1027 and #1028 later removed both.
 [^checks]: `skills/cook/evals/journeys.json`, criteria `bulk-discount-range`, `bulk-tests-delivered`, `a-to-d-tested`, `tested-change` and `verified-result`; `skills/cook/evals/journeys.md`, section Judge evidence. See [journey eval gates](../architecture/journey-eval-gates.md#what-a-criterion-proves).
 [^skill]: Han et al., [SWE-Skills-Bench](../sources/swe-skills-bench.md), section 4.2.
 [^library]: Thangarajah et al., [skill library study](../sources/when-skill-libraries-help-coding-agents.md), sections V–VII and IX.
 
-_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; suggestion 7 draws on Han et al. (v2) and Thangarajah et al. (v1); verification scope section from Thangarajah et al., arXiv:2612.26833 · Updated: 2026-12-26 · Supersedes: "None of these is adopted" · 2026-12-20_
+_Source: [behavioral-acceptance-ears-loops](./behavioral-acceptance-ears-loops.md) applied to easy-cheese at `336258e0`; adoption status checked against `main` at `a2dd965d` with `git log` and `git blame` (ingest hash 6d421b1038840498); vendor post section from ingest hash fdccaebec6490340; suggestion 7 draws on Han et al. (v2) and Thangarajah et al. (v1); verification scope section from Thangarajah et al., arXiv:2612.26833; adoption status checked again against `main` at `050143da` (ingest hash df00e45b4347b642) · Updated: 2026-12-31 · Supersedes: "None of these is adopted" · 2026-12-20; the adoption status at `a2dd965d` · 2026-12-31_

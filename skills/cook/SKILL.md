@@ -107,7 +107,7 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
    Follow [the loop](references/press-loop.md) until green or halted. Skip only for non-behavior work or `next: mold`.
 6. **Hand off** — Run the named gate this turn and read all output. Only then write `status: ok`, including in the report file.
    For behavior work, run project tests after Press and cleanup. Rerun after any edit to code, tests or temporary helpers.
-   Finalize the report (bug fix: find same cause elsewhere) and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
+   Finalize the report (bug fix: recommend same-cause fixes) and slug. In the reply, name the report path and `next:`. Give the command, result and counts without hedging.
    For behavior work, name the saved test, what it caught, the Press attack and its observed result.
    Disclose inline Press: same context, no fresh worker or independent review.
 
@@ -169,22 +169,8 @@ Use the handback contract's `status:` grammar.
 `artifact:` names the upstream artifact that this run consumed. For a Mold route, use the approved spec path.
 Do not point `artifact:` at this Cook report.
 
-Write a typed fan result with:
-
-```text
-python3 skills/cook/scripts/cook.pyz write-handoff-artifact \
-  --slug <slug> --status <status> --phase cook --next age [--base <base>] \
-  --artifact <artifact-path> --orientation "<one-line orientation>" \
-  --payload-schema https://schemas.easy-cheese.dev/curd-result \
-  --grounded <path[#start-end]> \
-  --body-file <path to the package report body>
-```
-
-Pass `--body-file` to keep the package report in the same file.
-
-For a replan or a specification failure, use `--next mold` with the `https://schemas.easy-cheese.dev/planner-request` payload.
-[The pathway](references/fan-pathway.md) defines each request kind.
-These `phase` and `next` values route only the legacy handoff file; the validated `CurdPlan` and normalized `CurdResult` remain the live fan state.
+In a fan run, or for a replan or a specification failure, read [the typed handoff](references/typed-handoff.md).
+Write the typed result with `write-handoff-artifact`, `--grounded` paths and `--body-file`. A replan or a specification failure uses `--next mold` and the planner-request payload.
 In a fan run, read each phase's handoff slug file from disk, not from stdout.
 
 For `next:`, use `age` after the Press loop returns `green` and after non-behavior work, `mold` after a spec failure, and `done` only at true completion.

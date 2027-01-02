@@ -598,10 +598,13 @@ PHASE_ENTRY_OUTCOMES = (
 
 ENTRY_SKILLS = ("cook", "press", "age", "cure", "plate", "affinage")
 
-WRITER_DOCS = tuple(
-    REPO_ROOT / "skills" / phase / part
-    for phase in ("cook", "press", "age", "cure")
-    for part in ("SKILL.md", "references/commands.md")
+WRITER_DOCS = (
+    *(
+        REPO_ROOT / "skills" / phase / part
+        for phase in ("cook", "press", "age", "cure")
+        for part in ("SKILL.md", "references/commands.md")
+    ),
+    REPO_ROOT / "skills" / "cook" / "references" / "typed-handoff.md",
 )
 
 

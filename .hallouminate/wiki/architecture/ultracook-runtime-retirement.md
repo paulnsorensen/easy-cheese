@@ -21,7 +21,7 @@ The seven fan-out templates and schemas moved from `skills/ultracook/references/
 - `spawn-primitive-reference.md`
 - `wiring-prompt.md`
 
-No `SKILL.md` links these files, so all seven are entries in `orphaned_references_allowlist` in `.github/skill-budgets.json`. Before the removal, the stub linked `curd-prompt.md` and `manifest-schema.json`, and the other five were already entries. A link from `skills/cook/SKILL.md` needs a trim first, because that body measures exactly 3,600 tokens, the budget.[^3]
+No `SKILL.md` links these files, so all seven are entries in `orphaned_references_allowlist` in `.github/skill-budgets.json`. Before the removal, the stub linked `curd-prompt.md` and `manifest-schema.json`, and the other five were already entries. At the removal, a link from `skills/cook/SKILL.md` needed a trim first, because that body measured exactly 3,600 tokens, the budget.[^3] For the current room in that body, see [skill size budget](../skill-size-budget.md).
 
 Tests that read the whole `skills/cook/references/*.md` corpus now also read the five moved Markdown templates. `tests/python/test_plate_contract.py` excludes `pr-planner-prompt.md` from its prose corpus for that reason.
 
