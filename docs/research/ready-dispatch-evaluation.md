@@ -200,6 +200,14 @@ The historical co-writes give a wider view: the new plans leave 27 pairs of curd
 - A curd takes the sum of the times of its criteria. A curd without a numbered criterion takes 0.2.
 - The tests derive each saved plan again from the saved planner reply. They use frozen facts about the base code, not the ten checkouts.
 
+## Regression cases for the 40 reviews
+
+Run `pytest -q tests/python/test_planner_dispatch_replay.py -k reviewed_discrepancy` to check each reviewed pair. For one case, use `-k new-C-AC4-AC5`. The tests keep the 4 defect, 14 late integration and 22 sound verdicts separate. Eight sound pairs lack a check of the joined behaviour.
+
+Each case finishes the work that does not need either curd, then asks Cook's scheduler what can start. A free pair can start together. An exclusion permits either order but only one start. A reversed dependency forces the second curd to start first. The replay refuses to use a review if that relation changes.
+
+The verdicts belong to these plans, not to all ways to split the specs. The tests do not ask a new planner or repeat the review. The sidebar case also checks that Mold reports the missing input in the saved plan.
+
 ## Run it again
 
 ```sh

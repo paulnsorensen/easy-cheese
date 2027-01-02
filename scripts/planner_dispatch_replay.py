@@ -99,6 +99,7 @@ class Review:
     plans: str
     before: int
     after: int
+    relation: str
     verdict: str
     join_unchecked: bool
 
@@ -258,6 +259,11 @@ def load(folder: Path) -> Data:
     optimums = cast("dict[str, int]", _json(folder, "optimums.json"))
     history = cast("dict[str, History]", _json(folder, "history.json"))
     rows = cast("list[dict[str, str | int | bool | None]]", _json(folder, "reviews.json"))
+    for row in rows:
+        if row.get("spec") not in cases or row.get("plans") not in ("old", "new"):
+            raise DataError(f"unknown review target: {row.get('spec')} {row.get('plans')}")
+        if row.get("class") not in ("defect", "late integration", "sound"):
+            raise DataError(f"unknown review verdict: {row.get('class')}")
     specs: list[Spec] = []
     for letter, case in cases.items():
         saved = cast("dict[str, object]", _json(folder, f"{letter}.json"))
@@ -280,6 +286,7 @@ def load(folder: Path) -> Data:
                         plans=str(row["plans"]),
                         before=int(row["before"] or 0),
                         after=int(row["after"] or 0),
+                        relation=str(row.get("relation")),
                         verdict=str(row["class"]),
                         join_unchecked=bool(row["join_unchecked"]),
                     )
@@ -503,13 +510,39 @@ def declared_edits(spec: Spec) -> Edits:
     )
 
 
-def _unordered(spec: Spec, graph: Graph) -> set[Pair]:
+def _unordered(spec: Spec, graph: Graph) -> dict[Pair, str]:
+    """Distinguish a forced reversal from a conflict that permits either order."""
     above = _ancestors(graph)
-    return {
-        (a, b)
-        for a, b in spec.prerequisites
-        if graph.home[a] != graph.home[b] and graph.home[a] not in above[graph.home[b]]
-    }
+    relations: dict[Pair, str] = {}
+    for pair in spec.prerequisites:
+        a, b = pair
+        first, second = graph.home[a], graph.home[b]
+        if first == second or first in above[second]:
+            continue
+        if second in above[first]:
+            relations[pair] = "reversed"
+        elif frozenset((first, second)) in graph.apart:
+            relations[pair] = "exclusion only"
+        else:
+            relations[pair] = "free"
+    return relations
+
+
+def _validate_reviews(spec: Spec) -> None:
+    for plans, graph in (("old", spec.old), ("new", spec.new)):
+        pending = _unordered(spec, graph)
+        for review in spec.reviews:
+            if review.plans != plans:
+                continue
+            pair = review.before, review.after
+            actual = pending.pop(pair, None)
+            label = f"{spec.letter} {plans} AC-{review.before} → AC-{review.after}"
+            if actual is None:
+                raise DataError(f"{label}: duplicate or unexpected review")
+            if actual != review.relation:
+                raise DataError(f"{label}: reviewed as {review.relation}, found {actual}")
+        if pending:
+            raise DataError(f"{spec.letter} {plans}: pairs not reviewed: {sorted(pending)}")
 
 
 # --- the evaluation --------------------------------------------------------
@@ -581,11 +614,6 @@ def _marks(data: Data, replay: _Replay) -> tuple[Mark, ...]:
     if replay.unit < optimum and not replay.faults:
         raise DataError("a valid run is shorter than the frozen optimum")
     reviews = [review for spec in data.specs for review in spec.reviews]
-    for spec in data.specs:
-        for plans, graph in (("old", spec.old), ("new", spec.new)):
-            reviewed = [(r.before, r.after) for r in spec.reviews if r.plans == plans]
-            if sorted(reviewed) != sorted(_unordered(spec, graph)):
-                raise DataError(f"{spec.letter}: the reviewed pairs are not the unordered pairs")
     defects = {plans: sum(r.plans == plans and r.verdict == "defect" for r in reviews) for plans in ("old", "new")}
     shorter = 100 * (1 - replay.old.time / replay.old_waves.time)
     return (
@@ -705,6 +733,8 @@ def _edit_table(data: Data) -> str:
 
 
 def evaluate(data: Data, method: Method = no_waiting) -> Evaluation:
+    for spec in data.specs:
+        _validate_reviews(spec)
     replay = _replay(data, method)
     raw_new, raw_old = replay.new.broken_criteria, replay.old.broken_criteria
     first = "passed" if raw_new <= raw_old else "failed"
