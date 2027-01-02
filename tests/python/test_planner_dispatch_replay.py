@@ -7,6 +7,7 @@ import json
 import shutil
 from collections.abc import Callable
 from dataclasses import replace
+from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import cast
 
@@ -14,6 +15,7 @@ import planner_dispatch_replay as replay
 import pytest
 
 from easy_cheese.shared.mold_cook_handoff import resolve_contract_value
+from easy_cheese.skills.mold.plan_view import trace_dependency
 from easy_cheese_schemas import CurdPlan, PlannerRequest
 from easy_cheese_schemas.contracts import PlannerResultWriterView, canonical_bytes
 from easy_cheese_schemas.derivation import FileFacts
@@ -186,6 +188,122 @@ def test_a_review_that_leaves_out_a_prerequisite_is_refused(small: replay.Data) 
     specs = tuple(short if spec is first else spec for spec in small.specs)
     with pytest.raises(replay.DataError, match="reviewed"):
         _ = replay.evaluate(replace(small, specs=specs))
+
+
+# Pin the review decisions by plan and AC pair, not just the totals in the report.
+# Each group gives the plan set, verdict, unchecked join flag and (spec, before, after).
+_REVIEW_CASES = (
+    ("new", "defect", False, [("C", 4, 5), ("J", 17, 14)]),
+    ("old", "defect", False, [("E", 8, 13), ("J", 16, 18)]),
+    ("new", "late integration", False, [
+        ("B", 1, 3), ("B", 1, 6), ("C", 2, 3), ("F", 4, 14), ("F", 4, 16),
+        ("F", 5, 16), ("H", 1, 3), ("H", 1, 5), ("H", 1, 6),
+        ("J", 3, 4), ("J", 3, 5), ("J", 3, 9), ("J", 3, 6),
+    ]),
+    ("old", "late integration", False, [("G", 6, 3)]),
+    ("new", "sound", False, [
+        ("A", 7, 2), ("A", 7, 3), ("A", 7, 8), ("D", 11, 12), ("E", 13, 7),
+        ("G", 12, 7), ("H", 9, 15), ("H", 13, 17), ("J", 13, 4), ("J", 13, 5),
+    ]),
+    ("new", "sound", True, [
+        ("A", 3, 6), ("A", 5, 6), ("A", 20, 8), ("C", 2, 5),
+        ("D", 4, 11), ("G", 6, 3), ("H", 1, 14), ("H", 2, 14),
+    ]),
+    ("old", "sound", False, [("E", 13, 7), ("G", 13, 2), ("H", 4, 16), ("J", 8, 7)]),
+)
+
+
+def test_each_review_has_one_regression_case(data: replay.Data) -> None:
+    cases = [
+        (plans, letter, before, after)
+        for plans, _, _, pairs in _REVIEW_CASES
+        for letter, before, after in pairs
+    ]
+    reviews = [
+        (r.plans, spec.letter, r.before, r.after) for spec in data.specs for r in spec.reviews
+    ]
+    assert len(cases) == len(set(cases)) == 40
+    assert sorted(cases) == sorted(reviews)
+
+
+@pytest.mark.parametrize(
+    ("plans", "letter", "before", "after", "verdict", "unchecked"),
+    [
+        pytest.param(
+            plans, letter, before, after, verdict, unchecked,
+            id=f"{plans}-{letter}-AC{before}-AC{after}-{verdict.replace(' ', '-')}",
+        )
+        for plans, verdict, unchecked, cases in _REVIEW_CASES
+        for letter, before, after in cases
+    ],
+)
+def test_reviewed_discrepancy(
+    data: replay.Data, plans: str, letter: str, before: int, after: int, verdict: str, unchecked: bool,
+) -> None:
+    spec = next(s for s in data.specs if s.letter == letter)
+    assert (before, after) in spec.prerequisites
+    (review,) = [
+        r for r in spec.reviews if (r.plans, r.before, r.after) == (plans, before, after)
+    ]
+    assert (review.verdict, review.join_unchecked) == (verdict, unchecked)
+
+    # Drain everything that can finish without either curd. This isolates the
+    # pair from unrelated writers competing for the four slots.
+    graph = spec.new if plans == "new" else spec.old
+    pair = {graph.home[before], graph.home[after]}
+    assert len(pair) == 2
+    finished: set[str] = set()
+    for unit in TopologicalSorter(graph.needs).static_order():
+        if unit not in pair and graph.needs[unit] <= finished:
+            finished.add(unit)
+    eligible = {unit for unit in pair if graph.needs[unit] <= finished}
+    ready = set(replay.no_waiting(graph)(frozenset(finished), frozenset()))
+    if review.relation == "reversed":
+        assert eligible == ready == {graph.home[after]}
+    elif review.relation == "exclusion only":
+        assert eligible == pair
+        assert len(ready) == 1 and ready < pair
+    else:
+        assert review.relation == "free"
+        assert ready == pair
+
+
+def test_sidebar_review_traces_the_missing_input_before_dispatch(data: replay.Data) -> None:
+    graph = next(spec.new for spec in data.specs if spec.letter == "C")
+    trace = trace_dependency(
+        graph.plan,
+        consumer_write="src/components/Sidebar.astro",
+        requires_write="scripts/gen_docs.py#emit_sidebar",
+    )
+    assert trace["consumer_curds"] == [graph.home[5]]
+    assert trace["required_curds"] == [graph.home[4]]
+    assert trace["status"] == "missing-dependency"
+    assert trace["missing"] == ["needs"]
+    assert {graph.home[4], graph.home[5]} <= set(replay.no_waiting(graph)(frozenset(), frozenset()))
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error"),
+    [
+        ("relation", "reversed", "E.*old.*13.*7.*reversed.*exclusion only"),
+        ("class", "unknown", "unknown review verdict"),
+        ("plans", "v5", "unknown review target"),
+    ],
+)
+def test_invalid_review_is_refused(tmp_path: Path, field: str, value: str, error: str) -> None:
+    """The v5 reversal of E 13→7 cannot reuse the v4 exclusion-only verdict."""
+    folder = tmp_path / "fixture"
+    _ = shutil.copytree(replay.FIXTURE, folder)
+    path = folder / "reviews.json"
+    rows = cast("list[dict[str, object]]", json.loads(path.read_text(encoding="utf-8")))
+    row = next(
+        r for r in rows
+        if (r["plans"], r["spec"], r["before"], r["after"]) == ("old", "E", 13, 7)
+    )
+    row[field] = value
+    _ = path.write_text(json.dumps(rows), encoding="utf-8")
+    with pytest.raises(replay.DataError, match=error):
+        _ = replay.evaluate(replay.load(folder))
 
 
 @pytest.mark.parametrize(
