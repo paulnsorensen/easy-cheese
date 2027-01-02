@@ -1,10 +1,12 @@
 # The execution handshake
 
-Mold may save a draft spec without the self-check. A runnable Cook handoff requires the agent coherence self-check. Mold shows the scope or plan as information only. The user picks the route and starts Cook; a Cook request asks for no further reply.
+Mold may save a draft spec without the self-check. A runnable Cook handoff requires the agent coherence self-check. Apply the [execution gate](../SKILL.md#execution-gate): if no clear plan came with the build request, present one and wait once. For a plan the user already asked to build, record the checklist, narrowing delta and scope audit in the work record instead of printing them again.
+
+**User evidence** for both audits starts with the user's own statements, including those preserved in a validated handoff. If the user explicitly selected a plan from the conversation or a validated handoff, count its settled terms and exclusions. Cite the selection and the relevant passage; preserve who wrote it. Apply the user's latest amendments. Exclude stale artifacts, unselected suggestions, research alone and scope beyond the request. Selection neither answers open forks nor clears holds. Surface only unresolved decisions and blockers.
 
 ## Agent key — coherence self-check
 
-Print this checklist before a runnable handoff. Save a draft with named holds when a box is unresolved; write each unresolved hold into the spec's `execution_holds:` frontmatter list and remove it only when it is resolved. A save cannot waive execution readiness:
+Complete this checklist before a runnable handoff. Print it when offering Cook. Save a draft with named holds when a box is unresolved; write each unresolved hold into the spec's `execution_holds:` frontmatter list and remove it only when it is resolved. A save cannot waive execution readiness:
 
 ```
 Coherence self-check before Cook handoff:
@@ -49,7 +51,7 @@ These are not soft suggestions. They hard-block a runnable handoff until address
 
 ## Scope audit table
 
-The agent-introduced scope, non-goals, entity-referent, and follow-up audits below populate **one table, presented once, before execution**. Each row carries a default disposition. Mold may save the displayed defaults without a confirm; the user can veto them. Rows marked `needs your verb` require a decision before execution. A row needs its own explicit verb only when it fires a leverage trigger (`../../cheese/references/routing-policy.md` § Leverage triggers), adds or cuts scope, or is an unresolved ALIAS / NEW ENTITY binding. A row fires a trigger when the term, bullet, or noun it names would itself fire one of the eight ids if kept: an auth knob fires `auth`, a new export fires `contract`, a new domain fires `new-slice`. A `scope` row whose kept term adds work beyond the user's ask adds scope. A `non-goal` row marked `[AGENT-INTRODUCED]` cuts scope. Both are step 4 on [the choice scale](../../cheese/references/leverage-scale.md) (kind `scope`). Such a row renders `needs your verb` in its Default cell, with the trigger id or `scope` in its Leverage cell. A row that only restates the ask or binds a code referent keeps its default. Saving the draft never settles it. The grep and semantic search that populate the rows still run; the per-row approval round does not.
+The agent-introduced scope, non-goals, entity-referent, and follow-up audits below populate **one table, presented once, before execution** when offering Cook. For a selected plan, record it and show only outstanding rows. Each row carries a default disposition. Mold may save the displayed defaults without a confirm; the user can veto them. Rows marked `needs your verb` require a decision before execution. A row needs its own explicit verb only when it fires a leverage trigger (`../../cheese/references/routing-policy.md` § Leverage triggers), adds or cuts scope, or is an unresolved ALIAS / NEW ENTITY binding. A row fires a trigger when the term, bullet, or noun it names would itself fire one of the eight ids if kept: an auth knob fires `auth`, a new export fires `contract`, a new domain fires `new-slice`. A `scope` row whose kept term adds work beyond the user's ask adds scope. A `non-goal` row marked `[AGENT-INTRODUCED]` cuts scope. Both are step 4 on [the choice scale](../../cheese/references/leverage-scale.md) (kind `scope`). Such a row renders `needs your verb` in its Default cell, with the trigger id or `scope` in its Leverage cell. A row that only restates the ask or binds a code referent keeps its default. Saving the draft never settles it. The grep and semantic search that populate the rows still run; the per-row approval round does not.
 
 ```
 Scope audit:
@@ -70,12 +72,12 @@ Finalization runs the table as the execution backstop: every `needs your verb` r
 
 ## Agent-introduced scope
 
-Before saving a draft, audit it for features the user did not type the name of.
+Before saving a draft, check for features the user neither named nor selected.
 
 Procedure:
 
 1. Extract distinguishing nouns from the spec's `Approach`, `Decisions`, and `Interface sketches` blocks. Include proper-noun-like terms, library names, algorithm names, Greek parameter letters, config keys, and knobs.
-2. For each noun, grep the prior user turns for a literal mention. Search only the user's typed messages, not agent or sub-agent output.
+2. For each noun, search the user evidence above for a literal mention. A hit only in an unresolved alternative does not count.
 3. **Any noun with zero hits is agent-introduced.** Mark it `[AGENT-INTRODUCED]` inline in the draft and add a `scope` row to the scope audit table. Default `keep` when the noun restates the user's ask or binds to a code referent. A noun that names new work renders `needs your verb` with `scope` in the Leverage cell; its suggested verb is `follow-up`. Default `drop` otherwise.
 
 4. **Saving the displayed defaults needs no confirm.** A row that fires a leverage trigger or adds scope needs its own verb before execution: "keep <term>", "drop <term>", or "make <term> a follow-up". "Make <term> a follow-up" records a candidate within `Decided`. This choice does not create an issue or other artifact.
@@ -92,8 +94,8 @@ Finalization is the execution chokepoint for this gate. Downstream skills (`/coo
 
 Procedure:
 
-1. For each `Non-goals` bullet, grep prior user turns for a statement that puts the item out of scope. Search only the user's typed messages. Examples include "don't bother with X", "leave Y alone", and an explicit deferral.
-2. **Any bullet with no such user statement is agent-introduced.** Mark it `[AGENT-INTRODUCED]` inline and add a `non-goal` row to the scope audit table. An `[AGENT-INTRODUCED]` non-goal cuts scope, so its row renders `needs your verb` with `scope` in the Leverage cell. Non-goals that the bounds pass authored as `[AGENT-DECIDED]` are agent-introduced by definition and enter the table the same way. The user keeps, drops, or rewords it by naming a verb for the row. A non-goal that traces to a user statement keeps the default `keep`.
+1. For each `Non-goals` bullet, find an explicit exclusion or deferral in the user evidence above. Silence does not count.
+2. **Any bullet without that evidence is agent-introduced.** Mark it `[AGENT-INTRODUCED]` inline and add a `non-goal` row to the scope audit table. An `[AGENT-INTRODUCED]` non-goal cuts scope, so its row renders `needs your verb` with `scope` in the Leverage cell. Non-goals that the bounds pass authored as `[AGENT-DECIDED]` are agent-introduced by definition and enter the table the same way. The user keeps, drops, or rewords it by naming a verb for the row. A user-stated or selected exclusion defaults to `keep`. Copying it into Bounds does not make it agent-introduced.
 3. Record approved-but-flagged non-goals in the same `agent_introduced_scope` frontmatter list, so the paper trail survives downstream.
 4. Add every audited non-goal to the follow-up candidate set, including approved `[AGENT-INTRODUCED]` bullets. Candidate status preserves the scope boundary without accepting future work.
 
@@ -175,4 +177,4 @@ Finalization returns `saved-not-ready` with a save-only hold; it must not return
 
 ## Why one key
 
-The agent checks the design's coherence, and it is the only execution gate. A Cook request from the user shows intent but cannot waive a failed check. Draft writing needs no execution key.
+The agent checks the design's coherence. The user selects the work to build once. Neither substitutes for the other. Draft writing needs no execution key.

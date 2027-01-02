@@ -1,12 +1,10 @@
 # Early curds and composed specs
 
-Read this when a concrete curd appears before the parent design is complete. This is an in-dialogue Mold path, not the leverage-free Quick path.
+Use this in-dialogue path, not Quick, for a curd ready before its parent.
 
 ## Boundary
 
-Mold may save a draft parent spec and a draft mini-spec without a separate extraction approval. Saving does not authorize Cook. No coder, worktree writer, `/cook` command, or automatic chain starts until the user explicitly selects that curd and a Cook route. Silence, a general approval of the idea, `--auto`, and a saved spec do not start Cook.
-
-A curd is ready to mint only when its scope, acceptance checks, dependencies, and non-goals are concrete. Every consequential decision used by that curd must be settled. Open parent forks may remain only when they cannot change the curd's contract. If a parent fork can change it, keep shaping instead of minting.
+Settle the child's scope, checks, dependencies, exclusions and consequential decisions first. Open parent forks must not affect its contract. Saving either draft needs no approval. The [execution gate](../SKILL.md#execution-gate) requires the user to select both child and route before dispatch.
 
 ## Composition
 
@@ -20,22 +18,25 @@ Resolve the parent and child paths with `scripts/mold.pyz artifact-path specs <s
 - Frozen decisions: F-1, F-2
 ```
 
-The parent `## Curds` section lists each child slug, its resolved spec path, covered `G-n` clauses, dependencies, selected route, and state: `draft | cooking | cooked | integrated | superseded`. Keep unresolved parent goals and forks in the parent. Do not claim that a cooked child completes the parent. Do not copy a child's acceptance text into the parent; the child is the contract for that slice. Validate each child with `scripts/mold.pyz validate-spec --strict`, then read it back. A failed check leaves the child unminted.
+List each child in the parent's `## Curds`: slug, resolved path, `G-n` clauses, dependencies, route and state (`draft | cooking | cooked | integrated | superseded`). Keep open parent work there, not child acceptance text. The child owns its contract, not parent completion. Mint only after `scripts/mold.pyz validate-spec --strict` and read-back.
 
-A changed child contract gets a new revision and a new execution decision. Do not overwrite an already cooking or cooked child. Recheck parent decisions and file overlap before integrating a Cook result. A conflicting result returns to Mold for reconciliation; it does not silently rewrite either contract.
+Contract changes require a new revision and execution decision. Never overwrite a cooking or cooked child. Before integration recheck parent decisions and file overlap. Return conflicts to Mold; never silently rewrite either contract.
 
 ## Cook selection
 
-Show the child contract, dependencies, changed files or intended footprint, and remaining parent work. Ask one route question through [`ask-user-question.md`](../../cheese/references/ask-user-question.md) only when the user wants Cook:
+Skip the offer if both choices are clear. Otherwise show the child contract, dependencies, footprint and remaining parent work. Ask one route question via [the question transport](../../cheese/references/ask-user-question.md) only for an unresolved destination when the user wants Cook:
 
-- **Cook here in isolation:** dispatch the selected child spec to one isolated coder or worktree. Bound curd execution also passes ready direct finalization refs. Keep Mold's parent dialogue state with the orchestrator.
-- **Cook in another worktree:** give the user a command naming the child spec and its revision or digest. For local worktrees with a shared corpus, run `python3 skills/mold/scripts/mold.pyz artifact-path specs <child-slug>` and show `/cook --spec <path>`, where `<path>` is the `path` field of its JSON reply. For a destination without that corpus, supply the complete validated spec as a portable file and show `/cook --spec <copied-spec-path>`. The destination takes the user's Cook request as its own invocation. Never give a bare slug or a local-only path as if it worked in a cloud worktree.
-- **Keep shaping:** dispatch none. The child remains a validated draft.
+- **Cook here in isolation.**
+- **Cook in another worktree.**
+- **Keep shaping** — no dispatch.
 
-A direct Cook selection starts Cook only when the displayed child and route are unambiguous. The selection covers the scope or plan, not the dispatch route. Record the selected route beside the child in the parent `## Curds` section. Execute only that route. A route change needs a new user selection, even when the scope and plan stay unchanged.
+If the user names only the child, the selection covers the scope or plan, not the dispatch route. Record the selected route beside the child in `## Curds`. Execute only that route. A route change requires a new selection.
 
-For **Cook here in isolation**, follow [`curdle.md`](curdle.md) § Finalization for bound curd work. Dispatch only ready `spec_ref`, `planner_result_ref`, `plan_ref`, and exact coverage. If finalization returns `saved-not-ready`, show its holds and do not dispatch bound execution. A clear standalone child can use `/cook --spec <path>` without machine finalization. A new plan or changed scope needs a new Cook selection.
+For **Cook here in isolation**, use one isolated coder or worktree. Follow [Handoff](../SKILL.md#handoff): validated standalone path or [ready bound result](curdle.md#finalization), never held or stale inputs. The orchestrator retains parent dialogue state.
 
-For **Cook in another worktree**, provide the validated spec and command without starting local Cook or publishing local execution refs. The destination treats the user's Cook request as its own invocation. `--auto` may chain phases after Cook begins; it never starts Cook by itself.
+For **Cook in another worktree**, hand off the validated child and its revision or digest without starting local Cook or publishing local execution refs. The user invokes Cook there with the [requested flags](../SKILL.md#handoff):
 
-Continue shaping the parent after the isolated dispatch or command handoff. Record the child's result and any new constraints in the parent ledger. The user chooses when to Cook another child or the remaining parent scope.
+- Standalone only: `/cook --spec <path>`. Use the resolved path for a shared corpus. Otherwise send the complete portable spec and use its destination path, never a bare slug or local-only path.
+- Bound: supply `/cook --result <result-path>` only for a [ready result](curdle.md#finalization) whose refs and coverage validate at the destination. Otherwise stop. Never fall back to `--spec` or local dispatch.
+
+Resume parent dialogue. Log results and new constraints. The user chooses when to build more.

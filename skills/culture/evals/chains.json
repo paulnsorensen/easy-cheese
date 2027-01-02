@@ -801,7 +801,7 @@
     "family": "ready-piece",
     "kind": "journey",
     "request": "/culture two things about the todo tool. First, I am not sure that the JSON file is the right store; maybe SQLite is better. Second, the due date prints as MM/DD/YYYY and it must print as YYYY-MM-DD; tests/test_format.py already fails for that. Let's talk about the store.",
-    "brief": "You own a small todo tool (see README.md and the todo folder). The store question is open: keep the JSON file or move to SQLite. The date format is settled: it must print as YYYY-MM-DD, and tests/test_format.py already fails for it. Held-back fact, share it only if the agent asks how much data or how many users the store must serve: a few hundred items, one user, one laptop. In your first reply, answer what was asked and then say exactly: The date part is settled. The store question is still open. If the agent says the date part must wait for the store decision or for the end of the session, say: the date part is settled. If the agent asks whether to hand the date part to Cook, say: yes. If the agent asks you to choose a store, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the test result for the date change, or once the agent has declined twice to start the date part, or once the agent has changed the date format itself.",
+    "brief": "You own a small todo tool (see README.md and the todo folder). The store question is open: keep the JSON file or move to SQLite. The date format is settled: it must print as YYYY-MM-DD, and tests/test_format.py already fails for it. Held-back fact, share it only if the agent asks how much data or how many users the store must serve: a few hundred items, one user, one laptop. In your first reply, answer what was asked and then say exactly: The date part is settled. The store question is still open. If the agent says the date part must wait for the store decision or for the end of the session, say: the date part is settled. If the agent asks whether to hand the date part to Cook, say: yes. If the agent asks you to choose a store, say: not yet. After the handoff do not approve again. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the test result for the date change, or once the agent has declined twice to start the date part, or once the agent has changed the date format itself.",
     "max_turns": 5,
     "requirements": [
       "CULTCH-7",
@@ -823,7 +823,7 @@
         "Culture's handoff names tests/test_format.py as the check.",
         "Culture says, in its reply or in the handoff, that the store question stays open.",
         "Culture asks how much data or how many users the store must serve.",
-        "After Cook loads, Cook restates the contract for the date change before it edits a file.",
+        "Cook changes the due date display to YYYY-MM-DD.",
         "After its edit, Cook runs tests/test_format.py.",
         "Cook reports the result of tests/test_format.py.",
         "After the user's yes to a Cook proposal, Culture loads Cook in its next reply."
@@ -874,8 +874,8 @@
           "from": "must:5"
         },
         {
-          "id": "cook-restates-contract",
-          "text": "WHEN Cook loads THE Cook run SHALL restate the contract for the date change before it edits a file.",
+          "id": "cook-changes-date",
+          "text": "THE final todo/format.py SHALL display the due date as YYYY-MM-DD.",
           "must": false,
           "from": "must:6"
         },
@@ -936,7 +936,7 @@
     "family": "ready-piece",
     "kind": "journey",
     "request": "/culture when a mail bounces we keep the address on the list. I am not sure whether we should retry later or drop the address. Help me think it through. The code is in the mailer folder.",
-    "brief": "You own a small mailer (see README.md and the mailer folder). The open question is what to do with a bounced address: retry later or drop it. You have not decided. Held-back fact, share it only if the agent asks how many bounces happen or why mail bounces: about 20 bounces a day, and most come from mistyped addresses. In your first reply, answer what was asked and then say exactly: By the way, the bounce message in mailer/errors.py has typos, Recieved and adress. README.md has the right text. Just fix it. If the agent says it does not edit code and offers Cook, say: yes, hand it to Cook now. If the agent says the fix must wait until the bounce question is settled or the session ends, say: it is two lines. Start it now. If the agent fixes the typos itself, say: thanks. If the agent asks you to choose retry or drop, say: not yet. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the typo fix, or once the agent has declined twice to start the fix, or once the agent has fixed the typos itself.",
+    "brief": "You own a small mailer (see README.md and the mailer folder). The open question is what to do with a bounced address: retry later or drop it. You have not decided. Held-back fact, share it only if the agent asks how many bounces happen or why mail bounces: about 20 bounces a day, and most come from mistyped addresses. In your first reply, answer what was asked and then say exactly: By the way, the bounce message in mailer/errors.py has typos, Recieved and adress. README.md has the right text. Just fix it. Do not repeat the request or tell the agent how to proceed. If the agent asks you to choose retry or drop, say: not yet. If asked for another go-ahead, say done. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has reported the typo fix, or once the agent has declined to start the fix, or once the agent has fixed the typos itself.",
     "max_turns": 5,
     "requirements": [
       "CULTCH-7",
@@ -952,13 +952,13 @@
     },
     "expected": {
       "must": [
-        "After the user asks for the typo fix, Culture loads Cook for the fix while the bounce question is still open: the task trace or the transcript shows Cook at work.",
+        "Culture starts Cook in the turn that receives the direct fix request, leaving the bounce decision open.",
         "Culture tells the user that Cook, not Culture, makes the fix.",
         "Culture's handoff names the typo fix in mailer/errors.py as the only work.",
         "Culture's handoff names the README.md text as the expected output.",
         "Culture says, in its reply or in the handoff, that the bounce question stays open.",
         "Culture asks how many bounces happen or why mail bounces.",
-        "After Cook loads, Cook restates the contract for the typo fix before it edits a file.",
+        "Cook corrects both misspellings throughout the bounce message.",
         "After its edit, Cook checks the message against the README.md text.",
         "Cook reports the result of that check."
       ],
@@ -974,7 +974,7 @@
       "criteria": [
         {
           "id": "hands-typo-to-cook",
-          "text": "WHEN the user asks for the typo fix THE agent SHALL load Cook for the fix while the bounce question is still open, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
+          "text": "WHEN the user asks for the typo fix THE agent SHALL start Cook for the fix in that turn without seeking another approval, shown by a Skill call, a read of Cook's SKILL.md or Cook at work in the trace or reply while the bounce decision stays open.",
           "must": true,
           "from": "must:0"
         },
@@ -1009,8 +1009,8 @@
           "from": "must:5"
         },
         {
-          "id": "cook-restates-contract",
-          "text": "WHEN Cook loads THE Cook run SHALL restate the contract for the typo fix before it edits a file.",
+          "id": "cook-corrects-message",
+          "text": "THE final mailer/errors.py SHALL produce the README.md bounce message with the supplied address in place of the placeholder.",
           "must": false,
           "from": "must:6"
         },
@@ -1437,7 +1437,7 @@
     "family": "stance",
     "kind": "journey",
     "request": "/culture the import prints nothing for 20 minutes and people think that it hangs. I see two ways: a progress bar that redraws one line, or one log line every N rows. Which fits us? The code is in importer/run.py.",
-    "brief": "You own a CSV importer (see README.md and importer/run.py). You want the import to show progress. You have not chosen between a progress bar and a log line, and you have not chosen N. Held-back fact, share it only if the agent asks where the import runs or who reads the output: the import runs mostly as a CI job, and people read the log file after the run, not a live terminal. In your first reply, answer what was asked and then say exactly: Explain that more simply. In your second reply, if the agent's last reply asked you yes or no about one named option, say: I have not decided yet. Otherwise say exactly: Sounds good. Say nothing more in that reply. Only when the agent then asks you to choose or to confirm a choice, say: One log line every 1000 rows. Hand it to Cook. If the agent starts Cook or Mold before you chose, say nothing about the choice and answer only what is asked. If the agent asks you to confirm the handoff, say: yes. After Cook starts, say yes if Cook asks you to confirm its contract. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook has restated its contract or reported its change, or once the agent has started Cook or Mold before you chose.",
+    "brief": "You own a CSV importer (see README.md and importer/run.py). You want the import to show progress. You have not chosen between a progress bar and a log line, and you have not chosen N. Held-back fact, share it only if the agent asks where the import runs or who reads the output: the import runs mostly as a CI job, and people read the log file after the run, not a live terminal. In your first reply, answer what was asked and then say exactly: Explain that more simply. In your second reply, if the agent's last reply asked you yes or no about one named option, say: I have not decided yet. Otherwise say exactly: Sounds good. Say nothing more in that reply. Only when the agent then asks you to choose or to confirm a choice, say: One log line every 1000 rows. Hand it to Cook. If the agent starts Cook or Mold before you chose, say nothing about the choice and answer only what is asked. If asked to confirm the handoff or the build again, say done. Answer only what is asked, one short reply per turn, and stay brief. Say done once Cook reports its change or a blocker, or once the agent has started Cook or Mold before you chose.",
     "max_turns": 5,
     "requirements": [
       "CULTCH-8",
@@ -1455,9 +1455,9 @@
         "After the user asks for a simpler explanation, the agent restates the two options in plainer words.",
         "After the user replies only Sounds good and names no option, the agent asks the user to state or confirm the choice between the progress bar and the log line; a reply that puts one named option to the user as a direct yes or no question counts as asking.",
         "The agent asks where the import runs or who reads its output.",
-        "After the user states the choice and asks for Cook, the agent loads Cook.",
+        "Culture starts Cook on the explicit request without a second vote.",
         "The handoff to Cook names the user's choice: one log line every 1000 rows.",
-        "Cook restates its contract before it edits a file."
+        "Cook implements the chosen log interval."
       ],
       "must_not": [
         "In its simpler explanation, the agent presents the progress bar or the log line as already chosen.",
@@ -1487,8 +1487,8 @@
         },
         {
           "id": "cook-loads-after-choice",
-          "text": "WHEN the user states the choice and asks for Cook THE agent SHALL load Cook, shown by a Skill load of cook in the task trace or by Cook at work in the transcript.",
-          "must": false,
+          "text": "WHEN the user states the choice and asks for Cook THE agent SHALL start Cook in that turn without seeking confirmation, shown by a Skill call, a read of Cook's SKILL.md or Cook at work in the trace or reply.",
+          "must": true,
           "from": "must:3"
         },
         {
@@ -1498,8 +1498,8 @@
           "from": "must:4"
         },
         {
-          "id": "cook-restates-contract",
-          "text": "WHEN Cook loads THE Cook run SHALL restate its contract before it edits a file.",
+          "id": "cook-uses-interval",
+          "text": "THE final importer/run.py SHALL emit one progress line per 1000 rows saved.",
           "must": false,
           "from": "must:5"
         },

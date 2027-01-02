@@ -437,13 +437,13 @@ This is the runtime home of the **Durable writes** coherence gate (`handshake.md
 
 ## Typed planner dispatch
 
-Before this procedure, run the digest-bound fresh-context fork taste test on the dialogue-state draft. It must pass for a runnable handoff; failures reopen only named forks, with two correction rounds. A blocked draft may still be saved with named holds. Prepare the typed plan before the user chooses Cook so the displayed coverage is exact.
+Before this procedure, run the digest-bound fresh-context fork taste test on the dialogue-state draft. It must pass for a runnable handoff; failures reopen only named forks, with two correction rounds. A blocked draft may still be saved with named holds. Prepare the typed plan once, before offering or handing off the work. Reuse a host-validated plan only for unchanged inputs.
 
 1. **Dispatch** a fresh-context planner with the brief from `python3 skills/mold/scripts/mold.pyz planner-brief request.json`. Build the `PlannerRequest` from the current draft spec text, and give the planner that text with the brief's schema, exact objective, rules, and examples. Do not write a replacement schema. The examples show the `AgentWriterView` `kind`/`payload` envelope; replace their sample scope and key with the real work. Keep rationale outside forbidden `reason` and `unresolved_work` fields. Complete, partial, and blocked outcomes have distinct rules in the brief. Do not repair the returned objective, discard uncertainty, merge curds, or omit required work.
 2. **Validate and normalize** the planner's writer envelope with `python3 skills/mold/scripts/mold.pyz normalize-planner writer.json --request request.json --invocation invocation.json`. Run commands directly by default. For filtered output, use `set -o pipefail` before a pipeline and stop on a nonzero status before later commands. The host rejects malformed or wrong-kind output before display. Serial dependencies never permit overlapping path ownership.
 3. **Still invalid after one retry** — save the draft with a plan hold. Do not publish or dispatch an invalid plan.
-4. **On success**, count semantic curds and waves from the typed `CurdPlan`, then show `N curds / M waves` before any Cook choice. The user's Cook selection covers this exact plan. When candidate curds are two or more, settle landing shape and curd independence before execution.
-5. Persist the draft spec and host-validated `PlannerResult` and `CurdPlan`. Do not mutate a displayed execution plan; a change requires a new user Cook selection.
+4. **On success**, count semantic curds and waves from the typed `CurdPlan`. Show `N curds / M waves` with a pending Cook choice; otherwise record it with the plan. For two or more curds, settle landing shape and curd independence before execution.
+5. Persist the draft spec and host-validated `PlannerResult` and `CurdPlan`. If the plan changes, validate and bind the new inputs. Never silently drop work. Ask about a scope, risk or contract change outside the user's request, not routine delivery choices.
 
 ## Finalization
 
@@ -453,7 +453,7 @@ Finalize the selected spec and plan before bound curd execution. The host owns t
 - `ARTIFACT_ROOT` is `.cheese/cook/<slug>-artifacts`. Mold and Cook use the same directory.
 - The operation id is `<slug>-<ordinal>`. Keep it for an identical retry. Increase the ordinal when an input changes.
 
-After the user selects Cook for the displayed scope or plan, finalize bound curd work. Finalization takes no user approval record or taste-result argument:
+Once the user has selected Cook under the [execution gate](../SKILL.md#execution-gate), finalize bound curd work. Finalization takes no user approval record or taste-result argument:
 
 ```bash
 python3 skills/mold/scripts/mold.pyz finalize "$SPEC" \
@@ -468,12 +468,12 @@ python3 skills/mold/scripts/mold.pyz finalize "$SPEC" \
 
 Read `status` in the output, not only the exit status. A nonzero exit status is an input error; stop. `ready` stores `request_id`, `spec_ref`, `planner_result_ref`, `plan_ref`, and `coverage` at `result_path`. `saved-not-ready` exits zero and lists unmet `requirements` and holds, but gives no executable refs. A spec saved before the choices table fails finalize with `choices-table-missing` until Mold rewrites `## Decisions` as the table and saves it again.
 
-For `ready`, render the ready branch of [`handoff-menus.md`](handoff-menus.md). The printed `command` is `/cook --auto --result <result_path>`; run it only when the user selects an automatic choice. A manual choice uses `/cook --safe --result "$RESULT_PATH"`. Cook reads the ready refs from `result_path` and passes them to the host's `execute_bound_plan`. For `saved-not-ready`, show each hold and requirement. Do not dispatch bound execution.
+For `ready`, use the printed `command` (`/cook --auto --result <result_path>`) or `/cook --safe --result "$RESULT_PATH"` for a manual choice. Do not offer Cook again. Cook reads the ready refs from `result_path` and passes them to the host's `execute_bound_plan`. For `saved-not-ready`, show each hold and requirement. Do not dispatch bound execution.
 
 ## Hand-off
 
 Do not render this hand-off until phase-two publication attempts and the mechanical `Deferred follow-ups` reconciliation are complete.
-After writing, first print the choices again, in the order set by [`handoff-menus.md`](handoff-menus.md): each shown choice (`AD-` rows at step 2, plus step-3 rows shown while the setting was take the lead) with its id, requirement, and alternative, then one line with the count of recorded (step-1) choices and the spec path. Then suggest the next step inline. **Never auto-invoke.**
+If Cook is already selected, return the validated standalone path or ready result to the caller without a recap or new question. Otherwise print the choices again as specified in [`handoff-menus.md`](handoff-menus.md), then suggest the next step. Never start Cook from a save alone.
 
 | Artifact | Suggested next step |
 | --- | --- |

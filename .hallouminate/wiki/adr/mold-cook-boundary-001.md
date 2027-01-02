@@ -1,6 +1,7 @@
 # ADR: Cook prepares missing plans but preserves plan approval
 
 > Superseded in part by PR #774, which removed `cook prepare` and the typed handoff. Bound execution now uses `validate_bound_execution`. See [workflow-contract-map](../architecture/workflow-contract-map.md).
+> The preparation and literal-reply rules below are historical. [One approval, before building](../decisions/one-gate-before-build.md) now governs selection. A build request can select a settled plan; Mold prepares a missing one and waits once.
 
 Status: implemented for the repository boundary; external harness integration remains (2026-09-26).
 
