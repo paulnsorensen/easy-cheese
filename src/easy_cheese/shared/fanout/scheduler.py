@@ -1,12 +1,5 @@
-"""The choice of the curds that can start now.
-
-`next_ready` is pure. The coordinator calls it each time that a curd is merged
-or ends, then starts the ready curds and records the blocked ones. Transitive
-blocking comes from that loop: a curd that is blocked now has a result, which
-blocks its own dependents on the next call.
-
-The choice reads only the plan and the state of the run. It never treats a
-green project gate as a clean review result.
+"""Pure curd scheduling. The coordinator records blocked results and repeats
+until all transitive failures have propagated. A green gate is not a review.
 """
 from __future__ import annotations
 
@@ -24,31 +17,28 @@ MAX_PARALLEL_CURDS = 4
 _PASSED = CurdDisposition.PASSED
 
 
+def writer_limit(*, isolated: bool) -> int:
+    """Parallel writers need separate checkouts."""
+    return MAX_PARALLEL_CURDS if isolated else 1
+
+
 @attrs.frozen
 class BlockedCurd:
-    """A curd that cannot run because a prerequisite did not pass."""
-
+    """A prerequisite did not pass."""
     curd_id: str
     blocked_by: tuple[str, ...]
 
 
 @attrs.frozen
 class WaitingCurd:
-    """A curd that cannot start yet, and why."""
-
+    """A temporary wait, not a failure."""
     curd_id: str
     reason: str
 
 
 @attrs.frozen
 class ReadyDecision:
-    """What the coordinator does with each curd that has not started.
-
-    ``ready`` curds start now, in this order. ``blocked`` curds have a
-    dependency that ended without passing, so they end without dispatch.
-    ``waiting`` curds stay idle until another curd is merged or ends.
-    """
-
+    """Start ready curds in order, record blocked ones, and leave waiting curds idle."""
     ready: tuple[str, ...]
     blocked: tuple[BlockedCurd, ...]
     waiting: tuple[WaitingCurd, ...]
@@ -67,22 +57,13 @@ def next_ready(
     layers: Sequence[Collection[str]] = (),
     started: Collection[str] = (),
 ) -> ReadyDecision:
-    """Return which curds start now, which are blocked, and which wait.
+    """Prioritize longest unfinished chain, then most exclusions, then plan order.
 
-    ``results`` holds the recorded result of each curd. A curd that passed and
-    is not in ``merged`` or ``running`` waits to merge: it takes no place, but
-    it still holds its dependents and the curds that it excludes.
-    ``run_writes`` names what a curd was seen to write beyond its declaration.
-    ``held`` maps a refused curd to the curds that it met. Each of them must be
-    merged, or end without passing, before the refused curd starts again.
-    ``layers`` holds the curds of each stacked pull request, the lowest first. A
-    curd waits in the same way for each curd of a lower layer that the plan
-    excludes, so the lower pull request never holds code of an upper one. A curd
-    in ``started`` ran before and no longer waits for its layer: a refused lower
-    curd can wait for it, and then neither would start.
-
-    The longest remaining chain starts first, then the curd with the most
-    exclusions, then plan order. Finished and blocked work does not add to a chain.
+    Passed but unmerged results release their slots, not their dependents or
+    exclusions. Extra observed writes extend exclusions via ``run_writes``.
+    A refused curd waits for its ``held`` conflicts to merge or fail. On first
+    start it also waits for planned exclusions in lower PR layers. Retrying
+    that layer check could deadlock with a lower curd held for this one.
     """
     curds = {curd.curd_id: curd for curd in plan.curds}
     scope = _scope(plan, selected)
@@ -212,10 +193,7 @@ def _exclusions(
 def _below(
     plan: CurdPlan, order: Sequence[str], layers: Sequence[Collection[str]]
 ) -> dict[str, list[str]]:
-    """Map each curd to the planned exclusions that a lower layer holds.
-
-    Only the plan counts here, not the names that a run reveals.
-    """
+    """Only planned exclusions constrain layer order, not observed writes."""
     layer = {curd_id: index for index, curds in enumerate(layers) for curd_id in curds}
     below: dict[str, list[str]] = {curd_id: [] for curd_id in order}
     for item in plan.exclusions:

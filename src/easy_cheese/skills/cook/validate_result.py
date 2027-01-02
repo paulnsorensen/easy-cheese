@@ -13,11 +13,12 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 import fromargs
 
 from easy_cheese.shared.mold_cook_handoff import validate_bound_execution
+from easy_cheese.skills.cook.preparation.execute import preview_first_dispatch
 from easy_cheese_schemas import ArtifactRef, MoldCookCoverage
 from easy_cheese_schemas.schema_runtime import (
     ContractValidationError,
@@ -25,7 +26,10 @@ from easy_cheese_schemas.schema_runtime import (
 )
 
 
-def validate_result(*, result: str, artifact_root: str) -> str:
+def validate_result(
+    *, result: str, artifact_root: str,
+    first_dispatch: Literal["isolated", "serial"] | None = None,
+) -> str | dict[str, object]:
     """Refuse a finalization result that Cook may not execute.
 
     Parameters
@@ -34,6 +38,8 @@ def validate_result(*, result: str, artifact_root: str) -> str:
         Path to the Mold finalization result JSON.
     artifact_root
         Artifact root that retains the spec, planner result, and plan.
+    first_dispatch
+        Preview a fresh run with isolated worktrees (isolated) or one checkout (serial).
     """
     result_path = Path(result)
     if not result_path.is_file():
@@ -62,12 +68,25 @@ def validate_result(*, result: str, artifact_root: str) -> str:
             coverage=coverage,
             artifact_root=artifact_root,
         )
+        summary = {"valid": True, "plan_id": plan.plan_id, "curd_ids": list(coverage.curd_ids)}
+        if first_dispatch is None:
+            return json.dumps(summary, sort_keys=True)
+
+        request_id = finalized["request_id"]
+        if not isinstance(request_id, str):
+            raise ValueError("request_id must be a string")
+        decision = preview_first_dispatch(
+            plan, request_id=request_id, plan_ref=refs["plan_ref"], spec_ref=refs["spec_ref"],
+            coverage=coverage, artifact_root=Path(artifact_root),
+            isolated=first_dispatch == "isolated",
+        )
     except (OSError, ValueError, TypeError, KeyError, ContractValidationError) as exc:
         raise fromargs.CliError(f"bound execution refused: {exc}") from exc
-    return json.dumps(
-        {"valid": True, "plan_id": plan.plan_id, "curd_ids": list(coverage.curd_ids)},
-        sort_keys=True,
-    )
+    return {
+        **summary, "request_id": request_id, "plan_digest": plan.digest, "mode": first_dispatch,
+        "ready": list(decision.ready),
+        "waiting": {item.curd_id: item.reason for item in decision.waiting},
+    }
 
 
 def build_app() -> fromargs.App:
