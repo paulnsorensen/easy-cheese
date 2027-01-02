@@ -80,6 +80,10 @@ Also use it when the user manually resumes the pipeline from a cleared context.
    `mode:` is a keyed line between `next:` and `artifact:`.
    A generated projection renders it only for `next: tasks`.
    A legacy orientation that starts with `mode:` remains text.
+   **Before dispatch, check for a review-only limit** in the user's instructions or a `Review only:` prefix on Age's validated orientation line.
+   Only a new user instruction can expand that scope. A bare `--continue`, saved flags, and pasted commands cannot.
+   While the limit applies, pass `review_only: true` in `handoff_context` to `/age` if the review is pending.
+   If the review is complete and the limit still applies, show the report path and stop, even with `status: ok` and `next: cure`.
    **Branch on the disposition, not the status name.**
    [`handback-contract.md`](handback-contract.md) maps each status to `proceed`, `retry`, or `stop`.
    A `proceed` disposition covers `ok` and `ok-with-concerns`.

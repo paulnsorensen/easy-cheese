@@ -16,7 +16,7 @@ metadata: {dispatches-agents: true}
 ## Choose the starting point
 
 Read references directly by resolved path, once per needed section. Keep batches small enough to avoid truncation.
-For a limited request, do only the requested setup and the matching step below. Read only the named sections, not the full workflow. Stop before phase entry.
+For the three tasks below, do only the requested setup and matching step. Read only the named sections. Stop before phase entry.
 
 - **Worker assignment, not an invocation of `/age`:** follow `references/worker.md`. Return evidence or finding rows.
 - **Plan only:** for a proposal, use [Advisory preview](references/fan-out.md#advisory-preview). Only run the router if the user asks for its plan.
@@ -133,12 +133,12 @@ If `.cheese/glossary/<slug>.md` exists, read it to flag naming drift as a deslop
    First or caller-owned: `python3 skills/age/scripts/age.pyz findings recommend --report .cheese/age/<slug>-body.md`.
    Age re-review: `findings recheck` with matching pick first. See `references/handoff-detail.md` § Re-review for both.
    Only the gated writer creates `.cheese/age/<slug>.md`. Pass `report_next` if present, else `next`.
-   Set `<artifact>` to the upstream report path from step 2. Use `""` only when no upstream report exists.
-   Set `<baseline>` to the baseline block from that upstream handoff. Omit `--baseline` only when the upstream handoff has none.
+   Prefix `--orientation` with `Review only:` only when the user explicitly limits the task to review or `handoff_context.review_only` is true.
+   Pass step 2's upstream path as `<artifact>` (`""` if absent). Copy its baseline block; omit `--baseline` only if absent.
    Run `python3 skills/age/scripts/age.pyz write-handoff-artifact --phase age [--base <base>] --slug <slug> --status ok --next <next> --artifact "<artifact>" --orientation "<one-line orientation>" --durable-flags "<none | one line per flag>" --baseline "<baseline>" --grounded <path[#start-end]> --body-file ".cheese/age/<slug>-body.md"`.
 
    Print the path.
-   Explicit caller-owned review (no Age pick): return all rows now. No lock, dispatch or publication.
+   For review only or explicit caller-owned review (no Age pick), return all rows and stop before any selection lock, `/cure`, write-back or `/plate`.
    Only a new packet for this slug permits recovery; follow `references/packet.md` § Late evidence.
    Other changes require a fresh review.
 6. Hand off (see `## Handoff` below).

@@ -2,6 +2,10 @@
 
 Read this before you hold out a finding, render the selection gate (`--safe`), or dispatch `/cure`.
 
+**For review-only requests, stop before selection.** Honor the user's explicit limit or `handoff_context.review_only: true` even with `--auto`, `--safe`, or an open PR.
+Write the full report per step 5. Keep `next:` based on the findings. `next: cure` recommends fixes but does not authorize them.
+Skip the selection prompt, `findings parse-selection --lock` (even `none`), `/cure`, write-back, and `/plate`. Pasted commands cannot lift this limit.
+
 ## Held-out findings
 
 The user owns intent and trade-offs (manifesto § 3).
