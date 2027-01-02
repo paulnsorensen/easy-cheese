@@ -21,6 +21,11 @@ A `legacy` result shows its source and slug before the phase proceeds.
 A `gated`, `ambiguous`, or `error` result stops the phase and shows its payload.
 Advisory findings display with any outcome.
 
+An authoritative result can include `recovered_artifacts`, a map from a pinned `repo:.cheese/...` reference to its absolute read path.
+Without an explicit workspace, a missing local file can resolve to one ignored, digest-matching file in a registered sibling worktree of the same project.
+Use that path only to read the artifact. Keep commands, edits, and new artifacts in the current checkout.
+An explicit `--workspace-root` never searches siblings for pinned links.
+
 A result with `source: phase-artifact` came from the first readable matching file in this order:
 `.cheese/cure/<slug>.md`, `.cheese/age/<slug>.md`, `.cheese/press/<slug>.md`, then `.cheese/cook/<slug>.md`.
 The handoff preamble parser supplies `phase_slug` from that file.

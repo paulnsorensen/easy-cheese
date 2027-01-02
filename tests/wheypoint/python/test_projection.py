@@ -248,6 +248,7 @@ READ_ONLY_GIT = {
     ("git", "merge-base", "--is-ancestor", None, "HEAD"),
     ("git", "rev-list", "--count", None),
     ("git", "rev-parse", "--show-toplevel"),
+    ("git", "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"),
     ("git", "worktree", "list", "--porcelain"),
 }
 MUTATING_GIT = ("commit", "push", "add", "checkout", "reset", "rm", "tag", "merge")
@@ -953,7 +954,7 @@ def test_a_failed_check_ignore_fails_closed_and_is_visible(
     record = make_record(artifact_links=[ArtifactLink(path="tracked.py")])
 
     with pytest.raises(projection.CheckIgnoreError, match="exited 128"):
-        _ = projection._ignored(["tracked.py"], repo)  # pyright: ignore[reportPrivateUsage]
+        _ = projection.ignored_paths(["tracked.py"], repo)
     assert "- tracked.py" in _render(record, checkout=repo)
 
     def timed_out(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -961,7 +962,7 @@ def test_a_failed_check_ignore_fails_closed_and_is_visible(
 
     monkeypatch.setattr(subprocess, "run", timed_out)
     with pytest.raises(projection.CheckIgnoreError):
-        _ = projection._ignored(["tracked.py"], repo)  # pyright: ignore[reportPrivateUsage]
+        _ = projection.ignored_paths(["tracked.py"], repo)
 
 
 def test_local_reference_outside_a_checkout_keeps_xdg_and_absolute_only(
