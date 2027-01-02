@@ -445,6 +445,19 @@ Before this procedure, run the digest-bound fresh-context fork taste test on the
 4. **On success**, run `python3 skills/mold/scripts/mold.pyz plan-view planner-result.json --base <checkout>` and print its output before any Cook choice. It gives the reason for each dependency and exclusion, the files that the host did not check, and the callers that no curd writes. When `code-review-graph` cannot give the callers, the view says so once. The view never changes the plan. The user's Cook selection covers this exact plan. When candidate curds are two or more, settle the landing shape before execution.
 5. Persist the draft spec and host-validated `PlannerResult` and `CurdPlan`. Do not mutate a displayed execution plan; a change requires a new user Cook selection.
 
+### Trace one required input (optional prototype)
+
+When the request or an acceptance check says one change must use another's **new output**, take both exact write names from that requirement, not from the planner reply. For example, navigation must use the flattened sidebar. Before the Cook choice, compare the normalized plan with that requirement:
+
+```bash
+python3 skills/mold/scripts/mold.pyz plan-view planner-result.json --base . \
+  --consumer-write src/left-nav-toc.txt --requires-write src/flat-sidebar.txt
+```
+
+This invocation prints JSON instead of the normal view. On success, read `status`: `same-curd` puts both changes together, and `dependency` records the named input across curds. `missing-dependency` lists the missing declarations. `ambiguous-write` or `unclaimed-write` means the exact names do not identify one writer each. Show discrepancies alongside the normal view. Do not infer a dependency from an exclusion or silently repair the plan.
+
+The trace checks one prediction, not the whole split. It neither selects nor starts Cook. Compare it with Cook's first dispatch only for the same request ID, plan ID and plan digest.
+
 ## Finalization
 
 Finalize the selected spec and plan before bound curd execution. The host owns three values and sets each once:

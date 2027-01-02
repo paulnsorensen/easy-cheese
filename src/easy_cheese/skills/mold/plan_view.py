@@ -17,7 +17,7 @@ from easy_cheese.skills.mold.caller_list import (
 
 # The producer owns the contract loader that normalize-planner uses.
 from easy_cheese.skills.mold.producer import FinalizationError, _load_contract  # pyright: ignore[reportPrivateUsage]
-from easy_cheese_schemas.contracts import CurdPlan, PlannerResult
+from easy_cheese_schemas.contracts import CurdPlan, DependencyReason, PlannerResult, SemanticCurd
 from easy_cheese_schemas.derivation import split_name
 
 _Short = Callable[[str], str]
@@ -144,8 +144,50 @@ def render(plan: CurdPlan, root: Path, omitted: tuple[str, ...] = ()) -> str:
     )
 
 
-def _plan_view(planner_result: str, *, base: str) -> None:
-    """Print a plan, its reasons, and the callers that no curd writes.
+def _writers(plan: CurdPlan, name: str) -> list[SemanticCurd]:
+    return [curd for curd in plan.curds if any(write.name == name for write in curd.writes)]
+
+
+def trace_dependency(
+    plan: CurdPlan, *, consumer_write: str, requires_write: str,
+) -> dict[str, object]:
+    """Compare an independently stated requirement with the exact writes in a plan."""
+    if not consumer_write.strip() or not requires_write.strip() or consumer_write == requires_write:
+        raise ValueError("supply two distinct, nonempty write names")
+    consumers = _writers(plan, consumer_write)
+    sources = _writers(plan, requires_write)
+    missing: list[str] = []
+    if not consumers or not sources:
+        status = "unclaimed-write"
+    elif len(consumers) != 1 or len(sources) != 1:
+        status = "ambiguous-write"
+    elif consumers[0] is sources[0]:
+        status = "same-curd"
+    else:
+        consumer, source = consumers[0], sources[0]
+        if requires_write not in consumer.needs:
+            missing.append("needs")
+        if requires_write not in source.provides:
+            missing.append("provides")
+        reason = DependencyReason(consumer.curd_id, source.curd_id, requires_write)
+        if not missing and reason not in plan.dependency_reasons:
+            missing.append("dependency_reason")
+        status = "missing-dependency" if missing else "dependency"
+    return {
+        "status": status,
+        "consumer_write": consumer_write,
+        "consumer_curds": [curd.curd_id for curd in consumers],
+        "requires_write": requires_write,
+        "required_curds": [curd.curd_id for curd in sources],
+        "missing": missing,
+    }
+
+
+def _plan_view(
+    planner_result: str, *, base: str,
+    consumer_write: str | None = None, requires_write: str | None = None,
+) -> dict[str, object] | None:
+    """Print the plan and callers, or trace one expected write dependency as JSON.
 
     Parameters
     ----------
@@ -153,6 +195,10 @@ def _plan_view(planner_result: str, *, base: str) -> None:
         Path to the PlannerResult that normalize-planner wrote.
     base
         Path to the Git checkout that holds the base code of the plan.
+    consumer_write
+        Exact write name for the work that consumes the required change.
+    requires_write
+        Exact write name whose changed output the consumer needs. Supply both names.
     """
     try:
         result = _load_contract(Path(planner_result), PlannerResult)
@@ -161,14 +207,26 @@ def _plan_view(planner_result: str, *, base: str) -> None:
             raise FinalizationError(
                 f"the planner result has no plan ({result.disposition.value}): {reason}"
             )
-        view = render(
-            result.plan,
-            require_checkout(base).resolve(),
-            tuple(item.description for item in result.unresolved_work),
-        )
+        root = require_checkout(base).resolve()
+        omitted = tuple(item.description for item in result.unresolved_work)
+        if consumer_write is None and requires_write is None:
+            print(render(result.plan, root, omitted))
+            return None
+        if consumer_write is None or requires_write is None:
+            raise ValueError("--consumer-write and --requires-write must be supplied together")
+        return {
+            "request_id": result.request_id,
+            "plan_id": result.plan.plan_id,
+            "plan_digest": result.plan.digest,
+            "disposition": result.disposition.value,
+            "unresolved_work": list(omitted),
+            "unchecked_files": list(result.plan.unchecked_files),
+            **trace_dependency(
+                result.plan, consumer_write=consumer_write, requires_write=requires_write,
+            ),
+        }
     except (FinalizationError, OSError, TypeError, ValueError) as exc:
         raise fromargs.CliError(str(exc), exit_code=2) from exc
-    print(view)
 
 
 def main(argv: list[str] | None = None) -> int:
