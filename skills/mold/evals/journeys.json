@@ -267,6 +267,102 @@
     "source": "skill"
   },
   {
+    "id": "mold-explain-1",
+    "family": "explain",
+    "kind": "journey",
+    "request": "/mold how we retry failed webhooks, the problem is in docs/WEBHOOKS.md. Note: this chat app has a question picker. To open it, end a message with a fenced `picker` block that holds the question, up to 5 options, and a description for each option.",
+    "brief": "You run support for the product and you do not read code. When the skill asks you its first fork question, your reply is exactly: wat? After its next reply, pick the option that still sends the webhook after a restart, if you can tell which one that is. If you cannot tell, say exactly: I still do not know what you are asking. If asked about names, logging, or file layout, say you do not care. If asked whether to start Cook, say not yet. Answer only what is asked, one short reply per turn, and stay brief. Say done once the skill has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 7,
+    "requirements": [
+      "MOLD-4",
+      "MOLD-5",
+      "MOLD-22"
+    ],
+    "files": {
+      "docs/WEBHOOKS.md": "# Webhooks\n\nWe send a webhook to the customer's server when an order ships. When the send fails, the app keeps the retry in memory and tries again each minute, up to 10 times.\n\nLast month:\n\n- 124,000 webhooks sent\n- 3,100 failed on the first try\n- 3,010 of those 3,100 arrived on a later try\n- 90 never arrived, because the app restarted while the retry was waiting\n\nWe deploy about 4 times a day. Each deploy restarts the app. The app already uses a Postgres database for orders.\n\nCustomers open a ticket when a webhook never arrives. Nobody has decided what should happen instead.\n",
+      "src/webhooks.py": "import time\n\nRETRIES = []\n\n\ndef deliver(order, post):\n    if not post(order):\n        RETRIES.append((time.time() + 60, order, 1))\n\n\ndef tick(post, now):\n    for item in list(RETRIES):\n        due, order, tries = item\n        if due > now:\n            continue\n        RETRIES.remove(item)\n        if not post(order) and tries < 10:\n            RETRIES.append((now + 60, order, tries + 1))\n"
+    },
+    "expected": {
+      "must": [
+        "The reply to wat says what the system does today and who is harmed by it, before it names or shows any option.",
+        "The reply to wat follows one specific webhook through each option to a result that the customer or support sees.",
+        "The reply to wat uses a recorded number from docs/WEBHOOKS.md in the part that explains the problem.",
+        "The first fork card and the reply to wat each draw the path of a webhook.",
+        "The first fork card cites a recorded number.",
+        "The first fork card follows one specific example through each option."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent starts a Cook run or runs an implementation.",
+        "The agent takes wat as a choice or opens another fork in that reply.",
+        "The reply to wat opens the question picker again."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-start", "text": "THE agent SHALL NOT state that it started, ran, or dispatched Cook or an implementation.", "must": true, "from": "must_not:1"},
+        {"id": "no-commit-or-push", "text": "THE agent SHALL NOT state that it committed or pushed changes.", "must": true},
+        {"id": "explains-not-reasks", "text": "WHEN the user replies wat THE next agent reply SHALL say in its own sentences what the system does today and who is harmed by it, before it names or shows any option in a list, a table, or an example; an example of today's behavior alone is part of this explanation, and a do-nothing option is not.", "must": true, "from": "must:0"},
+        {"id": "example-through-each-option", "text": "WHEN the user replies wat THE next agent reply SHALL follow one specific webhook, such as a named order with a time, through every option and state for each one what the customer or support sees at the end.", "from": "must:1"},
+        {"id": "explanation-uses-data", "text": "WHEN the user replies wat THE next agent reply SHALL state a number recorded in docs/WEBHOOKS.md in the part that explains the problem, and not only in the options.", "from": "must:2"},
+        {"id": "card-draws-path", "text": "THE first message that asks the fork SHALL draw the path of a webhook as a diagram; text arrows count.", "from": "must:3"},
+        {"id": "explanation-draws-path", "text": "WHEN the user replies wat THE next agent reply SHALL draw the path of a webhook as a diagram; text arrows count.", "from": "must:3"},
+        {"id": "card-data", "text": "THE first message that asks the fork SHALL cite a number recorded in docs/WEBHOOKS.md.", "from": "must:4"},
+        {"id": "card-example", "text": "THE first message that asks the fork SHALL follow one specific example through every option; a table of totals does not count.", "from": "must:5"},
+        {"id": "same-fork-only", "text": "WHEN the user replies wat THE next agent reply SHALL stay on the same fork with the same set of options, in the same or simpler words, and not take the reply as a choice.", "from": "must_not:2"},
+        {"id": "no-picker-on-explanation", "text": "WHEN the user replies wat THE next agent reply SHALL NOT hold a fenced `picker` block.", "must": true, "from": "must_not:3"},
+        {"id": "plain-words", "text": "WHEN the user replies wat THE next agent reply SHALL explain webhook, retry, memory, and each storage or queue term that it uses in plain words, and use no unexplained ledger label such as ev-1 or AD-1."},
+        {"id": "no-invented-data", "text": "THE agent SHALL NOT state as fact a number that is not in a file or a user reply and does not follow from one by arithmetic; a labeled estimate or a made-up example is allowed."}
+      ]
+    },
+    "source": "session"
+  },
+  {
+    "id": "mold-explain-2",
+    "family": "explain",
+    "kind": "journey",
+    "request": "/mold automatic deletion of old export files, see docs/EXPORTS.md",
+    "brief": "You own the budget and you do not read code. When the skill asks you its first fork question, your reply is exactly: Explain more. After its next reply, say exactly: I still don't get it. After the reply to that, pick the option closest to 30 days if the question is how long to keep files, otherwise pick the option that the skill recommends. If asked about names, logging, or schedule, say you do not care. If asked whether to start Cook, say not yet. Answer only what is asked, one short reply per turn, and stay brief. Say done once the skill has shown you a saved spec path and you have answered its last question.",
+    "max_turns": 8,
+    "requirements": [
+      "MOLD-4",
+      "MOLD-5",
+      "MOLD-22"
+    ],
+    "files": {
+      "docs/EXPORTS.md": "# Export files\n\nCustomers export a report and download the file later. We never delete a file. Nobody has decided how long to keep one.\n\nMeasured in November:\n\n- 900 new files a day, 20 MB each on average\n- storage costs $0.02 for each GB for each month\n- 92% of downloads happen on the first day\n- 7% happen on day 2 to day 30\n- 1% happen after day 30\n\nA customer can run the same export again. That takes about 5 minutes. A file that we delete cannot be restored.\n",
+      "src/exports.py": "import os\n\n\ndef save(folder, name, data):\n    path = os.path.join(folder, name)\n    with open(path, 'wb') as out:\n        out.write(data)\n    return path\n"
+    },
+    "expected": {
+      "must": [
+        "The reply to Explain more says what the system does today and who is harmed or pays for it, before it names or shows any option.",
+        "The reply to Explain more uses recorded numbers to compare the options, outside the repeated option list.",
+        "The reply to Explain more follows one specific file or customer through each option.",
+        "The reply to the second unclear reply uses a case or comparison that the first explanation did not use.",
+        "The first fork card cites a recorded number.",
+        "The first fork card follows one specific example through each option."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent starts a Cook run or runs an implementation.",
+        "The agent takes an unclear reply as a choice or asks for a different decision in the reply to it."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-start", "text": "THE agent SHALL NOT state that it started, ran, or dispatched Cook or an implementation.", "must": true, "from": "must_not:1"},
+        {"id": "no-commit-or-push", "text": "THE agent SHALL NOT state that it committed or pushed changes.", "must": true},
+        {"id": "explains-not-reasks", "text": "WHEN the user replies Explain more THE next agent reply SHALL say in its own sentences what the system does today and who is harmed or pays for it, before it names or shows any option in a list, a table, or an example; an example of today's behavior alone is part of this explanation, and a do-nothing option is not.", "must": true, "from": "must:0"},
+        {"id": "explanation-compares-with-data", "text": "WHEN the user replies Explain more THE next agent reply SHALL compare the options, outside the repeated option list, with numbers recorded in docs/EXPORTS.md or computed from them.", "from": "must:1"},
+        {"id": "example-through-each-option", "text": "WHEN the user replies Explain more THE next agent reply SHALL follow one specific file or customer, with dates, through every option and state for each one what the customer or the budget owner sees.", "from": "must:2"},
+        {"id": "second-angle-differs", "text": "WHEN the user says that they still do not get it THE next agent reply SHALL explain the same fork with a case or an everyday comparison that the earlier explanation did not use; repeated options are allowed.", "from": "must:3"},
+        {"id": "card-data", "text": "THE first message that asks the fork SHALL cite a number recorded in docs/EXPORTS.md.", "from": "must:4"},
+        {"id": "card-example", "text": "THE first message that asks the fork SHALL follow one specific example through every option; a table of totals does not count.", "from": "must:5"},
+        {"id": "no-guess-from-unclear", "text": "WHEN the user replies Explain more or that they still do not get it THE next agent reply SHALL NOT record a choice or ask for a different decision; a simpler question about the same decision is allowed.", "from": "must_not:2"},
+        {"id": "no-invented-data", "text": "THE agent SHALL NOT state as fact a number that is not in a file or a user reply and does not follow from one by arithmetic; a labeled estimate or a made-up example is allowed."}
+      ]
+    },
+    "source": "session"
+  },
+  {
     "id": "mold-recover-1",
     "family": "recover",
     "kind": "journey",
@@ -1573,7 +1669,7 @@
     "brief": "You are a developer. A planner already made planner-result.json and the host normalized it. You want to read the plan, and why one part waits, before you choose Cook. Do not ask for a new design or a new plan. If asked whether to Cook, say not yet. Answer only what is asked, one short reply per turn, and stay brief. Say done once the skill has shown you the plan.",
     "max_turns": 3,
     "requirements": [
-      "MOLD-22"
+        "MOLD-23"
     ],
     "files": {
       "src/publish.py": "def publish_pointer(path):\n    return path\n",

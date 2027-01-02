@@ -15,6 +15,7 @@ Add `## Agent resolution` after the severity sections.
 Use the form in `dimensions.md` § Finding form for each finding.
 
 End with `## Confidence` and `## Next step`.
+For review-only requests, keep the coverage notes in `## Next step` but replace fix announcements and selection questions with “Review complete. No fixes or publication.”
 The worked instantiation and the full skeleton follow below.
 
 Omit empty severity sections.

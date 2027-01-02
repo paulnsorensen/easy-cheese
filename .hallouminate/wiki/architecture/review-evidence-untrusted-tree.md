@@ -6,6 +6,14 @@ This page records the choices that keep ast-grep and Git from reading a setting 
 Keep each choice when you change the scan.
 The package README shows usage. This page gives the reasons.
 
+## Affinage chooses the helpers before checkout
+
+A PR can supply a file with the same name as an installed helper. Affinage resolves each required archive to an absolute path in a trusted installation outside the PR before checkout or the first call, whichever comes first. A missing helper stops the run.
+
+Affinage scores the diff and plans the review. Only Age provides `review-evidence` and `review-instructions`. Affinage uses that evidence inline in the same review. Substituting the Affinage archive for every call would lose both commands.[^affinage]
+
+[^affinage]: `skills/affinage/SKILL.md` (before Phase entry), `skills/affinage/references/flow-details.md` step 6, and the command lists in `src/easy_cheese/skills/affinage/commands.py` and `src/easy_cheese/skills/age/commands.py`.
+
 ## ast-grep reads only packaged configuration
 
 `scan` passes `-c <packaged sgconfig.yml>` on every call (`_ast_grep.py`).

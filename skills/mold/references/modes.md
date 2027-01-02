@@ -103,7 +103,7 @@ Diagnose is **diagnostic-only** — hand off to Shape ("what's the fix?") then C
 
 `ground`, `shape`, `sketch`, `grill`, `diagnose`, `explain [fork-id]`, `validate <hypothesis>`, `prototype <question>`, `curdle`, `pause`, `enough`, plus the tier knobs `quick`, `light`, and `full` (`tiers.md`). Honour these immediately.
 
-`explain [fork-id]` re-renders the open fork, or the named fork, with more context (`fork-questions.md` § Explain more).
+`explain [fork-id]` explains the open fork, or the named fork, in a turn with no picker (`fork-questions.md` § Explain more).
 
 `prototype <question>` launches a Prototype Cycle (`prototype-cycle.md`): a
 throwaway built in a hermetic sub-agent worktree to settle an ungrillable design

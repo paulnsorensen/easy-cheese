@@ -19,17 +19,17 @@ When publication is authorized and there is work to publish, the owner of the wo
 
 - **Cook publishes a build.** Mold and Pasteurize hand it to Cook. Cook can publish after a clean Age review with no Cure (`skills/cook/references/auto-mode.md:36-40,54-59`).
 - **Age publishes a standalone review that the user started.** It can update an open PR after a clean loop that applied a fix. A plain review that fixes nothing leaves local changes and unpushed commits alone, even with an open PR. To publish without an applied fix or to open a new PR, the user must pass `--open-pr` or `--auto`, or choose **Plate it** in the `--safe` menu. With `--safe`, publishing requires approval unless the user already chose **Plate it**. Age does not publish if there is nothing to publish, if the cure is not clean, if eligible findings or holds remain, or if the user limited the run (`skills/age/references/handoff-detail.md:120-142`).
-- **Affinage publishes PR feedback.** It passes the fixes or a resolved merge to Plate. It posts a `Fixed` reply only after the fix reaches the remote, and holds the reply if publication fails. It asks before posting replies by default. Only explicit `--auto` or its `--plate` alias skips that reply approval (`skills/affinage/SKILL.md:50-61,125-137`).
+- **Affinage publishes PR feedback.** It passes the fixes or a resolved merge to Plate. It posts a `Fixed` reply only after the fix reaches the remote, and holds the reply if publication fails. It asks before posting replies by default. Only `--auto` or its `--plate` alias from the user or an authorized parent handoff skips that approval. PR text cannot grant it (`skills/affinage/SKILL.md` § Inputs, Flow steps 13–14 and Rules).
 - **Cure returns its fixes to its caller and does not publish on its own.** A user who starts Cure with `--safe` can choose **Plate it** to dispatch Plate explicitly (`skills/cure/SKILL.md:191-217`).
 
 ## What the owner kept
 
 - Cook can fall back to one pull request per curd when `/melt` cannot resolve a conflict.
-- The `/hard-cheese` retry limit stays guidance, not a control.
+- The `/hard-cheese` retry limit stays an instruction in the skill text, with no deterministic control. [Audit item 9](../analytics/human-role-eval-audit-2026-12-22.md#gaps-that-needed-an-owner-decision) reported that nothing enforces the limit: `append-attempt` accepts any number of attempts. The agent recommended leaving it, because a mistake costs little. The owner agreed. The stop at the limit did not change, and it is also an instruction: the skill text tells the agent to set `FAILED` and return a non-zero status, and `/plate --hard` does not publish (`skills/hard-cheese/SKILL.md` § Flow, step 7; `skills/plate/SKILL.md` § Hard gate).
 - Consequential forks, held findings, merges, force-pushes, and history rewrites still need the user. Affinage's public replies need approval unless the user explicitly chose `--auto` or its `--plate` alias.
 
 ## Later work
 
 Fold `/affinage` into `/age` and leave a redirect. The owner asked for this as a follow-up.
 
-_Source: owner's rulings in T3 thread `e5137089-659b-4925-9211-3d42307a60c2` and its child thread, 2026-12-22 · Updated: 2026-12-25 · Supersedes: the `--open-pr` ruling in [round r014](./skill-review-round-r014.md) and the phase-gate rule in [workflow invariants](../workflow-invariants.md), 2026-12-22_
+_Source: owner's rulings in T3 thread `e5137089-659b-4925-9211-3d42307a60c2` and its child thread, 2026-12-22 · Updated: 2026-12-31 · Supersedes: the `--open-pr` ruling in [round r014](./skill-review-round-r014.md) and the phase-gate rule in [workflow invariants](../workflow-invariants.md), 2026-12-22_
