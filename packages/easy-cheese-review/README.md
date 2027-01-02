@@ -14,7 +14,7 @@ Install it from PyPI:
 pip install easy-cheese-review
 ```
 
-Requires Python 3.11 or newer and `easy-cheese-schemas>=4.0.1,<5`.
+Requires Python 3.11 or newer and `easy-cheese-schemas>=5.0.0,<6`.
 The [ast-grep](https://ast-grep.github.io) binary is optional.
 When `ast-grep` is not on `PATH`, `scan` returns `status: failed:ast-grep-missing` and no hits.
 The `tests` fact needs no ast-grep and stays known; `compat`, `dependencies`, and `scope` are `unknown` with the reason.

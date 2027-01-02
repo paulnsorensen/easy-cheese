@@ -37,7 +37,7 @@ Wedge copies selected local runtime packages directly; this build does not creat
 
 ```text
 packages/easy-cheese-review/
-├── pyproject.toml          # its own wheel; depends on easy-cheese-schemas>=4.0.1,<5
+├── pyproject.toml          # its own wheel; depends on easy-cheese-schemas
 └── src/easy_cheese_review/ # rubric, ast-grep rule pack (package data), facts
 ```
 

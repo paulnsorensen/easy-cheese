@@ -75,6 +75,7 @@ __all__ = [
     "resolve_contract",
     "request_directive",
     "resolve_contract_value",
+    "bound_landing_layers",
     "validate_bound_execution",
     "validate_runner_authority",
     "validate_mold_cook_setup_evidence",
@@ -612,6 +613,15 @@ def _check_coverage_against_plan(
             raise ContractValidationError(
                 f"coverage for {curd_id!r} omits dependencies: {', '.join(sorted(missing))}"
             )
+
+
+def bound_landing_layers(
+    spec_ref: ArtifactRef, artifact_root: str | Path
+) -> tuple[tuple[str, ...], ...]:
+    """Return the layers that a validated spec declares, the lowest first."""
+    document, _, _ = typed_mold_document(_resolve_bytes(spec_ref, artifact_root).decode("utf-8"))
+    landing = document.frontmatter.landing
+    return () if landing is None else landing.layers
 
 
 def validate_bound_execution(

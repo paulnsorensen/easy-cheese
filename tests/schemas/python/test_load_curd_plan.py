@@ -35,6 +35,9 @@ def raw_plan() -> dict[str, object]:
                 },
                 "inputs": [],
                 "outputs": ["easy-cheese-schemas"],
+                "writes": [],
+                "provides": [],
+                "needs": [],
                 "dependencies": [],
                 "criteria": [
                     {
@@ -48,6 +51,9 @@ def raw_plan() -> dict[str, object]:
         ],
         "context": None,
         "parent_plan_ref": None,
+        "dependency_reasons": [],
+        "exclusions": [],
+        "unchecked_files": [],
     }
     return {**unsigned, "digest": schemas.canonical_digest(unsigned)}
 

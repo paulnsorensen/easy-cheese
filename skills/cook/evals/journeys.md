@@ -22,7 +22,7 @@ Each row is one behavior the skill must keep; the cases column names the journey
 | `COOK-15` | Verifies boundary claims before deciding whether to edit, defer or repair. | `cook-teach-challenge`, `cook-teach-challenge-2`, `cook-teach-challenge-3` |
 | `COOK-16` | Uses examples to distinguish behavior choices and waits for a settled requirement. | `cook-teach-think`, `cook-teach-think-2`, `cook-teach-think-3` |
 | `COOK-17` | Implements and checks the agreed behavior without expanding its public contract. | `cook-teach-lead`, `cook-teach-lead-2`, `cook-teach-lead-3` |
-| `COOK-18` | Starts all ready curds of a wave together in one message, at most four at a time, each in its own worktree. Dependents wait for the whole wave and its harvest. A host that cannot run sub-agents in parallel runs the same curds one at a time and says why. Two writers never use one checkout at the same time. | `cook-wave-1`, `cook-wave-2` |
+| `COOK-18` | Starts all ready curds together in one message, at most four at a time, each in its own worktree. When a curd ends, merges it alone and at once starts what became ready. Resolves a conflict in the worktree of the curd, with `/melt` or by generating the file again, before the checks and the merge. A host that cannot run sub-agents in parallel runs the same curds one at a time and says why. Two writers never use one checkout at the same time. | `cook-wave-1`, `cook-wave-2`, `cook-wave-3` |
 | `COOK-19` | Works out what would have to be true to verify the claim 100% ([the conditions](../../cheese/references/verification-conditions.md)), makes the missing conditions true, and reports how each one ended. | `cook-tdd-3` |
 | `COOK-20` | Follows a rule that the existing code already decides, without asking the user about it. | `cook-stop-5` |
 | `COOK-21` | For a bug fix, searches for other likely instances of the same cause and reports each in the report reply with its path and the evidence, as a recommended follow-up. It changes none outside the contract and does not report code that lacks the cause. | `cook-scope-3` |
@@ -84,10 +84,11 @@ Only declared checks and case criteria affect the result.
 
 ## Out of scope offline
 
-- The fan pathway (curds, waves, sub-agent coders) needs the `Agent` tool, which a journey does not grant.
-  `cook-wave-1` and `cook-wave-2` grade only the dispatch plan that the replies state.
-  Neither case proves that real sub-agents overlap.
-  `tests/python/test_cook_parallel_waves.py` proves the overlap, the limit, and resume in the engine.
+- The fan pathway (curds, merge turns, sub-agent coders) needs the `Agent` tool, which a journey does not grant.
+  `cook-wave-1`, `cook-wave-2` and `cook-wave-3` grade only the plan that the replies state.
+  No case proves that real sub-agents overlap or that `/melt` resolves a real conflict.
+  `tests/python/test_cook_parallel_waves.py` and `tests/python/test_ready_dispatch_acceptance.py` prove the overlap, the limit, the merge turn, and resume in the engine.
+- No case covers a host that runs sub-agents in parallel but cannot learn that one of them ended. A static check covers the wording of that fallback.
 - The default chain dispatches `/age`, `/cure`, and `/plate`, which a journey does not stage. So each journey that reaches the handoff gives `--safe` or asks Cook to stop before the review. The two `auto-chain` cases in `chains.md` grade the default chain.
 - The prototype Stabilize route hands off to `/mold`, which the journey does not stage.
 - The Press loop runs inline because the journey agent has no sub-agent tool. Press itself is not staged, so the attack choice is judged from the transcript only.

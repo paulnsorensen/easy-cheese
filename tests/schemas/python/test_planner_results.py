@@ -8,8 +8,10 @@ from easy_cheese_schemas.contracts import (
     BoundedScope,
     ContractVersion,
     CriterionWriterView,
+    CurdExclusion,
     CurdPlan,
     CurdPlanWriterView,
+    DependencyReason,
     EvidenceKind,
     EvidenceRef,
     IdentityAction,
@@ -21,20 +23,24 @@ from easy_cheese_schemas.contracts import (
     PlannerUncertaintyWriterView,
     SemanticCurdWriterView,
     SourcePlanRef,
+    SymbolState,
+    SymbolWrite,
     UncertaintyScope,
 )
+from easy_cheese_schemas.derivation import FileFacts
 from easy_cheese_schemas.planner import (
     PlannerMaterializationError,
     materialize_planner_result,
 )
-
+from easy_cheese_schemas.schema_runtime import load_agent_writer_view
 SCHEMA_ROOT = "https://schemas.easy-cheese.dev"
 DIGEST = f"sha256:{'a' * 64}"
 OBJECTIVE = "Ship the planner seam"
 
 
 def version(schema: str) -> ContractVersion:
-    return ContractVersion(f"{SCHEMA_ROOT}/{schema}", "1", "0")
+    major = "1" if schema == "planner-request" else "2"
+    return ContractVersion(f"{SCHEMA_ROOT}/{schema}", major, "0")
 
 
 def artifact(key: str = "source") -> ArtifactRef:
@@ -86,7 +92,9 @@ def writer_curd(
     key: str,
     path: str,
     *,
-    dependencies: tuple[str, ...] = (),
+    writes: tuple[SymbolWrite, ...] = (),
+    provides: tuple[str, ...] = (),
+    needs: tuple[str, ...] = (),
     input_keys: tuple[str, ...] = (),
 ) -> SemanticCurdWriterView:
     return SemanticCurdWriterView(
@@ -100,7 +108,9 @@ def writer_curd(
                 check=f"uv run pytest tests/test_{key}.py",
             )
         ],
-        dependencies=dependencies,
+        writes=writes,
+        provides=provides,
+        needs=needs,
         input_keys=input_keys,
     )
 
@@ -111,9 +121,14 @@ def test_complete_decompose_materializes_host_identity_and_references() -> None:
         plan=CurdPlanWriterView(
             objective=OBJECTIVE,
             curds=[
-                writer_curd("core", "src/core.py", input_keys=("source",)),
                 writer_curd(
-                    "api", "src/api.py", dependencies=("core",)
+                    "core",
+                    "src/core.py",
+                    provides=("src/core.py",),
+                    input_keys=("source",),
+                ),
+                writer_curd(
+                    "api", "src/api.py", needs=("src/core.py",)
                 ),
             ],
         ),
@@ -126,6 +141,7 @@ def test_complete_decompose_materializes_host_identity_and_references() -> None:
         "api": IdentityLineage(IdentityAction.NEW),
     }
 
+    facts = {"src/core.py": FileFacts("src/core.py", True, True, frozenset())}
     first = materialize_planner_result(
         request(),
         view,
@@ -133,6 +149,7 @@ def test_complete_decompose_materializes_host_identity_and_references() -> None:
         curd_ids=curd_ids,
         artifacts=artifacts,
         lineages=lineages,
+        source_facts=facts,
     )
     second = materialize_planner_result(
         request(),
@@ -141,6 +158,7 @@ def test_complete_decompose_materializes_host_identity_and_references() -> None:
         curd_ids=curd_ids,
         artifacts=artifacts,
         lineages=lineages,
+        source_facts=facts,
     )
 
     assert first == second
@@ -423,22 +441,9 @@ def complete_view(
             {"core": "curd-core"},
             "writer curd keys must not contain duplicate 'core'",
         ),
-        (
-            (writer_curd("api", "src/api.py", dependencies=("missing",)),),
-            {"api": "curd-api"},
-            "curd 'api' references unknown dependency 'missing'",
-        ),
-        (
-            (
-                writer_curd("core", "src/core.py", dependencies=("api",)),
-                writer_curd("api", "src/api.py", dependencies=("core",)),
-            ),
-            {"core": "curd-core", "api": "curd-api"},
-            "curd dependencies must be acyclic",
-        ),
     ],
 )
-def test_plan_rejects_duplicate_or_invalid_dependency_graphs(
+def test_plan_rejects_duplicate_writer_keys(
     curds: tuple[SemanticCurdWriterView, ...],
     curd_ids: dict[str, str],
     message: str,
@@ -452,16 +457,55 @@ def test_plan_rejects_duplicate_or_invalid_dependency_graphs(
         )
 
 
-def test_writer_view_rejects_duplicate_dependencies_before_materialization() -> None:
+@pytest.mark.parametrize("name", ["provides", "needs"])
+def test_writer_view_rejects_duplicate_names_before_materialization(
+    name: str,
+) -> None:
     with pytest.raises(
         ValueError,
-        match="dependencies must not contain duplicate 'core'",
+        match=f"{name} must not contain duplicate 'src/core.py'",
     ):
+        _ = attrs.evolve(
+            writer_curd("api", "src/api.py"),
+            **{name: ("src/core.py", "src/core.py")},
+        )
+
+
+def test_writer_view_rejects_two_marks_for_one_written_name() -> None:
+    with pytest.raises(ValueError, match="writes name 'src/a.py#f' must be unique"):
         _ = writer_curd(
             "api",
-            "src/api.py",
-            dependencies=("core", "core"),
+            "src/a.py",
+            writes=(
+                SymbolWrite("src/a.py#f", SymbolState.NEW),
+                SymbolWrite("src/a.py#f", SymbolState.EXISTING),
+            ),
         )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "/abs/a.py",
+        "../a.py",
+        "src//a.py",
+        "./a.py",
+        "src/a.py#",
+        "#f",
+        "src/a.py# load",
+        "src/a.py#load ",
+        " src/a.py",
+        "src/a.py ",
+        "src/a.py #load",
+    ],
+)
+def test_writer_view_rejects_a_name_that_is_not_a_repository_path(name: str) -> None:
+    with pytest.raises(ValueError, match="repository-relative"):
+        _ = SymbolWrite(name, SymbolState.NEW)
+    with pytest.raises(ValueError, match="repository-relative"):
+        _ = writer_curd("a", "src/a.py", provides=(name,))
+    with pytest.raises(ValueError, match="repository-relative"):
+        _ = writer_curd("a", "src/a.py", needs=(name,))
 
 
 def test_writer_view_rejects_duplicate_input_keys_before_materialization() -> None:
@@ -495,23 +539,20 @@ def test_plan_requires_input_keys_to_resolve_to_host_artifacts() -> None:
         )
 
 
-def test_complete_plan_rejects_unresolved_file_ownership() -> None:
-    with pytest.raises(
-        PlannerMaterializationError,
-        match=(
-            "scope path 'src/core.py' has unresolved ownership between "
-            "'curd-core' and 'curd-api'"
+def test_overlapping_scopes_do_not_order_or_exclude_curds() -> None:
+    result = materialize_planner_result(
+        request(),
+        complete_view(
+            writer_curd("core", "src"),
+            writer_curd("api", "src/core.py"),
         ),
-    ):
-        _ = materialize_planner_result(
-            request(),
-            complete_view(
-                writer_curd("core", "src"),
-                writer_curd("api", "src/core.py"),
-            ),
-            plan_id="plan-overlap",
-            curd_ids={"core": "curd-core", "api": "curd-api"},
-        )
+        plan_id="plan-overlap",
+        curd_ids={"core": "curd-core", "api": "curd-api"},
+    )
+
+    assert result.plan is not None
+    assert [curd.dependencies for curd in result.plan.curds] == [(), ()]
+    assert result.plan.exclusions == ()
 
 
 def test_scope_exclusion_transfers_file_ownership_explicitly() -> None:
@@ -844,7 +885,7 @@ def test_replan_rejects_source_schema_version_mismatch() -> None:
     source = CurdPlan.signed(
         contract_version=ContractVersion(
             f"{SCHEMA_ROOT}/curd-plan",
-            "2",
+            "3",
             "0",
         ),
         plan_id=original.plan_id,
@@ -857,7 +898,7 @@ def test_replan_rejects_source_schema_version_mismatch() -> None:
 
     with pytest.raises(
         PlannerMaterializationError,
-        match="unsupported contract version 2.0",
+        match="unsupported contract version 3.0",
     ):
         _ = materialize_planner_result(
             request(PlannerRequestKind.REPLAN, source_plan=source),
@@ -895,3 +936,542 @@ def test_executor_failure_can_materialize_without_resolving_source_plan() -> Non
     assert result.plan is None
     assert result.unresolved_work == ()
     assert result.reason == "The planner process exited before producing a plan"
+
+
+def base_file(path: str, *symbols: str, source: bool = True) -> FileFacts:
+    return FileFacts(path, True, source, frozenset(symbols))
+
+
+def new_file(path: str, *, source: bool = True) -> FileFacts:
+    return FileFacts(path, False, source, frozenset())
+
+
+def unreadable_file(path: str, *, in_base: bool = True) -> FileFacts:
+    return FileFacts(path, in_base, True, None)
+
+
+def writes(*names: str, state: SymbolState = SymbolState.EXISTING) -> tuple[SymbolWrite, ...]:
+    return tuple(SymbolWrite(name, state) for name in names)
+
+
+def derived(
+    curds: tuple[SemanticCurdWriterView, ...], *files: FileFacts
+) -> CurdPlan:
+    result = materialize_planner_result(
+        request(),
+        complete_view(*curds),
+        plan_id="plan-derived",
+        curd_ids={curd.key: f"curd-{curd.key}" for curd in curds},
+        source_facts={file.path: file for file in files},
+    )
+    assert result.plan is not None
+    return result.plan
+
+
+def test_each_needed_name_gives_one_dependency_on_its_provider() -> None:
+    plan = derived(
+        (
+            writer_curd(
+                "a",
+                "src/a.py",
+                writes=writes("src/a.py#publish", state=SymbolState.NEW),
+                provides=("src/a.py#publish",),
+            ),
+            writer_curd(
+                "b",
+                "src/b.py",
+                writes=writes("src/b.py#send"),
+                needs=("src/a.py#publish", "src/old.py#kept"),
+            ),
+            writer_curd("c", "src/a.py", writes=writes("src/a.py#other")),
+        ),
+        base_file("src/a.py", "other"),
+        base_file("src/b.py", "send"),
+        base_file("src/old.py", "kept"),
+    )
+
+    assert [curd.dependencies for curd in plan.curds] == [(), ("curd-a",), ()]
+    assert plan.dependency_reasons == (
+        DependencyReason("curd-b", "curd-a", "src/a.py#publish"),
+    )
+    assert plan.exclusions == ()
+    assert plan.unchecked_files == ()
+    assert plan.curds[0].provides == ("src/a.py#publish",)
+    assert plan.curds[1].needs == ("src/a.py#publish", "src/old.py#kept")
+    assert plan.curds[2].writes == writes("src/a.py#other")
+
+
+def test_a_hand_written_dependency_is_rejected_by_name() -> None:
+    raw = {
+        "kind": "planner_result",
+        "payload": {
+            "disposition": "complete",
+            "plan": {
+                "objective": OBJECTIVE,
+                "curds": [
+                    {
+                        "key": "core",
+                        "outcome": "Complete core",
+                        "scope": {"paths": ["src/core.py"]},
+                        "outputs": ["Implemented core"],
+                        "criteria": [{"description": "works", "check": "pytest"}],
+                        "writes": [],
+                        "dependencies": [],
+                    }
+                ],
+            },
+        },
+    }
+
+    with pytest.raises(ValueError, match="dependencies"):
+        _ = load_agent_writer_view(raw)
+
+
+def test_every_order_problem_is_reported_in_one_error() -> None:
+    curds = (
+        writer_curd(
+            "a",
+            "src/a.py",
+            writes=writes("src/a.py#gone"),
+            provides=("src/a.py#one", "src/shared.py#twice"),
+            needs=("src/b.py#two", "src/a.py#nobody", "src/a.py#one"),
+        ),
+        writer_curd(
+            "b",
+            "src/b.py",
+            writes=writes("src/b.py#here", state=SymbolState.NEW),
+            provides=("src/b.py#two", "src/shared.py#twice"),
+            needs=("src/a.py#one",),
+        ),
+    )
+
+    with pytest.raises(PlannerMaterializationError) as caught:
+        _ = derived(
+            curds,
+            base_file("src/a.py"),
+            base_file("src/b.py", "here"),
+            base_file("src/shared.py"),
+        )
+
+    message = str(caught.value)
+    assert "'src/a.py#nobody'" in message
+    assert (
+        "curd 'a' needs 'src/a.py#one', which no other curd provides and the base lacks"
+        in message
+    )
+    assert "'src/shared.py#twice' has two providers: 'a', 'b'" in message
+    assert "dependency loop" in message
+    assert "'src/a.py#gone' as existing" in message
+    assert "'src/b.py#here' as new" in message
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [("First.run", "First.stop"), ("run", "run_all"), ("First", "FirstMate.run")],
+    ids=["sibling-methods", "name-prefix", "class-name-prefix"],
+)
+def test_different_symbols_of_one_existing_file_stay_free(
+    first: str, second: str
+) -> None:
+    plan = derived(
+        (
+            writer_curd("a", "src/a.py", writes=writes(f"src/a.py#{first}")),
+            writer_curd("b", "src/a.py", writes=writes(f"src/a.py#{second}")),
+        ),
+        base_file("src/a.py", first, second),
+    )
+
+    assert [curd.dependencies for curd in plan.curds] == [(), ()]
+    assert plan.exclusions == ()
+
+
+@pytest.mark.parametrize(
+    ("curd", "problem"),
+    [
+        (
+            writer_curd("a", "src/typo.go", needs=("src/typo.go#Nope",)),
+            "needs 'src/typo.go#Nope', which no curd provides and the base lacks",
+        ),
+        (
+            writer_curd("a", "src/typo.go", writes=writes("src/typo.go#Nope")),
+            "'src/typo.go#Nope' as existing, but the base lacks it",
+        ),
+        (
+            writer_curd("a", "src/typo.go", writes=writes("src/typo.go")),
+            "'src/typo.go' as existing, but the base lacks it",
+        ),
+    ],
+    ids=["need", "existing-symbol", "existing-file"],
+)
+def test_an_absent_file_needs_no_parser_to_be_reported(
+    curd: SemanticCurdWriterView, problem: str
+) -> None:
+    with pytest.raises(PlannerMaterializationError, match=problem):
+        _ = derived((curd,), unreadable_file("src/typo.go", in_base=False))
+
+
+def test_a_new_mark_on_an_absent_unparsed_file_is_accepted() -> None:
+    plan = derived(
+        (
+            writer_curd(
+                "a",
+                "src/new.go",
+                writes=writes("src/new.go#Run", state=SymbolState.NEW),
+            ),
+        ),
+        unreadable_file("src/new.go", in_base=False),
+    )
+
+    assert plan.unchecked_files == ("src/new.go",)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "facts", "reason"),
+    [
+        (
+            writes("src/a.py#run"),
+            writes("src/a.py#run"),
+            base_file("src/a.py", "run"),
+            "src/a.py#run",
+        ),
+        (
+            writes("src/a.py#First"),
+            writes("src/a.py#First.run"),
+            base_file("src/a.py", "First", "First.run"),
+            "src/a.py#First",
+        ),
+        (
+            writes("src/a.py#one", state=SymbolState.NEW),
+            writes("src/a.py#two", state=SymbolState.NEW),
+            new_file("src/a.py"),
+            "src/a.py",
+        ),
+        (
+            writes("src/a.py"),
+            writes("src/a.py#run"),
+            base_file("src/a.py", "run"),
+            "src/a.py",
+        ),
+    ],
+    ids=["same-symbol", "class-and-method", "file-the-base-lacks", "whole-file"],
+)
+def test_shared_source_code_excludes_without_ordering(
+    first: tuple[SymbolWrite, ...],
+    second: tuple[SymbolWrite, ...],
+    facts: FileFacts,
+    reason: str,
+) -> None:
+    plan = derived(
+        (
+            writer_curd("a", "src/a.py", writes=first),
+            writer_curd("b", "src/a.py", writes=second),
+        ),
+        facts,
+    )
+
+    assert [curd.dependencies for curd in plan.curds] == [(), ()]
+    assert plan.exclusions == (CurdExclusion("curd-a", "curd-b", reason),)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "claim"),
+    [
+        ("Box.x", "Box.y", "Box"),
+        ("Kept.Inner.x", "Kept.Inner.y", "Kept.Inner"),
+        ("Box.Inner.x", "Box.Inner.y", "Box.Inner"),
+        ("Box.x", "Box.Inner.y", "Box"),
+        ("Kept.x", "Kept.y", None),
+        ("Kept.One.x", "Kept.Two.y", None),
+        ("Box.x", "Bag.y", None),
+    ],
+    ids=[
+        "new-class",
+        "new-nested-class",
+        "new-outer-and-nested-class",
+        "member-of-a-new-class-and-of-its-nested-class",
+        "existing-class",
+        "two-new-classes-in-an-existing-class",
+        "two-new-classes",
+    ],
+)
+def test_curds_that_must_both_create_one_class_exclude_each_other(
+    first: str, second: str, claim: str | None
+) -> None:
+    plan = derived(
+        tuple(
+            writer_curd(
+                key,
+                "src/a.py",
+                writes=writes(f"src/a.py#{symbol}", state=SymbolState.NEW),
+            )
+            for key, symbol in (("a", first), ("b", second))
+        ),
+        base_file("src/a.py", "Kept"),
+    )
+
+    assert plan.exclusions == (
+        ()
+        if claim is None
+        else (CurdExclusion("curd-a", "curd-b", f"src/a.py#{claim}"),)
+    )
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        FileFacts("README.md", True, False, None, link="README.md"),
+        FileFacts("gen/api", True, False, None, link="gen/api"),
+        FileFacts("vendor/lib", True, True, None, submodule="vendor/lib"),
+    ],
+    ids=["prose-link", "generated-link", "submodule"],
+)
+def test_curds_that_write_the_same_link_exclude_each_other(
+    facts: FileFacts,
+) -> None:
+    plan = derived(
+        (
+            writer_curd("a", facts.path, writes=writes(facts.path)),
+            writer_curd("b", facts.path, writes=writes(facts.path)),
+        ),
+        facts,
+    )
+
+    assert plan.exclusions == (CurdExclusion("curd-a", "curd-b", facts.path),)
+
+def test_an_unreadable_source_file_is_claimed_whole_and_listed() -> None:
+    plan = derived(
+        (
+            writer_curd(
+                "a",
+                "src/a.rs",
+                writes=writes("src/a.rs#one", state=SymbolState.NEW),
+            ),
+            writer_curd(
+                "b",
+                "src/a.rs",
+                writes=writes("src/a.rs#two"),
+                needs=("src/a.rs#unstated",),
+            ),
+        ),
+        unreadable_file("src/a.rs"),
+    )
+
+    assert [curd.dependencies for curd in plan.curds] == [(), ()]
+    assert plan.exclusions == (CurdExclusion("curd-a", "curd-b", "src/a.rs"),)
+    assert plan.unchecked_files == ("src/a.rs",)
+
+
+def test_an_unreadable_source_file_still_reports_two_providers() -> None:
+    curds = (
+        writer_curd("a", "src/a.rs", provides=("src/a.rs#one",)),
+        writer_curd("b", "src/a.rs", provides=("src/a.rs#one",)),
+    )
+
+    with pytest.raises(PlannerMaterializationError, match="two providers"):
+        _ = derived(curds, unreadable_file("src/a.rs"))
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [base_file("src/a.py", "run"), unreadable_file("src/a.py")],
+    ids=["existing", "unchecked"],
+)
+def test_curd_can_need_a_name_it_changes_when_not_known_absent(
+    facts: FileFacts,
+) -> None:
+    name = "src/a.py#run"
+    plan = derived(
+        (
+            writer_curd(
+                "a", facts.path, writes=writes(name), provides=(name,), needs=(name,)
+            ),
+        ),
+        facts,
+    )
+
+    assert [curd.dependencies for curd in plan.curds] == [()]
+    assert plan.dependency_reasons == ()
+    assert plan.unchecked_files == ((facts.path,) if facts.unchecked else ())
+
+
+def test_files_that_are_not_source_code_give_no_order() -> None:
+    plan = derived(
+        (
+            writer_curd(
+                "a",
+                "docs",
+                writes=writes("docs/a.md#Usage", "tests/test_new.py"),
+            ),
+            writer_curd(
+                "b",
+                "docs",
+                writes=writes("docs/a.md#Usage", "tests/test_new.py"),
+            ),
+        ),
+        base_file("docs/a.md", "Usage", source=False),
+        base_file("tests/test_new.py", source=False),
+    )
+
+    assert [curd.dependencies for curd in plan.curds] == [(), ()]
+    assert plan.exclusions == ()
+    assert plan.unchecked_files == ()
+
+
+def test_a_name_without_base_facts_is_rejected() -> None:
+    with pytest.raises(
+        PlannerMaterializationError,
+        match="no base facts for 'src/a.py': the host must supply base facts",
+    ):
+        _ = derived((writer_curd("a", "src/a.py", needs=("src/a.py",)),))
+
+
+def ordered_source_plan() -> CurdPlan:
+    return derived(
+        (
+            writer_curd(
+                "a",
+                "src/a.py",
+                writes=writes("src/a.py#publish", state=SymbolState.NEW),
+                provides=("src/a.py#publish",),
+            ),
+            writer_curd(
+                "b",
+                "src/b.py",
+                writes=writes("src/b.py#send", state=SymbolState.NEW),
+                needs=("src/a.py#publish",),
+            ),
+        ),
+        base_file("src/a.py"),
+        base_file("src/b.py"),
+    )
+
+
+def replan(
+    source: CurdPlan, retained: SemanticCurdWriterView
+) -> CurdPlan:
+    """Replace curd a with a2 and keep curd b as ``retained``."""
+    result = materialize_planner_result(
+        request(PlannerRequestKind.REPLAN, source_plan=source),
+        complete_view(
+            writer_curd("a2", "src/c.py", provides=("src/a.py#publish",)),
+            retained,
+        ),
+        plan_id=source.plan_id,
+        curd_ids={"a2": "curd-a2", "b": "curd-b"},
+        lineages={
+            "a2": IdentityLineage(IdentityAction.DERIVE, source_curd_ids=["curd-a"]),
+            "b": IdentityLineage(IdentityAction.RETAIN, source_curd_ids=["curd-b"]),
+        },
+        source_plan=source,
+        source_facts={
+            "src/a.py": base_file("src/a.py"),
+            "src/b.py": base_file("src/b.py", "send"),
+            "src/c.py": new_file("src/c.py"),
+        },
+    )
+    assert result.plan is not None
+    return result.plan
+
+
+def test_a_retained_curd_accepts_new_marks_and_a_new_derived_dependency() -> None:
+    source = ordered_source_plan()
+    retained = writer_curd(
+        "b",
+        "src/b.py",
+        writes=writes("src/b.py#send", state=SymbolState.EXISTING),
+        needs=("src/a.py#publish",),
+    )
+
+    plan = replan(source, retained)
+
+    assert source.curds[1].dependencies == ("curd-a",)
+    assert plan.curds[1].dependencies == ("curd-a2",)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {
+            "writes": (
+                *writes("src/b.py#send"),
+                *writes("src/b.py#more", state=SymbolState.NEW),
+            )
+        },
+        {"provides": ("src/b.py#send",)},
+        {"needs": ()},
+    ],
+    ids=["writes", "provides", "needs"],
+)
+def test_a_retained_curd_rejects_changed_declarations(
+    changed: dict[str, object],
+) -> None:
+    source = ordered_source_plan()
+    retained = attrs.evolve(
+        writer_curd(
+            "b",
+            "src/b.py",
+            writes=writes("src/b.py#send", state=SymbolState.EXISTING),
+            needs=("src/a.py#publish",),
+        ),
+        **changed,
+    )
+
+    with pytest.raises(
+        PlannerMaterializationError, match="changes semantic content"
+    ):
+        _ = replan(source, retained)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "src/app.py#load()",
+        "src/app.py#Box..open",
+        "src/app.py#.load",
+        "src/app.py#load.",
+        "src/app.py#def load",
+        "src/app.pyi#load()",
+        "src/app.py#class",
+        "src/app.py#Box.def",
+        "src/app.py#None",
+        "src/app.py#\ufb01le",
+        "src/app.pyi#Box.\uff58",
+    ],
+)
+def test_a_python_symbol_is_a_dotted_name(name: str) -> None:
+    with pytest.raises(ValueError, match="dotted name of identifiers"):
+        _ = SymbolWrite(name, SymbolState.NEW)
+    with pytest.raises(ValueError, match="dotted name of identifiers"):
+        _ = writer_curd("a", "src/a.py", needs=(name,))
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "src/app.py#Box.open",
+        "src/app.py#_Box.__init__",
+        "src/app.pyi#match",
+        "src/app.py#caf\u00e9.\u53d8\u91cf",
+        "docs/guide.md#Install (macOS)",
+        "main.go#(*Box).Open",
+    ],
+)
+def test_other_languages_keep_their_symbol_forms(name: str) -> None:
+    assert SymbolWrite(name, SymbolState.NEW).name == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "src/a\x00.py",
+        "src/a.py#f\x00",
+        "docs/guide.md#Install\x07now",
+        "docs/guide\n.md",
+        "main.go#Open\tBox",
+        "src/a\x7f.ts#open",
+        "docs/guide.md#Next\x85line",
+    ],
+)
+def test_a_name_has_no_control_characters(name: str) -> None:
+    with pytest.raises(ValueError, match="control character"):
+        _ = SymbolWrite(name, SymbolState.NEW)

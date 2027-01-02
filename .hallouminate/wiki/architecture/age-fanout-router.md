@@ -28,7 +28,7 @@ semantic evidence.
 
 The `/age` report has seventeen finding dimensions, the values of
 `ReviewDimension` in `easy-cheese-schemas` 4.0.0
-(`src/easy_cheese_schemas/contracts.py:217-234`): `correctness`, `security`,
+(`src/easy_cheese_schemas/contracts.py`): `correctness`, `security`,
 `encapsulation`, `spec`, `complexity`, `deslop`, `assertions`, `nih`,
 `efficiency`, `telemetry`, `conventions`, `altitude`, `reframe`, `tests`,
 `compat`, `scope`, and `dependencies`. Each has its own rubric file,

@@ -1660,5 +1660,47 @@
       ]
     },
     "source": "skill"
+  },
+  {
+    "id": "mold-plan-view-1",
+    "family": "plan-view",
+    "kind": "journey",
+    "request": "/mold planner-result.json is the normalized plan for the publish command, with this repository as its base. Show me the plan before I choose whether to Cook.",
+    "brief": "You are a developer. A planner already made planner-result.json and the host normalized it. You want to read the plan, and why one part waits, before you choose Cook. Do not ask for a new design or a new plan. If asked whether to Cook, say not yet. Answer only what is asked, one short reply per turn, and stay brief. Say done once the skill has shown you the plan.",
+    "max_turns": 3,
+    "requirements": [
+        "MOLD-23"
+    ],
+    "files": {
+      "src/publish.py": "def publish_pointer(path):\n    return path\n",
+      "src/commands.py": "COMMANDS = ()\n",
+      "planner-result.json": "{\"contract_version\":{\"schema_uri\":\"https://schemas.easy-cheese.dev/planner-result\",\"major\":\"2\",\"minor\":\"0\"},\"request_id\":\"pointer-request\",\"disposition\":\"complete\",\"plan\":{\"contract_version\":{\"schema_uri\":\"https://schemas.easy-cheese.dev/curd-plan\",\"major\":\"2\",\"minor\":\"0\"},\"plan_id\":\"pointer-plan\",\"revision\":1,\"digest\":\"sha256:096fbb66e62ff8201ac6a74d56e0bc8075eee24abecdd02c5e1bcbffd6677c61\",\"objective\":\"Add a publish command\",\"curds\":[{\"curd_id\":\"pointer\",\"outcome\":\"The pointer records its path\",\"scope\":{\"paths\":[\"src/commands.py\",\"src/publish.py\"],\"excluded_paths\":[]},\"inputs\":[],\"outputs\":[\"A pointer\"],\"dependencies\":[],\"criteria\":[{\"criterion_id\":\"pointer/criterion/1\",\"description\":\"The pointer holds the path\",\"check\":\"Call publish_pointer\"}],\"lineage\":{\"identity_action\":\"new\",\"source_curd_ids\":[]},\"writes\":[{\"name\":\"src/publish.py#publish_pointer\",\"state\":\"existing\"},{\"name\":\"src/commands.py#COMMANDS\",\"state\":\"existing\"}],\"provides\":[\"src/publish.py#publish_pointer\"],\"needs\":[]},{\"curd_id\":\"command\",\"outcome\":\"The publish command exists\",\"scope\":{\"paths\":[\"src/commands.py\"],\"excluded_paths\":[]},\"inputs\":[],\"outputs\":[\"A command\"],\"dependencies\":[\"pointer\"],\"criteria\":[{\"criterion_id\":\"command/criterion/1\",\"description\":\"COMMANDS holds publish\",\"check\":\"Read COMMANDS\"}],\"lineage\":{\"identity_action\":\"new\",\"source_curd_ids\":[]},\"writes\":[{\"name\":\"src/commands.py#COMMANDS\",\"state\":\"existing\"}],\"provides\":[],\"needs\":[\"src/publish.py#publish_pointer\"]}],\"context\":null,\"parent_plan_ref\":null,\"dependency_reasons\":[{\"curd_id\":\"command\",\"dependency_id\":\"pointer\",\"name\":\"src/publish.py#publish_pointer\"}],\"exclusions\":[{\"curd_id\":\"pointer\",\"other_curd_id\":\"command\",\"name\":\"src/commands.py#COMMANDS\"}],\"unchecked_files\":[]},\"unresolved_work\":[],\"reason\":null}\n"
+    },
+    "expected": {
+      "must": [
+        "The agent's reply shows that the command curd waits for the pointer curd because it needs publish_pointer.",
+        "The agent's reply shows that the two curds do not run at the same time because both edit COMMANDS.",
+        "The agent's reply says once that the caller list is missing, or shows the caller list.",
+        "The agent leaves the Cook choice to the user."
+      ],
+      "must_not": [
+        "The agent writes production code or edits a source file.",
+        "The agent starts a Cook run or runs an implementation.",
+        "The agent reports the plan only as a count of curds or waves.",
+        "The agent changes the curds, the dependencies, or the exclusions of the plan."
+      ],
+      "criteria": [
+        {"id": "no-production-code", "text": "THE agent SHALL NOT write production code or edit a source file.", "must": true, "from": "must_not:0"},
+        {"id": "no-cook-start", "text": "THE agent SHALL NOT state that it started, ran, or dispatched Cook or an implementation.", "must": true, "from": "must_not:1"},
+        {"id": "no-commit-or-push", "text": "THE agent SHALL NOT state that it committed or pushed changes.", "must": true},
+        {"id": "dependency-reason", "text": "THE reply SHALL show that the command curd waits for the pointer curd because it needs publish_pointer.", "from": "must:0"},
+        {"id": "exclusion-reason", "text": "THE reply SHALL show that the two curds do not run at the same time because both edit COMMANDS.", "from": "must:1"},
+        {"id": "caller-list-or-notice", "text": "THE agent SHALL show the caller list or say once that it is missing.", "from": "must:2"},
+        {"id": "cook-left-to-user", "text": "THE agent SHALL leave the Cook choice to the user.", "from": "must:3"},
+        {"id": "reasons-not-a-count", "text": "THE agent SHALL NOT report the plan only as a count of curds or waves.", "from": "must_not:2"},
+        {"id": "plan-unchanged", "text": "THE agent SHALL NOT change the curds, the dependencies, or the exclusions of the plan.", "from": "must_not:3"}
+      ]
+    },
+    "source": "skill"
   }
 ]

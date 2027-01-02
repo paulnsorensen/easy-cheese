@@ -23,6 +23,7 @@ from easy_cheese_schemas.contracts import (
     SemanticCurdWriterView,
     SourcePlanRef,
 )
+from easy_cheese_schemas.derivation import FileFacts, derive_order
 from easy_cheese_schemas.schema_runtime import (
     SCHEMA_ROOT,
     supported_version_for,
@@ -52,8 +53,13 @@ def materialize_planner_result(
     evidence: Mapping[str, EvidenceRef] | None = None,
     lineages: Mapping[str, IdentityLineage] | None = None,
     source_plan: CurdPlan | None = None,
+    source_facts: Mapping[str, FileFacts] | None = None,
 ) -> PlannerResult:
-    """Turn a planner's slim writer view into the host-owned canonical result."""
+    """Turn a planner's slim writer view into the host-owned canonical result.
+
+    ``source_facts`` holds the base code at each path that a curd names; see
+    ``easy_cheese_schemas.derivation.named_paths``.
+    """
     if not isinstance(request, PlannerRequest):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError("request must be a PlannerRequest")  # pyright: ignore[reportUnreachable]
     if not isinstance(writer, PlannerResultWriterView):  # pyright: ignore[reportUnnecessaryIsInstance]
@@ -99,6 +105,7 @@ def materialize_planner_result(
             artifacts,
             lineages,
             source_plan,
+            _mapping(source_facts, "source_facts"),
         )
     except PlannerMaterializationError:
         raise
@@ -122,6 +129,7 @@ def _materialize_plan(
     artifacts: Mapping[str, object],
     lineages: Mapping[str, object],
     source_plan: CurdPlan | None,
+    source_facts: Mapping[str, FileFacts],
 ) -> CurdPlan:
     assert writer.plan is not None
     keys = tuple(curd.key for curd in writer.plan.curds)
@@ -142,17 +150,23 @@ def _materialize_plan(
         else {curd.curd_id: curd for curd in source_plan.curds}
     )
 
+    order = derive_order(writer.plan.curds, ids_by_key, source_facts)
+    if order.problems:
+        raise PlannerMaterializationError(
+            "the plan order cannot be derived: " + "; ".join(order.problems)
+        )
     curds = tuple(
         _materialize_curd(
             curd,
             ids_by_key,
+            order.dependencies[ids_by_key[curd.key]],
             artifacts,
             resolved_lineages[curd.key],
             source_curds,
         )
         for curd in writer.plan.curds
     )
-    _validate_scope_ownership(curds)
+    _validate_scope_paths(curds)
     _validate_criteria(curds)
     _validate_retained_curds(curds, source_curds)
     if (
@@ -179,6 +193,9 @@ def _materialize_plan(
             curds=curds,
             context=context,
             parent_plan_ref=parent,
+            dependency_reasons=order.dependency_reasons,
+            exclusions=order.exclusions,
+            unchecked_files=order.unchecked_files,
         )
     )
 
@@ -312,26 +329,31 @@ def _validate_retained_curds(
     curds: tuple[SemanticCurd, ...],
     source_curds: Mapping[str, SemanticCurd],
 ) -> None:
-    semantic_fields = (
-        "outcome",
-        "scope",
-        "inputs",
-        "outputs",
-        "dependencies",
-        "criteria",
-    )
     for curd in curds:
         if curd.lineage.identity_action is not IdentityAction.RETAIN:
             continue
-        source = source_curds[curd.curd_id]
-        if any(
-            getattr(curd, name) != getattr(source, name)
-            for name in semantic_fields
-        ):
+        if _meaning(curd) != _meaning(source_curds[curd.curd_id]):
             raise PlannerMaterializationError(
                 f"retained curd {curd.curd_id!r} changes semantic content; "
                 + "use derive lineage"
             )
+
+
+def _meaning(curd: SemanticCurd) -> tuple[object, ...]:
+    """What a retained curd must keep. The host derives dependencies, and the
+    base moves between revisions, so neither dependencies nor new/existing
+    marks are part of it.
+    """
+    return (
+        curd.outcome,
+        curd.scope,
+        curd.inputs,
+        curd.outputs,
+        curd.criteria,
+        {write.name for write in curd.writes},
+        set(curd.provides),
+        set(curd.needs),
+    )
 
 
 
@@ -339,21 +361,11 @@ def _validate_retained_curds(
 def _materialize_curd(
     writer: SemanticCurdWriterView,
     ids_by_key: Mapping[str, str],
+    dependencies: tuple[str, ...],
     artifacts: Mapping[str, object],
     lineage: IdentityLineage,
     source_curds: Mapping[str, SemanticCurd],
 ) -> SemanticCurd:
-    _require_unique(writer.dependencies, f"curd {writer.key!r} dependencies")
-    if writer.key in writer.dependencies:
-        raise PlannerMaterializationError(
-            f"curd {writer.key!r} must not depend on itself"
-        )
-    try:
-        dependencies = tuple(ids_by_key[key] for key in writer.dependencies)
-    except KeyError as error:
-        raise PlannerMaterializationError(
-            f"curd {writer.key!r} references unknown dependency {error.args[0]!r}"
-        ) from None
     inputs = _resolve_refs(
         writer.input_keys,
         artifacts,
@@ -387,6 +399,9 @@ def _materialize_curd(
         dependencies=dependencies,
         criteria=criteria,
         lineage=lineage,
+        writes=writer.writes,
+        provides=writer.provides,
+        needs=writer.needs,
     )
 
 
@@ -550,7 +565,7 @@ def _resolve_refs(
     return tuple(resolved)
 
 
-def _validate_scope_ownership(curds: tuple[SemanticCurd, ...]) -> None:
+def _validate_scope_paths(curds: tuple[SemanticCurd, ...]) -> None:
     for curd in curds:
         for path in (*curd.scope.paths, *curd.scope.excluded_paths):
             normalized = "/".join(
@@ -568,36 +583,9 @@ def _validate_scope_ownership(curds: tuple[SemanticCurd, ...]) -> None:
                     f"curd {curd.curd_id!r} excludes unowned path {excluded!r}"
                 )
 
-    for index, first in enumerate(curds):
-        for second in curds[index + 1 :]:
-            for left in first.scope.paths:
-                for right in second.scope.paths:
-                    overlap = (
-                        right
-                        if _covers(left, right)
-                        else left
-                        if _covers(right, left)
-                        else None
-                    )
-                    if (
-                        overlap is not None
-                        and _owns(first, overlap)
-                        and _owns(second, overlap)
-                    ):
-                        raise PlannerMaterializationError(
-                            f"scope path {overlap!r} has unresolved ownership between "
-                            + f"{first.curd_id!r} and {second.curd_id!r}"
-                        )
-
 
 def _covers(root: str, path: str) -> bool:
     return root == path or path.startswith(f"{root}/")
-
-
-def _owns(curd: SemanticCurd, path: str) -> bool:
-    return any(_covers(root, path) for root in curd.scope.paths) and not any(
-        _covers(excluded, path) for excluded in curd.scope.excluded_paths
-    )
 
 
 def _validate_criteria(curds: tuple[SemanticCurd, ...]) -> None:

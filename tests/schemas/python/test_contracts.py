@@ -30,6 +30,7 @@ from easy_cheese_schemas.contracts import (
     CriterionResultWriterView,
     CriterionWriterView,
     CurdDisposition,
+    CurdExclusion,
     CurdPlan,
     CurdPlanWriterView,
     CurdResult,
@@ -351,6 +352,9 @@ def test_curd_plan_signed_digest_covers_every_field_but_the_digest() -> None:
             "curds": signed.curds,
             "context": signed.context,
             "parent_plan_ref": signed.parent_plan_ref,
+            "dependency_reasons": signed.dependency_reasons,
+            "exclusions": signed.exclusions,
+            "unchecked_files": signed.unchecked_files,
         }
     )
     revised = CurdPlan.signed(
@@ -437,6 +441,93 @@ def test_landing_layer_errors_every_message_carries_its_own_token() -> None:
         "landing-layer-unknown-curd",
         "landing-layer-order",
     ]
+
+
+def _shared(first: str, second: str) -> CurdPlan:
+    """A plan of four curds. Two of them write one name."""
+    base = plan(*(_curd(name) for name in ("seed", "left", "right", "last")))
+    return CurdPlan.signed(
+        contract_version=base.contract_version,
+        plan_id=base.plan_id,
+        revision=base.revision,
+        objective=base.objective,
+        curds=base.curds,
+        exclusions=(CurdExclusion(first, second, "src/run.py#run"),),
+    )
+
+
+FLAT, DIAMOND = LandingShape.ORTHOGONAL_FLAT, LandingShape.DIAMOND_STACK
+
+
+@pytest.mark.parametrize(
+    ("shape", "layers", "pair"),
+    [
+        (FLAT, [["seed", "left"], ["right", "last"]], ("left", "right")),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]], ("left", "right")),
+        (DIAMOND, [["seed"], ["left"], ["right"], ["last"]], ("right", "left")),
+    ],
+)
+def test_landing_layer_errors_flags_a_name_that_two_separate_prs_write(
+    shape: LandingShape, layers: list[list[str]], pair: tuple[str, str]
+) -> None:
+    first, second = pair
+    assert landing_layer_errors(_shared(*pair), Landing(shape=shape, layers=layers)) == (
+        f"landing-layer-shared-write curds {first!r} and {second!r} both write 'src/run.py#run', "
+        + f"but {shape.value} puts them in pull requests that do not build on each other",
+    )
+
+
+@pytest.mark.parametrize(
+    ("shape", "layers", "pair"),
+    [
+        (FLAT, [["seed", "left"], ["right", "last"]], ("seed", "left")),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]], ("seed", "right")),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]], ("left", "last")),
+        (LandingShape.STACKED_LINEAR, [["seed"], ["left"], ["right", "last"]], ("left", "right")),
+    ],
+)
+def test_landing_layer_errors_accepts_a_name_that_one_stack_can_order(
+    shape: LandingShape, layers: list[list[str]], pair: tuple[str, str]
+) -> None:
+    assert landing_layer_errors(_shared(*pair), Landing(shape=shape, layers=layers)) == ()
+
+
+@pytest.mark.parametrize(
+    ("shape", "layers"),
+    [
+        (FLAT, [["seed", "left"], ["right", "last"]]),
+        (FLAT, [["right", "last"], ["seed", "left"]]),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]]),
+        (DIAMOND, [["seed"], ["left"], ["right"], ["last"]]),
+    ],
+)
+def test_landing_layer_errors_flags_a_dependency_between_separate_prs(
+    shape: LandingShape, layers: list[list[str]]
+) -> None:
+    needs_left = plan(_curd("seed"), _curd("left"), _curd("right", "left"), _curd("last"))
+
+    assert landing_layer_errors(needs_left, Landing(shape=shape, layers=layers)) == (
+        "landing-layer-split-dependency curd 'right' depends on 'left', "
+        + f"but {shape.value} puts them in pull requests that do not build on each other",
+    )
+
+
+@pytest.mark.parametrize(
+    ("shape", "layers"),
+    [
+        (FLAT, [["seed", "left", "right", "last"]]),
+        (DIAMOND, [["seed"], ["left", "right"], ["last"]]),
+        (LandingShape.STACKED_LINEAR, [["seed"], ["left"], ["right"], ["last"]]),
+    ],
+)
+def test_landing_layer_errors_accepts_a_dependency_on_a_pr_below(
+    shape: LandingShape, layers: list[list[str]]
+) -> None:
+    joined = plan(
+        _curd("seed"), _curd("left", "seed"), _curd("right", "seed"), _curd("last", "left", "right")
+    )
+
+    assert landing_layer_errors(joined, Landing(shape=shape, layers=layers)) == ()
 
 
 def test_parse_landing_mapping_reports_every_unknown_key_once() -> None:
@@ -1054,6 +1145,7 @@ def test_agent_writer_view_cannot_supply_host_owned_plan_fields() -> None:
                             check="uv run pytest tests/test_contracts.py",
                         )
                     ],
+                    writes=[],
                 )
             ],
         ),
@@ -1107,7 +1199,9 @@ def test_writer_views_expose_only_agent_authored_fields() -> None:
         "outputs",
         "criteria",
         "input_keys",
-        "dependencies",
+        "writes",
+        "provides",
+        "needs",
     }
     assert set(attrs.fields_dict(ReviewFindingWriterView)) == {
         "severity",

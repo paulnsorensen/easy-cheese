@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import keyword
+import posixpath
 import re
 import sys
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import Enum
 from typing import ClassVar, Protocol, TypeVar, cast
@@ -22,6 +25,7 @@ MAX_CONTEXT_ITEMS = 32
 MAX_SCOPE_PATHS = 64
 MAX_TEXT_LENGTH = 4096
 MAX_CONTEXT_TEXT_LENGTH = 8192
+MAX_ORDER_ITEMS = 4096
 
 _DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
 _VERSION_RE = re.compile(r"(?:0|[1-9][0-9]*)")
@@ -299,6 +303,9 @@ class WriterViewKind(str, Enum):
     DIAGNOSIS_RESULT = "diagnosis_result"
     CURD_RESULT = "curd_result"
 
+class SymbolState(str, Enum):
+    EXISTING = "existing"
+    NEW = "new"
 
 @schema_constraints(minLength=1, maxLength=MAX_TEXT_LENGTH)
 def _bounded_string(
@@ -346,6 +353,43 @@ def _identifier(_instance: object, attribute: _NamedAttribute, value: object) ->
             f"{attribute.name} must be an opaque identifier matching {_ID_RE.pattern}"
         )
 
+
+def _is_python_dotted_name(symbol: str) -> bool:
+    """Whether Python can define ``symbol``. The parser applies NFKC to names."""
+    return unicodedata.normalize("NFKC", symbol) == symbol and all(
+        part.isidentifier() and not keyword.iskeyword(part)
+        for part in symbol.split(".")
+    )
+
+@schema_constraints(minLength=1, maxLength=MAX_TEXT_LENGTH)
+def _symbol_name(
+    instance: object, attribute: _NamedAttribute, value: object
+) -> None:
+    _bounded_string(instance, attribute, value)
+    assert isinstance(value, str)
+    if any(unicodedata.category(character) == "Cc" for character in value):
+        raise ValueError(f"{attribute.name} must not contain a control character")
+    path, separator, symbol = value.partition("#")
+    if (
+        path in {"", ".", ".."}
+        or path.startswith(("/", "../"))
+        or path != posixpath.normpath(path)
+        or path != path.strip()
+        or (separator and (not symbol or symbol != symbol.strip()))
+    ):
+        raise ValueError(
+            f"{attribute.name} must be a repository-relative path, or path#symbol"
+        )
+    if (
+        separator
+        and path.endswith((".py", ".pyi"))
+        and not _is_python_dotted_name(symbol)
+    ):
+        raise ValueError(
+            f"{attribute.name}: the symbol of a Python file must be a dotted name "
+            + "of identifiers, such as Class.method, in NFKC form and without "
+            + "keywords"
+        )
 
 @schema_constraints(pattern=_DIGEST_RE.pattern)
 def _digest(_instance: object, attribute: _NamedAttribute, value: object) -> None:
@@ -758,6 +802,42 @@ class Criterion:
 
 
 @define(frozen=True)
+class SymbolWrite:
+    """One name a curd writes: ``path#symbol``, or a whole file."""
+
+    name: str = field(validator=_symbol_name)
+    state: SymbolState = field(validator=validators.instance_of(SymbolState))
+
+
+@schema_constraints(maxItems=MAX_COLLECTION_ITEMS)
+def _symbol_writes(
+    instance: object, attribute: _NamedAttribute, value: object
+) -> None:
+    _list_of(SymbolWrite)(instance, attribute, value)
+    duplicate = _unique_by("name", cast(tuple[object, ...], value))
+    if duplicate is not None:
+        raise ValueError(f"writes name {duplicate!r} must be unique")
+
+
+@define(frozen=True)
+class DependencyReason:
+    """``curd_id`` depends on ``dependency_id`` because it needs ``name``."""
+
+    curd_id: str = field(validator=_identifier)
+    dependency_id: str = field(validator=_identifier)
+    name: str = field(validator=_symbol_name)
+
+
+@define(frozen=True)
+class CurdExclusion:
+    """Two curds that must not run together because both edit ``name``."""
+
+    curd_id: str = field(validator=_identifier)
+    other_curd_id: str = field(validator=_identifier)
+    name: str = field(validator=_symbol_name)
+
+
+@define(frozen=True)
 class SemanticCurd:
     curd_id: str = field(validator=_identifier)
     outcome: str = field(validator=_bounded_string)
@@ -775,6 +855,19 @@ class SemanticCurd:
         converter=_tuple_sequence, validator=_list_of(Criterion, non_empty=True)
     )
     lineage: IdentityLineage = field(validator=validators.instance_of(IdentityLineage))
+    writes: tuple[SymbolWrite, ...] = field(
+        factory=tuple, converter=_tuple_sequence, validator=_symbol_writes
+    )
+    provides: tuple[str, ...] = field(
+        factory=tuple,
+        converter=_tuple_sequence,
+        validator=_string_list(item_validator=_symbol_name),
+    )
+    needs: tuple[str, ...] = field(
+        factory=tuple,
+        converter=_tuple_sequence,
+        validator=_string_list(item_validator=_symbol_name),
+    )
 
     @lineage.validator  # pyright: ignore[reportUntypedFunctionDecorator, reportUnknownMemberType, reportAttributeAccessIssue]
     def _validate_curd(self, _attribute: _NamedAttribute, _value: object) -> None:  # noqa: V103
@@ -847,13 +940,16 @@ def _validate_plan_curds(
 def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
     """Return landing-layer errors for a plan against the spec's declared layers.
 
-    Reads only declared ``dependencies``, never final-state behavior. Empty
-    ``landing.layers`` means the spec named no layers and yields no errors.
-    Each error starts with one of three tokens: ``landing-layer-unknown-curd``
-    (a layer names a curd the plan lacks), ``landing-layer-missing-curd`` (a
-    plan curd appears in no layer), or ``landing-layer-order`` (a curd depends
-    on a curd in a later layer). ``Landing`` already forbids a curd id in two
-    layers, so the first layer that names an id is the only one.
+    Reads the declared ``dependencies`` and ``exclusions``, never final-state
+    behavior. Empty ``landing.layers`` means the spec named no layers and yields
+    no errors. Each error starts with one of five tokens:
+    ``landing-layer-unknown-curd`` (a layer names a curd the plan lacks),
+    ``landing-layer-missing-curd`` (a plan curd appears in no layer),
+    ``landing-layer-order`` (a curd depends on a curd in a later layer),
+    ``landing-layer-split-dependency`` (a curd depends on a curd in a pull request
+    that its own does not build on), or ``landing-layer-shared-write`` (two curds
+    write one name, but land in such pull requests). ``Landing`` already forbids a
+    curd id in two layers, so the first layer that names an id is the only one.
     """
     if not landing.layers:
         return ()
@@ -867,6 +963,7 @@ def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
                 unknown_errors.append(
                     f"landing-layer-unknown-curd landing.layers names unknown curd {curd_id!r}"
                 )
+    apart = f"but {landing.shape.value} puts them in pull requests that do not build on each other"
     missing_errors: list[str] = []
     order_errors: list[str] = []
     for curd in plan.curds:
@@ -878,12 +975,38 @@ def landing_layer_errors(plan: CurdPlan, landing: Landing) -> tuple[str, ...]:
             continue
         for dependency in curd.dependencies:
             layer_of_dependency = layer_index.get(dependency)
-            if layer_of_dependency is not None and layer_of_dependency > layer_of_curd:
+            if layer_of_dependency is None:
+                continue
+            if _land_apart(landing, layer_of_curd, layer_of_dependency):
+                order_errors.append(
+                    f"landing-layer-split-dependency curd {curd.curd_id!r} depends on "
+                    + f"{dependency!r}, {apart}"
+                )
+            elif layer_of_dependency > layer_of_curd:
                 order_errors.append(
                     f"landing-layer-order curd {curd.curd_id!r} in layer {layer_of_curd + 1} "
                     + f"depends on {dependency!r} in layer {layer_of_dependency + 1}"
                 )
-    return tuple(unknown_errors) + tuple(missing_errors) + tuple(order_errors)
+    shared_errors = [
+        f"landing-layer-shared-write curds {item.curd_id!r} and {item.other_curd_id!r} both "
+        + f"write {item.name!r}, {apart}"
+        for item in plan.exclusions
+        if item.curd_id in layer_index
+        and item.other_curd_id in layer_index
+        and _land_apart(landing, layer_index[item.curd_id], layer_index[item.other_curd_id])
+    ]
+    return (*unknown_errors, *missing_errors, *order_errors, *shared_errors)
+
+
+def _land_apart(landing: Landing, first: int, second: int) -> bool:
+    """Say whether two curds of these layers land in pull requests side by side."""
+    if landing.shape is LandingShape.ORTHOGONAL_FLAT:
+        return first != second
+    if landing.shape is not LandingShape.DIAMOND_STACK:
+        return False
+    # A diamond has one pull request for each curd between its first and last layer.
+    last = len(landing.layers) - 1
+    return 0 < first < last and 0 < second < last
 
 
 @contract("curd-plan")
@@ -907,6 +1030,21 @@ class CurdPlan:
         default=None,
         validator=validators.optional(validators.instance_of(SourcePlanRef)),
     )
+    dependency_reasons: tuple[DependencyReason, ...] = field(
+        factory=tuple,
+        converter=_tuple_sequence,
+        validator=_list_of(DependencyReason, limit=MAX_ORDER_ITEMS),
+    )
+    exclusions: tuple[CurdExclusion, ...] = field(
+        factory=tuple,
+        converter=_tuple_sequence,
+        validator=_list_of(CurdExclusion, limit=MAX_ORDER_ITEMS),
+    )
+    unchecked_files: tuple[str, ...] = field(
+        factory=tuple,
+        converter=_tuple_sequence,
+        validator=_string_list(path=True, limit=MAX_ORDER_ITEMS),
+    )
 
     @parent_plan_ref.validator  # pyright: ignore[reportUntypedFunctionDecorator, reportUnknownMemberType, reportAttributeAccessIssue, reportOptionalMemberAccess]
     def _validate_parent(self, _attribute: _NamedAttribute, _value: object) -> None:  # noqa: V103
@@ -917,7 +1055,19 @@ class CurdPlan:
             raise ValueError("parent_plan_ref must identify a different plan")
 
     def __attrs_post_init__(self) -> None:
-        """Reject a plan whose digest does not cover its own content."""
+        """Reject order facts that name no curd, and a digest that does not cover them."""
+        dependencies = {curd.curd_id: curd.dependencies for curd in self.curds}
+        for reason in self.dependency_reasons:
+            if reason.dependency_id not in dependencies.get(reason.curd_id, ()):
+                raise ValueError(
+                    f"dependency reason {reason.name!r} names no declared dependency"
+                )
+        for exclusion in self.exclusions:
+            pair = {exclusion.curd_id, exclusion.other_curd_id}
+            if len(pair) != 2 or not pair <= dependencies.keys():
+                raise ValueError(
+                    f"exclusion {exclusion.name!r} must name two different plan curds"
+                )
         expected = _curd_plan_digest(self)
         if self.digest != expected:
             raise ValueError(
@@ -935,6 +1085,9 @@ class CurdPlan:
         curds: tuple[SemanticCurd, ...],
         context: BoundedContext | None = None,
         parent_plan_ref: SourcePlanRef | None = None,
+        dependency_reasons: tuple[DependencyReason, ...] = (),
+        exclusions: tuple[CurdExclusion, ...] = (),
+        unchecked_files: tuple[str, ...] = (),
     ) -> CurdPlan:
         """Build a plan whose digest is derived from the content it signs."""
         digest = canonical_digest(
@@ -946,6 +1099,9 @@ class CurdPlan:
                 curds=curds,
                 context=context,
                 parent_plan_ref=parent_plan_ref,
+                dependency_reasons=dependency_reasons,
+                exclusions=exclusions,
+                unchecked_files=unchecked_files,
             )
         )
         return cls(
@@ -957,6 +1113,9 @@ class CurdPlan:
             curds=curds,
             context=context,
             parent_plan_ref=parent_plan_ref,
+            dependency_reasons=dependency_reasons,
+            exclusions=exclusions,
+            unchecked_files=unchecked_files,
         )
 
 
@@ -969,6 +1128,9 @@ def _curd_plan_unsigned(
     curds: tuple[SemanticCurd, ...],
     context: BoundedContext | None,
     parent_plan_ref: SourcePlanRef | None,
+    dependency_reasons: tuple[DependencyReason, ...],
+    exclusions: tuple[CurdExclusion, ...],
+    unchecked_files: tuple[str, ...],
 ) -> dict[str, object]:
     """Return the digest-covered projection of a plan: every field but ``digest``."""
     return {
@@ -979,6 +1141,9 @@ def _curd_plan_unsigned(
         "curds": curds,
         "context": context,
         "parent_plan_ref": parent_plan_ref,
+        "dependency_reasons": dependency_reasons,
+        "exclusions": exclusions,
+        "unchecked_files": unchecked_files,
     }
 
 
@@ -992,6 +1157,9 @@ def _curd_plan_digest(plan: CurdPlan) -> str:
             curds=plan.curds,
             context=plan.context,
             parent_plan_ref=plan.parent_plan_ref,
+            dependency_reasons=plan.dependency_reasons,
+            exclusions=plan.exclusions,
+            unchecked_files=plan.unchecked_files,
         )
     )
 
@@ -2064,10 +2232,20 @@ class SemanticCurdWriterView:
         converter=_tuple_sequence,
         validator=_list_of(CriterionWriterView, non_empty=True),
     )
-    input_keys: tuple[str, ...] = field(
-        factory=tuple, converter=_tuple_sequence, validator=_identifier_list()
+    writes: tuple[SymbolWrite, ...] = field(
+        converter=_tuple_sequence, validator=_symbol_writes
     )
-    dependencies: tuple[str, ...] = field(
+    provides: tuple[str, ...] = field(
+        factory=tuple,
+        converter=_tuple_sequence,
+        validator=_string_list(item_validator=_symbol_name),
+    )
+    needs: tuple[str, ...] = field(
+        factory=tuple,
+        converter=_tuple_sequence,
+        validator=_string_list(item_validator=_symbol_name),
+    )
+    input_keys: tuple[str, ...] = field(
         factory=tuple, converter=_tuple_sequence, validator=_identifier_list()
     )
 

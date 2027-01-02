@@ -18,11 +18,11 @@ running a whole curd through one write-capable worker.
 - Every age pass uses an independent reviewer.
 - Harvest and plate remain parent-orchestrator responsibilities.[^1]
 
-Each curd runs Cook, then independent Age review in its isolated worktree.
+Each curd runs Cook with its Press loop, then independent Age review.
+With `curd_checkouts`, a curd works in its own worktree until its merge. Without it, the curds share one checkout and run one at a time.
 Confirmed diagnosis permits Cure, followed by another Age review.
-A curd does not run Press while sibling curds remain incomplete.
-The post-merge scope starts with Press, then Age.
-Each post-merge Cure runs Press before the next Age review.[^2]
+A curd starts as soon as its dependencies are merged and no curd that excludes it is active ([ready dispatch](../adr/ready-dispatch-001.md)).
+The post-merge scope starts with one integrated acceptance check, then Age. No global Press runs.[^2]
 
 The progress-aware state machine stops on clean coverage, stalled debt, invalid evidence, or a new gate failure.
 Only complete curd coverage and a clean post-merge scope permit `next: done`.[^5]
@@ -49,7 +49,7 @@ After dispatch, it records the completed worker observation before publishing th
 Resume reuses only a completed observation with matching scope, round, selection, and request identity.
 A prepared intent without that observation blocks as outcome-unknown.
 It never claims that selected findings were applied.
-Post-merge Press still runs after replay.[^7]
+The post-merge acceptance check still runs after replay.[^7]
 
 Automatic selection includes blocker, high, medium, and contained-low findings.
 `ReviewDebt` counts them in the `blocker`, `high`, `medium`, and `contained_low` fields; `easy-cheese-schemas` 4.0.0 renamed the `critical` field to `blocker`.
@@ -72,11 +72,11 @@ the user makes up front.
 Related decision: [progressive agent resolution](../adr/agent-resolution.md).
 
 [^1]: skills/cook/SKILL.md § Fan pathway (moved from skills/ultracook/SKILL.md in PR #316; the old skill retired to a redirect stub in PR #317)
-[^2]: skills/cook/references/fan-pathway.md:56-120; src/easy_cheese/shared/fanout/run_fan.py:531-726.
-[^5]: src/easy_cheese/shared/fanout/run_fan.py:185-212,842-1011.
+[^2]: skills/cook/references/fan-pathway.md § Phase-chain topology; src/easy_cheese/shared/fanout/run_fan.py:_Coordinator,_press_curd,_bootstrap_postmerge_gate.
+[^5]: src/easy_cheese/shared/fanout/run_fan.py:_drive_scope,_run_postmerge,_next_step.
 [^6]: src/easy_cheese/shared/advisory_lock.py; src/easy_cheese/shared/fanout/remediation_store.py:run_lock; src/easy_cheese/skills/cook/preparation/fan_execute.py:execute_fan; src/easy_cheese/shared/fanout/run_fan.py:run_fan_locked.
-[^7]: src/easy_cheese/shared/fanout/run_fan.py:348-452,597-683.
+[^7]: src/easy_cheese/shared/fanout/run_fan.py:_cure_intent,_completed_cure_intent,_cure_once,_bootstrap_postmerge_gate.
 [^8]: src/easy_cheese/shared/fanout/remediation.py:95-144; src/easy_cheese_schemas/contracts.py:FixCostNow.
 [^9]: src/easy_cheese/skills/cook/preparation/fan_execute.py:_execute_fan_locked; tests/python/test_cook_execution.py:test_press_resume_requires_manifest_refs.
 
-_Source: PR #316 ownership and PRs #701–#708 remediation cure · Updated: 2026-11-15 (severity word `blocker`, ingest hash 4ff8c4581c96fd93) · Supersedes: the `critical` severity word; per-curd Press and legacy manifest authority in the 2026-07-24 description_
+_Source: PR #316 ownership, PRs #701–#708 remediation cure, and [acceptance-demonstration-press-fold-001](../adr/acceptance-demonstration-press-fold-001.md) · Updated: 2027-01-02 · Supersedes: the global post-merge Press; the `critical` severity word; legacy manifest authority in the 2026-07-24 description_

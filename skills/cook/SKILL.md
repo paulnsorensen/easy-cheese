@@ -56,7 +56,7 @@ Flags:
 - `--open-pr` is accepted and the default.
 - `--resume <slug>` resumes a typed fan handoff and its referenced artifacts.
 - `--result <path>` runs a ready Mold result.
-- `--spec <spec-path>` names the selected Mold spec. A plan whose `dependencies` cross `landing.layers` is refused before coder dispatch.
+- `--spec <spec-path>` names the selected Mold spec. A plan that does not fit its `landing.layers` is refused before coder dispatch.
 
 Optional context payload:
 
@@ -113,9 +113,10 @@ When a trigger fires or an ambiguity check fails, change no file: name the trigg
 
 ## Fan pathway
 
-Plan for the stated host. Start up to four ready curds in one message, one worktree each.
-Keep overflow in the same wave. Wait for every result and harvest every pass before the next wave.
-Without parallel agents or separate worktrees, run sequentially in plan order and say why.
+Start all ready curds in one message, at most four, one worktree each.
+As each ends, merge it (compare, combine, check, merge) and start what is ready.
+On a third refusal, ask the user.
+If the host cannot see one agent end, run waves; if it runs one, keep the start order. Say why once.
 Read [the pathway](references/fan-pathway.md).
 
 **Fast path.** Use the single-coder path for one low- or medium-blast-radius curd.
@@ -123,11 +124,11 @@ Read [the pathway](references/fan-pathway.md).
 **Curded.** Require a bound `spec_ref`, `planner_result_ref`, `plan_ref`, and exact `MoldCookCoverage` from a ready Mold finalization. The host validates them before `execute_bound_plan` dispatches any writer.
 Run `cook(CurdPlan) → reviewer(age)` with confirmed diagnosis and `CureDiagnosisBinding` through the fan state machine until clean, stalled, or blocked.
 Each curd's Cook loop runs its own Press loop.
-The barrier runs Cook's integrated acceptance check on the merged tip.
+Then run the integrated acceptance check on the merged tip.
 No global post-merge Press runs.
 Incomplete fan work never emits `next: press`; stalls route to Mold remediation planning.
 
-**Un-curded.** Use one coder. For big work, announce "12 ACs -> 5 curds, 2 waves, up to 25 agent dispatches." and start. Ask only with `--safe`.
+**Un-curded.** Use one coder. For big work, announce "12 ACs -> 5 curds, 4 at a time, up to 25 agent dispatches." and start. Ask only with `--safe`.
 
 Clean up with `python3 skills/cook/scripts/cook.pyz worktree teardown`.
 

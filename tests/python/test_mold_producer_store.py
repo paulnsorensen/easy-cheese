@@ -125,6 +125,7 @@ def test_malformed_planner_mapping_names_the_failing_path() -> None:
                         paths=["src/core.py"]
                     ),
                     outputs=["A consumer-valid handoff"],
+                    writes=[],
                     criteria=[
                         cast(Callable[..., CriterionWriterView], CriterionWriterView)(
                             description="The handoff is consumer-valid",
@@ -140,6 +141,7 @@ def test_malformed_planner_mapping_names_the_failing_path() -> None:
         _ = normalize_planner_result(
             request,
             writer,
+            base_checkout=str(Path(__file__).resolve().parents[2]),
             plan_id="plan-1",
             curd_ids={"core": "curd-1"},
             artifacts={"spec": {"artifact_id": "spec-1"}},

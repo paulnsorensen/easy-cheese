@@ -12,7 +12,7 @@ Render the branch selected by the sizing digest's `mode`:
 
 **Decomposable specs (`decomposable: true`, `candidate_curds ≥ 2`, `mode: parallel`):**
 
-- **Run the full pipeline (parallel fan-out when disjoint, else linear)** *(recommended)* — Cook uses plan curds to select parallel or linear execution; `/plate` publishes the selected ordinary or stacked layout.
+- **Run the full pipeline** *(recommended)* — Cook runs curds together when neither the dependencies nor the exclusions keep them apart; `/plate` publishes the selected ordinary or stacked layout.
 - **Implement one phase at a time** — use `--safe`.
 - **Stop** — dispatch none; leave the spec for later.
 

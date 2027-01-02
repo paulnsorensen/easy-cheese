@@ -16,7 +16,7 @@ from easy_cheese.shared import workflow
 from easy_cheese.shared.artifacts import resolve_verified_bytes
 from easy_cheese.shared.wheypoint.canonical import digest_bytes
 from easy_cheese.shared.fanout.mode import select_mode
-from easy_cheese.shared.mold_cook_handoff import validate_bound_execution
+from easy_cheese.shared.mold_cook_handoff import bound_landing_layers, validate_bound_execution
 from easy_cheese.shared.remediation_artifacts import (
     REMEDIATION_STATE_ROLE,
     build_artifact_ref,
@@ -59,8 +59,9 @@ def execute_bound_plan(
 ) -> CookExecutionOutcome:
     """Execute the selected, validated plan without a handoff envelope.
 
-    Pass ``curd_checkouts`` to give each curd its own checkout and to run the ready
-    curds of a wave at the same time. It always selects the fan path.
+    Pass ``curd_checkouts`` to give each curd its own checkout and to run every
+    ready curd at the same time, up to four. It always selects the fan path, and it
+    requires ``dispatch_acceptance``.
     """
     resolved_artifact_root = Path(artifact_root).resolve()
     plan = validate_bound_execution(
@@ -118,6 +119,7 @@ def execute_bound_plan(
             non_behavior_curds=non_behavior_curds,
             results=reusable,
             curd_checkouts=curd_checkouts,
+            layers=bound_landing_layers(spec_ref, resolved_artifact_root),
         )
         execution_results: workflow.ExecutionResults = ((), fan_outcome.results)
         remediation_state_refs = tuple(
@@ -172,6 +174,8 @@ def execute_bound_plan(
         remediation_request_ref=fan_outcome.remediation_request_ref if fan_outcome else None,
         execution_result_refs=result_refs,
         scope_summaries=fan_outcome.scope_summaries if fan_outcome else {},
+        reworks=fan_outcome.reworks if fan_outcome else (),
+        user_questions=fan_outcome.user_questions if fan_outcome else (),
     )
     outcome_ref = persist_value(
         resolved_artifact_root,
@@ -233,6 +237,8 @@ def _outcome_payload(outcome: CookExecutionOutcome) -> dict[str, object]:
             }
             for scope_id, summary in outcome.scope_summaries.items()
         },
+        "reworks": outcome.reworks,
+        "user_questions": outcome.user_questions,
     }
 
 

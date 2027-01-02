@@ -129,8 +129,10 @@ type SemanticCurdWriterView {
   scope BoundedScope
   outputs tuple[str, ...]
   criteria tuple[CriterionWriterView, ...]
+  writes tuple[SymbolWrite, ...]
+  provides? tuple[str, ...] = ()
+  needs? tuple[str, ...] = ()
   input_keys? tuple[str, ...] = ()
-  dependencies? tuple[str, ...] = ()
 }
 
 type SourceLocationWriterView {
@@ -139,6 +141,11 @@ type SourceLocationWriterView {
   end_line int
   start_column? int | None = None
   end_column? int | None = None
+}
+
+type SymbolWrite {
+  name str
+  state SymbolState
 }
 
 enum CriterionDisposition = "passed" | "failed" | "blocked" | "skipped"
@@ -158,6 +165,8 @@ enum ReviewDimension = "correctness" | "security" | "encapsulation" | "spec" | "
 enum ReviewDisposition = "clean" | "findings" | "blocked" | "invalid" | "executor_failure"
 
 enum ReviewSeverity = "blocker" | "high" | "medium" | "low"
+
+enum SymbolState = "existing" | "new"
 
 enum UncertaintyScope = "omitted_work" | "emitted_work" | "dependency" | "shared_constraint"
 

@@ -70,7 +70,9 @@ def curd_view(
         scope=BoundedScope(paths=[path]),
         input_keys=["source"],
         outputs=[f"A verified {key} artifact"],
-        dependencies=dependencies,
+        writes=[],
+        provides=[path],
+        needs=[f"src/{dependency}.py" for dependency in dependencies],
         criteria=[
             CriterionWriterView(
                 description=f"The {key} artifact is verified",
@@ -111,6 +113,7 @@ def two_curd_plan(root: Path, *, dependency_order: bool = False) -> CurdPlan:
             ),
         ),
         artifacts={"source": source_artifact(root)},
+        repository_root=Path(__file__).resolve().parents[2],
     )
     assert result.plan is not None
     return result.plan

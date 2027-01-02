@@ -56,6 +56,13 @@ def _planner_brief(argv: list[str]) -> int:
     return main(argv)
 
 
+@bundle_command("plan-view")
+def _plan_view(argv: list[str]) -> int:
+    from easy_cheese.skills.mold.plan_view import main
+
+    return main(argv)
+
+
 @bundle_command("review")
 def _review(argv: list[str]) -> int:
     from easy_cheese.skills.mold.review import close_main, poll_main, publish_main, serve_main
@@ -119,6 +126,9 @@ COMMANDS = (
     derive_command(
         _planner_brief,
         "Emit the planner writer contract and request-bound examples",
+    ),
+    derive_command(
+        _plan_view, "Print a normalized plan with its reasons before the Cook choice"
     ),
     derive_command(
         _curd_count, "Count candidate curds in a spec and recommend the next skill"

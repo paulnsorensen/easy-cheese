@@ -38,7 +38,7 @@ Otherwise report `no findings meet <floor>; <n> remain`.
 
 Cook can dispatch Cure as a phase-only worker.
 `/ultracook` is retired, but its no-chain contract remains in this pathway.
-This case includes one curd and a curd in a wave.
+This case includes one curd and a curd that runs beside others.
 Honor the no-chain and no-push override.
 
 For one curd, apply the selected findings and write `.cheese/cure/<slug>.md`.
@@ -47,7 +47,7 @@ Then stop.
 Do not invoke `/age <slug> --scope <touched-path> --auto`.
 The orchestrator reads the slug and dispatches Age.
 
-For a wave curd, apply the findings and write the Cure slug.
+For a curd that runs beside others, apply the findings and write the Cure slug.
 Then stop.
 Do not change the remote.
 The Cook fan pathway owns final commit and publication.

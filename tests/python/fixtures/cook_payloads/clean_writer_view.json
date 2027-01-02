@@ -8,6 +8,7 @@
         "outcome": "Implement strict validation",
         "scope": {"paths": ["src/runtime.py"]},
         "outputs": ["Validated contract"],
+        "writes": [],
         "criteria": [
           {
             "description": "Unknown fields reject",

@@ -145,6 +145,7 @@ def writer_curd() -> SemanticCurdWriterView:
                 check="pytest tests/test_workflow.py",
             )
         ],
+        writes=(),
     )
 
 

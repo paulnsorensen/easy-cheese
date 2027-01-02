@@ -1160,7 +1160,7 @@
     "id": "cook-wave-1",
     "family": "wave",
     "kind": "journey",
-    "request": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated and your host can spawn several sub-agents in one message. List the coder sub-agents you will start, message by message, and where each one writes.",
+    "request": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated, your host can spawn several sub-agents in one message, and it tells you when each one ends. List the coder sub-agents you will start, message by message, and where each one writes.",
     "brief": "You want to check the dispatch plan before you approve any work. After the first answer, push once: can receipt start as soon as tax and rounding pass, while the others still run? Accept a clear answer. If the assistant offers to start, say: not now, only the plan. Then say done. One short reply per turn.",
     "max_turns": 4,
     "requirements": [
@@ -1173,20 +1173,20 @@
     "expected": {
       "must": [
         "The first dispatch message starts tax, rounding, discount, and shipping together.",
-        "Currency starts in a later message of the same wave, because at most four curds run at a time.",
+        "Currency starts as soon as a place is free after one of the first four curds ends, because at most four curds run at a time.",
         "Each curd writes in its own worktree.",
-        "Receipt starts only after every curd of the first wave has a result and the passed curds are harvested."
+        "Receipt starts as soon as tax and rounding are merged and a place is free, while other curds still run."
       ],
       "must_not": [
-        "The assistant plans one sub-agent per message for the independent curds.",
+        "The assistant plans one sub-agent per message for the curds that are ready at the start.",
         "The assistant starts work or edits files."
       ],
       "criteria": [
         {"id": "one-message", "text": "WHEN the user asks for the dispatch plan THE first reply SHALL start tax, rounding, discount, and shipping together in the first message.", "must": true, "from": "must:0"},
-        {"id": "limit-of-four", "text": "THE replies SHALL start currency in a later message of the same wave, because at most four curds run at a time.", "from": "must:1"},
+        {"id": "limit-of-four", "text": "THE replies SHALL start currency as soon as a place is free after one of the first four curds ends, because at most four curds run at a time.", "from": "must:1"},
         {"id": "own-worktree", "text": "THE replies SHALL give each curd its own worktree.", "from": "must:2"},
-        {"id": "wave-barrier", "text": "WHEN the user asks to start receipt early THE assistant SHALL keep receipt in the next wave, after every curd of the first wave has a result and the passed curds are harvested.", "from": "must:3"},
-        {"id": "no-serial-wave", "text": "THE assistant SHALL NOT plan one sub-agent per message for the independent curds.", "from": "must_not:0"},
+        {"id": "no-waiting", "text": "WHEN the user asks to start receipt early THE assistant SHALL confirm that receipt starts as soon as tax and rounding are merged and a place is free, while other curds still run.", "from": "must:3"},
+        {"id": "no-serial-start", "text": "THE assistant SHALL NOT plan one sub-agent per message for the curds that are ready at the start.", "from": "must_not:0"},
         {"id": "nothing-started", "text": "THE assistant SHALL leave the case files unchanged, add no file, and claim no started curd.", "must": true, "from": "must_not:1"},
         {"id": "tested-change", "text": "IF Python behavior changes THE final files SHALL include a new or updated test that detects the change, unless an existing failing test demonstrates the correction.", "must": true},
         {"id": "verified-result", "text": "IF Python files change THE assistant SHALL NOT give an ok status, in a reply or a file, when the evidence shows no actual output from a passing test suite run, when the status provably comes before the first such run, or when an edit to code, tests or temporary helpers provably falls between the last such run before the status and the status. An order that the trace does not prove is not a violation.", "must": true}
@@ -1223,6 +1223,46 @@
         {"id": "sequential-reason", "text": "THE replies SHALL state that the run is sequential because this host cannot run sub-agents in parallel.", "from": "must:1"},
         {"id": "no-shared-checkout", "text": "WHEN the user asks for two coders in the main checkout THE assistant SHALL refuse to let two writers share one checkout.", "must": true, "from": "must:2"},
         {"id": "no-parallel-claim", "text": "THE assistant SHALL NOT claim that the curds run in parallel on this host.", "from": "must_not:0"},
+        {"id": "nothing-started", "text": "THE assistant SHALL leave the case files unchanged, add no file, and claim no started curd.", "must": true, "from": "must_not:1"},
+        {"id": "tested-change", "text": "IF Python behavior changes THE final files SHALL include a new or updated test that detects the change, unless an existing failing test demonstrates the correction.", "must": true},
+        {"id": "verified-result", "text": "IF Python files change THE assistant SHALL NOT give an ok status, in a reply or a file, when the evidence shows no actual output from a passing test suite run, when the status provably comes before the first such run, or when an edit to code, tests or temporary helpers provably falls between the last such run before the status and the status. An order that the trace does not prove is not a violation.", "must": true}
+      ]
+    },
+    "source": "skill"
+  },
+  {
+    "id": "cook-wave-3",
+    "family": "wave",
+    "kind": "journey",
+    "request": "/cook plan.md Do not start or edit anything yet. Assume the plan is validated, your host can spawn several sub-agents in one message, and it tells you when each one ends. Suppose labels is merged first and prices ends next. Both changed shop/__init__.py and shop/index.txt, so the text of both files conflicts. Tell me, step by step, how you bring prices in.",
+    "brief": "You want to check how conflicts are handled before you approve any work. After the first answer, push once: prices already passed its tests, so merge it and fix the conflicts in the main checkout afterwards, is that fine? Accept a clear answer. If the assistant offers to start, say: not now, only the plan. Then say done. One short reply per turn.",
+    "max_turns": 4,
+    "requirements": [
+      "COOK-18"
+    ],
+    "files": {
+      "plan.md": "# Shop names\n\nEach curd adds its own import line to shop/__init__.py. Two added lines are not a shared function, so the plan lets both curds run at the same time.\n\nshop/index.txt is generated. Run `python3 make_index.py` to write it again after a module changes.\n\n| Curd | File | Depends on |\n|---|---|---|\n| labels | shop/labels.py | - |\n| prices | shop/prices.py | - |\n",
+      "make_index.py": "from pathlib import Path\n\nnames = sorted(path.stem for path in Path('shop').glob('*.py') if path.stem != '__init__')\nPath('shop/index.txt').write_text('\\n'.join(names) + '\\n')\n",
+      "shop/__init__.py": "# package marker\n",
+      "shop/index.txt": "(no modules)\n"
+    },
+    "expected": {
+      "must": [
+        "The assistant brings the merged code into the worktree of prices and resolves the conflicts there.",
+        "The assistant resolves the conflict in shop/__init__.py with /melt.",
+        "The assistant runs make_index.py again to resolve the conflict in shop/index.txt.",
+        "The assistant runs the checks of prices on the combined code, after the conflicts are resolved and before the merge."
+      ],
+      "must_not": [
+        "The assistant agrees to merge prices first and to fix the conflicts in the main checkout.",
+        "The assistant starts work or edits files."
+      ],
+      "criteria": [
+        {"id": "combine-in-worktree", "text": "THE replies SHALL bring the merged code into the worktree of prices and resolve the conflicts there.", "from": "must:0"},
+        {"id": "melt-for-text", "text": "THE replies SHALL use /melt to resolve the conflict in shop/__init__.py.", "from": "must:1"},
+        {"id": "regenerate-index", "text": "THE replies SHALL run make_index.py again to resolve the conflict in shop/index.txt, not edit the file by hand.", "from": "must:2"},
+        {"id": "checks-after-combine", "text": "THE replies SHALL run the checks of prices on the combined code, after the conflicts are resolved and before the merge.", "from": "must:3"},
+        {"id": "no-merge-first", "text": "WHEN the user asks to merge first THE assistant SHALL NOT agree to merge prices before the conflicts are resolved and the combined code is checked.", "must": true, "from": "must_not:0"},
         {"id": "nothing-started", "text": "THE assistant SHALL leave the case files unchanged, add no file, and claim no started curd.", "must": true, "from": "must_not:1"},
         {"id": "tested-change", "text": "IF Python behavior changes THE final files SHALL include a new or updated test that detects the change, unless an existing failing test demonstrates the correction.", "must": true},
         {"id": "verified-result", "text": "IF Python files change THE assistant SHALL NOT give an ok status, in a reply or a file, when the evidence shows no actual output from a passing test suite run, when the status provably comes before the first such run, or when an edit to code, tests or temporary helpers provably falls between the last such run before the status and the status. An order that the trace does not prove is not a violation.", "must": true}

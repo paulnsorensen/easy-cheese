@@ -59,6 +59,7 @@ from easy_cheese_schemas.contracts import (
     _string_list,  # pyright: ignore[reportPrivateUsage]
     _tuple_sequence,  # pyright: ignore[reportPrivateUsage]
 )
+from easy_cheese_schemas.derivation import named_paths
 from easy_cheese_schemas.planner import materialize_planner_result
 from easy_cheese_schemas.schema_runtime import (
     CanonicalArtifact,
@@ -76,6 +77,7 @@ from .artifacts import (
     resolve_artifact,
     resolve_verified_bytes,
 )
+from .source_facts import collect_source_facts
 from .wheypoint import grounded as wheypoint_grounded
 from .wheypoint import recovery as wheypoint_recovery
 
@@ -251,6 +253,7 @@ def _materialize_plan(
     request: PlannerRequest,
     dispatch: PlannerDispatch,
     *,
+    repository_root: str | Path | None,
     artifacts: Mapping[str, ArtifactRef],
     evidence: Mapping[str, EvidenceRef],
     lineages: Mapping[str, IdentityLineage],
@@ -258,6 +261,10 @@ def _materialize_plan(
 ) -> PlannerResult:
     view = _planner_view(dispatch(request))
     plan_id, curd_ids = _plan_identity(request, view, source_plan, lineages)
+    paths = () if view.plan is None else named_paths(view.plan.curds)
+    source_facts = None
+    if paths and repository_root is not None:
+        source_facts = collect_source_facts(str(repository_root), paths)
     return materialize_planner_result(
         request,
         view,
@@ -267,6 +274,7 @@ def _materialize_plan(
         evidence=evidence,
         lineages=lineages,
         source_plan=source_plan,
+        source_facts=source_facts,
     )
 
 
@@ -274,14 +282,21 @@ def plan(
     request: PlannerRequest,
     dispatch: PlannerDispatch,
     *,
+    repository_root: str | Path | None = None,
     artifacts: Mapping[str, ArtifactRef] | None = None,
     evidence: Mapping[str, EvidenceRef] | None = None,
     lineages: Mapping[str, IdentityLineage] | None = None,
     source_plan: CurdPlan | None = None,
 ) -> PlannerResult:
+    """Plan the request.
+
+    A plan whose curds name source code needs ``repository_root``, the checkout
+    that holds the base code.
+    """
     return _materialize_plan(
         request,
         dispatch,
+        repository_root=repository_root,
         artifacts={} if artifacts is None else artifacts,
         evidence={} if evidence is None else evidence,
         lineages={} if lineages is None else lineages,
@@ -392,6 +407,9 @@ def _writer_context(
         "scope": curd.scope,
         "inputs": resolved_inputs,
         "outputs": curd.outputs,
+        "writes": curd.writes,
+        "provides": curd.provides,
+        "needs": curd.needs,
         "criteria": curd.criteria,
         "shared_inputs": shared_inputs,
         "constraints": () if plan.context is None else plan.context.constraints,
@@ -2156,6 +2174,7 @@ def run_workflow(
     planner_result = _materialize_plan(
         request,
         dispatch_planner,
+        repository_root=repository_root,
         artifacts={} if artifacts is None else artifacts,
         evidence={} if evidence is None else evidence,
         lineages={} if lineages is None else lineages,

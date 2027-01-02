@@ -572,6 +572,9 @@ def _convert_curd(where: str, item: object) -> dict[str, object]:
         },
         "inputs": [],
         "outputs": _str_list(where, curd, "outputs"),
+        "writes": [],
+        "provides": [],
+        "needs": [],
         "dependencies": [],
         "criteria": [
             _convert_criterion(f"{where}.criteria[{index - 1}]", index, criterion)
@@ -596,7 +599,7 @@ def _convert_curd_plan_v0_9(payload: Mapping[str, object]) -> dict[str, object]:
     unsigned = {
         "contract_version": {
             "schema_uri": CURD_PLAN_SCHEMA_URI,
-            "major": "1",
+            "major": "2",
             "minor": "0",
         },
         "plan_id": _required("curd-plan", payload, "plan_id", str),
@@ -605,6 +608,9 @@ def _convert_curd_plan_v0_9(payload: Mapping[str, object]) -> dict[str, object]:
         "curds": curds,
         "context": None,
         "parent_plan_ref": None,
+        "dependency_reasons": [],
+        "exclusions": [],
+        "unchecked_files": [],
     }
     from easy_cheese_schemas.contracts import canonical_digest
 

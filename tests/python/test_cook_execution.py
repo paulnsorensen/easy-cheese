@@ -65,6 +65,8 @@ from easy_cheese_schemas.contracts import (
     ReviewResultWriterView,
     RemediationScopeKey,
     SemanticCurd,
+    SymbolState,
+    SymbolWrite,
     UncertaintyScope,
 )
 from easy_cheese_schemas.mold_cook import MoldCookCoverage
@@ -733,7 +735,16 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
         filename="result.txt", media_type="text/plain",
     )
     evidence = EvidenceRef(evidence_id="result.txt", kind=EvidenceKind.SOURCE, artifact=result_artifact)
-    fixture = _full_fixture(tmp_path / "postmerge-cure", coverage_ids=("root", "leaf"), partial=False)
+    root = attrs.evolve(
+        _curd("root"),
+        writes=(SymbolWrite("src/root.py#run", SymbolState.NEW),),
+        provides=("src/root.py#run",),
+    )
+    leaf = attrs.evolve(_curd("leaf", dependencies=("root",)), needs=("src/root.py#run",))
+    fixture = _full_fixture(
+        tmp_path / "postmerge-cure", coverage_ids=("root", "leaf"), partial=False,
+        curds=(root, leaf),
+    )
     writer_calls: list[Mapping[str, object]] = []
     review_calls = [0]
     review_subjects: list[ArtifactRef] = []
@@ -756,6 +767,8 @@ def test_execute_bound_fan_plan_runs_postmerge_cure_writer(tmp_path: Path) -> No
     assert review_subjects[3].artifact_id == "cook-plan/revision/1/postmerge-result/subject"
     assert review_subjects[3] != review_subjects[2]
     assert "confirmed_diagnosis" in writer_calls[-1]
+    # No curd waits for the aggregate Cure, so it gets no names.
+    assert [writer_calls[-1][key] for key in ("writes", "provides", "needs")] == [(), (), ()]
 
 
 def test_postmerge_writer_budget_checkpoint_preserves_blocked_result(
@@ -1004,6 +1017,47 @@ def _passing_acceptance(evidence: EvidenceRef) -> AcceptanceChecker:
         return AcceptanceCheckResult(True, "baseline-1", evidence=(evidence,))
 
     return acceptance
+
+
+def test_curd_checkouts_require_an_acceptance_check(tmp_path: Path) -> None:
+    """A merge runs the checks of the curd, so Cook must not start without them."""
+    fixture = _full_fixture(tmp_path / "run", partial=False)
+    called: list[str] = []
+
+    class Checkouts:
+        def open(self, curd: SemanticCurd) -> Path:
+            called.append(curd.curd_id)
+            return tmp_path
+
+        def restart(self, curd: SemanticCurd) -> Path:
+            return self.open(curd)
+
+        def combine(self, curd: SemanticCurd, checkout: Path) -> None:
+            called.append(f"{curd.curd_id} {checkout}")
+
+        def integrate(self, curd: SemanticCurd, checkout: Path) -> None:
+            called.append(f"{curd.curd_id} {checkout}")
+
+    def writer(_context: Mapping[str, object]) -> CurdResultWriterView:
+        called.append("writer")
+        raise AssertionError
+
+    with pytest.raises(ContractValidationError, match="requires dispatch_acceptance"):
+        _ = execute_bound_plan(
+            request_id="cook-request",
+            spec_ref=fixture["spec_ref"],
+            planner_result_ref=fixture["planner_ref"],
+            plan_ref=fixture["plan_ref"],
+            coverage=fixture["coverage"],
+            artifact_root=tmp_path / "run",
+            repository_root=tmp_path,
+            dispatch_writer=writer,
+            dispatch_review=_review,
+            dispatch_diagnosis=_diagnosis,
+            dispatch_press=_green_press,
+            curd_checkouts=Checkouts(),
+        )
+    assert called == []
 
 
 def test_execute_bound_plan_resumes_from_persisted_results(
