@@ -74,7 +74,8 @@ def next_ready(
     it still holds its dependents and the curds that it excludes.
     ``run_writes`` names what a curd was seen to write beyond its declaration.
     ``held`` maps a refused curd to the curds that it met. Each of them must be
-    merged, or end without passing, before the refused curd starts again.
+    merged, or end without passing, before the refused curd starts again. When
+    one of them is not in ``selected``, the reason to wait says to select it.
     ``layers`` holds the curds of each stacked pull request, the lowest first. A
     curd waits in the same way for each curd of a lower layer that the plan
     excludes, so the lower pull request never holds code of an upper one. A curd
@@ -138,6 +139,9 @@ def next_ready(
             waiting[curd_id] = "needs " + ", ".join(unmerged)
         elif outstanding:
             waiting[curd_id] = "waits for " + ", ".join(outstanding)
+            absent = [item for item in outstanding if item not in scope]
+            if absent:
+                waiting[curd_id] += f" (select {', '.join(absent)} too)"
         else:
             free.append(curd_id)
 

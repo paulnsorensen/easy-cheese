@@ -1504,9 +1504,13 @@ class _Coordinator:
                 self.errors[curd.curd_id] = error.__cause__
             elif recoverable is not None:
                 attempt = len(self.fan.context.history.of(RunEventKind.REWORK, curd.curd_id)) + 1
-                _end_curd(self.fan, curd, _callback_fault(
+                fault = _callback_fault(
                     self.fan, curd, "merge-check", attempt, recoverable
-                ))
+                )
+                # A resume runs the curd again, so its clean state must go first.
+                # A kept state would end the new attempt without a review.
+                self._forget_scope(curd).unlink(missing_ok=True)
+                self.fan.record(curd.curd_id, fault)
             elif error is not None:
                 self.errors[curd.curd_id] = error
             elif future.result() is not None:
@@ -1515,10 +1519,15 @@ class _Coordinator:
     def _rework(self, curd: SemanticCurd) -> None:
         """Forget the refused attempt, so that the curd starts again or stops."""
         _ = self.fan.recorded.pop(curd.curd_id, None)
-        scope = _curd_scope(self.fan.context.run_id, self.fan.plan, curd.curd_id)
-        _ = self.fan.scope_states.pop(_scope_key(scope), None)
+        _ = self._forget_scope(curd)
         if _is_stopped(self.fan, curd):
             _stop_refused_curd(self.fan, curd)
+
+    def _forget_scope(self, curd: SemanticCurd) -> Path:
+        """Drop the loaded scope state of ``curd``, and return the path of its file."""
+        scope = _curd_scope(self.fan.context.run_id, self.fan.plan, curd.curd_id)
+        _ = self.fan.scope_states.pop(_scope_key(scope), None)
+        return scope_state_path(self.fan.context.artifact_directory, scope)
 
 
 def _recoverable_merge_fault(error: BaseException | None) -> Exception | None:

@@ -375,6 +375,16 @@ def test_curd_plan_digest_refuses_a_value_that_is_not_a_plan() -> None:
         _ = curd_plan_digest(DIGEST)
 
 
+def test_a_plan_rejects_a_need_without_its_dependency() -> None:
+    name = "src/run.py#run"
+    provider = attrs.evolve(_curd("c1"), provides=(name,))
+
+    with pytest.raises(ValueError, match=f"curd 'c2' needs '{name}', so it must depend on 'c1'"):
+        _ = plan(provider, attrs.evolve(_curd("c2"), needs=(name,)))
+
+    ordered = plan(provider, attrs.evolve(_curd("c2", "c1"), needs=(name,)))
+    assert ordered.curds[1].dependencies == ("c1",)
+
 def _layers(*groups: list[str]) -> Landing:
     return Landing(shape=LandingShape.STACKED_LINEAR, layers=[list(group) for group in groups])
 

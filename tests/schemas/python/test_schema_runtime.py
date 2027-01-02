@@ -45,6 +45,7 @@ from easy_cheese_schemas.schema_runtime import (
     _definition,  # pyright: ignore[reportPrivateUsage]
     ContractValidationError,
     canonical_digest,
+    load_curd_plan,
     normalize_agent_output,
     normalize_agent_value,
     schema_bytes,
@@ -754,19 +755,34 @@ def test_validate_contract_rejects_invented_target_minor_without_catalog_support
         )
 
 
-def test_validate_contract_rejects_old_plan_in_current_planner_result() -> None:
+def old_plan() -> dict[str, object]:
+    """A plan as the last 1.0 release signed it, without the fields of 2.0."""
+    raw = raw_plan(major="1")
+    del raw["digest"]
+    return {**raw, "digest": canonical_digest(raw)}
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [raw_plan(major="1"), old_plan(), {**old_plan(), "removed": []}],
+    ids=["new-digest", "old-digest", "unknown-field"],
+)
+def test_an_old_plan_reports_its_version(plan: dict[str, object]) -> None:
     result_version = version(PLANNER_RESULT_SCHEMA)
-    raw = {
+    result = {
         "contract_version": attrs.asdict(result_version),
         "request_id": "request-1",
         "disposition": "complete",
-        "plan": raw_plan(major="1"),
+        "plan": plan,
     }
+    refused = r"unsupported contract version 1\.0 .*curd-plan.*; create it again"
 
-    with pytest.raises(
-        ContractValidationError, match=r"unsupported contract version 1\.0 .*curd-plan"
-    ):
-        _ = validate_contract(raw, PLANNER_RESULT_SCHEMA, result_version)
+    with pytest.raises(ContractValidationError, match=refused):
+        _ = validate_contract(result, PLANNER_RESULT_SCHEMA, result_version)
+    with pytest.raises(ContractValidationError, match=refused):
+        _ = validate_contract(plan, PLAN_SCHEMA, version())
+    with pytest.raises(ContractValidationError, match=refused):
+        _ = load_curd_plan(plan)
 
 
 def test_normalize_agent_output_adds_host_owned_plan_fields_deterministically() -> None:

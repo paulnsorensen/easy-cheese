@@ -1,12 +1,14 @@
 """What a curd changed, read from real Git history, and whom it collides with."""
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from easy_cheese.shared.fanout.merge_guard import Changes, WriteConflict, find_conflicts, read_changes
+from easy_cheese.shared.source_facts import SourceFactsError
 
 APP = """\
 LIMIT = 1
@@ -93,11 +95,12 @@ def test_a_blank_line_in_a_multiline_constant_changes_that_symbol(repo: Path) ->
     )
 
 
-def test_a_new_method_does_not_claim_its_class(repo: Path) -> None:
-    # The blank line before the method belongs to the class body. It must not
+@pytest.mark.parametrize("comment", ["", "    # Keep the value.\n"], ids=["plain", "comment"])
+def test_a_new_method_does_not_claim_its_class(repo: Path, comment: str) -> None:
+    # The lines between two methods belong to the class body. They must not
     # stop a curd that edits another method of the class.
     with (repo / "app.py").open("a") as stream:
-        _ = stream.write("\n    def write(self):\n        return 2\n")
+        _ = stream.write(f"\n{comment}    def write(self):\n        return 2\n")
 
     assert _changes(repo, "app.py#Store.write") == Changes(
         names=("app.py#Store.write",), undeclared=()
@@ -166,6 +169,13 @@ def test_a_path_with_unusual_characters_is_read(repo: Path) -> None:
     _ = (repo / "a \u00e9\tb.ts").write_text("1\n")
 
     assert _changes(repo).names == ("a \u00e9\tb.ts",)
+
+
+def test_a_source_path_that_is_not_utf_8_is_refused(repo: Path) -> None:
+    _ = (repo / os.fsdecode(b"bad\xff.ts")).write_text("1\n")
+
+    with pytest.raises(SourceFactsError, match="not valid UTF-8; rename the file"):
+        _ = _changes(repo)
 
 
 def test_code_merged_by_others_is_not_a_change_of_this_curd(repo: Path) -> None:

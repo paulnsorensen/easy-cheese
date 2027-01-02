@@ -268,6 +268,13 @@ class TestExclusions:
         assert decision.waiting == (WaitingCurd("a", "waits for c"),)
         assert _next(plan, results, merged=("b", "c"), held=held).ready == ("a",)
 
+    def test_a_refused_curd_names_the_curd_that_the_selection_lacks(self) -> None:
+        plan = _plan_of(_curd("a"), _curd("b"))
+        held = {"a": ("b",)}
+        decision = next_ready(plan, {}, (), (), {}, selected=("a",), held=held)
+        assert decision.ready == ()
+        assert decision.waiting == (WaitingCurd("a", "waits for b (select b too)"),)
+
 
 class TestLayers:
     """A stack: the lower pull request must not hold code of the upper one."""

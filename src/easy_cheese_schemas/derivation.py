@@ -202,9 +202,12 @@ def _base_problems(
             present = _base_has(facts, write.name)
             if write.state is SymbolState.EXISTING:
                 if present is False:
+                    path, symbol = split_name(write.name)
+                    cut = symbol is not None and not facts[path].in_base
                     yield (
                         f"curd {curd.key!r} marks {write.name!r} as existing, "
                         + "but the base lacks it"
+                        + (f" (the first '#' ends the path {path!r})" if cut else "")
                     )
             elif write.state is SymbolState.NEW:
                 if present is True:

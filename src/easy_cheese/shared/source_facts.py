@@ -35,9 +35,13 @@ class _Kind(Enum):
 
 
 # First match wins, and a path that matches no row is source. A pattern with "/"
-# names a directory at any depth; any other pattern matches the file name only.
+# names a directory at any depth, or at the root only when it starts with "/". Any
+# other pattern matches the file name only. A directory named "test" can hold
+# production code, as ``django/test`` does, so only its usual places count.
 _KINDS: tuple[tuple[str, _Kind], ...] = (
     ("requirements*.txt", _Kind.SOURCE),
+    ("requirements/*.txt", _Kind.SOURCE),
+    ("constraints*.txt", _Kind.SOURCE),
     ("CMakeLists.txt", _Kind.SOURCE),
     ("*.md", _Kind.PROSE),
     ("*.markdown", _Kind.PROSE),
@@ -46,7 +50,8 @@ _KINDS: tuple[tuple[str, _Kind], ...] = (
     ("*.adoc", _Kind.PROSE),
     ("*.txt", _Kind.PROSE),
     ("tests/*", _Kind.TEST),
-    ("test/*", _Kind.TEST),
+    ("/test/*", _Kind.TEST),
+    ("src/test/*", _Kind.TEST),
     ("__tests__/*", _Kind.TEST),
     ("test_*.py", _Kind.TEST),
     ("*_test.py", _Kind.TEST),
@@ -347,7 +352,9 @@ def _is_source(path: str) -> bool:
     name = path.rsplit("/", 1)[-1]
     for pattern, kind in _KINDS:
         if "/" in pattern:
-            matched = fnmatchcase(path, pattern) or fnmatchcase(path, f"*/{pattern}")
+            matched = fnmatchcase(
+                f"/{path}", pattern if pattern.startswith("/") else f"*/{pattern}"
+            )
         else:
             matched = fnmatchcase(name, pattern)
         if not matched:
@@ -398,12 +405,12 @@ def _collect(
     symbols: dict[str, str],
 ) -> None:
     for node, names in _definitions(body):
-        span = _span(node)
+        span = _member_span(node, lines) if prefix else _span(node)
         if isinstance(node, ast.ClassDef):
             members = {
                 number
                 for member, _ in _definitions(node.body)
-                for number in _span(member)
+                for number in _member_span(member, lines)
             }
             span = [number for number in span if number not in members]
             _collect(node.body, f"{prefix}{node.name}.", lines, symbols)
@@ -456,6 +463,20 @@ def _span(node: ast.stmt) -> list[int]:
     if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
         start = min([start, *(item.lineno for item in node.decorator_list)])
     return list(range(start, (node.end_lineno or node.lineno) + 1))
+
+
+def _member_span(node: ast.stmt, lines: Sequence[str]) -> list[int]:
+    """Add the comments above a class member to its lines.
+
+    Otherwise a comment on a new method would count as a change of the class.
+    """
+    span = _span(node)
+    start = above = span[0]
+    while above > 1 and (not (text := lines[above - 2].strip()) or text[0] == "#"):
+        above -= 1
+        if text:
+            start = above
+    return [*range(start, span[0]), *span]
 
 
 def _markdown_symbols(content: bytes) -> dict[str, str]:

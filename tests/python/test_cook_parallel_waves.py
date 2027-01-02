@@ -1421,6 +1421,65 @@ def test_a_check_that_raises_is_not_a_failed_check(tmp_path: Path) -> None:
     assert host.journal() == [("left", "passed"), ("right", "blocked")]
     assert host.sources() == {"left"}
 
+    # The runner works again. The earlier state of `right` must not end its new attempt.
+    reviewed: list[str] = []
+
+    def review(request: object) -> ReviewResultWriterView:
+        reviewed.append(_reviewed_curd(request))
+        return _review(request)
+
+    resumed = host.run(review=review)
+
+    assert resumed.fan_next_step == "done"
+    assert reviewed[0] == "right"
+    assert host.checkouts.integrated == ["left", "right"]
+    assert host.journal() == [("left", "passed"), ("right", "passed")]
+    assert host.sources() == {"left", "right"}
+
+
+def test_a_refused_curd_names_the_unfinished_curd_to_select(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    watched = _watch_journal(monkeypatch)
+    host = _Host.build(tmp_path, _curd("left"), _curd("right"), partial=True)
+    host.add_shared("one")
+    coverage = host.fixture["coverage"]
+    right_opened, left_changed = threading.Event(), threading.Event()
+    cooked: list[str] = []
+
+    def writer(context: Mapping[str, object]) -> object:
+        checkout, curd_id = Path(cast(str, context["repository_root"])), _curd_id(context)
+        cooked.append(curd_id)
+        if curd_id == "right":
+            right_opened.set()
+            _await(left_changed)
+        else:
+            _await(right_opened)
+        _set_function(checkout, "one", curd_id)
+        if curd_id == "left":
+            left_changed.set()
+        return _writer(context)
+
+    def press(curd: object, request: PressRequest) -> PressRoundResult:
+        if cast(SemanticCurd, curd).curd_id == "left":
+            watched.await_reworks(1)
+            raise _HostCrash
+        return _green_press(curd, request)
+
+    with pytest.raises(_HostCrash):
+        _ = host.run(writer, press=press)
+
+    # `left` holds unmerged code, so `right` alone would only be refused again.
+    host.fixture["coverage"] = attrs.evolve(coverage, curd_ids=("right",))
+    with pytest.raises(RuntimeError, match=r"right waits for left \(select left too\)"):
+        _ = host.run(writer)
+    assert sorted(cooked) == ["left", "right"]
+
+    host.fixture["coverage"] = coverage
+    assert host.run(writer).completed_curds == ("left", "right")
+    assert host.checkouts.integrated == ["left", "right"]
+    assert host.shared() == {"one": "right"}
+
 
 def test_the_third_refusal_asks_the_user_after_an_interruption(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

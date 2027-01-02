@@ -12,7 +12,7 @@ import stat
 import subprocess
 import threading
 from collections.abc import Collection, Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Protocol, cast
 from urllib.parse import urlsplit
 
@@ -45,6 +45,7 @@ from easy_cheese_schemas import (
     supported_version_for,
     validate_contract,
 )
+from easy_cheese_schemas.derivation import split_name
 from easy_cheese_schemas.schema_runtime import (
     ContractValidationError,
     load_agent_writer_view,
@@ -1162,7 +1163,10 @@ def _load_checkpoint_manifest(
         "checkpoint manifest must be an object",
     )
     if payload.get("run_id") != run_id or payload.get("plan_id") != plan.plan_id or payload.get("plan_digest") != plan.digest:
-        raise ContractValidationError("checkpoint manifest identity mismatch")
+        raise ContractValidationError(
+            f"checkpoint manifest identity mismatch: run {run_id} started from another plan; "
+            + "start a fresh run"
+        )
     references = _json_list(payload.get("references"), "checkpoint manifest references must be a list")
     marker = payload.get("commit_marker")
     expected_marker = bytes_digest(canonical_bytes(references)).removeprefix("sha256:")
@@ -1881,19 +1885,30 @@ def _aggregate_subject(
 
 
 
-def _aggregate_curd(plan: CurdPlan, scopes: Mapping[str, _ScopeExecution]) -> SemanticCurd:
-    criteria = tuple(item for state in scopes.values() for item in state.curd.criteria)
-    paths = tuple(sorted({path for state in scopes.values() for path in state.curd.scope.paths}))
-    excluded = tuple(
-        sorted(
-            {
-                path
-                for state in scopes.values()
-                for path in state.curd.scope.excluded_paths
-            }
-            - set(paths)
-        )
+def _may_change(curd: SemanticCurd, path: str) -> bool:
+    """Report whether ``curd`` can change code at or below ``path``."""
+    target = PurePosixPath(path)
+    if any(
+        PurePosixPath(split_name(write.name)[0]).is_relative_to(target) for write in curd.writes
+    ):
+        return True
+    if any(target.is_relative_to(item) for item in curd.scope.excluded_paths):
+        return False
+    return any(
+        target.is_relative_to(item) or PurePosixPath(item).is_relative_to(target)
+        for item in curd.scope.paths
     )
+
+
+def _aggregate_curd(plan: CurdPlan, scopes: Mapping[str, _ScopeExecution]) -> SemanticCurd:
+    curds = [state.curd for state in scopes.values()]
+    criteria = tuple(item for curd in curds for item in curd.criteria)
+    paths = tuple(sorted({path for curd in curds for path in curd.scope.paths}))
+    # Curds can share a file, so one curd can change what another one excludes.
+    excluded = tuple(sorted(
+        path for path in {item for curd in curds for item in curd.scope.excluded_paths}
+        if not any(_may_change(curd, path) for curd in curds)
+    ))
     return SemanticCurd(
         curd_id="postmerge",
         outcome=f"Apply aggregate remediation for {plan.plan_id}",

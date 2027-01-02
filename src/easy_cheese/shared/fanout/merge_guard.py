@@ -62,6 +62,10 @@ def read_changes(
     for path, status in statuses.items():
         if not facts[path].source:
             continue
+        if "\N{REPLACEMENT CHARACTER}" in path:
+            raise SourceFactsError(
+                f"cannot compare {path!r}: the path is not valid UTF-8; rename the file"
+            )
         before = read_symbols(str(checkout), base, path)
         after = read_symbols(str(checkout), head, path)
         if status == "M" and before is not None and after is not None:

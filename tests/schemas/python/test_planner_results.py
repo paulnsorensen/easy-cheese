@@ -1094,11 +1094,12 @@ def test_different_symbols_of_one_existing_file_stay_free(
         ),
         (
             writer_curd("a", "src/typo.go", writes=writes("src/typo.go#Nope")),
-            "'src/typo.go#Nope' as existing, but the base lacks it",
+            r"'src/typo.go#Nope' as existing, but the base lacks it "
+            + r"\(the first '#' ends the path 'src/typo.go'\)",
         ),
         (
             writer_curd("a", "src/typo.go", writes=writes("src/typo.go")),
-            "'src/typo.go' as existing, but the base lacks it",
+            "'src/typo.go' as existing, but the base lacks it$",
         ),
     ],
     ids=["need", "existing-symbol", "existing-file"],

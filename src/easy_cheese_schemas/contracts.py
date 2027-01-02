@@ -1055,8 +1055,16 @@ class CurdPlan:
             raise ValueError("parent_plan_ref must identify a different plan")
 
     def __attrs_post_init__(self) -> None:
-        """Reject order facts that name no curd, and a digest that does not cover them."""
+        """Reject an order that contradicts the curds, and a digest that does not cover it."""
         dependencies = {curd.curd_id: curd.dependencies for curd in self.curds}
+        for provider in self.curds:
+            for curd in self.curds:
+                needed = set(provider.provides).intersection(curd.needs)
+                if needed and provider.curd_id not in (curd.curd_id, *curd.dependencies):
+                    raise ValueError(
+                        f"curd {curd.curd_id!r} needs {min(needed)!r}, so it must depend "
+                        + f"on {provider.curd_id!r}"
+                    )
         for reason in self.dependency_reasons:
             if reason.dependency_id not in dependencies.get(reason.curd_id, ()):
                 raise ValueError(

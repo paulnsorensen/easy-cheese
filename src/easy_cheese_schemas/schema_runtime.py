@@ -747,6 +747,15 @@ def _structure(value: object, annotation: object, path: str = "$") -> object:
                 repr(cast(object, member.value)) for member in annotation
             )
             raise ContractValidationError(f"{path} must be one of {allowed}") from None
+    if annotation is CurdPlan and isinstance(value, Mapping):
+        plan = cast("Mapping[str, object]", value)
+        if "contract_version" in plan:
+            # A plan of another version also fails the field or digest check,
+            # which would report it as a damaged file.
+            source = _structure(
+                plan["contract_version"], ContractVersion, f"{path}.contract_version"
+            )
+            _validate_plan_version(cast(ContractVersion, source))
     if isinstance(annotation, type) and attrs.has(annotation):
         if not isinstance(value, Mapping):
             raise ContractValidationError(
@@ -786,19 +795,20 @@ def _validate_version_against(
     if source != supported:
         raise ContractValidationError(
             f"unsupported contract version {source.major}.{source.minor} "
-            + f"for {supported.schema_uri}; expected {supported.major}.{supported.minor}"
+            + f"for {supported.schema_uri}; expected {supported.major}.{supported.minor}; "
+            + "create it again with the installed easy-cheese release"
         )
 
 
-def _validate_curd_plan_against(plan: CurdPlan, supported: ContractVersion) -> CurdPlan:
+def _validate_plan_version(source: ContractVersion) -> None:
     registered = _registered(CurdPlan)
-    source = plan.contract_version
     if source.schema_uri != registered.schema_uri:
         raise ContractValidationError(
             "contract_version.schema_uri does not match the registered CurdPlan"
         )
-    _validate_version_against(source, supported)
-    return plan
+    if registered.supported_version is None:
+        raise ContractValidationError("CurdPlan has no host-supported contract version")
+    _validate_version_against(source, registered.supported_version)
 
 
 def validate_curd_plan(plan: object) -> CurdPlan:
@@ -806,10 +816,8 @@ def validate_curd_plan(plan: object) -> CurdPlan:
         raise TypeError(
             f"validate_curd_plan expects CurdPlan, not {type(plan).__name__}"
         )
-    supported = supported_version_for(CurdPlan)
-    if supported is None:
-        raise ContractValidationError("CurdPlan has no host-supported contract version")
-    return _validate_curd_plan_against(plan, supported)
+    _validate_plan_version(plan.contract_version)
+    return plan
 
 
 def load_curd_plan(raw: object) -> CurdPlan:
@@ -897,17 +905,10 @@ def validate_contract(
             f"{contract.__name__} does not carry a contract version"
         )
 
-    if contract is CurdPlan:
-        value = _structure(data, contract)
-        assert isinstance(value, CurdPlan)
-        assert supported_version is not None
-        _ = _validate_curd_plan_against(value, supported_version)
-    elif contract is AgentWriterView:
+    if contract is AgentWriterView:
         value = _structure_writer_view(data)
     else:
         value = _structure(data, contract)
-        if isinstance(value, PlannerResult) and value.plan is not None:
-            _ = validate_curd_plan(value.plan)
     return _artifact(value, source_version)
 
 

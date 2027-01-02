@@ -151,7 +151,7 @@ Pre-1.0 caveat: while the version is `0.x`, minor bumps may break. The policy ab
 
 **4.0.1 note.** Versions 2.0.0 through 4.0.0 declare Python 3.11 support but fail to import on 3.11, because they import `override` from `typing`. Version 4.0.1 imports it from `typing-extensions` and adds that dependency. It makes no contract change.
 
-**5.0.0 note.** The planner writer view states `writes`, `provides`, and `needs` for each curd and no longer accepts `dependencies`. The host derives dependencies and mutual exclusions from those declarations and the base code. `curd-plan` and `planner-result` move to contract major 2, and every curd requires `writes`. A curd plan now records `dependency_reasons`, `exclusions`, and `unchecked_files`, and its digest covers them. There is no alias and no migration path; produce a new plan.
+**5.0.0 note.** The planner writer view states `writes`, `provides`, and `needs` for each curd and no longer accepts `dependencies`. The host derives dependencies and mutual exclusions from those declarations and the base code. `curd-plan` and `planner-result` move to contract major 2, and the writer view requires `writes` for every curd. A curd plan now records `dependency_reasons`, `exclusions`, and `unchecked_files`, and its digest covers them. `CurdPlan` refuses a curd that needs a name of another curd and does not depend on it. It cannot check `exclusions`, because they follow from the base code; take them from the planner normalization. `SCHEMA_VERSION` stays 5, so check `contract_version`. There is no alias and no migration path; produce a new plan.
 
 ## Releasing (repo owner)
 

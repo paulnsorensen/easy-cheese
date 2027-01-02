@@ -165,7 +165,7 @@
       "expected": {
         "status": "reject",
         "error_type": "ContractValidationError",
-        "message": "unsupported contract version 3.0 for https://schemas.easy-cheese.dev/curd-plan; expected 2.0"
+        "message": "unsupported contract version 3.0 for https://schemas.easy-cheese.dev/curd-plan; expected 2.0; create it again with the installed easy-cheese release"
       }
     },
     {
@@ -217,7 +217,7 @@
       "expected": {
         "status": "reject",
         "error_type": "ContractValidationError",
-        "message": "unsupported contract version 2.1 for https://schemas.easy-cheese.dev/curd-plan; expected 2.0"
+        "message": "unsupported contract version 2.1 for https://schemas.easy-cheese.dev/curd-plan; expected 2.0; create it again with the installed easy-cheese release"
       }
     },
     {
