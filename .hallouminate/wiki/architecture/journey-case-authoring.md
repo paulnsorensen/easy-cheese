@@ -63,7 +63,8 @@ The chain stager supplies ownership checks instead of the host's ordinary checks
 ## 5. Run the offline checks
 
 - `python3 -m pytest tests/python/test_journey_evals.py tests/python/test_chain_journeys.py` checks the case format, holdout capacity, behavior tables, contract shape and staged chain targets.
-- `just ci` is the full gate, and CI runs it. Its `test` step runs `just wedge-build` itself, then `pytest tests/python`.[^just] Run the two files above locally and leave the full gate to CI.
+- `python3 -m pytest tests/python/test_journey_hard_cases.py` checks the suites that it names in `SUITES`, Mold included. In those suites, each case ID must be in backticks in the `Cases` column of every row that the case cites.[^hard]
+- `just ci` is the full gate, and CI runs it. Its `test` step runs `just wedge-build` itself, then `pytest tests/python`.[^just] Run the three files above locally and leave the full gate to CI.
 
 ## 6. Validate and preview the split offline
 
@@ -98,6 +99,7 @@ A valid case and a plan do not show that the skill works. Only a live run can sh
 [^holdout]: `tests/python/test_journey_evals.py:26-29,137-151,160-169`; Skillz `663aaa07`, `skills/skillz/references/autoimprove-run.md:39`.
 [^table]: `tests/python/test_journey_evals.py:35`; example at `skills/mold/evals/journeys.md:9-11`
 [^cover]: `tests/python/test_journey_evals.py:212-219`
+[^hard]: `tests/python/test_journey_hard_cases.py:153-158`
 [^chain]: `tests/python/test_chain_journeys.py:69-86,98-108`
 [^chain-shall]: `tests/python/test_chain_journeys.py:111-116`
 [^chain-table]: `scripts/stage_chain_suite.py:168-183`
