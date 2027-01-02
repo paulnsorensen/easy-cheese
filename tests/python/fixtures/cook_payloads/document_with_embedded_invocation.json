@@ -8,6 +8,7 @@
         "outcome": "Implement strict validation",
         "scope": {"paths": ["src/runtime.py"]},
         "outputs": ["Validated contract"],
+        "writes": [],
         "criteria": [
           {
             "description": "Unknown fields reject",
@@ -21,7 +22,7 @@
     "plan_id": "curdplan-cook-cli-normalize-1",
     "contract_version": {
       "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-      "major": "1",
+      "major": "2",
       "minor": "0"
     }
   }

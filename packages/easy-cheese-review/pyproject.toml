@@ -26,7 +26,7 @@ classifiers = [
 # without it, the scan returns no hits, `tests` is still computed, and
 # `compat`, `dependencies`, and `scope` are `unknown` with a reason.
 # easy-cheese-schemas 4.0.0 and older fail to import on Python 3.11.
-dependencies = ["easy-cheese-schemas>=4.0.1,<5", "typing-extensions>=4.12.2"]
+dependencies = ["easy-cheese-schemas>=5.0.0,<6", "typing-extensions>=4.12.2"]
 
 [project.urls]
 Homepage = "https://github.com/paulnsorensen/easy-cheese"

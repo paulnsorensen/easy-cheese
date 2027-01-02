@@ -66,6 +66,7 @@ def _planner_input(
                 check="The normalized plan has host identity.",
             )
         ],
+        writes=[],
     )
     writer = AgentWriterView(
         kind=WriterViewKind.PLANNER_RESULT,
@@ -98,7 +99,7 @@ def _planner_input(
         "versions": {
             PLANNER_RESULT_SCHEMA: {
                 "schema_uri": PLANNER_RESULT_SCHEMA,
-                "major": "1",
+                "major": "2",
                 "minor": "0",
             }
         },
@@ -108,7 +109,7 @@ def _planner_input(
             "versions": {
                 CURD_PLAN_SCHEMA: {
                     "schema_uri": CURD_PLAN_SCHEMA,
-                    "major": "1",
+                    "major": "2",
                     "minor": "0",
                 }
             },

@@ -27,6 +27,7 @@ from easy_cheese_schemas.contracts import (
     PlannerResult,
     PlannerResultWriterView,
 )
+from easy_cheese_schemas.derivation import named_paths
 from easy_cheese_schemas.mold_cook import (
     CookExecutionHold,
     CookHoldKind,
@@ -52,6 +53,7 @@ from easy_cheese.shared.artifacts import (
 )
 from easy_cheese.shared.bounded_read import BoundedReadOverflow, read_bounded_file
 from easy_cheese.shared.frontmatter_lists import frontmatter_string_list
+from easy_cheese.shared.source_facts import collect_source_facts
 from easy_cheese.shared.mold_cook_handoff import (
     evaluate_mold_cook_spec,
     materialize_artifact_ref,
@@ -222,6 +224,7 @@ def normalize_planner_result(
     request: PlannerRequest | Mapping[str, object] | Path,
     writer: PlannerResultWriterView | AgentWriterView | Mapping[str, object] | Path,
     *,
+    base_checkout: str,
     plan_id: str | None,
     curd_ids: Mapping[str, str],
     artifacts: Mapping[str, ArtifactRef] | Mapping[str, object] | None = None,
@@ -268,6 +271,10 @@ def normalize_planner_result(
     typed_evidence = _structured_map(evidence, EvidenceRef, "evidence")
     typed_lineages = _structured_map(lineages, IdentityLineage, "lineages")
     try:
+        plan = typed_writer.plan
+        source_facts = collect_source_facts(
+            base_checkout, () if plan is None else named_paths(plan.curds)
+        )
         return materialize_planner_result(
             typed_request,
             typed_writer,
@@ -277,6 +284,7 @@ def normalize_planner_result(
             evidence=typed_evidence,
             lineages=typed_lineages,
             source_plan=_source_plan(source_plan),
+            source_facts=source_facts,
         )
     except (ContractValidationError, TypeError, ValueError) as exc:
         raise FinalizationError(f"planner materialization failed: {exc}") from exc

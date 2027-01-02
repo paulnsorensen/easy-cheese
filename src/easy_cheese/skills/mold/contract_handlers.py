@@ -33,6 +33,7 @@ def _normalize_planner(
     *,
     request: str,
     invocation: str,
+    base: str,
     output: str | None = None,
 ) -> dict[str, object]:
     """Materialize a planner writer envelope into a canonical PlannerResult.
@@ -45,6 +46,8 @@ def _normalize_planner(
         Path to the JSON planner request.
     invocation
         Path to the JSON invocation record naming the plan and curd ids.
+    base
+        Path to the Git checkout that holds the base code of the plan.
     output
         Optional path to also write the canonical result to.
     """
@@ -72,6 +75,7 @@ def _normalize_planner(
         result = normalize_planner_result(
             cast(Mapping[str, object], request_raw),
             cast(Mapping[str, object], writer_raw),
+            base_checkout=base,
             plan_id=plan_id_raw,
             curd_ids={
                 cast(str, key): cast(str, value)

@@ -50,6 +50,7 @@ def _planner_writer() -> AgentWriterView:
                         paths=["src/command.py"]
                     ),
                     outputs=["A canonical planner result"],
+                    writes=[],
                     criteria=[
                         cast(Callable[..., CriterionWriterView], CriterionWriterView)(
                             description="The planner result has canonical identity",
@@ -91,6 +92,8 @@ def test_normalize_planner_entrypoint_materializes_canonical_result(
             str(request_path),
             "--invocation",
             str(invocation_path),
+            "--base",
+            str(Path(__file__).resolve().parents[2]),
         ]
     )
     captured = capsys.readouterr()

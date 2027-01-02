@@ -19,6 +19,8 @@ Spec: `/home/paul/.local/share/cheese/paulnsorensen-easy-cheese/specs/workflow-c
 
 <certain> Age and Pasteurize produce evidence, then dispatch the planner. They do not create curds.
 
+<certain> The planner does not order its own curds. It states what each curd writes, provides and needs, and the host derives the dependencies and the exclusions from those names and the base code. Sharing a file or a symbol never makes a dependency.
+
 ## Alternatives
 
 - Let Cook or Cure decompose: rejected because execution would own semantic planning.

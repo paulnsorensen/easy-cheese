@@ -40,6 +40,7 @@ def writer_cases() -> list[tuple[str, dict[str, object]]]:
                         "outcome": "Update the runtime",
                         "scope": {"paths": ["src/runtime.py"]},
                         "outputs": ["Validated output"],
+                        "writes": [],
                         "criteria": [
                             {"description": "Check output", "check": "pytest"}
                         ],
@@ -288,6 +289,8 @@ def test_mold_archive_reports_planner_reason_error(tmp_path: Path) -> None:
             str(tmp_path / "request.json"),
             "--invocation",
             str(tmp_path / "invocation.json"),
+            "--base",
+            str(ROOT),
         ],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": ""},

@@ -250,7 +250,7 @@ def test_mold_saves_draft_before_cook_consent_and_persists_typed_plan() -> None:
         procedure,
         "1. **Dispatch**",
         "2. **Validate and normalize**",
-        "`N curds / M waves`",
+        "plan-view planner-result.json",
         "Persist the draft spec and host-validated `PlannerResult` and `CurdPlan`",
     )
     assert "from the current draft spec text" in procedure

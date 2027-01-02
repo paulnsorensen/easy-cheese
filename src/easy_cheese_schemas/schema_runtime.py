@@ -74,6 +74,7 @@ from easy_cheese_schemas.contracts import (
     marked_contracts_in,
     writer_payload_types,
 )
+from easy_cheese_schemas.derivation import FileFacts, derive_order
 
 DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema"
 
@@ -123,13 +124,18 @@ def contract_registry() -> tuple[tuple[str, type], ...]:
     return _PACKAGE_CONTRACTS
 
 
+_CONTRACT_MAJORS = {"curd-plan": "2", "planner-result": "2"}
+"""Major versions of the contracts that are past ``1``."""
+
+
 def _registered_entry(slug: str, contract: type) -> _RegisteredContract:
     schema_uri = f"{SCHEMA_ROOT}/{slug}"
+    major = _CONTRACT_MAJORS.get(slug, "1")
     return _RegisteredContract(
         schema_uri=schema_uri,
         contract=contract,
         supported_version=(
-            ContractVersion(schema_uri=schema_uri, major="1", minor="0")
+            ContractVersion(schema_uri=schema_uri, major=major, minor="0")
             if "contract_version" in attrs.fields_dict(contract)
             else None
         ),
@@ -741,6 +747,15 @@ def _structure(value: object, annotation: object, path: str = "$") -> object:
                 repr(cast(object, member.value)) for member in annotation
             )
             raise ContractValidationError(f"{path} must be one of {allowed}") from None
+    if annotation is CurdPlan and isinstance(value, Mapping):
+        plan = cast("Mapping[str, object]", value)
+        if "contract_version" in plan:
+            # A plan of another version also fails the field or digest check,
+            # which would report it as a damaged file.
+            source = _structure(
+                plan["contract_version"], ContractVersion, f"{path}.contract_version"
+            )
+            _validate_plan_version(cast(ContractVersion, source))
     if isinstance(annotation, type) and attrs.has(annotation):
         if not isinstance(value, Mapping):
             raise ContractValidationError(
@@ -774,19 +789,26 @@ def _artifact(
     return CanonicalArtifact(value, canonical_bytes(value), source_version)
 
 
-def _validate_curd_plan_against(plan: CurdPlan, supported: ContractVersion) -> CurdPlan:
+def _validate_version_against(
+    source: ContractVersion, supported: ContractVersion
+) -> None:
+    if source != supported:
+        raise ContractValidationError(
+            f"unsupported contract version {source.major}.{source.minor} "
+            + f"for {supported.schema_uri}; expected {supported.major}.{supported.minor}; "
+            + "create it again with the installed easy-cheese release"
+        )
+
+
+def _validate_plan_version(source: ContractVersion) -> None:
     registered = _registered(CurdPlan)
-    source = plan.contract_version
     if source.schema_uri != registered.schema_uri:
         raise ContractValidationError(
             "contract_version.schema_uri does not match the registered CurdPlan"
         )
-    if source != supported:
-        raise ContractValidationError(
-            f"unsupported contract version {source.major}.{source.minor} "
-            + f"for {registered.schema_uri}; expected {supported.major}.{supported.minor}"
-        )
-    return plan
+    if registered.supported_version is None:
+        raise ContractValidationError("CurdPlan has no host-supported contract version")
+    _validate_version_against(source, registered.supported_version)
 
 
 def validate_curd_plan(plan: object) -> CurdPlan:
@@ -794,10 +816,8 @@ def validate_curd_plan(plan: object) -> CurdPlan:
         raise TypeError(
             f"validate_curd_plan expects CurdPlan, not {type(plan).__name__}"
         )
-    supported = supported_version_for(CurdPlan)
-    if supported is None:
-        raise ContractValidationError("CurdPlan has no host-supported contract version")
-    return _validate_curd_plan_against(plan, supported)
+    _validate_plan_version(plan.contract_version)
+    return plan
 
 
 def load_curd_plan(raw: object) -> CurdPlan:
@@ -879,22 +899,13 @@ def validate_contract(
             raise ContractValidationError(
                 "contract_version.schema_uri does not match the registered contract"
             )
-        if source_version != supported_version:
-            raise ContractValidationError(
-                f"unsupported contract version {source_version.major}.{source_version.minor} "
-                + f"for {schema_uri}; expected {supported_version.major}.{supported_version.minor}"
-            )
+        _validate_version_against(source_version, supported_version)
     elif supported_version is not None:
         raise ContractValidationError(
             f"{contract.__name__} does not carry a contract version"
         )
 
-    if contract is CurdPlan:
-        value = _structure(data, contract)
-        assert isinstance(value, CurdPlan)
-        assert supported_version is not None
-        _ = _validate_curd_plan_against(value, supported_version)
-    elif contract is AgentWriterView:
+    if contract is AgentWriterView:
         value = _structure_writer_view(data)
     else:
         value = _structure(data, contract)
@@ -975,6 +986,19 @@ def _version_for(invocation: Mapping[str, object], schema_uri: str) -> ContractV
     return version
 
 
+def _current_version_for(
+    invocation: Mapping[str, object], schema_uri: str
+) -> ContractVersion:
+    version = _version_for(invocation, schema_uri)
+    supported = supported_version_for(schema_uri)
+    if supported is None:
+        raise ContractValidationError(
+            f"{schema_uri} has no host-supported contract version"
+        )
+    _validate_version_against(version, supported)
+    return version
+
+
 def _host_refs(
     keys: tuple[str, ...],
     pool: Mapping[str, object],
@@ -1004,11 +1028,22 @@ def _source_location(
     )
 
 
+def _source_facts(invocation: Mapping[str, object]) -> dict[str, FileFacts]:
+    facts: dict[str, FileFacts] = {}
+    for path, value in _host_mapping(invocation, "source_facts").items():
+        if not isinstance(value, FileFacts):
+            raise ContractValidationError(
+                f"invocation.source_facts.{path} must be FileFacts"
+            )
+        facts[path] = value
+    return facts
+
+
 def _normalize_plan(
     view: CurdPlanWriterView, invocation: Mapping[str, object]
 ) -> CurdPlan:
     schema_uri = _CANONICAL_SCHEMA_BY_WRITER_KIND[WriterViewKind.CURD_PLAN]
-    version = _version_for(invocation, schema_uri)
+    version = _current_version_for(invocation, schema_uri)
     plan_id = cast(str, _invocation_value(invocation, "plan_id"))
     revision = cast(int, _invocation_value(invocation, "revision", 1))
     artifacts = _host_mapping(invocation, "artifacts")
@@ -1025,15 +1060,13 @@ def _normalize_plan(
     curd_ids = {
         key: f"{plan_id}/curd/{index}" for index, key in enumerate(keys, start=1)
     }
+    order = derive_order(view.curds, curd_ids, _source_facts(invocation))
+    if order.problems:
+        raise ContractValidationError(
+            "the plan order cannot be derived: " + "; ".join(order.problems)
+        )
     curds: list[SemanticCurd] = []
     for writer_curd in view.curds:
-        try:
-            dependencies = tuple(curd_ids[key] for key in writer_curd.dependencies)
-        except KeyError as error:
-            raise ContractValidationError(
-                f"curd {writer_curd.key!r} references unknown dependency "
-                + f"{error.args[0]!r}"
-            ) from None
         inputs = _host_refs(
             writer_curd.input_keys,
             artifacts,
@@ -1066,9 +1099,12 @@ def _normalize_plan(
                 scope=writer_curd.scope,
                 inputs=inputs,
                 outputs=writer_curd.outputs,
-                dependencies=dependencies,
+                dependencies=order.dependencies[curd_id],
                 criteria=criteria,
                 lineage=lineage,
+                writes=writer_curd.writes,
+                provides=writer_curd.provides,
+                needs=writer_curd.needs,
             )
         )
 
@@ -1099,6 +1135,9 @@ def _normalize_plan(
         curds=tuple(curds),
         context=context,
         parent_plan_ref=parent,
+        dependency_reasons=order.dependency_reasons,
+        exclusions=order.exclusions,
+        unchecked_files=order.unchecked_files,
     )
 
 
@@ -1106,6 +1145,7 @@ def _normalize_planner_result(
     view: PlannerResultWriterView, invocation: Mapping[str, object]
 ) -> PlannerResult:
     schema_uri = _CANONICAL_SCHEMA_BY_WRITER_KIND[WriterViewKind.PLANNER_RESULT]
+    version = _current_version_for(invocation, schema_uri)
     evidence = _host_mapping(invocation, "evidence")
     unresolved = tuple(
         PlannerUncertainty(
@@ -1129,7 +1169,7 @@ def _normalize_planner_result(
         merged.update(cast("Mapping[str, object]", plan_invocation))
         plan = _normalize_plan(view.plan, merged)
     return PlannerResult(
-        contract_version=_version_for(invocation, schema_uri),
+        contract_version=version,
         request_id=cast(str, _invocation_value(invocation, "request_id")),
         disposition=view.disposition,
         plan=plan,

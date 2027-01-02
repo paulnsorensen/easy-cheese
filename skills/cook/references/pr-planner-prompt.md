@@ -58,7 +58,8 @@ Each group:
 - `commits` — ordered list of commit SHAs from the manifest.
 - `depends_on` — branches that must be merged before this PR.
 
-For `single`, emit exactly one group. For `orthogonal_flat`, emit one group per curd
+For `single`, emit exactly one group. For `orthogonal_flat`, emit one group per layer of
+the spec's `landing.layers`, or one per curd when the spec names no layers, each
 with `base: main` and empty `depends_on`. For stacks, `/cook` runs its internal
 `pr_plan_to_branches` command to convert the plan to branch-creation commands, then
 validates output with its internal `validate_pr_plan` command.

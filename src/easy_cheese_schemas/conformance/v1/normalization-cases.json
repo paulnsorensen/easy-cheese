@@ -29,7 +29,8 @@
               ],
               "input_keys": [
                 "spec"
-              ]
+              ],
+              "writes": []
             }
           ]
         }
@@ -37,7 +38,7 @@
       "host_invocation": {
         "contract_version": {
           "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-          "major": "1",
+          "major": "2",
           "minor": "0"
         },
         "plan_id": "plan-normalized",
@@ -56,12 +57,12 @@
       "expected_canonical_output": {
         "contract_version": {
           "schema_uri": "https://schemas.easy-cheese.dev/curd-plan",
-          "major": "1",
+          "major": "2",
           "minor": "0"
         },
         "plan_id": "plan-normalized",
         "revision": 2,
-        "digest": "sha256:84d7a040e4b86d47a1ff635ed43b56d54c23d2bffc79cd69201f35be6ea3be33",
+        "digest": "sha256:04558a76e97e21cc5d4e56ad62275cdd389cc9ff04bb01e42351529807291901",
         "objective": "Normalize the shared plan",
         "curds": [
           {
@@ -87,6 +88,9 @@
             "outputs": [
               "Normalized runtime"
             ],
+            "writes": [],
+            "provides": [],
+            "needs": [],
             "dependencies": [],
             "criteria": [
               {
@@ -102,10 +106,13 @@
           }
         ],
         "context": null,
-        "parent_plan_ref": null
+        "parent_plan_ref": null,
+        "dependency_reasons": [],
+        "exclusions": [],
+        "unchecked_files": []
       },
       "stable": {
-        "digest": "sha256:84d7a040e4b86d47a1ff635ed43b56d54c23d2bffc79cd69201f35be6ea3be33",
+        "digest": "sha256:04558a76e97e21cc5d4e56ad62275cdd389cc9ff04bb01e42351529807291901",
         "identity": {
           "plan_id": "plan-normalized",
           "revision": 2,

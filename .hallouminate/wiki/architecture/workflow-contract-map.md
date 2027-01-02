@@ -121,6 +121,10 @@ flowchart LR
 
 <certain> A semantic curd change creates a derived curd identity. Physical placement, wave, batch, node, executor, or model changes do not change curd identity; Easy Cheese and Milknado identities remain separate namespaces.[^checkpoint]
 
+<certain> The host derives the order of a plan. The planner writer states the names that each curd writes, provides and needs, as `path#symbol` or a whole file, and cannot state a dependency. The host checks the names against the base commit and derives one dependency for each needed name that another curd provides. It derives an exclusion for two curds that edit the same source symbol, or a source file that the base lacks or cannot parse. Documentation, tests, lockfiles and generated files give neither. `shared/source_facts.py` reads the files; the schemas package takes the facts as values and reads no file.[^derived-order]
+
+[^derived-order]: src/easy_cheese_schemas/derivation.py; src/easy_cheese/shared/source_facts.py.
+
 ## Agent and artifact boundary
 
 <certain> Agents omit IDs, digests, versions, subject references, criterion IDs, coverage, derivation, and provenance when the host already knows or computes them. Deterministic normalizers create canonical artifacts and reject contradictory writer fields.

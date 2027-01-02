@@ -17,8 +17,8 @@ disposition. See "Effect of ADR-005" below.
 ## The question
 
 Should today's fan-out artifact format — [handoff envelopes](../specs/cross-skill-work-contract.md)
-plus prose fan-in reports, with pieces kept file-disjoint (see
-[fanout-engine-entities](../fanout-engine-entities.md)) — move toward a
+plus prose fan-in reports, with curds that exclude each other when they write
+the same name (see [ready dispatch](../adr/ready-dispatch-001.md)) — move toward a
 structured, provenance-carrying store (typed entities and relations with
 source citations, a "blackboard") instead of, or underneath, that prose?
 
@@ -26,18 +26,18 @@ source citations, a "blackboard") instead of, or underneath, that prose?
 
 The `subagent-routing-overhaul` spec's position is **no**. Fan-in
 envelopes plus durable artifacts already cover *retrieval-shaped* sharing
-(durable, cited, queryable via `ground`). Disjoint pieces rarely need to
+(durable, cited, queryable via `ground`). Independent pieces rarely need to
 chain facts across each other. A graph store is a deliberate non-goal. This
 issue holds the re-evaluation open, so nobody re-litigates the question from
 scratch each time it comes up.
 
 ## The concrete trigger that would flip it
 
-Multi-wave pipeline runs where wave-2 pieces need structured facts that
-wave-1 workers already discovered, and prose fan-in envelopes keep losing
+Pipeline runs where a dependent curd needs structured facts that its
+prerequisite already discovered, and prose fan-in envelopes keep losing
 them. The test is empirical, not aesthetic: instrument fan-in information
-loss across a few real multi-wave runs. Ask what wave-2 re-derived that
-wave-1 had already established. If instrumentation shows that loss, the
+loss across a few real runs with dependencies. Ask what the dependent curd
+re-derived that its prerequisite had already established. If instrumentation shows that loss, the
 store earns its complexity (playbook Appendix C: "multi-doc, multi-hop
 chaining" and "multi-agent shared state" are exactly the scenarios a graph
 earns its keep for). If it does not, the answer stays no.
@@ -49,18 +49,19 @@ choose inline work, one fresh-context worker, or a parallel plan. Three
 points show why the disposition holds:
 
 - **The trigger is unchanged.** The flip condition is measured fan-in loss
-  across waves. ADR-005 adds no such measurement. It chooses how many
+  from a prerequisite to its dependent. ADR-005 adds no such measurement. It chooses how many
   workers run, not what they exchange.
 - **The "disjoint by construction" premise moves.** Earlier text relied on
   the Curd block to keep pieces file-disjoint. PR #672 removed the
   Curd-block parser. Disjointness of mixed inline and dispatched pieces is
   now open design work in ADR-005. If that design allows pieces to share
-  files, re-check the "rarely chain facts" claim.
+  files, re-check the "rarely chain facts" claim. Typed plans now let curds
+  share a file, and this re-check is not done.
 - **Fewer parallel runs make the trigger rarer.** A default of inline or one
-  worker produces fewer multi-wave fan-outs than the old default. The
+  worker produces fewer parallel fan-outs than the old default. The
   local measurement already found no same-second parallel burst in 609
   spawns ([fanout-patterns-2026-09-10](../analytics/fanout-patterns-2026-09-10.md)).
-  Multi-wave runs are the place to instrument first, and they are rare.
+  Runs with dependencies are the place to instrument first, and they are rare.
 
 The research pages [fanout-gating-units-evidence](../research/fanout-gating-units-evidence.md)
 and [schema-grounded-subagent-handoffs](../research/schema-grounded-subagent-handoffs.md)

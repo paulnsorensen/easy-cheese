@@ -11,7 +11,7 @@ Two selectors, chosen by whether a curd block exists:
 - No curd block exists (a PR or fresh branch with no handoff):
   `select_mode_from_score(score)` reads `DECOMPOSE_FIRST_THRESHOLD` (250) --
   "decompose-first" above it, else "linear". It never returns "parallel":
-  score alone proves nothing about file-disjointness, so blind parallel
+  score alone does not say what each curd writes, so blind parallel
   fan-out is never safe at any size -- a large no-handoff branch routes to
   the decomposer instead.
 
@@ -30,8 +30,8 @@ LEAVES = ("select",)
 
 PARALLEL_THRESHOLD = 2
 
-# No curd-block proof of file-disjointness exists without a curd block, so
-# fanning coders in parallel is never safe purely on size. A big un-curded
+# Without a plan, nothing says what each piece of work writes, so fanning coders
+# in parallel is never safe purely on size. A big un-curded
 # spec routes to the decomposer instead of blind parallelism.
 DECOMPOSE_FIRST_THRESHOLD = 250
 
@@ -45,8 +45,8 @@ def select_mode(curds: Sized) -> str:
 
 def select_mode_from_score(score: float) -> str:
     """Return "decompose-first" above DECOMPOSE_FIRST_THRESHOLD, else "linear".
-    Never returns "parallel" -- score alone proves nothing about file
-    disjointness, so blind parallel fan-out is never safe at any size."""
+    Never returns "parallel" -- score alone does not say what each curd
+    writes, so blind parallel fan-out is never safe at any size."""
     return (
         "decompose-first"
         if score > DECOMPOSE_FIRST_THRESHOLD

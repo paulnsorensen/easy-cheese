@@ -75,6 +75,7 @@
 - [pyz-pipeline-contracts-004](./pyz-pipeline-contracts-004.md) — ADR: The subcommand registry is pruned to the prose-referenced set with strict two-way equality
 - [pyz-pipeline-contracts-005](./pyz-pipeline-contracts-005.md) — ADR: cook joins COMMON_CONSUMERS so its documented common.pyz fallback ships
 - [pyz-pipeline-contracts-006](./pyz-pipeline-contracts-006.md) — ADR: The Astro site source moves out of src/ to website/, leaving src/ purely Python
+- [ready-dispatch-001](./ready-dispatch-001.md) — ADR: Cook starts each curd as soon as it can run
 - [skill-boundary-normalization-002](./skill-boundary-normalization-002.md) — ADR: Generous writer ingress ends before canonical persistence
 - [skill-boundary-protocol-001](./skill-boundary-protocol-001.md) — ADR: Cross-skill execution starts from a canonical pointer
 - [skill-bundle-authority-003](./skill-bundle-authority-003.md) — ADR: Package layout and decorators define each skill bundle
