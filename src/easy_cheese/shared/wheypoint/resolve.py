@@ -952,11 +952,10 @@ def _common_dir(root: Path) -> str | None:
     )
     if result is None or result.returncode:
         return None
-    match result.stdout.splitlines():
-        case [top, common] if top == str(root):
-            return common
-        case _:
-            return None
+    lines = result.stdout.splitlines()
+    if len(lines) != 2 or lines[0] != str(root):
+        return None
+    return lines[1]
 
 
 def _missing_artifact(root: Path, ref: str) -> str | None:
@@ -966,7 +965,7 @@ def _missing_artifact(root: Path, ref: str) -> str | None:
         if relative and all(_absent(root, name) for name in {relative, locator_path(relative)}):
             return relative
     except ValueError:
-        pass
+        return None
     return None
 
 
@@ -999,6 +998,8 @@ def _recover_artifacts(
                 return None
             found = refs.resolve_ref(ref, checkout=sibling, corpus_home=paths.corpus_home())
             return found if found.location == path else None
+        except projection_mod.CheckIgnoreError:
+            raise
         except (OSError, RuntimeError, ValueError):
             return None
 
@@ -1016,10 +1017,13 @@ def _recover_artifacts(
                 siblings = legacy_mod.worktree_roots(root).roots[1:]
             except (OSError, RuntimeError):
                 return {}
-        matches = [
-            found for sibling in siblings
-            if (found := candidate(sibling, ref, relative)) and found.digest == link.digest
-        ]
+        try:
+            matches = [
+                found for sibling in siblings
+                if (found := candidate(sibling, ref, relative)) and found.digest == link.digest
+            ]
+        except projection_mod.CheckIgnoreError:
+            continue
         if len(matches) == 1:
             recovered[ref] = matches[0]
     return recovered

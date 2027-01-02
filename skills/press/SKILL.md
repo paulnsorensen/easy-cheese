@@ -139,7 +139,9 @@ Map the outcome to the terminal preamble:
 
 A `next: cook` handoff is a Cook correction (`correction = true`), for a finding or a `coverage_gap`. Press then replays or reruns the same attack.
 
-Cook counts the rounds. Cook passes the round number and attack identity in the dispatch. Press emits `halt: correction-cap` or `halt: coverage-gap` only from that round number. A manual `/press <slug>` run reads prior rounds from `.cheese/press/<slug>.md`. `references/gap-analysis.md` holds the caps, including the 6-round `press-round-limit`.
+Cook counts the rounds. Cook passes the round number and attack identity in the dispatch. Press emits `halt: correction-cap` or `halt: coverage-gap` only from that round number.
+A manual `/press <slug>` run reads prior rounds from `.cheese/press/<slug>.md`. If it is absent locally, use only the exact `recovered_artifacts["repo:.cheese/press/<slug>.md"]` pin from authoritative phase entry, if present. Write the new report in this checkout.
+`references/gap-analysis.md` holds the caps, including the 6-round `press-round-limit`.
 
 ## Handoff
 

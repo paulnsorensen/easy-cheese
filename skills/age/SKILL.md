@@ -30,12 +30,13 @@ Do not probe later commands (even with `--help`) or batch them with setup. A dis
 
 ## Phase entry
 
-Run `python3 skills/age/scripts/age.pyz wheypoint-resolve --ref <slug>`.
+Run `python3 skills/age/scripts/age.pyz wheypoint-resolve --ref <slug> [--corpus-root <dir>]`.
 `authoritative` uses the record; its `working_context` is the first batched `tilth_read`.
 `not-found` proceeds cold; `legacy` shows its source and slug, then proceeds.
 `gated`, `ambiguous`, and `error` stop and show the payload.
 Show advisory `stale-commit` and `grounded-path-missing` findings.
 Keep its `record.revision_id` as `<base>` ([§ Base revision](../cheese/references/handback-contract.md#base-revision)).
+Reuse `--corpus-root` in `read-handoff-slug` and `write-handoff-artifact`.
 
 ## Inputs
 

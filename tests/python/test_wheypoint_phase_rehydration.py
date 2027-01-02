@@ -197,6 +197,32 @@ def test_plate_recovers_a_verified_sibling_report(
     assert _plate(writer, env)["record"] == original["record"]
 
 
+def test_age_reads_sibling_preamble_from_relocated_corpus(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    report = _artifact(writer, "cook", SIBLING_SLUG)
+    relative = report.relative_to(writer)
+    default = Path(env["EASY_CHEESE_HOME"]) / env["EASY_CHEESE_PROJECT"]
+    relocated = default.rename(writer.parent / "relocated-corpus")
+    override = ("--corpus-root", str(relocated))
+
+    entry = _run("age", "wheypoint-resolve", "--ref", SIBLING_SLUG, *override, cwd=reader, env=env)
+    assert entry.returncode == 0, entry.stderr
+    payload = _json(entry)
+    assert payload["outcome"] == "authoritative", payload["findings"]
+    assert payload["recovered_artifacts"] == {f"repo:{relative}": str(report)}
+    assert _plate(reader, env)["outcome"] == "not-found"
+
+    read = _run(
+        "age", "read-handoff-slug", "--phase", "cook", "--slug", SIBLING_SLUG, *override,
+        cwd=reader, env=env,
+    )
+    assert read.returncode == 0, read.stderr
+    assert _json(read)["orientation"] == "cook phase handoff"
+    assert not (reader / relative).exists()
+
+
 def _codes(result: dict[str, object]) -> set[str]:
     return {finding["code"] for finding in cast(list[dict[str, str]], result["findings"])}
 
@@ -284,6 +310,29 @@ def test_sibling_recovery_requires_one_registered_match(
     _assert_stale(reader, env)
 
 
+def test_sibling_recovery_rejects_inconclusive_ignore_for_duplicate(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    writer, reader, env = sibling_report
+    third = writer.parent / "C"
+    result = run_git(["worktree", "add", "--detach", str(third)], cwd=writer)
+    assert result.returncode == 0, result.stderr
+    report = _artifact(writer, "cook", SIBLING_SLUG)
+    relative = report.relative_to(writer)
+    duplicate = third / relative
+    duplicate.parent.mkdir(parents=True)
+    _ = duplicate.write_bytes(report.read_bytes())
+    assert run_git(["check-ignore", str(relative)], cwd=third).returncode == 0
+
+    index = run_git(["rev-parse", "--path-format=absolute", "--git-path", "index"], cwd=third)
+    assert index.returncode == 0, index.stderr
+    _ = Path(index.stdout.strip()).write_bytes(b"corrupt index")
+    with pytest.raises(projection.CheckIgnoreError, match="git check-ignore exited"):
+        _ = projection.ignored_paths([str(relative)], third)
+
+    _assert_stale(reader, env)
+
+
 def _checkpoint(writer: Path, env: dict[str, str], **fields: object) -> dict[str, object]:
     before = cast(dict[str, object], _plate(writer, env)["record"])
     intent = {"work_id": SIBLING_SLUG, "base_revision_id": before["revision_id"], **fields}
@@ -357,6 +406,31 @@ def test_sibling_coverage_survives_a_new_phase_in_the_reading_checkout(
         cwd=reader, env=env,
     )
     assert read.returncode != 0 and "artifact not found" in read.stderr
+
+
+def test_sibling_recovery_rejects_pin_with_embedded_nul(
+    sibling_report: tuple[Path, Path, dict[str, str]],
+) -> None:
+    _, reader, env = sibling_report
+    (reader / ".cheese").mkdir(exist_ok=True)
+    home = Path(env["EASY_CHEESE_HOME"])
+    source = storage.WorkStore.open(
+        SIBLING_SLUG, corpus_root=home / env["EASY_CHEESE_PROJECT"]
+    ).survey_receipts()
+    assert source.record is not None
+    # Checkpoint rejects malformed new pins. Seed a stored pin for the read path.
+    link = evolve(source.record.artifact_links[0], ref="repo:.cheese/bad\0.md")
+    record = evolve(source.record, artifact_links=[link])
+    revision = evolve(source.revisions[0], record_digest=records.record_digest(record))
+    seeded = evolve(record, revision_digest=records.revision_digest(revision))
+    _, markdown = projection.build_projection(seeded, durability=Durability.CANONICAL_LOCAL)
+    corpus = home / "malformed-pin"
+    storage.WorkStore.open(SIBLING_SLUG, corpus_root=corpus).promote(seeded, revision, markdown)
+
+    result = _plate(reader, env, "--corpus-root", str(corpus))
+    assert result["outcome"] == "gated", result.get("detail")
+    assert not result["dispatchable"] and "recovered_artifacts" not in result
+    assert "stale-artifact-link" in _codes(result)
 
 
 def test_curd_2_chain_writes_revisions_and_validates_grounded_genesis(

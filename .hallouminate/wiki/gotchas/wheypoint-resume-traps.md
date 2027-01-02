@@ -6,12 +6,14 @@ Wheypoint resolves the record before it looks for a local phase report or a lega
 
 A Wheypoint record can outlive the checkout that wrote its ignored reports. If a pinned `repo:.cheese/…` file is absent locally, the resolver can read it from exactly one registered sibling worktree. The two checkouts must share a Git common directory and project key. Both must ignore the file, and the sibling file must match the recorded digest. An explicit `--workspace-root` disables this search.[^sibling]
 
-A changed or unreadable local file, a broken link, or two matching siblings still block recovery. Do not copy the report or replace the pin. Only an authoritative result exposes `recovered_artifacts`. Use its absolute path for reads, keep the original artifact reference, and write the next report in the current checkout. `read-handoff-slug` checks the recovered bytes again before parsing the preamble.[^read]
+A changed or unreadable local file, a broken link, or two matching siblings still block recovery. If Git cannot check the ignore rules for another possible match, the resolver cannot establish uniqueness. Do not copy the report or replace the pin.[^sibling]
+
+Only an authoritative result exposes `recovered_artifacts`. Use its absolute path for reads, keep the original artifact reference, and write the next report in the current checkout. Give `read-handoff-slug` the same `--corpus-root` as phase entry when you override the default. It checks the recovered bytes again before parsing the preamble.[^read]
 
 If no record matches the slug, Wheypoint checks local phase reports before legacy notes. This fallback does not search siblings for an unpinned phase report or override a gated record.[^fallback]
 
-[^sibling]: `src/easy_cheese/shared/wheypoint/resolve.py:244-255,932-1025`; `tests/python/test_wheypoint_phase_rehydration.py:174-284`.
-[^read]: `src/easy_cheese/shared/wheypoint/resolve.py:677-703`; `src/easy_cheese/shared/read_handoff_slug.py:48-59`; `tests/python/test_wheypoint_phase_rehydration.py:309-359`.
+[^sibling]: `src/easy_cheese/shared/wheypoint/resolve.py:244-255,932-1029`; `tests/python/test_wheypoint_phase_rehydration.py:174-199,226-333`.
+[^read]: `src/easy_cheese/shared/wheypoint/resolve.py:677-703`; `src/easy_cheese/shared/read_handoff_slug.py:52-63`; `tests/python/test_wheypoint_phase_rehydration.py:200-224,358-408`.
 [^fallback]: `src/easy_cheese/shared/wheypoint/resolve.py:274-285,497-522`.
 
 ## A checkpoint drops fields Cheese needs

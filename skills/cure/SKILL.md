@@ -46,11 +46,12 @@ Slash commands are host renderings, not the control model.
 
 ## Flow
 
-1. **Load.** Read `handoff_context.source_report` first when the handoff supplies it.
-   Confirm that the file exists and belongs to the named `source_skill`.
+1. **Load.** Use `handoff_context.source_report` when supplied, or `.cheese/age/<slug>.md` for a slug alone.
+   Set `<read-path>` to this source. If the canonical `.cheese/age/<slug>.md` is the source and is missing locally, use the exact pin `recovered_artifacts["repo:.cheese/age/<slug>.md"]` from authoritative phase entry, if present.
+   Never substitute a recovered path for a different explicit source.
+   Confirm that `<read-path>` exists and belongs to the named `source_skill`.
    Stop with `status: halt: unreadable source report` when this check fails.
-   Read `.cheese/age/<slug>.md` when the handoff supplies only a slug.
-   If phase entry returned `recovered_artifacts["repo:.cheese/age/<slug>.md"]` for that slug, use it only for this read. Keep edits and `artifact:` relative to this checkout.
+   Use `<read-path>` for every report read. Keep edits and `artifact:` relative to this checkout.
    Take the typed path only when the handoff also supplies a `CurdPlan`.
    Call `validate_curd_plan` on that plan.
    Stop before dispatch when the plan or its digest is invalid.
@@ -60,11 +61,11 @@ Slash commands are host renderings, not the control model.
    Otherwise expand the verb (`--auto --stake` floor or recommended composite):
 
    ```text
-   python3 skills/cure/scripts/cure.pyz findings parse-selection --report <path> --selection "<verb>"
+   python3 skills/cure/scripts/cure.pyz findings parse-selection --report <read-path> --selection "<verb>"
    ```
 
    Render the coder brief per `references/selection.md` § Coder brief.
-   Age: check `resolved_ids` with `findings render-brief --pick`. Halt on error or missing input before dispatch or edits.
+   Age: check `resolved_ids` with `findings render-brief --report <read-path> --pick`. Keep the original pick. Halt on error or missing input before dispatch or edits.
 3. **Apply.** Fix one logical group at a time.
    Implement each `recommendation:` as the locked decision; rebut only under `### Deferred`.
    Confirm each anchor with a fresh bounded read.
