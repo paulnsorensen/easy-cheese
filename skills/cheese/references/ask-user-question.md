@@ -31,6 +31,9 @@ Do not depend on separate or earlier framing.
 Add the required context to `prompt` and each option description.
 Alternatively, show that context immediately before the question call.
 A picker without visible framing is a transport defect.
+Some hosts shorten or cover text that comes before a tool call.
+On such a host, send the context through its message tool when one is callable, or ask the whole question as text in your final reply.
+When the user asks for an explanation instead of an answer, explain in a turn with no picker.
 
 ## When to structure
 

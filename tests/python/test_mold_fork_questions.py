@@ -48,13 +48,27 @@ def test_rules_bullet_routes_fork_questions_to_the_reference() -> None:
 
 def test_fork_card_states_the_decision_and_draws_the_branches() -> None:
     card = _section(_text(FORK_QUESTIONS), "## Fork card")
-    for field in ("Basis:", "Decides:", "Moves:", "Today:", "Legend:"):
+    for field in ("Basis:", "Decides:", "Moves:", "Today:", "`Example:`", "Legend:"):
         assert field in card, field
     # The worked example leads into the fork from cited ledger ids.
     assert re.search(r"Basis: +Based on ev-\d+ .* the next question is", card, re.S)
     # The worked example must draw branches, not only list labels.
     assert re.search(r"```text\n.*──▶.*```", card, re.S)
     assert "✔" in card and "✘" in card
+    # The worked example must give the outcome of one input for every branch.
+    sample = re.search(r"```text\n(.*?)```", card, re.S)
+    assert sample
+    branches = set(cast(list[str], re.findall(r"^([A-Z])  ", sample.group(1), re.M)))
+    example = re.search(r"^Example: (.*?)\n\n", sample.group(1), re.S | re.M)
+    assert example
+    traced = cast(list[str], re.findall(r"((?:[A-Z], )*[A-Z]): \S", example.group(1)))
+    assert branches and set(", ".join(traced).split(", ")) == branches
+
+
+def test_an_example_never_moves_a_fork_away_from_the_user() -> None:
+    card = _section(_text(FORK_QUESTIONS), "## Fork card")
+    assert "never makes a fork `[AGENT-DECIDED]`" in card
+    assert "leverage-scale.md" in card
 
 
 def test_basis_leads_from_ledger_evidence_into_the_fork() -> None:
@@ -86,6 +100,15 @@ def test_explain_more_is_an_explicit_choice_that_keeps_the_fork_open() -> None:
     assert "same fork id" in explain
     assert "does not count toward the fork-round cap" in explain
     assert "Never repeat earlier text" in explain
+
+
+def test_explain_more_explains_in_a_turn_without_a_picker() -> None:
+    explain = _section(_text(FORK_QUESTIONS), "## Explain more")
+    assert "Do not call the question tool in this turn" in explain
+    assert "Rewording the question or the options is not an explanation" in explain
+    # The explanation comes before the repeated options.
+    assert explain.index("what happens today") < explain.index("Only then repeat the fork")
+    assert "never only re-ask" in _rules_bullet("Fork cards")
 
 
 def test_unclear_reply_triggers_explain_not_a_guess() -> None:
