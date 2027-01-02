@@ -7,6 +7,13 @@ import sys
 from easy_cheese.shared.bundle_commands import bundle_command, derive_command, dispatch
 
 
+@bundle_command("check")
+def _check(argv: list[str]) -> int:
+    from easy_cheese.skills.easy_cheese_setup.check import main
+
+    return main(argv)
+
+
 @bundle_command("global")
 def _global(argv: list[str]) -> int:
     from easy_cheese.shared.hallouminate_setup import global_main
@@ -36,6 +43,7 @@ def _artifacts(argv: list[str]) -> int:
 
 
 COMMANDS = (
+    derive_command(_check, "Compare installed skills with dist and check optional tools without changing them"),
     derive_command(_global, "Register or repair the durable Hallouminate corpus"),
     derive_command(_local, "Register or repair this repository's Hallouminate tenant"),
     derive_command(_doctor, "Run the global, local, and artifacts registration legs"),

@@ -43,7 +43,7 @@ Exceeding three is a routing signal. Escalate to `/culture` or `/briesearch` in 
 
 Classify and dispatch with **zero** probes for these inputs:
 
-- **An explicit skill command** that the user names, such as `/age`, `/cook <path>`, or `/plate`. The user already selected the route.
+- **An explicit skill command** that the user names, such as `/age`, `/cook <path>`, `/plate`, `/cheese doctor`, or `/cheese update`. The user already selected the route.
 - **A resolvable durable pointer**, such as a spec path, note path, work ID, or slug. The target validates this pointer.
 - **A bounded implementation request** that passes Cook's standalone fast-path check from the message text.
   `/cook` owns that check at [`../../cook/SKILL.md`](../../cook/SKILL.md) section Standalone fast-path.

@@ -21,6 +21,7 @@ A `prototype` intent also bypasses the clarity check, because its loop settles t
 | Intent | Pre-step | Target |
 | --- | --- | --- |
 | clarify | one host-routed question | re-enter `/cheese` |
+| setup | — | `/easy-cheese-setup check` or `/easy-cheese-setup update` |
 | research | — | `/briesearch` |
 | rubber-duck | — | `/culture` (no-writes opt-out, think-it-through ask, or a vague idea with no settled part) |
 | mold | optional `/briesearch` | `/mold` → `/cook` |
@@ -35,13 +36,19 @@ A `prototype` intent also bypasses the clarity check, because its loop settles t
 
 ## Signal table
 
+### setup
+
+Match the exact commands `/cheese doctor` and `/cheese update` before single-word clarification.
+Allow `--offline` and the normal `--safe` gate. Do not accept `--apply`.
+A request like “update the parser” is not an installation check.
+
 ### clarify
 
 Use when classification confidence falls below `medium`, or critical facts are missing.
 
 | Signal | Example |
 | --- | --- |
-| `$ARGUMENTS` is empty or a single word | `/cheese`, `/cheese help` |
+| `$ARGUMENTS` is empty or an unrecognized single word | `/cheese`, `/cheese help` |
 | Pronoun-only reference with no recent context | "fix it", "review that" |
 | Two strong but conflicting signals | spec path **and** PR url in one prompt |
 | Mentioned file/spec/slug does not exist | path that fails a bounded file read |

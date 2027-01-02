@@ -14,6 +14,7 @@ COMMAND_BUNDLES: dict[str, tuple[str, ...]] = {
     'batch-resolve': ('melt',),
     'budget-check': ('briesearch',),
     'carve-flat': ('plate',),
+    'check': ('easy-cheese-setup',),
     'check-pr-body': ('plate',),
     'checkpoint': ('wheypoint',),
     'choice-step': ('mold',),

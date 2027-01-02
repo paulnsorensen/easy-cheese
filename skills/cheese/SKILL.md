@@ -10,15 +10,8 @@ license: MIT
 
 ## Inputs
 
-Accept anything the user supplies as `$ARGUMENTS`:
-
-- A natural-language feature description, idea, or question.
-- A spec path (`.cheese/specs/<slug>.md`) or pasted spec content.
-- A bug report, stack trace, failing test output, or reproduction steps.
-- A file path, glob, or directory.
-- A PR or issue reference (`PR#142`, `#87`, GitHub URL).
-- A research question about an external library, API, or pattern.
-- An empty or near-empty prompt — treat as "what's next?" and clarify.
+Accept any `$ARGUMENTS`: an idea, question, spec (path or text), bug report, trace, test failure, reproduction, path, glob, PR, issue, or research request.
+Clarify empty or near-empty prompts (“what's next?”).
 
 Optional flags:
 
@@ -206,6 +199,7 @@ Under `--safe`, the auto variant stays the pre-selected recommended target.
 Default targets per intent:
 
 - **clarify** — single targeted question; no skills run until the answer arrives.
+- **setup** (fast, read-only) — `/cheese doctor` → `/easy-cheese-setup check`; `/cheese update` → `/easy-cheese-setup update`. Forward only `--offline` if requested.
 - **research** — `/briesearch` (recommended). No auto variant.
 - **rubber-duck** — `/culture` (recommended). Reached when the user opted out of writes, asked to think through a problem, or brought a vague idea with no settled part. No auto variant.
 - **mold** — `/mold` (recommended). Safe-mode alternative: `/briesearch first` when external evidence is missing.

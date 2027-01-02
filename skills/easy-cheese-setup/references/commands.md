@@ -5,6 +5,7 @@
 | Command | Purpose | Subcommands |
 | --- | --- | --- |
 | `artifacts` | Register every .cheese directory as one Hallouminate corpus |  |
+| `check` | Compare installed skills with dist and check optional tools without changing them |  |
 | `doctor` | Run the global, local, and artifacts registration legs |  |
 | `global` | Register or repair the durable Hallouminate corpus |  |
 | `local` | Register or repair this repository's Hallouminate tenant |  |
