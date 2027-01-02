@@ -1,6 +1,6 @@
 # ADR: plate owns the commit-to-PR publication boundary
 
-**Status:** accepted (2026-07-14); amended 2026-09-28 and 2026-12-24; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
+**Status:** accepted (2026-07-14); amended 2026-09-28, 2026-12-21, and 2026-12-24; topology paragraph superseded 2026-10-15 by [[plate-publication-boundary-002]]
 
 The publishing boundary previously spanned an external `/commit` skill, an external
 `/pr-stack` skill, and raw `/gh` handoffs. That split left no single phase responsible
@@ -64,6 +64,36 @@ stays outside `/plate`. Agents do that work with the `gh` CLI directly. `/affina
 on pull request feedback and CI failures, and `/age` owns review.[^7] The historical
 text above keeps its `/gh` references as a record of the original decision.
 
+## Amendment (2026-12-21): `/age` may post its report as pull request comments
+
+`/age` stays local-only by default. Two opt-in flags, `--post-report` and
+`--post-inline`, let one Age run post its finished report to a pull request that
+already exists.[^11] The two flags are mutually exclusive. The boundary above does not
+move: a review comment is review work, which this record already keeps outside `/plate`.
+
+With a flag, `/age` may do exactly this, and only on the pull request whose committed
+`base...head` diff it reviewed:
+
+- `--post-report`: create or update one top-level conversation comment that holds the
+  reader-facing report.
+- `--post-inline`: create or update one inline review thread per finding that anchors
+  to the diff, submit new threads in one review with the `COMMENT` event, resolve or
+  reopen its own marked threads, and create or update one top-level summary comment.
+- Read the pull request, its comments, and its review threads to find its own
+  earlier output by marker.
+
+The flags do not authorize any of the following:
+
+- Stage, commit, or push.
+- Open a pull request, or edit its title, body, base, labels, reviewers, or draft state.
+- Create, sync, restack, or submit a stack.
+- Submit an `APPROVE` or `REQUEST_CHANGES` review, merge, close, or queue a pull request.
+- Edit or resolve a comment or thread without both the expected marker and verified authorship.
+- Pass a comment flag to `/cure`, `/plate`, or a nested `/age` run.
+
+The first three items stay with `/plate`. Its publication rules below govern code,
+not comments. `--open-pr` and `--auto` do not authorize comments.
+
 ## Amendment (2026-12-24): one skill per loop dispatches `/plate`
 
 PR #996 (`e153753d`) moved the approval to the start of the work. The user approves once,
@@ -96,3 +126,4 @@ Related: [[architecture]], [[workflow-invariants]].
 [^8]: skills/cheese/references/handoff-gate.md § One approval, before building.
 [^9]: skills/age/references/handoff-detail.md § Publication.
 [^10]: skills/plate/references/durable-writes.md § Inventory; skills/cure/references/post-pr-writeback.md.
+[^11]: skills/age/SKILL.md § Inputs; skills/age/references/publication.md.
